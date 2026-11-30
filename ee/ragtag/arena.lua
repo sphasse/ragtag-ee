@@ -215,7 +215,8 @@ function ARENA._spawned(list, roster_text, slot, crew)
         local powers = {}
         for _, e in ipairs(st.enemies) do
             local mm = (TRIM and st.trim) and TRIM.factor(st.trim, "mdamage", 1) or 1
-            powers[#powers + 1] = {power = MATCH.power(e.ship, mm), name = e.template}
+            powers[#powers + 1] = {power = MATCH.power(e.ship, mm), name = e.template,
+                                   factor = e.pilot_skill and MATCH.PILOT_FACTOR[e.pilot_skill] or 1}
         end
         st.predicted_r = MATCH.ratioPowers(crew, powers, st.skill_r)
     else
@@ -242,10 +243,12 @@ function ARENA.spawnDuel()
     local s = SIM.makeShip(cx + math.cos(a) * d, cy + math.sin(a) * d, (heading + 180) % 360, l.id, st.faction,
         "Duelist " .. skill.label)
     PILOT.take(s, {skill = skill.id, foes = _players})
-    st.enemies = {{ship = s, template = "Light Freighter", strength = RT.shipStrength(s).total, pilot = true}}
+    st.enemies = {{ship = s, template = "Light Freighter", strength = RT.shipStrength(s).total, pilot = true,
+                   pilot_skill = skill.id}}
     ARENA._spawned({"Light Freighter"}, string.format("Duelist: Light Freighter (%s), %s pilot", l.id, skill.label),
         "duel", crew)
-    st.bout_info_duel = {duel_skill = skill.id, duel_loadout = l.id}
+    st.bout_info_duel = {duel_skill = skill.id, duel_loadout = l.id,
+                         pilot_factor = MATCH and MATCH.PILOT_FACTOR[skill.id] or nil}
     log("[ARENA] duelist (" .. skill.id .. ", " .. l.id .. ") at " .. st.dist_u .. "U, " .. st.faction)
     return 1
 end

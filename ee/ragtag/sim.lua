@@ -196,7 +196,11 @@ function SIM.launch(entry)
             return out
         end})
     end
+    -- A piloted stand-in fights above its numbers: its skill is the crews' skill rating r for MATCH's R.
+    local r0 = a.skill_r
+    if st.pilot and MATCH and MATCH.PILOT_FACTOR[st.pilot] then a.skill_r = MATCH.PILOT_FACTOR[st.pilot] end
     local n, why = ARENA.spawn()
+    a.skill_r = r0
     if not n then return false, why end
     entry.r = a.predicted_r
     local ok, why2 = ARENA.start()

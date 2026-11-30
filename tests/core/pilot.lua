@@ -174,6 +174,31 @@ T.step("the range each skill holds", function()
     T.eq("veteran: a longer-reached target is brawled", PILOT.desiredRange(rec, {reach = 2000}), 1600 * PILOT.BRAWL)
 end)
 
+T.step("missile discipline by skill", function()
+    local t = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(-800000, -800000)
+    t:orderIdle()
+    local function rec(id) return {skill = PILOT.skill(id), last_fire = -1e9, t_turn = 0} end
+    local r = rec("rookie")
+    T.check("rookie: not beyond its range", not PILOT.wantsToFire(r, t, 3000, 100))
+    local fired = 0
+    for _ = 1, 200 do if PILOT.wantsToFire(r, t, 1500, 100) then fired = fired + 1 end end
+    T.check("rookie: hesitates", fired > 20 and fired < 120, fired)
+    r.last_fire = 95
+    T.check("rookie: a long gap between shots", not PILOT.wantsToFire(r, t, 1500, 100))
+    local v = rec("veteran")
+    T.check("veteran: fires in range", PILOT.wantsToFire(v, t, 3500, 100))
+    v.last_fire = 95
+    T.check("veteran: a gap between shots", not PILOT.wantsToFire(v, t, 3500, 100))
+    local a = rec("ace")
+    T.check("ace: holds a long shot at a steady target", not PILOT.wantsToFire(a, t, 3500, 100))
+    T.check("ace: fires close in", PILOT.wantsToFire(a, t, 1500, 100))
+    a.t_turn = 20
+    T.check("ace: fires at a target turning hard", PILOT.wantsToFire(a, t, 3500, 100))
+    a.t_turn, a.loaded_since = 0, 100 - PILOT.HOLD_MAX
+    T.check("ace: fires a missile held too long", PILOT.wantsToFire(a, t, 3500, 100))
+    t:destroy()
+end)
+
 T.step("a veteran with the longer beams, an enemy close in", function()
     K.p = SIM.makeShip(X2, Y2, 90, "decent")   -- heading 90: facing +x
     K.e = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(X2 + 600, Y2)
@@ -276,6 +301,17 @@ T.step("duel: spawned frozen", function()
     T.check("piloted, held", PILOT.isPiloted(K.d) and not PILOT.ships[K.d].active)
     T.eq("hostile", K.d:getFaction(), ARENA.state.faction)
     T.check("roster text", ARENA.report():find("Duelist", 1, true) ~= nil, ARENA.report())
+    -- MATCH: a piloted ship counts above its numbers.
+    local r_ace = ARENA.state.predicted_r
+    ARENA.state.duel.skill = "rookie"
+    ARENA.spawnDuel()
+    local r_rookie = ARENA.state.predicted_r
+    T.check("R: an Ace is a harder match than a Rookie", r_ace and r_rookie and r_ace < r_rookie,
+        tostring(r_ace) .. " vs " .. tostring(r_rookie))
+    T.check("R: by the pilot factors", math.abs(r_rookie / r_ace - MATCH.PILOT_FACTOR.ace / MATCH.PILOT_FACTOR.rookie) < 0.01)
+    ARENA.state.duel.skill = "ace"
+    ARENA.spawnDuel()
+    K.d = ARENA.state.enemies[1].ship
     T.check("START", ARENA.start())
     T.check("engaged", PILOT.ships[K.d].active)
 end)
@@ -289,6 +325,7 @@ T.step("duel: freeze and clear", function()
     ARENA.clear()
     local rows = BOUT.rows()
     local r = rows[#rows]
+    T.eq("logged: the pilot factor", r and r.pilot_factor, MATCH.PILOT_FACTOR.ace)
     T.check("logged: the duel", r and r.slot == "duel" and r.duel_skill == "ace" and r.duel_loadout == "decent",
         r and (tostring(r.slot) .. " " .. tostring(r.duel_skill)))
     T.check("gone", not RT.valid(K.d))

@@ -61,10 +61,15 @@ What it does, every reaction time (Rookie 0.6 s, Veteran 0.3 s, Ace 0.12 s):
 - **Aim:** turns to keep you in its beams' arc, give or take an aim error (10 / 5 / 2 degrees); its beams fire
   by themselves.
 - **Arcs** (Ace): strafes out of your beam arcs when you have it in them.
-- **Missiles:** loads every tube and fires the one facing you; dodges yours sideways with the combat thrusters
-  (25 / 55 / 85% of them).
+- **Missiles:** loads every tube and fires the one facing you, with the skill's discipline: a Rookie only inside
+  2.5U, hesitating, 20 s apart at least; a Veteran inside 4U, 10 s apart; an Ace saves them for shots that are hard
+  to dodge (inside 2U, or while you turn hard or use your combat thrusters) and fires one it has held 25 s anyway.
+  Dodges yours sideways with the combat thrusters (25 / 55 / 85% of them).
 - **Asteroids:** strafes away from one close by and will not back or drive into it.
 It does not manage power, shields or repairs, and runs only as fast as the ship's own engines and thrusters.
+The R reported for a duel counts the pilot: its damage a second times `MATCH.PILOT_FACTOR` (Rookie 0.8, Veteran
+2.0, Ace 4.0: first guesses from one solo crew's duels, rated 2 / 3 / 4), logged as `pilot_factor`. A piloted
+sim stand-in counts the same way, as the crews' skill rating.
 
 ## Sim series: unattended fights
 **Sim series...** runs fights with nobody at the controls: an AI-flown Light Freighter (the stand-in) against

@@ -35,6 +35,11 @@ MATCH.KITE        = 0.6     -- an out-reached enemy's beam DPS counts at this
 MATCH.KITE_FAST   = 0.85    -- ... or this, when it is MATCH.FAST_RATIO times the crews' speed or more
 MATCH.FAST_RATIO  = 1.3
 MATCH.KITE_MARGIN = 150     -- world units: the crews' reach must beat the enemy's by this much
+-- A ship flown by PILOT (ee/ragtag/pilot.lua) fights above its numbers: its damage a second counts this many
+-- times. First guesses (2026-11-30): one solo crew's duels, rated 2 / 3 / 4, would put them at about 1.0 / 2.5 /
+-- 5.4 for R to land on the easy / match / hard targets; set lower as the pilots' missiles were reined in after.
+-- The engine's own AI is 1 (and fights below its numbers: the sim series). Fit from the log (duel_skill rows).
+MATCH.PILOT_FACTOR = {rookie = 0.8, veteran = 2.0, ace = 4.0}
 
 -- ── One ship's numbers ───────────────────────────────────────────────────────
 -- {ehp, dps, beam_dps, reach, speed}: effective hit points; damage a second (beams, plus missiles: as fast
@@ -128,14 +133,15 @@ function MATCH.ratio(crew, group, r)
     return MATCH.ratioPowers(crew, powers, r)
 end
 
--- The same for ships as they are ({{power = MATCH.power(ship), name = type name}, ...}): a spawned, trimmed group.
+-- The same for ships as they are ({{power = MATCH.power(ship), name = type name, factor = pilot factor}, ...}):
+-- a spawned, trimmed group.
 function MATCH.ratioPowers(crew, powers, r)
     local ehp, dps = 0, 0
     for _, e in ipairs(powers) do
         local pw = e.power
         ehp = ehp + pw.ehp
         local beam = (pw.beam_dps or pw.dps) * MATCH.kiteFactor(crew, pw)
-        dps = dps + (beam + (pw.dps - (pw.beam_dps or pw.dps))) * (MATCH.TYPE_FACTOR[e.name] or 1)
+        dps = dps + (beam + (pw.dps - (pw.beam_dps or pw.dps))) * (MATCH.TYPE_FACTOR[e.name] or 1) * (e.factor or 1)
     end
     if crew.dps <= 0 or ehp <= 0 then return 0 end
     if dps <= 0 then return math.huge end

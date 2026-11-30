@@ -7,7 +7,10 @@
 --            weapons_target (the engine's beam system), so there is nothing to "pull the trigger" on
 --   arcs     (ace) strafe out of the target's beam arcs when they are on it
 --   dodge    an incoming missile is dodged (sideways, combat thrusters) with the skill's chance
---   missiles load every tube (Homing first), fire a loaded one that faces the target within PILOT.FIRE_RANGE
+--   missiles load every tube (Homing first) and fire a loaded one that faces the target, by the skill's discipline:
+--            a Rookie only close in, hesitating, with long gaps; a Veteran when in range; an Ace saves them for shots
+--            that are hard to dodge (close, or the target turning hard or on its combat thrusters), and fires a
+--            missile it has held too long anyway (PILOT.wantsToFire)
 --   rocks    strafe away from an asteroid close by, and stop backing or driving into one
 -- The engine flies the ship (physics, turning rate, speeds); the pilot only sets controls: the ones
 -- tests/core/pilot.lua shows work once the AI is gone. A piloted ship stays piloted until it is destroyed.
@@ -15,11 +18,21 @@
 
 PILOT = PILOT or {}
 
+-- Missiles: fire_range (it fires no further), fire_chance (each think it could fire), fire_gap (seconds between
+-- shots), picky (an Ace: only good shots, or one held for PILOT.HOLD_MAX).
+-- First fights (2026-11-30, one crew of one): Rookie rated 2, Veteran 3, Ace 4; the Rookie fired 60 missiles in
+-- 8 minutes before fire_gap and fire_chance.
 PILOT.SKILLS = {
-    {id = "rookie",  label = "Rookie",  think = 0.6,  aim = 10, kite = false, arcs = false, dodge = 0.25, boost = false},
-    {id = "veteran", label = "Veteran", think = 0.3,  aim = 5,  kite = true,  arcs = false, dodge = 0.55, boost = true},
-    {id = "ace",     label = "Ace",     think = 0.12, aim = 2,  kite = true,  arcs = true,  dodge = 0.85, boost = true},
+    {id = "rookie",  label = "Rookie",  think = 0.6,  aim = 10, kite = false, arcs = false, dodge = 0.25, boost = false,
+     fire_range = 2500, fire_chance = 0.3, fire_gap = 20, picky = false},
+    {id = "veteran", label = "Veteran", think = 0.3,  aim = 5,  kite = true,  arcs = false, dodge = 0.55, boost = true,
+     fire_range = 4000, fire_chance = 1, fire_gap = 10, picky = false},
+    {id = "ace",     label = "Ace",     think = 0.12, aim = 2,  kite = true,  arcs = true,  dodge = 0.85, boost = true,
+     fire_range = 4500, fire_chance = 1, fire_gap = 6, picky = true},
 }
+PILOT.GOOD_SHOT_U = 2000  -- an Ace fires at once inside this ...
+PILOT.TURNING = 12        -- ... or at a target turning faster than this (degrees a second) ...
+PILOT.HOLD_MAX = 25       -- ... and a missile held this long goes anyway
 PILOT.SAFE = 150          -- kiting: how far outside the target's reach to sit
 PILOT.BRAWL = 0.7         -- not kiting: this share of its own reach
 PILOT.NO_BEAMS = 3000     -- a ship with no beams stands off at this (missiles)
@@ -106,7 +119,8 @@ function PILOT.take(ship, opts)
                  avoid_rocks = opts.avoid_rocks ~= false, active = false, next_think = 0,
                  aim_off = 0, aim_until = 0, dodge_until = 0, dodge_dir = 0, missiles = {},
                  beams = PILOT.beams(ship), beams_at = 0, foe_beams = {},
-                 dodges = 0, missiles_seen = 0, fired = 0, rock_turns = 0}
+                 dodges = 0, missiles_seen = 0, fired = 0, rock_turns = 0,
+                 last_fire = -1e9, loaded_since = nil, t_rot = nil, t_rot_at = nil, t_turn = 0}
     PILOT.ships[ship] = rec
     _controls(ship, nil, 0, 0, 0)
     return rec
@@ -223,6 +237,24 @@ local function _rocks(rec, s, x, y)
     return out
 end
 
+-- Whether to fire a loaded tube now (skill discipline), given the distance to the target.
+function PILOT.wantsToFire(rec, t, dist, now)
+    local sk = rec.skill
+    if dist > (sk.fire_range or PILOT.FIRE_RANGE) then return false end
+    if now - rec.last_fire < (sk.fire_gap or 0) then return false end
+    if math.random() > (sk.fire_chance or 1) then return false end
+    if not sk.picky then return true end
+    if dist < PILOT.GOOD_SHOT_U then return true end
+    if math.abs(rec.t_turn or 0) > PILOT.TURNING then return true end
+    local busy = false
+    pcall(function()
+        local c = t.components.combat_maneuvering_thrusters
+        busy = c ~= nil and ((c.boost_request or 0) ~= 0 or (c.strafe_request or 0) ~= 0)
+    end)
+    if busy then return true end
+    return rec.loaded_since ~= nil and now - rec.loaded_since >= PILOT.HOLD_MAX
+end
+
 local function _missiles(rec, s, t, dist, bearing, now)
     local mt = s.components.missile_tubes
     if not mt then return end
@@ -230,9 +262,11 @@ local function _missiles(rec, s, t, dist, bearing, now)
     pcall(function() n = #mt end)
     if n == 0 then return end
     local rot = s:getRotation()
+    local any_loaded = false
     for i = 1, n do
         local tube = mt[i]
         local state = tube.state
+        if state == "loaded" then any_loaded = true end
         if state == "empty" then
             for _, w in ipairs(PILOT.LOAD_ORDER) do
                 if (s:getWeaponStorage(w) or 0) > 0 then
@@ -240,13 +274,16 @@ local function _missiles(rec, s, t, dist, bearing, now)
                     if ok then break end
                 end
             end
-        elseif state == "loaded" and dist < PILOT.FIRE_RANGE then
-            if math.abs(_angDiff(bearing, rot + (tube.direction or 0))) <= PILOT.FIRE_CONE then
-                pcall(function() s:commandFireTubeAtTarget(i - 1, t) end)
-                rec.fired = rec.fired + 1
-            end
+        elseif state == "loaded" and math.abs(_angDiff(bearing, rot + (tube.direction or 0))) <= PILOT.FIRE_CONE
+               and PILOT.wantsToFire(rec, t, dist, now) then
+            pcall(function() s:commandFireTubeAtTarget(i - 1, t) end)
+            rec.fired = rec.fired + 1
+            rec.last_fire = now
+            rec.loaded_since = nil
+            return
         end
     end
+    if any_loaded then rec.loaded_since = rec.loaded_since or now else rec.loaded_since = nil end
 end
 
 function PILOT.think(rec, now)
@@ -268,6 +305,14 @@ function PILOT.think(rec, now)
     local bearing = math.deg(math.atan(dy, dx))
     local en = _foeBeams(rec, t, now)
     local D = PILOT.desiredRange(rec, en)
+    -- How fast the target is turning (an Ace fires at a ship busy turning).
+    local tr = t:getRotation()
+    if rec.t_rot and rec.t_rot_at and now > rec.t_rot_at and rec.t_target == t then
+        rec.t_turn = _angDiff(tr, rec.t_rot) / (now - rec.t_rot_at)
+    else
+        rec.t_turn = 0
+    end
+    rec.t_rot, rec.t_rot_at, rec.t_target = tr, now, t
     rec.range_goal = D
 
     -- Aim: the beams' direction on the target, give or take the skill's error.
