@@ -41,7 +41,8 @@ SIM.KINDS = {
 
 function SIM.reset()
     SIM.state = {phase = "idle", loadout = SIM.LOADOUTS[1].id, repeats = SIM.REPEATS, queue = {}, i = 0,
-                 results = {}, order = {}, series = 0}
+                 results = {}, order = {}, series = 0,
+                 pilot = nil}   -- nil: the engine's AI flies the stand-in; else a PILOT skill id
 end
 if not SIM.state then SIM.reset() end
 
@@ -61,12 +62,32 @@ end
 
 function SIM.running() return SIM.state.phase ~= "idle" end
 
+-- Who flies the stand-in: the engine's AI -> each PILOT skill -> the engine's AI.
+function SIM.cyclePilot()
+    if not PILOT then SIM.state.pilot = nil; return nil end
+    local cur = SIM.state.pilot
+    if not cur then SIM.state.pilot = PILOT.SKILLS[1].id; return SIM.state.pilot end
+    for i, sk in ipairs(PILOT.SKILLS) do
+        if sk.id == cur then
+            SIM.state.pilot = PILOT.SKILLS[i + 1] and PILOT.SKILLS[i + 1].id or nil
+            return SIM.state.pilot
+        end
+    end
+    SIM.state.pilot = nil
+    return nil
+end
+
+function SIM.pilotLabel()
+    return SIM.state.pilot and (PILOT.skill(SIM.state.pilot).label .. " (PILOT)") or "engine AI"
+end
+
 -- ── The stand-in ─────────────────────────────────────────────────────────────
--- An AI Light Freighter with the loadout's upgrades and full missile racks, at (x, y), idle.
-function SIM.makeShip(x, y, heading, loadout_id)
+-- An AI Light Freighter with the loadout's upgrades and full missile racks, at (x, y), idle. Faction and
+-- callsign default to the crews' faction and "SIM <loadout>" (the arena's duelist passes its own).
+function SIM.makeShip(x, y, heading, loadout_id, faction, callsign)
     local l = SIM.loadout(loadout_id)
-    local s = CpuShip():setTemplate("Light Freighter"):setFaction(RT.PLAYER_FACTION)
-    s:setCallSign(SIM.NAME .. " " .. l.id)
+    local s = CpuShip():setTemplate("Light Freighter"):setFaction(faction or RT.PLAYER_FACTION)
+    s:setCallSign(callsign or (SIM.NAME .. " " .. l.id))
     s:setPosition(x, y)
     s:setHeading(heading or 0)
     s:orderIdle()
@@ -88,7 +109,10 @@ end
 function SIM.groups(kind)
     if kind == "singles" then
         local out = {}
-        for _, name in ipairs(ARENA.templates()) do out[#out + 1] = {name} end
+        for _, name in ipairs(ARENA.templates()) do
+            -- Ships that move: no gun platforms (a hacking job's Defense platform)
+            if not MATCH or (MATCH.typePower(name).speed or 0) > 0 then out[#out + 1] = {name} end
+        end
         return out
     elseif kind == "roster" then
         local list = ARENA.rosterList()
@@ -163,13 +187,21 @@ function SIM.launch(entry)
     a.side = {st.ship}
     ARENA.clearRoster()
     for _, name in ipairs(entry.group) do ARENA.add(name, 1) end
-    a.bout_info = {sim_series = st.series, sim_run = st.i, sim_loadout = st.loadout, sim_kind = st.kind}
+    a.bout_info = {sim_series = st.series, sim_run = st.i, sim_loadout = st.loadout, sim_kind = st.kind,
+                   sim_pilot = st.pilot or "engine"}
+    if st.pilot and PILOT then
+        PILOT.take(st.ship, {skill = st.pilot, foes = function()
+            local out = {}
+            for _, e in ipairs(a.enemies) do out[#out + 1] = e.ship end
+            return out
+        end})
+    end
     local n, why = ARENA.spawn()
     if not n then return false, why end
     entry.r = a.predicted_r
     local ok, why2 = ARENA.start()
     if not ok then return false, why2 end
-    st.ship:orderRoaming()
+    if PILOT and PILOT.isPiloted(st.ship) then PILOT.engage(st.ship) else st.ship:orderRoaming() end
     st.started_at = _now()
     st.phase = "fighting"
     return true
@@ -247,8 +279,9 @@ end
 -- Every matchup so far: won / lost / timed out, average time and hull lost, MATCH's R (as spawned).
 function SIM.summary(stopped)
     local st = SIM.state
-    local L = {string.format("=== SIM SERIES %d%s: %s, %s, %d fight(s) ===", st.series, stopped and " (stopped)" or "",
-        st.kind or "?", SIM.loadout().label, math.max(0, math.min(st.i, #st.queue)))}
+    local L = {string.format("=== SIM SERIES %d%s: %s, %s, flown by %s, %d fight(s) ===", st.series,
+        stopped and " (stopped)" or "", st.kind or "?", SIM.loadout().label, SIM.pilotLabel(),
+        math.max(0, math.min(st.i, #st.queue)))}
     if ARENA.state.trim and TRIM then L[#L + 1] = "Trim: " .. TRIM.text(ARENA.state.trim) end
     for _, label in ipairs(st.order) do
         local r = st.results[label]
@@ -279,6 +312,7 @@ function SIM.showGM(back)
         return
     end
     addGMFunction("Loadout: " .. SIM.loadout().label, function() SIM.cycleLoadout(); SIM.showGM(back) end)
+    if PILOT then addGMFunction("Flown by: " .. SIM.pilotLabel(), function() SIM.cyclePilot(); SIM.showGM(back) end) end
     addGMFunction(string.format("Repeats - (%d)", st.repeats), function()
         st.repeats = math.max(1, st.repeats - 1); SIM.showGM(back)
     end)

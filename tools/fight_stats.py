@@ -134,7 +134,8 @@ def sim(rows):
     for r in rows:
         trim = ", ".join(f"{k[5:]} {r[k]}" for k in sorted(r) if k.startswith("trim_") and k != "trim_mercy_min"
                          and r[k] not in (0, 1, 1.0))
-        k = (r.get("sim_loadout", "?"), trim or "as built", r.get("enemy_types", "?"))
+        k = (f"{r.get('sim_loadout', '?')}, flown by {r.get('sim_pilot', 'engine')}", trim or "as built",
+             r.get("enemy_types", "?"))
         e = by.setdefault(k, {"n": 0, "won": 0, "timeout": 0, "secs": 0.0, "hull": 0.0, "r": []})
         e["n"] += 1
         e["won"] += 1 if r.get("outcome") == "won" else 0

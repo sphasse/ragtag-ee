@@ -3,7 +3,13 @@
 -- heading - 90), flies forward and backward on impulse_engine.request, boosts and strafes on the combat
 -- thrusters' requests, fires its beams by itself at weapons_target.entity, and loads and fires a tube on command.
 --
--- Not covered: any pilot behaviour (there is none yet); numbers are logged with [PILOT-PROBE].
+-- Then PILOT (ee/ragtag/pilot.lua) on top of them: the range each skill holds; a veteran with the longer beams
+-- backs off a closer enemy to just outside its reach and hits it; a missile dodged; an asteroid behind it not
+-- backed into; the arena's duel (spawned frozen, released by START, held by Freeze, logged with its skill and
+-- loadout) and its GM screen.
+--
+-- Not covered: how well it fights (that is for the arena: Duel the pilot..., and the sim series). Numbers are
+-- logged with [PILOT-PROBE].
 
 T.suite("core")
 require("ragtag/ships_used.lua")
@@ -148,7 +154,179 @@ T.step("missile fired", function()
     say("missile fired: homing left %d", P:getWeaponStorage("Homing") or -1)
 end)
 
-T.step("tidy up", function()
+T.step("tidy up the controls", function()
     if RT.valid(P) then P:destroy() end
     if RT.valid(E) then E:destroy() end
+end)
+
+-- ── PILOT ────────────────────────────────────────────────────────────────────
+require("ragtag/pilot.lua")
+local K = {}
+local X2, Y2 = 400000, 300000
+
+T.step("the range each skill holds", function()
+    local rec = {beams = {reach = 1600}, skill = PILOT.skill("veteran")}
+    T.eq("veteran: just outside a shorter reach", PILOT.desiredRange(rec, {reach = 1000}), 1000 + PILOT.SAFE)
+    T.eq("veteran: no further than 0.92 of its own", PILOT.desiredRange(rec, {reach = 1500}), 1600 * 0.92)
+    rec.skill = PILOT.skill("rookie")
+    T.eq("rookie: brawls", PILOT.desiredRange(rec, {reach = 1000}), 1600 * PILOT.BRAWL)
+    rec.skill = PILOT.skill("veteran")
+    T.eq("veteran: a longer-reached target is brawled", PILOT.desiredRange(rec, {reach = 2000}), 1600 * PILOT.BRAWL)
+end)
+
+T.step("a veteran with the longer beams, an enemy close in", function()
+    K.p = SIM.makeShip(X2, Y2, 90, "decent")   -- heading 90: facing +x
+    K.e = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(X2 + 600, Y2)
+    K.e:orderIdle()
+    K.e:setCanBeDestroyed(false)
+    K.e_hp = hp(K.e)
+    K.en = PILOT.beams(K.e).reach
+    K.rec = PILOT.take(K.p, {skill = "veteran", foes = function() return {K.e} end})
+    T.check("taken: no AI", K.p.components.ai_controller == nil and PILOT.isPiloted(K.p))
+    T.check("held until engaged", not K.rec.active)
+    PILOT.engage(K.p)
+    say("veteran: own reach %.0f, the Adder's %.0f", K.rec.beams.reach, K.en)
+end)
+T.waitFor("it backs off and holds just outside the Adder's reach", function()
+    PILOT.tick(T.now())
+    return RT.dist(K.p, K.e) > K.en + 40 and hp(K.e) < K.e_hp - 5
+end, 30)
+T.step("kiting", function()
+    local d = RT.dist(K.p, K.e)
+    say("kiting: at %.0f (goal %.0f), the Adder lost %.0f", d, K.rec.range_goal or -1, K.e_hp - hp(K.e))
+    T.check("outside the Adder's reach, inside its own", d > K.en and d < K.rec.beams.reach, d)
+    T.check("its beams hit", hp(K.e) < K.e_hp)
+    T.eq("its target", K.rec.target, K.e)
+    PILOT.hold(K.p)
+    T.check("held: no thrust", (K.p.components.impulse_engine.request or 0) == 0)
+end)
+
+-- A missile at it from a second ship: a skill that always dodges.
+T.step("a missile at a pilot that always dodges", function()
+    K.shooter = SIM.makeShip(X2 - 1200, Y2 + 1600, 0, "strong", "Corsairs")
+    K.shooter.components.ai_controller = nil
+    local sk = {id = "test", label = "Test", think = 0.1, aim = 0, kite = true, arcs = false, dodge = 1, boost = false}
+    K.rec = PILOT.take(K.p, {skill = sk, foes = function() return {K.shooter} end})
+    PILOT.engage(K.p)
+    K.shooter:commandLoadTube(1, "Homing")
+end)
+T.waitFor("the shooter loads", function()
+    PILOT.tick(T.now())
+    return K.shooter.components.missile_tubes[2].state == "loaded"
+end, 20)
+T.step("fire", function()
+    K.shooter:setRotation(math.deg(math.atan(-1600, 1200)))
+    K.shooter:commandFireTubeAtTarget(1, K.p)
+end)
+T.waitFor("it sees the missile and dodges", function()
+    PILOT.tick(T.now())
+    return K.rec.dodges >= 1
+end, 20)
+T.step("dodged", function()
+    say("dodge: %d seen, %d dodges", K.rec.missiles_seen, K.rec.dodges)
+    T.check("missile seen", K.rec.missiles_seen >= 1)
+    T.check("strafing", (K.p.components.combat_maneuvering_thrusters.strafe_request or 0) ~= 0)
+    PILOT.hold(K.p)
+    K.shooter:destroy()
+end)
+
+-- An asteroid behind it while it wants to back away from a close enemy.
+T.step("an asteroid behind it", function()
+    K.p:destroy()
+    K.e:setPosition(X2, Y2 - 100000)
+    K.p = SIM.makeShip(X2, Y2 + 20000, 90, "decent")
+    K.e2 = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(X2 + 500, Y2 + 20000)
+    K.e2:orderIdle()
+    K.e2:setCanBeDestroyed(false)
+    K.rock = Asteroid():setPosition(X2 - 450, Y2 + 20000)
+    K.hull = K.p:getHull()
+    K.rec = PILOT.take(K.p, {skill = "veteran", foes = function() return {K.e2} end})
+    PILOT.engage(K.p)
+end)
+T.waitFor("it steers round the rock", function()
+    PILOT.tick(T.now())
+    return K.rec.rock_turns > 3
+end, 6)
+T.wait(6)
+T.step("no collision", function()
+    PILOT.tick(T.now())
+    say("rocks: %d avoiding turns, rock %s, hull %.0f -> %.0f", K.rec.rock_turns, RT.valid(K.rock) and "still there" or "GONE",
+        K.hull, K.p:getHull())
+    T.check("the asteroid is still there", RT.valid(K.rock))
+    T.check("no hull lost", K.p:getHull() >= K.hull - 0.1, K.p:getHull())
+    K.p:destroy(); K.e:destroy(); K.e2:destroy()
+    if RT.valid(K.rock) then K.rock:destroy() end
+end)
+
+-- ── The arena's duel ─────────────────────────────────────────────────────────
+local A, home = nil, {}
+T.step("duel: spawned frozen", function()
+    A = T.P()
+    home.x, home.y = A:getPosition()
+    A:setPosition(500000, 300000)
+    A:setHeading(0)
+    BOUT.LOG_KEY = "ragtag.fightlog.test"
+    BOUT._log = nil
+    BOUT.clearLog()
+    ARENA.reset()
+    ARENA.setDistance(4)
+    ARENA.state.duel.skill = "ace"
+    T.eq("spawned", ARENA.spawnDuel(), 1)
+    K.d = ARENA.state.enemies[1].ship
+    T.check("piloted, held", PILOT.isPiloted(K.d) and not PILOT.ships[K.d].active)
+    T.eq("hostile", K.d:getFaction(), ARENA.state.faction)
+    T.check("roster text", ARENA.report():find("Duelist", 1, true) ~= nil, ARENA.report())
+    T.check("START", ARENA.start())
+    T.check("engaged", PILOT.ships[K.d].active)
+end)
+T.waitFor("duel: it goes for the crew", function()
+    PILOT.tick(T.now()); ARENA.tick(T.now())
+    return PILOT.ships[K.d].target == A
+end, 5)
+T.step("duel: freeze and clear", function()
+    T.check("freeze", ARENA.freeze())
+    T.check("held", not PILOT.ships[K.d].active)
+    ARENA.clear()
+    local rows = BOUT.rows()
+    local r = rows[#rows]
+    T.check("logged: the duel", r and r.slot == "duel" and r.duel_skill == "ace" and r.duel_loadout == "decent",
+        r and (tostring(r.slot) .. " " .. tostring(r.duel_skill)))
+    T.check("gone", not RT.valid(K.d))
+end)
+
+T.step("duel: the GM screen", function()
+    local buttons = {}
+    local add, clear, msg = addGMFunction, clearGMFunctions, addGMMessage
+    addGMFunction = function(label, fn) buttons[#buttons + 1] = {label = label, fn = fn} end
+    clearGMFunctions = function() buttons = {} end
+    addGMMessage = function() end
+    local function has(l) for _, b in ipairs(buttons) do if b.label == l then return true end end return false end
+    local function press(l)
+        for _, b in ipairs(buttons) do if b.label == l then b.fn(); return true end end
+        local all = {}
+        for _, b in ipairs(buttons) do all[#all + 1] = b.label end
+        T.check("gm: button '" .. l .. "'", false, table.concat(all, " | "))
+        return false
+    end
+    local ok, err = pcall(function()
+        ARENA.reset()
+        ARENA.showGM()
+        press("Duel the pilot...")
+        press("Pilot: Veteran")
+        T.eq("gm: skill cycles", ARENA.state.duel.skill, "ace")
+        press("Loadout: " .. SIM.loadout("decent").label)
+        T.eq("gm: loadout cycles", ARENA.state.duel.loadout, "stock")
+        press("Spawn duelist (frozen)")
+        T.check("gm: spawned", #ARENA.state.enemies == 1 and ARENA.state.phase == "frozen")
+        T.check("gm: back on the arena", has("START COMBAT"))
+    end)
+    addGMFunction, clearGMFunctions, addGMMessage = add, clear, msg
+    T.check("gm: no error", ok, tostring(err))
+end)
+
+T.step("tidy up", function()
+    ARENA.clear()
+    ARENA.reset()
+    BOUT.clearLog()
+    A:setPosition(home.x, home.y)
 end)

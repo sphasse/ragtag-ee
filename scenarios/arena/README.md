@@ -49,12 +49,30 @@ recover. The fight log records the trim (`trim_*`) and how far the mercy went (`
 both as the ship types are built (`predicted_r_built`) and as they spawned with the trim (`predicted_r`). The
 rules: `ee/ragtag/trim.lua` (`TRIM`).
 
+## Duel the pilot
+**Duel the pilot...** spawns one Light Freighter flown by `PILOT` (`ee/ragtag/pilot.lua`), a pilot written in
+Lua that fights more like a crew than the engine's AI does. Choose its **Pilot** skill and its **Loadout** (the same
+ones as the sim series), then **Spawn duelist (frozen)** and **START COMBAT** as usual: it is logged, reported,
+trimmed and rated like any arena fight (`slot` "duel", `duel_skill`, `duel_loadout`).
+
+What it does, every reaction time (Rookie 0.6 s, Veteran 0.3 s, Ace 0.12 s):
+- **Range:** with the longer beams it sits just outside your reach and backs off on reverse impulse when you close
+  (Veteran, Ace); otherwise, and always as a Rookie, it closes to 0.7 of its own reach and brawls.
+- **Aim:** turns to keep you in its beams' arc, give or take an aim error (10 / 5 / 2 degrees); its beams fire
+  by themselves.
+- **Arcs** (Ace): strafes out of your beam arcs when you have it in them.
+- **Missiles:** loads every tube and fires the one facing you; dodges yours sideways with the combat thrusters
+  (25 / 55 / 85% of them).
+- **Asteroids:** strafes away from one close by and will not back or drive into it.
+It does not manage power, shields or repairs, and runs only as fast as the ship's own engines and thrusters.
+
 ## Sim series: unattended fights
 **Sim series...** runs fights with nobody at the controls: an AI-flown Light Freighter (the stand-in) against
 each matchup in turn, a few times over (**Repeats**), at the arena's distance, faction and trim, 120U south of the
 player ships (which take no part). **Loadout**: Decent (the sandbox Magpie's upgrades on 2026-11-30: armor II,
 heavy beams, beam coils II, engine tune, combat thrusters, reactor, missile racks), Stock, or Strong (decent plus
-Shield II, Turn II, Accel II and a bow tube). **Run**: each ship type alone, the roster, or a spread of eight
+Shield II, Turn II, Accel II and a bow tube). **Flown by**: the engine's AI, or `PILOT` at
+any skill (see Duel the pilot). **Run**: each ship type alone (ships that move: no gun platforms), the roster, or a spread of eight
 groups from R 0.5 to 2.6 against the stand-in. Each fight ends when one side is gone or after 4 minutes
 ("timeout"); while a series runs the arena screen shows only its progress and **STOP**. At the end the GM gets a
 summary (won, average time, hull lost and R for each matchup); every fight is in the fight log with source `sim`:

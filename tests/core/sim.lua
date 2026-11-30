@@ -87,6 +87,45 @@ T.step("logged and handed back", function()
     SIM.MAX_SECS, SIM.GAP_SECS = saved.max, saved.gap
 end)
 
+-- Flown by PILOT instead of the engine's AI.
+T.step("a series flown by the pilot", function()
+    require("ragtag/pilot.lua")
+    SIM.MAX_SECS, SIM.GAP_SECS = 6, 0.5
+    SIM.state.repeats = 1
+    T.eq("flown by: cycles to a pilot", SIM.cyclePilot(), PILOT.SKILLS[1].id)
+    SIM.state.pilot = "veteran"
+    T.eq("queued", SIM.start("roster"), 1)
+end)
+T.waitFor("piloted fight under way", function()
+    ARENA.tick(T.now()); SIM.tick(T.now()); PILOT.tick(T.now())
+    return SIM.state.phase == "fighting" and PILOT.isPiloted(SIM.state.ship)
+end, 5)
+T.step("piloted", function()
+    T.check("no engine AI", SIM.state.ship.components.ai_controller == nil)
+    T.check("engaged", PILOT.ships[SIM.state.ship].active)
+end)
+T.waitFor("piloted series done", function()
+    ARENA.tick(T.now()); SIM.tick(T.now()); PILOT.tick(T.now())
+    return not SIM.running()
+end, 20)
+T.step("logged as piloted", function()
+    local rows = BOUT.rows()
+    local r = rows[#rows]
+    T.eq("row: flown by", r and r.sim_pilot, "veteran")
+    T.check("summary says who flew", SIM.summary():find("Veteran", 1, true) ~= nil, SIM.summary())
+    SIM.state.pilot = nil
+    SIM.state.repeats = 2
+    SIM.MAX_SECS, SIM.GAP_SECS = saved.max, saved.gap
+end)
+
+T.step("the singles leave out ships that cannot move", function()
+    local groups = SIM.groups("singles")
+    local names = {}
+    for _, g in ipairs(groups) do names[g[1]] = true end
+    T.check("singles: no Defense platform", not names["Defense platform"])
+    T.check("singles: an Adder", names["Adder MK5"])
+end)
+
 T.step("the spread series' groups", function()
     local groups = SIM.groups("spread")
     T.check("spread: several groups", groups and #groups >= 4, groups and #groups)

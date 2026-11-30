@@ -30,7 +30,8 @@ function ARENA.reset()
                    offers = nil,      -- MATCH.offer's three opponents, when the GM asked for them
                    taken = nil,       -- the offer the roster came from ({slot, r_value, ...}), cleared by any edit
                    trim = TRIM and TRIM.settings() or nil,   -- how hard the enemies fight (TRIM), kept across fights
-                   mercy = 1, mercy_min = 1}                 -- this fight's mercy factor, and the lowest it went
+                   mercy = 1, mercy_min = 1,                 -- this fight's mercy factor, and the lowest it went
+                   duel = {skill = "veteran", loadout = "decent"}}   -- the duelist (PILOT), kept across fights
 end
 if not ARENA.state then ARENA.reset() end
 
@@ -188,16 +189,27 @@ function ARENA.spawn()
         s:setHeading((heading + 180) % 360)
         s:orderIdle()
         st.enemies[#st.enemies + 1] = {ship = s, template = name, strength = RT.shipStrength(s).total}
-        if TRIM and st.trim then TRIM.capture(s); TRIM.apply(s, st.trim, 1, st.crew_reach) end
+    end
+    ARENA._spawned(list, ARENA.rosterText(), st.taken and st.taken.slot or "custom", crew)
+    log("[ARENA] spawned " .. n .. " (" .. st.roster_text .. ") at " .. st.dist_u .. "U, " .. st.faction)
+    return n
+end
+
+-- After a spawn (the roster or the duelist): the trim on every enemy, the fight's bookkeeping and R.
+function ARENA._spawned(list, roster_text, slot, crew)
+    local st = ARENA.state
+    for _, e in ipairs(st.enemies) do
+        if TRIM and st.trim then TRIM.capture(e.ship); TRIM.apply(e.ship, st.trim, 1, st.crew_reach) end
     end
     st.phase, st.spawned_at, st.started_at, st.ended_at, st.result = "frozen", _now(), nil, nil, nil
     st.mercy, st.mercy_min = 1, 1
     st.spawn_dist_u = st.dist_u
     st.spawn_faction = st.faction
-    st.roster_text = ARENA.rosterText()
-    st.spawn_slot = st.taken and st.taken.slot or "custom"
+    st.roster_text = roster_text
+    st.spawn_slot = slot
     -- R as built (the ship types' numbers), and as they spawned: the trim's beam damage, fire rate, reach and
     -- reload, and its missile damage (agility and mobility are not in the model).
+    st.bout_info_duel = nil
     st.predicted_r_built = crew and MATCH.ratio(crew, list, st.skill_r) or nil
     if crew then
         local powers = {}
@@ -209,8 +221,47 @@ function ARENA.spawn()
     else
         st.predicted_r = nil
     end
-    log("[ARENA] spawned " .. n .. " (" .. st.roster_text .. ") at " .. st.dist_u .. "U, " .. st.faction)
-    return n
+end
+
+-- ── The duel (PILOT) ─────────────────────────────────────────────────────────
+-- One Light Freighter with a SIM loadout, flown by PILOT at a chosen skill: frozen like any spawn, released
+-- by START. Fights the arena's side. Returns 1, or nil and why not.
+function ARENA.spawnDuel()
+    if not (PILOT and SIM) then return nil, "PILOT and SIM are not loaded." end
+    local cx, cy = ARENA.centre()
+    if not cx then return nil, "No player ship in the arena." end
+    ARENA.clear()
+    local st = ARENA.state
+    local lead = st.side and _players()[1] or RT.player
+    local heading = RT.valid(lead) and lead:getHeading() or 0
+    local crew = MATCH and MATCH.crewPower(_players()) or nil
+    st.crew_reach = crew and crew.reach or nil
+    local a = math.rad(heading - 90)
+    local d = st.dist_u * U
+    local skill, l = PILOT.skill(st.duel.skill), SIM.loadout(st.duel.loadout)
+    local s = SIM.makeShip(cx + math.cos(a) * d, cy + math.sin(a) * d, (heading + 180) % 360, l.id, st.faction,
+        "Duelist " .. skill.label)
+    PILOT.take(s, {skill = skill.id, foes = _players})
+    st.enemies = {{ship = s, template = "Light Freighter", strength = RT.shipStrength(s).total, pilot = true}}
+    ARENA._spawned({"Light Freighter"}, string.format("Duelist: Light Freighter (%s), %s pilot", l.id, skill.label),
+        "duel", crew)
+    st.bout_info_duel = {duel_skill = skill.id, duel_loadout = l.id}
+    log("[ARENA] duelist (" .. skill.id .. ", " .. l.id .. ") at " .. st.dist_u .. "U, " .. st.faction)
+    return 1
+end
+
+function ARENA.cycleDuelSkill()
+    local i = 1
+    for k, sk in ipairs(PILOT.SKILLS) do if sk.id == ARENA.state.duel.skill then i = k end end
+    ARENA.state.duel.skill = PILOT.SKILLS[i % #PILOT.SKILLS + 1].id
+    return ARENA.state.duel.skill
+end
+
+function ARENA.cycleDuelLoadout()
+    local i = 1
+    for k, l in ipairs(SIM.LOADOUTS) do if l.id == ARENA.state.duel.loadout then i = k end end
+    ARENA.state.duel.loadout = SIM.LOADOUTS[i % #SIM.LOADOUTS + 1].id
+    return ARENA.state.duel.loadout
 end
 
 local function _liveEnemies()
@@ -228,7 +279,9 @@ function ARENA.start()
     end
     local live = _liveEnemies()
     if #live == 0 then return false, "Every enemy is already gone." end
-    for _, e in ipairs(live) do e.ship:orderRoaming() end
+    for _, e in ipairs(live) do
+        if PILOT and PILOT.isPiloted(e.ship) then PILOT.engage(e.ship) else e.ship:orderRoaming() end
+    end
     -- What the crews had when it started: the report says what the fight cost them.
     st.crews = {}
     for _, p in ipairs(_players()) do
@@ -245,6 +298,7 @@ function ARENA.start()
             slot = st.spawn_slot, predicted_r = r2(st.predicted_r), predicted_r_built = r2(st.predicted_r_built),
             skill_r = st.skill_r, dist_u = st.spawn_dist_u, faction = st.spawn_faction}}
         for k, v in pairs(st.bout_info or {}) do st.bout.info[k] = v end
+        for k, v in pairs(st.bout_info_duel or {}) do st.bout.info[k] = v end
         if TRIM and st.trim then TRIM.fields(st.trim, st.bout.info) end
     end
     st.phase = "fighting"
@@ -256,7 +310,9 @@ end
 function ARENA.freeze()
     local st = ARENA.state
     if st.phase ~= "fighting" then return false, "Not fighting." end
-    for _, e in ipairs(_liveEnemies()) do e.ship:orderIdle() end
+    for _, e in ipairs(_liveEnemies()) do
+        if PILOT and PILOT.isPiloted(e.ship) then PILOT.hold(e.ship) else e.ship:orderIdle() end
+    end
     st.phase = "frozen"
     return true
 end
@@ -620,6 +676,20 @@ local function showLog()
     end)
 end
 
+-- The duel: a Light Freighter flown by PILOT.
+local function showDuel()
+    clearGMFunctions()
+    local d = ARENA.state.duel
+    addGMFunction("← Arena", showArena)
+    addGMFunction("Pilot: " .. PILOT.skill(d.skill).label, function() ARENA.cycleDuelSkill(); showDuel() end)
+    addGMFunction("Loadout: " .. SIM.loadout(d.loadout).label, function() ARENA.cycleDuelLoadout(); showDuel() end)
+    addGMFunction("Spawn duelist (frozen)", function()
+        local n, why = ARENA.spawnDuel()
+        say(n and ARENA.report() or why)
+        showArena()
+    end)
+end
+
 -- Trim: overall, mercy, and each lever (TRIM.LEVERS); changes reach the enemies in the arena at once.
 local showTrim
 local function showLever(id, label)
@@ -665,6 +735,7 @@ showArena = function()
         if SIM.running() then return end   -- the series has the arena: nothing else until it ends or is stopped
     end
     addGMFunction(string.format("Enemies... (%d)", ARENA.rosterSize()), function() showPicker(1) end)
+    if PILOT and SIM then addGMFunction("Duel the pilot...", showDuel) end
     addGMFunction("Offer three opponents", function()
         local offers, why = ARENA.offer()
         say(offers and ARENA.offerText(offers) or why)
