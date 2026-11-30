@@ -15,6 +15,7 @@ require("ragtag/bout.lua")            -- BOUT: the fight log (scriptstorage.json
 require("ragtag/match.lua")           -- MATCH: time-to-kill model, three opponents
 require("ragtag/trim.lua")            -- TRIM: how hard enemies fight, and mercy as the crews' hull goes
 require("ragtag/arena.lua")
+require("ragtag/sim.lua")             -- SIM: unattended series of fights with an AI stand-in (Sim series...)
 require("ragtag/ship_templates.lua")  -- custom playership templates; must load before init
 
 -- The ships on offer: stock Light Freighters, the Drift's sister ships.
@@ -97,4 +98,5 @@ end
 function update(delta)
     RT.update(delta)
     ARENA.tick(getScenarioTime())
+    SIM.tick(getScenarioTime())
 end

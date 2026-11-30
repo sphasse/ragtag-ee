@@ -9,6 +9,12 @@ rows are merged (a row is its run's session id + sequence number), so the same f
   python3 tools/fight_stats.py a.json b.json --crew 3             # one crew only (repeat --crew for more)
   python3 tools/fight_stats.py scriptstorage.json --csv fights.csv
   python3 tools/fight_stats.py scriptstorage.json --correlate     # which stats track the crews' rating
+  python3 tools/fight_stats.py scriptstorage.json --sim           # the arena's sim series, by matchup
+
+--sim groups the AI stand-in's fights (source "sim", ee/ragtag/sim.lua) by loadout, trim and enemy group:
+how often the stand-in won, the average time and hull lost, and MATCH's predicted R, sorted by R, so a
+matchup the model misjudges stands out (a high R lost, a low R won). The rank correlation of R with
+the win rate says how well R orders them.
 
 --correlate ranks every numeric stat by its rank correlation (Spearman) with the crews' rating
 (1 far too easy ... 3 good fight ... 5 far too hard; rows from before the 1-5 scale, rated 1-3, are read
@@ -119,6 +125,45 @@ def correlate(rows):
         print(f"  {k:18s} {rho:+.2f} {bar}")
 
 
+def sim(rows):
+    rows = [r for r in rows if r.get("source") == "sim"]
+    if not rows:
+        print("No sim fights (the arena's Sim series... screen makes them).")
+        return
+    by = {}
+    for r in rows:
+        trim = ", ".join(f"{k[5:]} {r[k]}" for k in sorted(r) if k.startswith("trim_") and k != "trim_mercy_min"
+                         and r[k] not in (0, 1, 1.0))
+        k = (r.get("sim_loadout", "?"), trim or "as built", r.get("enemy_types", "?"))
+        e = by.setdefault(k, {"n": 0, "won": 0, "timeout": 0, "secs": 0.0, "hull": 0.0, "r": []})
+        e["n"] += 1
+        e["won"] += 1 if r.get("outcome") == "won" else 0
+        e["timeout"] += 1 if r.get("outcome") == "timeout" else 0
+        e["secs"] += float(r.get("secs") or 0)
+        e["hull"] += float(r.get("hull_lost_pct") or 0)
+        if isinstance(r.get("predicted_r"), (int, float)):
+            e["r"].append(float(r["predicted_r"]))
+    print(f"{len(rows)} sim fights, {len(by)} matchups")
+    groups = {}
+    for (loadout, trim, enemies), e in by.items():
+        groups.setdefault((loadout, trim), []).append((enemies, e))
+    for (loadout, trim), items in sorted(groups.items()):
+        print(f"\nloadout {loadout}, trim: {trim}")
+        print(f"  {'R':>5}  {'won':>7}  {'avg':>5}  {'hull':>5}  enemies")
+        pts = []
+        for enemies, e in sorted(items, key=lambda t: -(sum(t[1]["r"]) / len(t[1]["r"]) if t[1]["r"] else 0)):
+            r = sum(e["r"]) / len(e["r"]) if e["r"] else None
+            secs = e["secs"] / e["n"]
+            to = f" ({e['timeout']} t/o)" if e["timeout"] else ""
+            print(f"  {r if r is not None else float('nan'):5.2f}  {e['won']:>3}/{e['n']:<3}  "
+                  f"{int(secs // 60)}:{int(secs % 60):02d}  {e['hull'] / e['n']:4.0f}%  {enemies.replace('+', ', ')}{to}")
+            if r is not None:
+                pts.append((r, e["won"] / e["n"]))
+        if len(pts) >= 3:
+            print(f"  R against win rate (rank correlation): {spearman([p[0] for p in pts], [p[1] for p in pts]):+.2f}"
+                  " (near +1: R orders these matchups well)")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="+", help="scriptstorage.json file(s)")
@@ -127,6 +172,7 @@ def main():
     ap.add_argument("--source", help="only rows from this source (arena, pit, ...)")
     ap.add_argument("--csv", help="write the rows to this CSV file")
     ap.add_argument("--correlate", action="store_true", help="rank the stats by correlation with the rating")
+    ap.add_argument("--sim", action="store_true", help="the AI stand-in's sim series, by matchup")
     args = ap.parse_args()
 
     rows = load(args.files, args.key)
@@ -145,6 +191,8 @@ def main():
         print(f"wrote {len(rows)} rows to {args.csv}")
     if args.correlate:
         correlate(rows)
+    if args.sim:
+        sim(rows)
 
 
 if __name__ == "__main__":

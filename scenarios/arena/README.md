@@ -27,16 +27,45 @@ of upgrades? Open space, no universe, no jobs or arcs, nothing saved. The rules 
    north. **Clear enemies** removes what is left.
 
 ## Trim: how hard the enemies fight
-**Trim...** tunes the enemies without adding ships and without changing anything a scan shows (hull, shields,
-beam damage, range and arcs stay as the ship type has them). Each lever multiplies the ship type's own value;
-above 1 is harder: **turn rate, acceleration, top speed, combat boost, beam fire rate, tube reload, missile
-agility** (each enemy missile's homing turn rate as it launches). **Overall** multiplies them all. Steps of 0.05,
-from 0.5 to 1.6. Changes reach the enemies in the arena at once and the next spawn.
+**Trim...** tunes the enemies without adding ships (hull, shields and beam arcs stay as the ship type has them).
+Each lever multiplies the ship type's own value; above 1 is harder: **turn rate, acceleration, top speed, combat
+boost, beam fire rate, beam damage, tube reload, missile agility, missile damage** (the missile levers are set on
+each enemy missile as it launches: its homing turn rate and its blast). **Overall** multiplies them all except the
+two damage levers (it already sets fire rate and reload). Steps of 0.05, from 0.5 to 1.6. Changes reach the enemies
+in the arena at once and the next spawn.
+
+**Style: lively** sets fire rate x1.5 with beam damage x0.65, and missile agility x1.6 with missile damage x0.65:
+about the same damage a second in more, smaller hits, and missiles that are harder to shake but forgive one that
+lands. Damage comes in steadily, so flying well (out of their arcs, away from the missiles) shows sooner.
+
+**Reach** (as built / 80 / 85 / 90 / 95%): every enemy's beams are scaled so its longest reaches that share of the
+crews' longest beam. Short-ranged ships get nearly the crews' reach, long-ranged ones lose a little; a crew that
+keeps its distance, and can match their speed, hits them without being hit. Not affected by Overall or mercy.
 
 **Mercy as hull drops** (Off / Gentle / Strong): as the worst-hit crew ship loses hull in a fight, the enemies ease
-off, from no easing at 10% of the hull lost to 15% (Gentle) or 30% (Strong) easier at 50%, smoothly. It never
-tightens again within a fight. So a fight can open hard (Overall 1.2) and still leave room to recover. The fight log
-records the trim (`trim_*`) and how far the mercy went (`trim_mercy_min`). The rules: `ee/ragtag/trim.lua` (`TRIM`).
+off (every lever but reach), from no easing at 10% of the hull lost to 15% (Gentle) or 30% (Strong) easier at 50%,
+smoothly. It never tightens again within a fight. So a fight can open hard (Overall 1.2) and still leave room to
+recover. The fight log records the trim (`trim_*`) and how far the mercy went (`trim_mercy_min`). R is reported
+both as the ship types are built (`predicted_r_built`) and as they spawned with the trim (`predicted_r`). The
+rules: `ee/ragtag/trim.lua` (`TRIM`).
+
+## Sim series: unattended fights
+**Sim series...** runs fights with nobody at the controls: an AI-flown Light Freighter (the stand-in) against
+each matchup in turn, a few times over (**Repeats**), at the arena's distance, faction and trim, 120U south of the
+player ships (which take no part). **Loadout**: Decent (the sandbox Magpie's upgrades on 2026-11-30: armor II,
+heavy beams, beam coils II, engine tune, combat thrusters, reactor, missile racks), Stock, or Strong (decent plus
+Shield II, Turn II, Accel II and a bow tube). **Run**: each ship type alone, the roster, or a spread of eight
+groups from R 0.5 to 2.6 against the stand-in. Each fight ends when one side is gone or after 4 minutes
+("timeout"); while a series runs the arena screen shows only its progress and **STOP**. At the end the GM gets a
+summary (won, average time, hull lost and R for each matchup); every fight is in the fight log with source `sim`:
+`python3 tools/fight_stats.py scriptstorage.json --sim`. Fights run in real time, one after another: a series
+of 20 types x 3 is two to three hours, so leave it running.
+
+What it measures: the engine's AI closes to about 0.7 of its beam range and brawls. It does not kite, manage
+power or repair, so a stand-in with long beams fares far worse than a crew would (the first trial: decent loadout
+against an Adder MK5 and a Phobos T3, R 4.1, lost both). Read it as which enemies and groups are stronger
+than which, and whether R ranks them in the right order, not as how a crew would do.
+The rules: `ee/ragtag/sim.lua` (`SIM`).
 
 ## Three opponents
 **Offer three opponents** builds every group of one to four ships from the arena's types and picks one near

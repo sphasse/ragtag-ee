@@ -39,8 +39,9 @@ MATCH.KITE_MARGIN = 150     -- world units: the crews' reach must beat the enemy
 -- ── One ship's numbers ───────────────────────────────────────────────────────
 -- {ehp, dps, beam_dps, reach, speed}: effective hit points; damage a second (beams, plus missiles: as fast
 -- as the tubes load, but no more than the stock spread over MATCH.FIGHT_SECS), and the beams' part of it;
--- the longest beam's range and the impulse speed (world units).
-function MATCH.power(s)
+-- the longest beam's range and the impulse speed (world units). missile_mult (default 1) scales the missiles'
+-- damage (TRIM's mdamage lever is set on each missile in flight, so the ship cannot show it).
+function MATCH.power(s, missile_mult)
     local ehp, dps, reach = s:getHullMax() or 0, 0, 0
     pcall(function()
         for i = 0, (s:getShieldCount() or 0) - 1 do ehp = ehp + MATCH.SHIELD_WEIGHT * (s:getShieldMax(i) or 0) end
@@ -74,7 +75,7 @@ function MATCH.power(s)
             end
             local per_shot = stock / count
             local rate = tubes * per_shot / (load / tubes)
-            dps = dps + math.min(rate, stock / MATCH.FIGHT_SECS)
+            dps = dps + math.min(rate, stock / MATCH.FIGHT_SECS) * (missile_mult or 1)
         end
     end
     local okv, speed = pcall(function() return s:getImpulseMaxSpeed() end)
@@ -122,12 +123,19 @@ end
 
 -- R for a group (a list of type names) against the crews' power, with skill rating r (default 1).
 function MATCH.ratio(crew, group, r)
+    local powers = {}
+    for i, name in ipairs(group) do powers[i] = {power = MATCH.typePower(name), name = name} end
+    return MATCH.ratioPowers(crew, powers, r)
+end
+
+-- The same for ships as they are ({{power = MATCH.power(ship), name = type name}, ...}): a spawned, trimmed group.
+function MATCH.ratioPowers(crew, powers, r)
     local ehp, dps = 0, 0
-    for _, name in ipairs(group) do
-        local pw = MATCH.typePower(name)
+    for _, e in ipairs(powers) do
+        local pw = e.power
         ehp = ehp + pw.ehp
         local beam = (pw.beam_dps or pw.dps) * MATCH.kiteFactor(crew, pw)
-        dps = dps + (beam + (pw.dps - (pw.beam_dps or pw.dps))) * (MATCH.TYPE_FACTOR[name] or 1)
+        dps = dps + (beam + (pw.dps - (pw.beam_dps or pw.dps))) * (MATCH.TYPE_FACTOR[e.name] or 1)
     end
     if crew.dps <= 0 or ehp <= 0 then return 0 end
     if dps <= 0 then return math.huge end

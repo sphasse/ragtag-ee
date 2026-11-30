@@ -1,12 +1,21 @@
 -- ee/ragtag/trim.lua
--- TRIM: how hard enemy ships fight, tuned without adding or removing ships and without touching what a crew
--- can see on a scan (hull, shields, beam damage, range and arcs stay as the ship type has them). Each lever
--- is a multiplier on the ship type's own value; above 1 is harder:
+-- TRIM: how hard enemy ships fight, tuned without adding or removing ships. Hull, shields and beam arcs stay
+-- as the ship type has them. Each lever is a multiplier on the ship type's own value; above 1 is harder:
 --   turn     turn rate              accel    acceleration           speed    top impulse speed
 --   boost    combat boost/strafe    fire     beam fire rate (the cycle time is divided by it)
---   reload   tube reload (the load time is divided by it)          missile  missile agility (homing turn
---                                                                            rate, set as each one launches)
--- A lever's factor = overall x that lever x the mercy factor, kept within TRIM.MIN..TRIM.MAX.
+--   damage   beam damage per shot   reload   tube reload (the load time is divided by it)
+--   missile  missile agility (homing turn rate)     mdamage  missile damage (both set as each one launches)
+-- A lever's factor = overall x that lever x the mercy factor, kept within TRIM.MIN..TRIM.MAX. The two damage
+-- levers leave out overall (it already sets the fire rate and reload: both would square the damage a second).
+--
+-- Reach (settings.reach, nil = as built): every enemy beam is scaled so the ship's longest one reaches that
+-- share of the crews' longest beam (TRIM.apply's crew_reach). Below 1, a crew that keeps its distance (and can
+-- match the enemy's speed) hits without being hit; above the enemy's own range, it closes the gap to "nearly".
+-- Not touched by overall or mercy.
+--
+-- Style "lively" (TRIM.LIVELY): more, smaller hits for the same damage a second: beams fire faster for less a
+-- shot, missiles turn harder for less a hit. Damage taken is steadier, and flying well (out of the arcs, away
+-- from the missiles) shows sooner.
 --
 -- Mercy: as the crew's hull goes, the enemies ease off, so a fight can open harder and still leave room to
 -- recover. The factor falls smoothly from 1 at TRIM.MERCY_FROM of the hull lost (the worst-hit crew ship's,
@@ -24,9 +33,13 @@ TRIM.LEVERS = {
     {id = "speed",   label = "Top speed"},
     {id = "boost",   label = "Combat boost"},
     {id = "fire",    label = "Beam fire rate"},
+    {id = "damage",  label = "Beam damage"},
     {id = "reload",  label = "Tube reload"},
     {id = "missile", label = "Missile agility"},
+    {id = "mdamage", label = "Missile damage"},
 }
+TRIM.REACH = {0.80, 0.85, 0.90, 0.95}   -- the choices for settings.reach (nil: as built)
+TRIM.LIVELY = {fire = 1.5, damage = 0.65, missile = 1.6, mdamage = 0.65}
 TRIM.MIN, TRIM.MAX = 0.5, 1.6
 TRIM.STEP = 0.05
 TRIM.MERCY = {{label = "Off", strength = 0}, {label = "Gentle", strength = 0.15}, {label = "Strong", strength = 0.30}}
@@ -35,14 +48,44 @@ TRIM.MERCY_FROM, TRIM.MERCY_FULL = 0.10, 0.50
 TRIM._base = TRIM._base or {}   -- ship -> its own values (an entity is the same key however it is reached)
 
 function TRIM.settings()
-    return {overall = 1.0, lever = {}, mercy = 0}
+    return {overall = 1.0, lever = {}, mercy = 0, reach = nil}
+end
+
+-- The "lively" style on top of whatever else is set (or off again: those levers back to as built).
+function TRIM.setLively(settings, on)
+    for id, v in pairs(TRIM.LIVELY) do settings.lever[id] = on and v or nil end
+    return on
+end
+
+function TRIM.isLively(settings)
+    for id, v in pairs(TRIM.LIVELY) do
+        if math.abs((settings.lever[id] or 1) - v) > 1e-9 then return false end
+    end
+    return true
+end
+
+-- Reach: as built -> 0.80 -> ... -> 0.95 -> as built.
+function TRIM.cycleReach(settings)
+    if not settings.reach then settings.reach = TRIM.REACH[1]; return settings.reach end
+    for i, v in ipairs(TRIM.REACH) do
+        if math.abs(v - settings.reach) < 1e-9 then settings.reach = TRIM.REACH[i + 1]; return settings.reach end
+    end
+    settings.reach = nil
+    return nil
+end
+
+function TRIM.reachLabel(settings)
+    return settings.reach and string.format("%.0f%% of the crews'", settings.reach * 100) or "as built"
 end
 
 local function _clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
 
+TRIM.NOT_OVERALL = {damage = true, mdamage = true}
+
 -- The factor for one lever.
 function TRIM.factor(settings, id, mercy)
-    local f = (settings.overall or 1) * (settings.lever[id] or 1) * (mercy or 1)
+    local overall = TRIM.NOT_OVERALL[id] and 1 or (settings.overall or 1)
+    local f = overall * (settings.lever[id] or 1) * (mercy or 1)
     return _clamp(f, TRIM.MIN, TRIM.MAX)
 end
 
@@ -87,6 +130,7 @@ function TRIM.text(settings)
         local v = settings.lever[l.id]
         if v then parts[#parts + 1] = string.format("%s %.2f", l.id, v) end
     end
+    if settings.reach then parts[#parts + 1] = string.format("reach %.2f", settings.reach) end
     if (settings.mercy or 0) > 0 then parts[#parts + 1] = "mercy " .. TRIM.mercyLabel(settings) end
     return #parts > 0 and table.concat(parts, ", ") or "as built"
 end
@@ -99,6 +143,7 @@ function TRIM.fields(settings, out)
         if settings.lever[l.id] then out["trim_" .. l.id] = settings.lever[l.id] end
     end
     out.trim_mercy = settings.mercy or 0
+    if settings.reach then out.trim_reach = settings.reach end
     return out
 end
 
@@ -127,8 +172,9 @@ function TRIM.capture(ship)
     return b
 end
 
--- Set a ship's levers from its own values. `mercy` defaults to 1.
-function TRIM.apply(ship, settings, mercy)
+-- Set a ship's levers from its own values. `mercy` defaults to 1; `crew_reach` (world units, the crews'
+-- longest beam) is needed for settings.reach.
+function TRIM.apply(ship, settings, mercy, crew_reach)
     local b = TRIM.capture(ship)
     if not b then return false end
     local function f(id) return TRIM.factor(settings, id, mercy) end
@@ -141,14 +187,23 @@ function TRIM.apply(ship, settings, mercy)
             if c then c.boost_speed, c.strafe_speed = b.boost * f("boost"), (b.strafe or 0) * f("boost") end
         end)
     end
+    local reach_k = 1
+    if settings.reach and crew_reach and crew_reach > 0 then
+        local own = 0
+        for _, bm in pairs(b.beams) do own = math.max(own, bm.range) end
+        if own > 0 then reach_k = settings.reach * crew_reach / own end
+    end
     for i, bm in pairs(b.beams) do
-        pcall(function() ship:setBeamWeapon(i, bm.arc, bm.dir, bm.range, bm.cycle / f("fire"), bm.damage) end)
+        pcall(function()
+            ship:setBeamWeapon(i, bm.arc, bm.dir, bm.range * reach_k, bm.cycle / f("fire"), bm.damage * f("damage"))
+        end)
     end
     for i, t in pairs(b.tubes) do pcall(function() ship:setTubeLoadTime(i, t / f("reload")) end) end
     return true
 end
 
--- An enemy missile just seen in flight: its homing turn rate by the missile lever (once per missile).
+-- An enemy missile just seen in flight: its homing turn rate by the missile lever and its damage by the
+-- mdamage lever (once per missile).
 TRIM._missiles = TRIM._missiles or {}
 function TRIM.onMissile(missile, settings, mercy)
     if TRIM._missiles[missile] then return false end
@@ -156,6 +211,11 @@ function TRIM.onMissile(missile, settings, mercy)
     local ok = pcall(function()
         local h = missile.components.missile_homing
         if h and h.turn_rate then h.turn_rate = h.turn_rate * TRIM.factor(settings, "missile", mercy) end
+    end)
+    pcall(function()
+        local x = missile.components.explode_on_touch
+        local k = TRIM.factor(settings, "mdamage", mercy)
+        if x and k ~= 1 then x.damage_at_center, x.damage_at_edge = x.damage_at_center * k, x.damage_at_edge * k end
     end)
     return ok
 end

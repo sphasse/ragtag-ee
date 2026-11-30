@@ -1,0 +1,133 @@
+-- SIM (ee/ragtag/sim.lua): the arena's unattended series. The AI stand-in (a Light Freighter with a loadout's
+-- upgrades and full racks), a roster series of two short fights run one after another far from the player
+-- ships, each logged by BOUT with source "sim", a fight that runs out of time logged as "timeout", the summary,
+-- the arena handed back (roster restored, the player ships its side again), the spread series' groups in R
+-- order, and the GM screen.
+--
+-- Not covered: who wins (the AI flies as it flies); fights are cut short (SIM.MAX_SECS) to keep the test quick.
+
+T.suite("core")
+require("ragtag/ships_used.lua")
+require("ragtag/bout.lua")
+require("ragtag/match.lua")
+require("ragtag/trim.lua")
+require("ragtag/arena.lua")
+require("ragtag/sim.lua")
+BOUT.LOG_KEY = "ragtag.fightlog.test"
+BOUT._log = nil
+
+local A
+local saved = {}
+
+T.step("the stand-in", function()
+    A = T.P()
+    BOUT.clearLog()
+    ARENA.reset()
+    SIM.reset()
+    local stock = SIM.makeShip(-600000, -600000, 0, "stock")
+    local decent = SIM.makeShip(-610000, -600000, 0, "decent")
+    T.check("stand-in: an AI ship", isObjectType(decent, "CpuShip"))
+    T.check("stand-in: upgrades fitted (more hull)", decent:getHullMax() > stock:getHullMax(),
+        decent:getHullMax() .. " vs " .. stock:getHullMax())
+    T.check("stand-in: full racks", (decent:getWeaponStorage("Homing") or 0) > 0 and
+        decent:getWeaponStorage("Homing") == decent:getWeaponStorageMax("Homing"))
+    T.check("stand-in: not a player ship", not isObjectType(decent, "PlayerSpaceship"))
+    stock:destroy(); decent:destroy()
+end)
+
+T.step("a roster series", function()
+    saved.max, saved.gap = SIM.MAX_SECS, SIM.GAP_SECS
+    SIM.MAX_SECS, SIM.GAP_SECS = 8, 0.5
+    ARENA.add("Adder MK5", 1)
+    ARENA.setDistance(3)
+    SIM.state.repeats = 2
+    local n, why = SIM.start("roster")
+    T.eq("queued", n, 2, why)
+    T.check("running", SIM.running())
+    T.check("a second series is refused", SIM.start("roster") == nil)
+end)
+
+T.waitFor("the first fight starts", function()
+    ARENA.tick(T.now()); SIM.tick(T.now())
+    return SIM.state.phase == "fighting"
+end, 5)
+
+T.step("fighting far from the crews", function()
+    local s = SIM.state.ship
+    T.check("the stand-in is out", RT.valid(s))
+    local x, y = s:getPosition()
+    T.check("at SIM.HOME", math.abs(x - SIM.HOME[1]) < 100 and math.abs(y - SIM.HOME[2]) < 100, x .. "," .. y)
+    T.eq("the arena's side is the stand-in", ARENA.side()[1], s)
+    T.eq("the enemies are out and released", ARENA.state.phase, "fighting")
+    T.check("predicted R", ARENA.state.predicted_r and ARENA.state.predicted_r > 0, tostring(ARENA.state.predicted_r))
+    T.check("the real ship takes no part", RT.dist(A, s) > 50000)
+end)
+
+T.waitFor("both fights done", function()
+    ARENA.tick(T.now()); SIM.tick(T.now())
+    return not SIM.running()
+end, 40)
+
+T.step("logged and handed back", function()
+    local rows = {}
+    for _, r in ipairs(BOUT.rows()) do if r.source == "sim" then rows[#rows + 1] = r end end
+    T.eq("two sim rows", #rows, 2)
+    local r = rows[1]
+    T.check("row: the stand-in", r and tostring(r.ship):find("SIM", 1, true) ~= nil, r and tostring(r.ship))
+    T.check("row: series fields", r and r.sim_series == 1 and r.sim_loadout == "decent" and r.sim_kind == "roster")
+    T.check("row: an outcome", r and (r.outcome == "won" or r.outcome == "lost" or r.outcome == "timeout"), r and r.outcome)
+    T.check("row: predicted R", r and type(r.predicted_r) == "number")
+    local res = SIM.state.results[MATCH.groupText({"Adder MK5"})]
+    T.eq("summary: two fights counted", res and res.n, 2)
+    T.check("summary text", SIM.summary():find("Adder MK5", 1, true) ~= nil, SIM.summary())
+    T.eq("arena: the crews' side again", ARENA.state.side, nil)
+    T.eq("arena: the roster back", ARENA.rosterText(), "1 x Adder MK5")
+    T.eq("arena: nothing left", #ARENA.state.enemies, 0)
+    T.check("stand-in gone", not RT.valid(SIM.state.ship))
+    SIM.MAX_SECS, SIM.GAP_SECS = saved.max, saved.gap
+end)
+
+T.step("the spread series' groups", function()
+    local groups = SIM.groups("spread")
+    T.check("spread: several groups", groups and #groups >= 4, groups and #groups)
+end)
+
+T.step("the GM screen", function()
+    local buttons = {}
+    local add, clear, msg = addGMFunction, clearGMFunctions, addGMMessage
+    addGMFunction = function(label, fn) buttons[#buttons + 1] = {label = label, fn = fn} end
+    clearGMFunctions = function() buttons = {} end
+    addGMMessage = function() end
+    local function has(l) for _, b in ipairs(buttons) do if b.label == l then return true end end return false end
+    local function press(l)
+        for _, b in ipairs(buttons) do if b.label == l then b.fn(); return true end end
+        local all = {}
+        for _, b in ipairs(buttons) do all[#all + 1] = b.label end
+        T.check("gm: button '" .. l .. "'", false, table.concat(all, " | "))
+        return false
+    end
+    local ok, err = pcall(function()
+        ARENA.showGM()
+        press("Sim series...")
+        press("Loadout: " .. SIM.loadout().label)
+        T.eq("gm: loadout cycles", SIM.state.loadout, "stock")
+        press("Repeats + (2)")
+        T.eq("gm: repeats", SIM.state.repeats, 3)
+        press("Run: " .. SIM.KINDS[2].label)
+        T.check("gm: running", SIM.running())
+        T.check("gm: the arena shows only the series", has("Sim series: 0/3 (stop...)") and not has("START COMBAT"))
+        press("Sim series: 0/3 (stop...)")
+        press("STOP the series")
+        T.check("gm: stopped", not SIM.running())
+        T.check("gm: the arena's buttons back", has("START COMBAT"))
+    end)
+    addGMFunction, clearGMFunctions, addGMMessage = add, clear, msg
+    T.check("gm: no error", ok, tostring(err))
+end)
+
+T.step("tidy up", function()
+    ARENA.clear()
+    ARENA.reset()
+    SIM.reset()
+    BOUT.clearLog()
+end)

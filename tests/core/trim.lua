@@ -55,6 +55,33 @@ T.step("the levers", function()
     T.check("as built again", near(S:getRotationMaxSpeed(), base.turn))
     for _ = 1, 30 do TRIM.nudge(tr, "overall", 0.05) end
     T.eq("clamp: no more than the max", tr.overall, TRIM.MAX)
+    -- Damage per shot (not by overall), reach against the crews', and the lively style.
+    tr = TRIM.settings()
+    tr.overall, tr.lever.damage = 1.2, 0.5
+    TRIM.apply(S, tr)
+    T.check("damage: half a shot", near(S:getBeamWeaponDamage(i), bm.damage * 0.5), S:getBeamWeaponDamage(i))
+    T.check("damage: overall leaves it out", near(TRIM.factor(tr, "damage"), 0.5) and near(TRIM.factor(tr, "fire"), 1.2))
+    tr = TRIM.settings()
+    tr.reach = 0.9
+    TRIM.apply(S, tr, 1, 2000)
+    local longest = 0
+    for k in pairs(base.beams) do longest = math.max(longest, S:getBeamWeaponRange(k)) end
+    T.check("reach: the longest beam at 90% of the crews'", near(longest, 1800), longest)
+    T.check("reach: the beams keep their proportions",
+        near(S:getBeamWeaponRange(i), bm.range * 1800 / (function() local m = 0; for _, b2 in pairs(base.beams) do m = math.max(m, b2.range) end; return m end)()))
+    TRIM.apply(S, tr, 1, nil)
+    T.check("reach: no crew reach, as built", near(S:getBeamWeaponRange(i), bm.range))
+    T.eq("reach: cycles", TRIM.cycleReach(TRIM.settings()), TRIM.REACH[1])
+    tr = TRIM.settings()
+    TRIM.setLively(tr, true)
+    T.check("lively: set", TRIM.isLively(tr) and tr.lever.fire == TRIM.LIVELY.fire)
+    TRIM.apply(S, tr)
+    local dps0, dps1 = bm.damage / bm.cycle, S:getBeamWeaponDamage(i) / S:getBeamWeaponCycleTime(i)
+    T.check("lively: about the same damage a second", math.abs(dps1 / dps0 - 1) < 0.05, string.format("%.2f", dps1 / dps0))
+    T.check("lively: smaller shots", S:getBeamWeaponDamage(i) < bm.damage)
+    TRIM.setLively(tr, false)
+    T.eq("lively: off", TRIM.text(tr), "as built")
+    TRIM.apply(S, TRIM.settings())
     T.eq("nudge: a lever back to 1 is as built", (function() local t2 = TRIM.settings(); TRIM.nudge(t2, "turn", 0.05); TRIM.nudge(t2, "turn", -0.05); return t2.lever.turn end)(), nil)
 end)
 
@@ -128,11 +155,15 @@ T.waitFor("missile: in flight", function()
 end, 3)
 T.step("missile: agility trimmed once", function()
     local before = M.components.missile_homing.turn_rate
+    local dmg = M.components.explode_on_touch.damage_at_center
     local tr = TRIM.settings()
     tr.lever.missile = 0.5
+    tr.lever.mdamage = 0.5
     T.check("missile: tuned", TRIM.onMissile(M, tr))
     T.check("missile: half as agile", near(M.components.missile_homing.turn_rate, before * 0.5), M.components.missile_homing.turn_rate)
     T.check("missile: only once", not TRIM.onMissile(M, tr) and near(M.components.missile_homing.turn_rate, before * 0.5))
+    T.check("missile: half the damage", near(M.components.explode_on_touch.damage_at_center, dmg * 0.5),
+        M.components.explode_on_touch.damage_at_center)
 end)
 
 -- ── The arena's Trim menu ────────────────────────────────────────────────────
@@ -162,6 +193,10 @@ T.step("arena: the Trim menu", function()
         press("Turn rate - (easier)")
         T.eq("gm: one lever down a step", ARENA.state.trim.lever.turn, 0.95)
         press("← Trim")
+        press("Style: as built")
+        T.check("gm: lively", TRIM.isLively(ARENA.state.trim) and has("Style: lively (more, smaller hits)"))
+        press("Reach: as built")
+        T.eq("gm: reach", ARENA.state.trim.reach, TRIM.REACH[1])
         press("Reset all (as built)")
         T.eq("gm: reset", TRIM.text(ARENA.state.trim), "as built")
         press("← Arena")
