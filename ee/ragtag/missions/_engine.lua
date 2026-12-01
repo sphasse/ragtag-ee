@@ -452,10 +452,10 @@ function MISSIONS.addGMButton(backToMainFn)
 end
 
 -- The mark in front of each arc on the Missions list, its state at a glance (the same box glyphs as
--- the upgrades menu; the GM font has no ✓, so finished is √):
---   √ finished · ▶ running · □ available (its triggers are met, or it has none and the GM can start
+-- the upgrades menu; finished is filled, like a bought upgrade):
+--   ■ finished · ▶ running · □ available (its triggers are met, or it has none and the GM can start
 --   it) · × not available (triggers not met yet, or the arc is disabled)
-MISSIONS.MARKS = {done = "√", active = "▶", available = "□", unavailable = "×"}
+MISSIONS.MARKS = {done = "■", active = "▶", available = "□", unavailable = "×"}
 function MISSIONS.stateMark(id)
     local M, status = MISSIONS._registry[id], MISSIONS._status[id]
     if status == "done" then return MISSIONS.MARKS.done end

@@ -2,7 +2,7 @@
 -- jumped to each of its GM states; every travel button offered in that phase is pressed, and the arc
 -- ship must land 5U from the place it names, undocked. Every travel button must be offered (and
 -- pressed) in at least one phase. Not covered: what the arcs then do with a ship that arrived
--- (their own tests cover the real triggers). Also the Missions list's state marks (√ ▶ □ ×).
+-- (their own tests cover the real triggers). Also the Missions list's state marks (■ ▶ □ ×).
 
 T.suite("core")
 
@@ -75,7 +75,7 @@ T.step("labels fit the GM console", function()
     end
 end)
 
--- The Missions list marks each arc's state: √ finished, ▶ running, □ available, × not available.
+-- The Missions list marks each arc's state: ■ finished, ▶ running, □ available, × not available.
 T.step("the Missions list marks each arc's state", function()
     local id = MISSIONS._order[1]
     local saved = {status = MISSIONS._status[id], enabled = MISSIONS._enabled[id], phase = MISSIONS._cur_phase[id]}
