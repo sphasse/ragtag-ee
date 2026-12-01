@@ -32,6 +32,10 @@ CURE.cfg = CURE.cfg or {
     fade_u      = 2,                    -- the sky crossfades over this distance inside the front
     fill_color  = {40, 110, 90},        -- the radar fill (the engine draws zones translucent)
     ring_icon   = "radar/wormHole.png", -- a stock icon; a clean ring would need a client install
+    ring_reach  = 0.77,                 -- how far the icon's visible swirl reaches, as a share of its
+                                        -- half-width (wormHole.png: 0.77, measured): the icon is drawn
+                                        -- larger by 1/ring_reach so the swirl's edge sits on the front,
+                                        -- with the sky (playtest 2026-12-01: the sky led the spiral)
     ring_color  = {120, 230, 200, 255},
     pulse_every = 8,                    -- seconds between flashes at the beacon
     pulse_size  = 800,
@@ -103,18 +107,19 @@ local function _drawRing()
     end
     if not _valid(s.beacon) then return end
     local cx, cy = s.beacon:getPosition()
+    local icon_r = s.r / CURE.cfg.ring_reach
     if not _valid(s.ring) then
         local e = createEntity()
         e.components = {
             transform = {},
             never_radar_blocked = {},
-            radar_trace = {icon = CURE.cfg.ring_icon, min_size = 0, max_size = 8192, radius = s.r,
+            radar_trace = {icon = CURE.cfg.ring_icon, min_size = 0, max_size = 8192, radius = icon_r,
                 color = CURE.cfg.ring_color, blend_add = true},
         }
         s.ring = e
     end
     s.ring:setPosition(cx, cy)
-    pcall(function() s.ring.components.radar_trace.radius = s.r end)
+    pcall(function() s.ring.components.radar_trace.radius = icon_r end)
 end
 
 local function _flash(x, y, size)

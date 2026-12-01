@@ -51,7 +51,9 @@ T.step("half way", function()
     local r = CURE.radius()
     T.check("radius grows", r > 2 * U and r < 5 * U, r)
     -- Redrawn every CURE.cfg.redraw seconds, so up to that much behind the front.
-    T.check("ring: the front's size", math.abs(CURE.state.ring.components.radar_trace.radius - r) < 1 * U)
+    -- The icon is drawn larger by 1/ring_reach, so its visible swirl ends at the front.
+    local swirl = CURE.state.ring.components.radar_trace.radius * CURE.cfg.ring_reach
+    T.check("ring: the swirl's edge on the front", math.abs(swirl - r) < 1 * U, swirl .. " vs " .. r)
     T.eq("near: asleep", near:getFaction(), "Derelict")
     T.eq("far: still Hollow", far:getFaction(), "Hollow")
     local w = CURE.state.wisps[1]
