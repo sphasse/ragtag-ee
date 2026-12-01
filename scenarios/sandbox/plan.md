@@ -873,6 +873,16 @@ If an arc module is lost, rebuild against these rails:
 - **Decoy probes:** the Hob Works' engineers outfit the ship's probes to read like a ship. **8 decoys**; a Hollow
   ship that reaches one destroys it. Relay throws them to pull the Hollow off the route. Being heard means drop
   the beacon, lead them off or go quiet, and come back for it, not a fight: Hollow killed count against the ending.
+  - **Stock probes, no new hardware** (decided): the arc raises the probe count to 8 (`setMaxScanProbeCount`), and
+    `onProbeLaunch` makes each one loud and short-lived (stock lifetime is 600 s; a decoy burns out sooner, its
+    power going into the decoy signal). It still scans as normal. Probes are targetable by the engine's AI (they
+    have a 1-point hull and the launching ship's faction), so the Hollow kill them with stock behaviour.
+  - **Noise is the EM signature.** The Hollow sit idle and listen: each second, anything loud within a hearing
+    radius that scales with its loudness (nebulae muffle it) draws an attack order; the engine AI does the chase.
+    The arc writes each ship's loudness into its `dynamic_radar_signature` (electrical), which this engine version
+    no longer computes itself, so Science's raw scanner shows the same number the Hollow hear. Engineering gets an
+    "EM output" readout.
+  - The beacon does not restock probes, so the 8 are the run's; Lastchance does, for a crew that falls back.
 - **The Maw becomes Hollow-dense** (the players have not been there yet): the arc's own garrisons replace the
   verse's, enough that the sneak and the decoys matter.
 - Proposed, not decided: a **Concord strike group** arrives once the broadcast starts, to destroy the beacon and
