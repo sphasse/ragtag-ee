@@ -138,6 +138,14 @@ spawn hostile. Once the Magpie is out of all three regions the patrols go back t
 Concord space. The patrols are back to their usual rounds."). Escorts still chasing give up once the
 Magpie is 20U away. (A GM jump to "→ Deliver", or a new session mid-delivery, has no chase.)
 
+**A fake code calls the hunters off.** While a fake transponder code covers the Magpie (the heist's own,
+if it is still running, or a bought one), hostile patrols already after it break off: they turn
+Concord (not Concord Hostile), drop their combat jammers and fly back where they came from ("The
+patrol breaks off: your transponder checks out. It hangs back, watching."). New patrols spawn as
+shake-downs that find nothing. When the code runs out they turn hostile and come back for it ("Your
+code no longer checks out. The patrol is coming back for you."). This is the patrols' rule everywhere
+(`PROX.tickCover`, `RT.codeCovers`), not only in the heist.
+
 - **With cash:** "Deliver by 14:59" counts down (objective "Cash to Hob's"). The cash only counts
   when it is delivered. Docked at Hob's Landing, **"We have the cash."** adds it to the ship's credits,
   and Quill says what it covers: "12,000 credits. We need 10,000 of it for Lullaby's parts; the other
@@ -287,6 +295,8 @@ ships, like the boarding job's targets.
 
 ### History
 
+- 2026-11-30 (playtest): hostile patrols chasing the Magpie stand down while a fake transponder code
+  covers it, and turn hostile again when it ends; the heist's code counts as one (`RT.CODE_COVERS.hob`).
 - 2026-11-23: built from the plan (Arc 5a). Designed over several sessions: a train job instead of a
   Ledger-AI hack; Sentinel moved south and the Escrow Marches added; a scheduled departure instead of a
   proximity trigger; the fake transponder kept only for scanning the docked convoy.

@@ -1,6 +1,7 @@
 -- Proximity spawns: ambient faction patrols by zone. Corsair attack groups (spawn conditions,
 -- the leash, suspension), Concord shake-downs (approach, jammer, hail, the outcomes by standing,
--- the timeout) and hostile Concord groups with their combat jammers. With two ships: each patrol
+-- the timeout) and hostile Concord groups with their combat jammers, called off by a fake
+-- transponder code while it runs and back on when it ends. With two ships: each patrol
 -- hunts one ship and judges it by its own standing, a second ship draws its own patrol, zones
 -- send one patrol per cooldown however many ships are in them, and a patrol whose ship leaves
 -- takes another ship still in the zone. The control tint: each faction's zones merged into one
@@ -402,6 +403,32 @@ T.step("no questions asked", function()
     T.check("wanted: not a shake-down", not group.is_shakedown)
     T.eq("wanted: spawned hostile", ship:getFaction(), "Concord Hostile")
     T.check("wanted: an enemy", ship:isEnemy(A))
+end)
+
+-- A fake transponder code calls the hostile patrol off, and back on when it ends.
+T.step("the crew swaps its transponder", function()
+    RT.shipState(A).code_until = now() + 60
+end)
+T.waitFor("covered: the patrol stands down", function() return group.covered end, 3)
+T.step("standing down", function()
+    T.eq("covered: Concord, not Concord Hostile", ship:getFaction(), "Concord")
+    T.check("covered: not an enemy", not ship:isEnemy(A))
+    T.eq("covered: flying back, not attacking", ship:getOrder(), "Fly towards")
+    local jams = 0
+    for _, rec in ipairs(group.cjam or {}) do if RT.valid(rec.jammer) then jams = jams + 1 end end
+    T.eq("covered: no combat jammer", jams, 0)
+    T.check("a new patrol would be a shake-down", RT.concordSees(A) >= 0, RT.concordSees(A))
+end)
+T.step("the code runs out", function()
+    RT.shipState(A).code_until = now() - 1
+end)
+T.waitFor("uncovered: the patrol comes back", function() return not group.covered end, 3)
+T.step("hostile again", function()
+    T.eq("uncovered: Concord Hostile", ship:getFaction(), "Concord Hostile")
+    T.check("uncovered: an enemy", ship:isEnemy(A))
+    T.eq("uncovered: attacking", ship:getOrder(), "Attack")
+    T.eq("uncovered: the ship it hunts", order_target(ship), A)
+    T.eq("uncovered: the real standing again", RT.concordSees(A), T.rep("Concord", A))
 end)
 
 -- ── Two ships: a second ship alone in a zone draws its own patrol ────────────

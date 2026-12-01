@@ -7,7 +7,8 @@
 -- while a code is running a wanted ship (standing below 0) reads as 0, so patrols spawn as
 -- shake-downs that find nothing, and port guards and lane pickets let it pass. Its real standing
 -- is unchanged, and so is anything it does while the code runs (shoot a Concord ship and it is an
--- enemy anyway).
+-- enemy anyway). A hostile Concord patrol already hunting the ship breaks off while the code runs
+-- and comes back for it when the code ends (PROX, world/proximity.lua).
 --
 -- Who owns what:
 --   campaign.transponder_unlocked   for sale (campaign-wide): set by RT.unlockTransponder(), which
@@ -66,11 +67,27 @@ function RT.transponderLeft(ship)
     return u and math.max(0, u - getScenarioTime()) or 0
 end
 
+-- Other fake codes (a story arc's own, e.g. the Hob Works heist's): name -> function(ship) that is
+-- true while that code covers the ship. Registered by whoever owns the code; core never looks for them.
+RT.CODE_COVERS = RT.CODE_COVERS or {}
+
+-- Is a fake code covering this ship now (a bought one, or an arc's)?
+function RT.codeCovers(ship)
+    local p = RT.playerShip(ship)
+    if not p then return false end
+    if RT.transponderLeft(p) > 0 then return true end
+    for _, fn in pairs(RT.CODE_COVERS) do
+        local ok, on = pcall(fn, p)
+        if ok and on then return true end
+    end
+    return false
+end
+
 -- The standing the Concord reads for this ship: its real Concord standing, or at least 0 while a
 -- fake code is running.
 function RT.concordSees(ship)
     local rep = RT.getReputation("Concord", ship) or 0
-    if RT.transponderLeft(ship) > 0 then return math.max(rep, 0) end
+    if RT.codeCovers(ship) then return math.max(rep, 0) end
     return rep
 end
 

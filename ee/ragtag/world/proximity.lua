@@ -207,16 +207,54 @@ local function _log(group, msg, color)
 end
 
 -- Send the group after its target: a peaceful shake-down flies to it, anything else attacks.
--- A shake-down that is over and on its way home is left alone.
+-- A shake-down that is over and on its way home is left alone, and so is a patrol a fake code has
+-- called off (it waits by where it came from: _tickCover).
 local function _engage(group)
     local t = _target(group)
     if not t or group.despawn_at then return end
+    if group.covered then
+        for _, s in ipairs(group.ships) do
+            if RT.valid(s) then s:orderFlyTowards(group.spawn_x, group.spawn_y) end
+        end
+        return
+    end
     local peaceful = group.is_shakedown and not group.shakedown_hostile
     local tx, ty = t:getPosition()
     for _, s in ipairs(group.ships) do
         if RT.valid(s) then
             if peaceful then s:orderFlyTowards(tx, ty) else s:orderAttack(t) end
         end
+    end
+end
+
+-- A hostile Concord patrol whose target a fake transponder code covers (RT.codeCovers: a bought
+-- code or the Hob Works heist's) stands down: Concord, not Concord Hostile, its combat jammers
+-- gone, waiting by where it came from. When the code ends (or it takes a target the code does not
+-- cover) it turns hostile again and attacks. A peaceful shake-down is left alone.
+function PROX.tickCover(group)
+    if not group.concord then return end
+    if group.is_shakedown and not group.shakedown_hostile then return end
+    local t = _target(group)
+    local covered = t ~= nil and RT.codeCovers(t)
+    if covered and not group.covered then
+        group.covered = true
+        PROX.clearCombatJammers(group.cjam)
+        for _, s in ipairs(group.ships) do
+            if RT.valid(s) then
+                s:setFaction("Concord")
+                s:orderFlyTowards(group.spawn_x, group.spawn_y)
+            end
+        end
+        _log(group, "[Concord] The patrol breaks off: your transponder checks out. It hangs back, watching.", "#80FF80")
+        RT.emit("prox_covered", {region = group.region_name, covered = true}, "low")
+    elseif not covered and group.covered then
+        group.covered = false
+        for _, s in ipairs(group.ships) do
+            if RT.valid(s) then s:setFaction("Concord Hostile") end
+        end
+        if t then _log(group, "[Concord] Your code no longer checks out. The patrol is coming back for you.", "#FF4444") end
+        RT.emit("prox_covered", {region = group.region_name, covered = false}, "low")
+        if not group.recalled then _engage(group) end
     end
 end
 
@@ -1212,11 +1250,15 @@ function _P.update(state, delta, now)
         end
     end
 
+    -- A fake transponder code calls hostile Concord patrols off the ship it covers, and back on
+    -- when it ends.
+    for _, group in ipairs(state.active) do PROX.tickCover(group) end
+
     -- Hostile Concord groups drop combat warp jammers on the ship they hunt (every tick: the
     -- brake needs it).
     do
         for _, group in ipairs(state.active) do
-            if group.concord and group.cjam
+            if group.concord and group.cjam and not group.covered
                and (not group.is_shakedown or group.shakedown_hostile) and not group.recalled then
                 PROX.tickCombatJammers(group.cjam, group.ships, _target(group), now)
             end

@@ -220,6 +220,13 @@ local function _explainHeistTransponder()
     end)
 end
 
+-- The heist's code covers the arc ship like a bought one (RT.codeCovers): the Concord reads it as
+-- clean, and hostile patrols already after it break off until the code ends.
+RT.CODE_COVERS.hob = function(p)
+    local st = MISSIONS._state["hob"]
+    return st ~= nil and _active("heist") and p == ARC.player() and _codeValid(st)
+end
+
 -- Engineering's "Change transponder": immediate, one use, good for CODE_TIME seconds.
 function M.transponderPressed()
     local st = MISSIONS._state["hob"]
