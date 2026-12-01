@@ -877,6 +877,9 @@ If an arc module is lost, rebuild against these rails:
     `onProbeLaunch` makes each one loud and short-lived (stock lifetime is 600 s; a decoy burns out sooner, its
     power going into the decoy signal). It still scans as normal. Probes are targetable by the engine's AI (they
     have a 1-point hull and the launching ship's faction), so the Hollow kill them with stock behaviour.
+  - **Noise is the ship's energy draw** (decided after the first Maw Lab tries): Engineering's own figure, the
+    power sliders plus shields up, warp and the tow beam, so shutting things down quiets the ship at the cost of
+    danger. Heard within 6U at 120/min (the Light Freighter at 100%; `ee/ragtag/hunt.lua`).
   - **Noise is the EM signature.** The Hollow sit idle and listen: each second, anything loud within a hearing
     radius that scales with its loudness (nebulae muffle it) draws an attack order; the engine AI does the chase.
     The arc writes each ship's loudness into its `dynamic_radar_signature` (electrical), which this engine version
