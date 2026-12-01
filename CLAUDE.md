@@ -51,6 +51,11 @@ Contributors add **universe extensions** and **scenarios** independently.
   engine's AI (it removes the ship's `ai_controller`: range-keeping/kiting, aim, arc strafing, missile dodging and
   firing, asteroid avoidance; Rookie / Veteran / Ace): the arena's "Duel the pilot..." opponent and an option for
   the sim's stand-in
+- `scenarios/mawlab/scenario_66_mawlab.lua` — Maw Lab: a look-and-feel range for the Maw finale's cure. Tow the
+  Lullaby beacon, dock, start the broadcast (a countdown, then it spreads on its own) and watch a field of Hollow go
+  dormant; the GM switches each effect, the sky, speed and size. The cure itself is `ee/ragtag/cure.lua` (`CURE`:
+  a growing engine Zone with a skybox for the main screen and a radar fill, a radar ring marker, electric pulses,
+  render-only nebula wisps, Hollow going Derelict; loaded by the scenario, not by core; test `tests/core/cure.lua`)
 - `scenarios/_battlelab/` — **parked** (the leading `_` keeps it out of installs and releases; `check.py` still checks it).
   Rename the folder back to `battlelab` and re-run `tools/install.py` to bring both labs back. `scenario_63_battlelab.lua` — Battle Lab: the Boneyard's Annex fight (Concord vs Relic drones at
   Ashgrave) and an open-space Concord vs Corsairs battle (+ the crew), triggered and tuned from the GM screen; for
