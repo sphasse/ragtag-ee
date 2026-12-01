@@ -500,7 +500,7 @@ function GMCONSOLE.add(opts)
         local cur_dist = JOBS.config.mission_distance_mode
         for _, mode in ipairs(_DISTANCE_MODES) do
             local cap_mode = mode
-            addGMFunction((mode == cur_dist and "* " or "") .. "Dist: " .. _DISTANCE_NAMES[mode], function()
+            addGMFunction((mode == cur_dist and "■ " or "□ ") .. "Dist: " .. _DISTANCE_NAMES[mode], function()
                 JOBS.config.mission_distance_mode = cap_mode
                 showJobsMenu()
             end)

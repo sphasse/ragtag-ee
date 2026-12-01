@@ -78,19 +78,20 @@ end)
 -- The Missions list marks each arc's state: √ finished, ▶ running, □ available, × not available.
 T.step("the Missions list marks each arc's state", function()
     local id = MISSIONS._order[1]
-    local saved = {status = MISSIONS._status[id], enabled = MISSIONS._enabled[id]}
-    local function mark(status, enabled)
-        MISSIONS._status[id], MISSIONS._enabled[id] = status, enabled
+    local saved = {status = MISSIONS._status[id], enabled = MISSIONS._enabled[id], phase = MISSIONS._cur_phase[id]}
+    local function mark(status, enabled, phase)
+        MISSIONS._status[id], MISSIONS._enabled[id], MISSIONS._cur_phase[id] = status, enabled, phase
         return MISSIONS.stateMark(id)
     end
-    T.eq("done", mark("done", true), "√")
-    T.eq("running", mark("active", true), "▶")
+    T.eq("done", mark("done", true), MISSIONS.MARKS.done)
+    T.eq("running", mark("active", true, "deliver"), "▶")
+    T.eq("in its hook: still available", mark("active", true, "hook"), "□")
     T.eq("triggered: available", mark("triggered", true), "□")
     T.eq("disabled: not available", mark("triggered", false), "×")
     if MISSIONS._registry[id].triggers then
         T.eq("waiting on its triggers: not available", mark("inactive", true), "×")
     end
-    MISSIONS._status[id], MISSIONS._enabled[id] = saved.status, saved.enabled
+    MISSIONS._status[id], MISSIONS._enabled[id], MISSIONS._cur_phase[id] = saved.status, saved.enabled, saved.phase
     local labels = {}
     local add, clear = addGMFunction, clearGMFunctions
     addGMFunction = function(l) labels[#labels + 1] = l end
