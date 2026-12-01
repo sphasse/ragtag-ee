@@ -857,6 +857,30 @@ If an arc module is lost, rebuild against these rails:
 - Run `python tools/check.py` after every change; headless smoke test before
   calling an arc done.
 
+## Decisions made (2026-12-01): the Maw finale, first pass (still being planned)
+
+- **The look of the cure is settled** (the Maw Lab, scenario 66, `ee/ragtag/cure.lua`): the broadcast spreads
+  from the beacon; the main screen's sky crossfades as the front passes (a Zone skybox), Relay/Science get a
+  filled area, every radar a swirl on the front, pulses at the beacon, Hollow going Derelict with a flash.
+- **The beacon is towed in** by the Magpie (the tow beam), released where the crew chooses, then the crew
+  **docks to start it**: "The broadcast will start in 20 seconds", and it runs on its own while the crew is away
+  (the effect is better seen from a distance).
+- **No drone wing.** Not an overwhelming force: the finale is problem solving.
+- **The Hollow hunt by electromagnetic energy** (fits the cure acting on them too): the arc owns the Maw's Hollow
+  and scripts their attention. A ship is noticed within a range that grows with what it puts out (impulse,
+  warp, beams, shields, the tow beam; to be tuned); nebulae shrink it. Engineering runs the ship quiet, Helm
+  threads the nebulae, Science reads the Hollow's movements.
+- **Decoy probes:** the Hob Works' engineers outfit the ship's probes to read like a ship. **8 decoys**; a Hollow
+  ship that reaches one destroys it. Relay throws them to pull the Hollow off the route. Being heard means drop
+  the beacon, lead them off or go quiet, and come back for it, not a fight: Hollow killed count against the ending.
+- **The Maw becomes Hollow-dense** (the players have not been there yet): the arc's own garrisons replace the
+  verse's, enough that the sneak and the decoys matter.
+- Proposed, not decided: a **Concord strike group** arrives once the broadcast starts, to destroy the beacon and
+  the Hollow before they wake (the cover-up's last stand); the race is the front against their guns, every Hollow
+  death counts against Liberation, the Corsair wing (if allied) meets them, Kael (if alive) warns of it. Open:
+  the motive's tone (kill vs capture), Sauvola's parents' ship as a stake, the Concord's size without the
+  Corsairs, and what a lost beacon costs.
+
 ## Decisions made (2026-11-24)
 
 - **The Shroud Raiders** are a separate Corsair faction: the crews of the Shroud and the Deep Shroud who
