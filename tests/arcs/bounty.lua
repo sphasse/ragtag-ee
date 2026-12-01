@@ -118,6 +118,9 @@ T.wait(1)
 T.step("cannot be destroyed", function()
     T.check("alive: Long Odds survives", RT.valid(long()))
     long():setHull(300)
+    -- The hit above can damage systems at random; a rear shield already under 10% would make the
+    -- impulse hack alone disable it.
+    for _, sys in ipairs({"impulse", "rearshield", "frontshield"}) do long():setSystemHealth(sys, 1.0) end
     long():setSystemHackedLevel("impulse", 1.0)
 end)
 T.wait(1)
