@@ -131,6 +131,9 @@ T.step("loudness and the EM signature", function()
     listen()
     local sig = A.components.dynamic_radar_signature
     T.check("EM signature: written", sig ~= nil and math.abs(sig.electrical - HUNT.loudness(A)) < 0.01)
+    local shown = tostring(HUNT._shown[A])
+    T.check("readout: the output line", shown:find("EM output: %d+%%") ~= nil, shown)
+    T.check("readout: the radius line", shown:find("Detected within: [%d.]+U") ~= nil, shown)
 end)
 
 T.step("the cure puts it to sleep", function()

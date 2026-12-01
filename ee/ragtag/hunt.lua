@@ -243,11 +243,18 @@ local function _show()
         if _valid(p) then
             local L = HUNT.loudness(p)
             pcall(function() p.components.dynamic_radar_signature = {gravity = 0, electrical = L, biological = 0} end)
-            local text = string.format("EM output: %d%% (heard within %.1fU)", math.floor(L * 100 + 0.5), HUNT.cfg.hear_u * L)
-            if HUNT._shown[p] ~= text then
-                HUNT._shown[p] = text
+            -- Two lines (one is too long for Science's column): the output, and how far it carries here
+            -- (a nebula round the ship shrinks it).
+            local em = string.format("EM output: %d%%", math.floor(L * 100 + 0.5))
+            local within = HUNT.cfg.hear_u * L * (_inNebula(p) and HUNT.cfg.nebula_mult or 1)
+            local heard = string.format("Detected within: %.1fU", within)
+            if HUNT._shown[p] ~= em .. heard then
+                HUNT._shown[p] = em .. heard
                 for _, pos in ipairs(_INFO_POS) do
-                    pcall(function() p:addCustomInfo(pos, "hunt_em_" .. pos, text, 3) end)
+                    pcall(function()
+                        p:addCustomInfo(pos, "hunt_em_" .. pos, em, 3)
+                        p:addCustomInfo(pos, "hunt_r_" .. pos, heard, 4)
+                    end)
                 end
             end
         end

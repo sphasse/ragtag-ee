@@ -51,7 +51,7 @@ local function _info(text)
         if RT.valid(p) then
             for _, pos in ipairs(INFO_POS) do
                 pcall(function()
-                    if text then p:addCustomInfo(pos, "lullaby_" .. pos, text, 4)
+                    if text then p:addCustomInfo(pos, "lullaby_" .. pos, text, 5)
                     else p:removeCustom("lullaby_" .. pos) end
                 end)
             end

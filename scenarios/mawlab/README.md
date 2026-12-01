@@ -8,9 +8,15 @@ nebulae in it. Nothing is saved.
 ## Playing it as the crew
 
 1. **Tow the beacon.** Within 2U, Engineering's "Attach tow beam" picks it up. Towing is loud.
-2. **Keep quiet.** Engineering, Helm and Science show "EM output: 75% (heard within 4.5U)". What counts: impulse
-   (its power x the throttle), warp, beams powered, shields up, the tow beam. A Hollow ship hears you within that
-   radius, less inside a nebula (yours or its). Turn power down, go slow, drop shields, use the nebulae.
+2. **Keep quiet.** Engineering, Helm, Science and Single Pilot show two lines, "EM output: 75%" and "Detected
+   within: 4.5U" (which already allows for a nebula round the ship). A Hollow ship hears you within that radius
+   (also less when it is the one in a nebula). Turn power down, go slow, drop shields, use the nebulae.
+
+   EM output (power levels are Engineering's: 1.0 = 100%): 0.15, plus 0.6 x impulse power x throttle, plus
+   0.8 x warp power x warp level, plus 0.25 x beam power, plus 0.35 x front shield power while the shields are up,
+   plus 0.4 while towing. Detected within = EM x the hearing radius (6U), x 0.4 in a nebula. Full impulse, all
+   at 100%, shields up and towing: 175%, 10.5U. Crawling at 30% throttle on half impulse power, beams at 0,
+   shields down: 24%, 1.4U.
 3. **Decoys.** Relay's probes are decoys (8, and the beacon does not restock them): heard within 10U (less in a
    nebula) from the moment they launch, and they burn out after 150 s. A Hollow ship a decoy flies past within
    10U turns and follows it to where it stops, and kills it there. They still scan as usual.
