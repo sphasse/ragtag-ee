@@ -339,6 +339,11 @@ function PROX.makeJammer(x, y, range_u, desc)
     j:setDescriptions("Concord WarpJammer", desc or
         "Active Concord warp suppression emitter. Lightly built: a couple of beam hits will knock it out.")
     pcall(function() j:setHullMax(PROX.JAMMER.hull):setHull(PROX.JAMMER.hull) end)
+    -- Knocked out by a player ship: the "Clear Signal" / "Jammer Junkyard" achievements. (One that
+    -- expires or is removed by script has no instigator and does not count.)
+    RT.onKill(j, function(_, instigator)
+        if STATS and RT.playerShip(instigator) then STATS.inc("jammers_destroyed", 1) end
+    end)
     return j
 end
 

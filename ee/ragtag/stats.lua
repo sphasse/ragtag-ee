@@ -20,6 +20,9 @@
 --   STATS.noteCredits(amount, reason)                         RT.addCredits
 --   STATS.update(delta)                                       RT.update (play time, credit deltas, achievements)
 -- Free-form: STATS.inc("kills_corsair", 1), STATS.get("kills_corsair").
+-- Kills: every "combat_kill" event (a ship RT.reportKills watches, destroyed by a player ship) counts
+-- as STATS.killKey(faction), e.g. "kills_shroud_raiders". Warp jammers the crew destroys count as
+-- "jammers_destroyed" (PROX.makeJammer).
 --
 -- Achievements: ACH.define{id, name, desc, hidden, category, check = function(S) return bool end}
 -- is evaluated every few seconds; ACH.award(id) grants one directly (from an arc or event).
@@ -355,6 +358,34 @@ local function _typesCompleted(s)
     return n
 end
 
+-- The counter a faction's kills go in: "Shroud Raiders" -> "kills_shroud_raiders". A kill made while
+-- a ship flies under a disguise faction counts for the real one ("Concord Hostile" -> Concord).
+local _REAL = {["Concord Hostile"] = "Concord", ["Corsair Friendly"] = "Corsairs"}
+function STATS.killKey(faction)
+    faction = _REAL[faction] or tostring(faction or "unknown")
+    return "kills_" .. faction:lower():gsub("[^%w]+", "_")
+end
+RT.on(function(ev)
+    if ev.type == "combat_kill" then STATS.inc(STATS.killKey(ev.data.faction), 1) end
+end)
+
+-- What the upgrades fitted to every ship in the campaign cost (all ship records: the primary's and
+-- every other ship's), at the catalogue price. Achievements, once earned, stay earned.
+function STATS.upgradeValue()
+    local c = RT.campaign
+    if not c then return 0 end
+    local total = 0
+    local function add(list)
+        for _, id in ipairs(type(list) == "table" and list or {}) do
+            local u = RT.upgradeById and RT.upgradeById(id)
+            total = total + (u and u.cost or 0)
+        end
+    end
+    add(c.upgrades)
+    for _, e in ipairs(type(c.extra_ships) == "table" and c.extra_ships or {}) do add(e.upgrades) end
+    return total
+end
+
 ACH.define{id = "first_contract", name = "First Contract", category = "jobs",
     desc = "Complete your first job.",
     check = function(s) return _sum(s.jobs.completed) >= 1 end}
@@ -364,6 +395,9 @@ ACH.define{id = "steady_work", name = "Steady Work", category = "jobs",
 ACH.define{id = "old_hand", name = "Old Hand", category = "jobs",
     desc = "Complete 50 jobs.",
     check = function(s) return _sum(s.jobs.completed) >= 50 end}
+ACH.define{id = "lifer", name = "Lifer", category = "jobs",
+    desc = "Complete 100 jobs.",
+    check = function(s) return _sum(s.jobs.completed) >= 100 end}
 ACH.define{id = "jack_of_all_trades", name = "Jack of All Trades", category = "jobs",
     desc = "Complete every type of job at least once.",
     check = function(s)
@@ -383,6 +417,29 @@ ACH.define{id = "pay_day", name = "Pay Day", category = "money",
 ACH.define{id = "deep_pockets", name = "Deep Pockets", category = "money",
     desc = "Earn 5,000 credits in total.",
     check = function(s) return s.credits_earned >= 5000 end}
+-- Ship upgrades: what the fitted upgrades cost, every ship together.
+ACH.define{id = "fresh_paint", name = "Fresh Paint", category = "ship",
+    desc = "Fit 1,000 credits' worth of upgrades.",
+    check = function() return STATS.upgradeValue() >= 1000 end}
+ACH.define{id = "custom_job", name = "Custom Job", category = "ship",
+    desc = "Fit 5,000 credits' worth of upgrades.",
+    check = function() return STATS.upgradeValue() >= 5000 end}
+ACH.define{id = "ship_of_theseus", name = "Ship of Theseus", category = "ship",
+    desc = "Fit 10,000 credits' worth of upgrades.",
+    check = function() return STATS.upgradeValue() >= 10000 end}
+-- Combat.
+ACH.define{id = "clear_signal", name = "Clear Signal", category = "combat",
+    desc = "Destroy a warp jammer.",
+    check = function() return STATS.get("jammers_destroyed") >= 1 end}
+ACH.define{id = "jammer_junkyard", name = "Jammer Junkyard", category = "combat",
+    desc = "Destroy 10 warp jammers.",
+    check = function() return STATS.get("jammers_destroyed") >= 10 end}
+ACH.define{id = "lights_in_the_shroud", name = "Lights in the Shroud", category = "combat",
+    desc = "Destroy 5 Shroud Raider ships.",
+    check = function() return STATS.get(STATS.killKey("Shroud Raiders")) >= 5 end}
+ACH.define{id = "shroud_hunter", name = "Shroud Hunter", category = "combat",
+    desc = "Destroy 20 Shroud Raider ships.",
+    check = function() return STATS.get(STATS.killKey("Shroud Raiders")) >= 20 end}
 ACH.define{id = "cartographer", name = "Cartographer", category = "exploration",
     desc = "Visit every region of the Drift.",
     check = function(s)
