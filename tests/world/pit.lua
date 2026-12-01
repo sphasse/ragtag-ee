@@ -67,6 +67,8 @@ T.step("the ring", function()
 end)
 
 T.step("the spectators", function()
+    local stn = T.find(PIT.STATION)
+    T.check("the Pit: not shown on Relay (shares no radar)", stn and stn.components.share_short_range_radar == nil)
     T.eq("yachts: eight", #st.spectators, #PIT.SPECTATORS)
     local ind, con = 0, 0
     local by_party, dists = {}, {}

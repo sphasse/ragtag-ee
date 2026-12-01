@@ -626,7 +626,18 @@ function P.init(st)
     end
 end
 
+-- The pit boss's station stays off Relay's map, like the yachts: an Independent station shares its
+-- radar with the crews (friendly), which lit up the whole ring. Seen only when the crew is near it.
+function PIT.hideStation(st)
+    local stn = RT.find(PIT.STATION)
+    if RT.valid(stn) then
+        RT.hideFromRelay(stn)
+        st.station_hidden = true
+    end
+end
+
 function P.update(st, delta, now)
+    if not st.station_hidden then PIT.hideStation(st) end
     PIT.tick(st, now)
     PIT.tickHails(now)
 end
