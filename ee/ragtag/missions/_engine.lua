@@ -459,6 +459,9 @@ MISSIONS.MARKS = {done = "■", active = "▶", available = "□", unavailable =
 function MISSIONS.stateMark(id)
     local M, status = MISSIONS._registry[id], MISSIONS._status[id]
     if status == "done" then return MISSIONS.MARKS.done end
+    -- Finished in an earlier session: the arc reloads as "inactive", its ending kept in the save
+    -- (the same test as the state popup's "Mission completed").
+    if status ~= "active" and MISSIONS.outcome(id) ~= nil then return MISSIONS.MARKS.done end
     -- An arc still in "init" or "hook" has only put out its rumor or contact: not started yet.
     local phase = MISSIONS._cur_phase[id]
     if status == "active" and (phase == "init" or phase == "hook") then return MISSIONS.MARKS.available end

@@ -85,6 +85,11 @@ T.step("the Missions list marks each arc's state", function()
     end
     T.eq("done", mark("done", true), MISSIONS.MARKS.done)
     T.eq("running", mark("active", true, "deliver"), "▶")
+    local outcome = MISSIONS.outcome
+    MISSIONS.outcome = function(mid) if mid == id then return "won" end return outcome(mid) end
+    T.eq("finished in an earlier session (inactive, ending saved)", mark("inactive", true), MISSIONS.MARKS.done)
+    T.eq("finished earlier, disabled", mark("inactive", false), MISSIONS.MARKS.done)
+    MISSIONS.outcome = outcome
     T.eq("in its hook: still available", mark("active", true, "hook"), "□")
     T.eq("triggered: available", mark("triggered", true), "□")
     T.eq("disabled: not available", mark("triggered", false), "×")
