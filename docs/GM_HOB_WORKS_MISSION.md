@@ -143,7 +143,9 @@ if it is still running, or a bought one), hostile patrols already after it break
 Concord (not Concord Hostile), drop their combat jammers and fly back where they came from ("The
 patrol breaks off: your transponder checks out. It hangs back, watching."). New patrols spawn as
 shake-downs that find nothing. When the code runs out they turn hostile and come back for it ("Your
-code no longer checks out. The patrol is coming back for you."). This is the patrols' rule everywhere
+code no longer checks out. The patrol is coming back for you."). Fire on a patrol while it stands down
+and it turns hostile at once and stays hostile, code or not ("You fired on the patrol. Whatever your
+transponder says, it is coming for you now."). This is the patrols' rule everywhere
 (`PROX.tickCover`, `RT.codeCovers`), not only in the heist.
 
 - **With cash:** "Deliver by 14:59" counts down (objective "Cash to Hob's"). The cash only counts
@@ -296,7 +298,8 @@ ships, like the boarding job's targets.
 ### History
 
 - 2026-11-30 (playtest): hostile patrols chasing the Magpie stand down while a fake transponder code
-  covers it, and turn hostile again when it ends; the heist's code counts as one (`RT.CODE_COVERS.hob`).
+  covers it, and turn hostile again when it ends (at once, and for good, if the crew fires on one); the
+  heist's code counts as one (`RT.CODE_COVERS.hob`).
 - 2026-11-23: built from the plan (Arc 5a). Designed over several sessions: a train job instead of a
   Ledger-AI hack; Sentinel moved south and the Escrow Marches added; a scheduled departure instead of a
   proximity trigger; the fake transponder kept only for scanning the docked convoy.

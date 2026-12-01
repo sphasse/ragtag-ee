@@ -230,14 +230,35 @@ end
 -- A hostile Concord patrol whose target a fake transponder code covers (RT.codeCovers: a bought
 -- code or the Hob Works heist's) stands down: Concord, not Concord Hostile, its combat jammers
 -- gone, waiting by where it came from. When the code ends (or it takes a target the code does not
--- cover) it turns hostile again and attacks. A peaceful shake-down is left alone.
+-- cover) it turns hostile again and attacks. A peaceful shake-down is left alone. A crew that fires
+-- on a patrol while it stands down (group.provoked) has it hostile again at once, for good: the code
+-- no longer calls that patrol off.
+local function _hookProvoke(group)
+    if group.cover_hooked then return end
+    group.cover_hooked = true
+    -- Only the crew's fire counts: Corsairs, drones, mines or a collision do not.
+    local function hit(_, instigator)
+        if group.covered and not group.provoked and RT.isPlayer(instigator) then
+            group.provoked = true
+            PROX.tickCover(group)
+        end
+    end
+    for _, s in ipairs(group.ships) do
+        if RT.valid(s) then
+            s:onTakingDamage(hit)          -- hull hits
+            s:onTakingShieldDamage(hit)    -- hits the shields absorb
+        end
+    end
+end
+
 function PROX.tickCover(group)
     if not group.concord then return end
     if group.is_shakedown and not group.shakedown_hostile then return end
     local t = _target(group)
-    local covered = t ~= nil and RT.codeCovers(t)
+    local covered = t ~= nil and not group.provoked and RT.codeCovers(t)
     if covered and not group.covered then
         group.covered = true
+        _hookProvoke(group)
         PROX.clearCombatJammers(group.cjam)
         for _, s in ipairs(group.ships) do
             if RT.valid(s) then
@@ -252,7 +273,11 @@ function PROX.tickCover(group)
         for _, s in ipairs(group.ships) do
             if RT.valid(s) then s:setFaction("Concord Hostile") end
         end
-        if t then _log(group, "[Concord] Your code no longer checks out. The patrol is coming back for you.", "#FF4444") end
+        if group.provoked then
+            _log(group, "[Concord] You fired on the patrol. Whatever your transponder says, it is coming for you now.", "#FF4444")
+        elseif t then
+            _log(group, "[Concord] Your code no longer checks out. The patrol is coming back for you.", "#FF4444")
+        end
         RT.emit("prox_covered", {region = group.region_name, covered = false}, "low")
         if not group.recalled then _engage(group) end
     end

@@ -431,6 +431,27 @@ T.step("hostile again", function()
     T.eq("uncovered: the real standing again", RT.concordSees(A), T.rep("Concord", A))
 end)
 
+-- Fire on a patrol that has stood down: hostile again at once, and the code no longer calls it off.
+T.step("a new code", function() RT.shipState(A).code_until = now() + 60 end)
+T.waitFor("covered again", function() return group.covered end, 3)
+T.step("the crew fires on it", function()
+    local x, y = ship:getPosition()
+    applyDamageToEntity(ship, 5, {type = "kinetic", x = x, y = y, instigator = A})   -- as the crew's fire
+end)
+T.waitFor("provoked: hostile again", function() return not group.covered end, 3)
+T.step("provoked", function()
+    T.check("provoked: marked", group.provoked)
+    T.eq("provoked: Concord Hostile", ship:getFaction(), "Concord Hostile")
+    T.eq("provoked: attacking", ship:getOrder(), "Attack")
+    T.check("provoked: the code still runs", RT.codeCovers(A))
+end)
+T.wait(1)
+T.step("provoked: stays hostile while the code runs", function()
+    T.check("provoked: not called off", not group.covered)
+    T.eq("provoked: still Concord Hostile", ship:getFaction(), "Concord Hostile")
+    RT.shipState(A).code_until = now() - 1
+end)
+
 -- ── Two ships: a second ship alone in a zone draws its own patrol ────────────
 T.step("only the second ship in the Gauntlet", function()
     wipe()
