@@ -8,15 +8,16 @@ nebulae in it. Nothing is saved.
 ## Playing it as the crew
 
 1. **Tow the beacon.** Within 2U, Engineering's "Attach tow beam" picks it up. Towing is loud.
-2. **Keep quiet.** Engineering, Helm, Science and Single Pilot show two lines, "EM output: 75%" and "Detected
-   within: 4.5U" (which already allows for a nebula round the ship). A Hollow ship hears you within that radius
-   (also less when it is the one in a nebula). Turn power down, go slow, drop shields, use the nebulae.
+2. **Keep quiet.** Engineering, Helm, Science and Single Pilot show two lines, "EM output: 120.0/min" and
+   "Detected within: 6.0U" (which already allows for a nebula round the ship). A Hollow ship hears you within that
+   radius (also less when it is the one in a nebula). Turn power down, drop shields, crawl, use the nebulae.
 
-   EM output (power levels are Engineering's: 1.0 = 100%): 0.15, plus 0.6 x impulse power x throttle, plus
-   0.8 x warp power x warp level, plus 0.25 x beam power, plus 0.35 x front shield power while the shields are up,
-   plus 0.4 while towing. Detected within = EM x the hearing radius (6U), x 0.4 in a nebula. Full impulse, all
-   at 100%, shields up and towing: 175%, 10.5U. Crawling at 30% throttle on half impulse power, beams at 0,
-   shields down: 24%, 1.4U.
+   EM output is the ship's energy draw, a minute, as Engineering counts it: each system's power level (the
+   engine charges 0.08 x the system's power factor x its power level a second), plus the shields while they are
+   up, plus warp (by level; more with shields up), plus the tow beam's drain (3 a second at full throttle, less
+   slower). Beam shots are left out. Throttle on its own costs nothing: the impulse power slider does. Detected
+   within = 6U x draw / 120 (x 0.4 in a nebula). The Light Freighter: every system at 100%, 120/min, 6U; shields
+   up, 210/min, 10.5U; everything at 30%, 36/min, 1.8U; plus a crawling tow, about 4.5U; a full-throttle tow, 15U.
 3. **Decoys.** Relay's probes are decoys (8, and the beacon does not restock them): heard within 10U (less in a
    nebula) from the moment they launch, and they burn out after 150 s. A Hollow ship a decoy flies past within
    10U turns and follows it to where it stops, and kills it there. They still scan as usual.
@@ -35,7 +36,7 @@ nebulae in it. Nothing is saved.
 | Hollow: patrolling / listening / holding / attacking | Patrolling (the default): each flies its own route (every other one a loop round its spawn point, the rest a lane 8-12U long), hunts only what it hears, and rejoins its route when it gives up, so a decoy can pull one out of its loop for a while. Listening: the same, sitting at its post. Holding: sitting still, deaf. Attacking: roaming, attacking whatever it finds |
 | ■ / □ decoy probes | Whether launched probes are decoys |
 | Refill probes (8) | Back to eight |
-| Hunt tuning... | Hearing radius at 100% (3-10U), the nebula muffle (x0.2-1.0), decoy life and how far a decoy is heard (4-15U), and how loud each system is (impulse, warp, beams, shields, tow); "Hunting now" counts the hunters |
+| Hunt tuning... | The hearing radius (3-10U) at a reference draw (60-240/min), the nebula muffle (x0.2-1.0), decoy life and how far a decoy is heard (4-15U); "Ship's draw..." breaks the ship's draw down (systems, shields, warp, tow); "Hunting now" counts the hunters |
 | Cure look... | The broadcast's time, radius, sky and each effect (sky, fill, ring, pulses, wisps, dormant) |
 | Ship → beacon / 12U out / 24U out | Move the ship to watch the front arrive |
 

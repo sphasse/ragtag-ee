@@ -120,19 +120,40 @@ T.step("the patrol resumes", function()
     saved.pat:destroy()
 end)
 
+-- The Light Freighter's real draw in a few states (printed for calibration: HUNT.cfg.ref_per_min).
+T.step("the ship's draw", function()
+    HUNT.override = nil
+    local function show(label)
+        local total, parts = HUNT.energyRate(A)
+        print(string.format("[HUNTTEST] %s: %.1f/min (systems %.1f, shields %.1f, warp %.1f, tow %.1f)",
+            label, total, parts.systems, parts.shields, parts.warp, parts.tow))
+        return total
+    end
+    pcall(function() A:setShieldsActive(false) end)
+    local all100 = show("all systems 100%, shields down")
+    pcall(function() A:setShieldsActive(true) end)
+    local shields = show("all 100%, shields up")
+    pcall(function() A:setShieldsActive(false) end)
+    for _, sys in ipairs(HUNT.SYSTEMS) do pcall(function() A:setSystemPower(sys, 0.3) end) end
+    local quiet = show("all 30%, shields down")
+    for _, sys in ipairs(HUNT.SYSTEMS) do pcall(function() A:setSystemPower(sys, 1.0) end) end
+    T.check("draw: shields up costs more", shields > all100, shields .. " vs " .. all100)
+    T.check("draw: power down costs less", quiet < all100, quiet .. " vs " .. all100)
+end)
+
 T.step("loudness and the EM signature", function()
     HUNT.override = nil
     pcall(function() A:setShieldsActive(false) end)
     local quiet = HUNT.loudness(A)
+    T.check("loudness: the draw over the reference", math.abs(quiet - HUNT.energyRate(A) / HUNT.cfg.ref_per_min) < 0.001, quiet)
     pcall(function() A:setShieldsActive(true) end)
     local up = HUNT.loudness(A)
-    T.check("loudness: at least the floor", quiet >= HUNT.cfg.floor, quiet)
     T.check("loudness: shields up is louder", up > quiet, up .. " vs " .. quiet)
     listen()
     local sig = A.components.dynamic_radar_signature
     T.check("EM signature: written", sig ~= nil and math.abs(sig.electrical - HUNT.loudness(A)) < 0.01)
     local shown = tostring(HUNT._shown[A])
-    T.check("readout: the output line", shown:find("EM output: %d+%%") ~= nil, shown)
+    T.check("readout: the output line, energy a minute", shown:find("EM output: [%d.]+/min") ~= nil, shown)
     T.check("readout: the radius line", shown:find("Detected within: [%d.]+U") ~= nil, shown)
 end)
 

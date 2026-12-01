@@ -10,10 +10,14 @@
 -- gone, flies back to its post (blind: it attacks nothing on the way) and idles there, or rejoins its
 -- patrol at the nearest point. A decoy that leads a patroller off pulls it out of its loop for a while.
 --
--- A player ship's loudness is worked out from what it is running (HUNT.loudness): a floor, plus impulse
--- (power x throttle), warp (power x level), beams (power), shields (up, power) and the tow beam. It is
--- written into the ship's dynamic_radar_signature (electrical), so other ships' Science raw scanners show
--- it, and Engineering, Helm and Science get an "EM output" line. Decoys: while HUNT.decoys is on, a probe
+-- A player ship's loudness is its energy draw (HUNT.energyRate, energy a minute, as Engineering's screen
+-- counts it), over cfg.ref_per_min: what the engine charges every second for each system's power level
+-- (0.08 x the system's power factor x its power level: the reactor's own negative factor, its output, is
+-- left out), plus the shields while they are up, warp (by level, more with shields up) and the tow beam's
+-- drain. Beam shots are left out (bursts). Throttle costs nothing on its own: the impulse power level does.
+-- So the crew goes quiet by turning power down, at the cost of being slower and weaker. It is written into
+-- the ship's dynamic_radar_signature (electrical), so other ships' Science raw scanners show it, and
+-- Engineering, Helm, Science and Single Pilot get "EM output" and "Detected within" lines. Decoys: while HUNT.decoys is on, a probe
 -- a player ship launches is heard within cfg.decoy_u (nebulae muffle it too) and burns out after cfg.decoy_secs.
 --
 --   HUNT.add(ship [, post_x, post_y [, route]])   a listener (post: where it is now unless given; route:
@@ -36,14 +40,13 @@ HUNT.cfg = HUNT.cfg or {
                            -- listener in range turns it, and it follows the probe to where it stops
     decoy_secs  = 150,     -- a decoy's life (a stock probe lasts 600 s)
     every       = 1,       -- seconds between listens
-    floor       = 0.15,    -- a ship's loudness with everything off
-    w_impulse   = 0.6,     -- x impulse power x |throttle|
-    w_warp      = 0.8,     -- x warp power x warp level
-    w_beams     = 0.25,    -- x beam power
-    w_shields   = 0.35,    -- x shield power, while the shields are up
-    w_tow       = 0.4,     -- while towing
+    ref_per_min = 120,     -- energy a minute that counts as loudness 1.0 (heard within hear_u). The Light
+                           -- Freighter draws 120 with every system at 100%, 210 with shields up, 36 with
+                           -- everything at 30%; towing adds up to 180 (3/s at full throttle)
 }
-HUNT.WEIGHTS = {"w_impulse", "w_warp", "w_beams", "w_shields", "w_tow"}
+
+HUNT.SYSTEMS = {"beamweapons", "missilesystem", "maneuver", "impulse", "warp", "jumpdrive", "frontshield", "rearshield"}
+HUNT.POWER_RATE = 0.08     -- the engine's ShipSystem::power_factor_rate
 
 HUNT.listeners = HUNT.listeners or {}   -- ship -> {post = {x, y}, state = "idle"|"hunting"|"returning", quarry, heard_at}
 HUNT.decoys    = HUNT.decoys or false
@@ -96,20 +99,37 @@ local function _power(p, sys)
     return ok and v or 1
 end
 
--- What a player ship is putting out, 0.15 (everything off) to about 3 (warp, shields, beams, towing).
+local function _factor(p, sys)
+    local ok, v = pcall(function() return p:getSystemPowerFactor(sys) end)
+    return ok and v or 0
+end
+
+-- The ship's energy draw, in energy a minute (Engineering's unit), and the parts it is made of.
+function HUNT.energyRate(p)
+    local parts = {systems = 0, shields = 0, warp = 0, tow = 0}
+    pcall(function()
+        for _, sys in ipairs(HUNT.SYSTEMS) do
+            local f = _factor(p, sys)
+            if f > 0 then parts.systems = parts.systems + HUNT.POWER_RATE * f * _power(p, sys) end
+        end
+        local sh = p.components.shields
+        local up = sh and p:getShieldsActive()
+        if up then parts.shields = sh.energy_use_per_second or 0 end
+        local wd = p.components.warp_drive
+        if wd and (wd.current or 0) > 0 then
+            parts.warp = (wd.energy_warp_per_second or 0) * _power(p, "warp") * (wd.current ^ 1.3) * (up and 1.7 or 1)
+        end
+        if TOW and TOW._lines and TOW._lines[p] and TOW.drain then parts.tow = TOW.drain(p) end
+    end)
+    local total = 0
+    for k, v in pairs(parts) do parts[k] = v * 60; total = total + parts[k] end
+    return total, parts
+end
+
+-- Loudness: the draw over cfg.ref_per_min (1.0 is heard within hear_u).
 function HUNT.loudness(p)
     if HUNT.override and HUNT.override[p] then return HUNT.override[p] end
-    local c, L = HUNT.cfg, HUNT.cfg.floor
-    local ok = pcall(function()
-        local ie = p.components.impulse_engine
-        if ie then L = L + c.w_impulse * _power(p, "impulse") * math.abs(ie.actual or 0) end
-        local wd = p.components.warp_drive
-        if wd then L = L + c.w_warp * _power(p, "warp") * (wd.current or 0) end
-        if p.components.beam_weapons then L = L + c.w_beams * _power(p, "beamweapons") end
-        if p.components.shields and p:getShieldsActive() then L = L + c.w_shields * _power(p, "frontshield") end
-        if TOW and TOW._lines and TOW._lines[p] then L = L + c.w_tow end
-    end)
-    return L
+    return HUNT.energyRate(p) / math.max(HUNT.cfg.ref_per_min, 0.1)
 end
 
 -- A decoy's loudness: whatever makes it heard within decoy_u at the current hearing radius.
@@ -245,7 +265,13 @@ local function _show()
             pcall(function() p.components.dynamic_radar_signature = {gravity = 0, electrical = L, biological = 0} end)
             -- Two lines (one is too long for Science's column): the output, and how far it carries here
             -- (a nebula round the ship shrinks it).
-            local em = string.format("EM output: %d%%", math.floor(L * 100 + 0.5))
+            -- Energy a minute, as Engineering counts it (an override, in tests, is shown as a share).
+            local em
+            if HUNT.override and HUNT.override[p] then
+                em = string.format("EM output: %d%%", math.floor(L * 100 + 0.5))
+            else
+                em = string.format("EM output: %.1f/min", HUNT.energyRate(p))
+            end
             local within = HUNT.cfg.hear_u * L * (_inNebula(p) and HUNT.cfg.nebula_mult or 1)
             local heard = string.format("Detected within: %.1fU", within)
             if HUNT._shown[p] ~= em .. heard then

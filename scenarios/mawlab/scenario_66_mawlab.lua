@@ -33,7 +33,7 @@ local HEARS = {3, 4, 6, 8, 10}
 local MUFFLES = {0.2, 0.4, 0.6, 1.0}
 local DECOY_LIFE = {60, 90, 150, 300}
 local DECOY_U = {4, 6, 8, 10, 12, 15}
-local WEIGHT_STEPS = {0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.5}
+local REFS = {60, 90, 120, 150, 180, 240}
 
 local function _cycle(list, cur)
     for i, v in ipairs(list) do if v == cur then return list[i % #list + 1] end end
@@ -208,14 +208,19 @@ end
 showHunt = function()
     clearGMFunctions()
     addGMFunction("← Back", function() showGM() end)
-    addGMFunction("Hearing: " .. HUNT.cfg.hear_u .. "U at 100%", function() HUNT.cfg.hear_u = _cycle(HEARS, HUNT.cfg.hear_u); showHunt() end)
+    addGMFunction("Hearing: " .. HUNT.cfg.hear_u .. "U", function() HUNT.cfg.hear_u = _cycle(HEARS, HUNT.cfg.hear_u); showHunt() end)
+    addGMFunction("...at " .. HUNT.cfg.ref_per_min .. "/min", function() HUNT.cfg.ref_per_min = _cycle(REFS, HUNT.cfg.ref_per_min); showHunt() end)
     addGMFunction("Nebula: x" .. HUNT.cfg.nebula_mult, function() HUNT.cfg.nebula_mult = _cycle(MUFFLES, HUNT.cfg.nebula_mult); showHunt() end)
     addGMFunction("Decoy life: " .. HUNT.cfg.decoy_secs .. "s", function() HUNT.cfg.decoy_secs = _cycle(DECOY_LIFE, HUNT.cfg.decoy_secs); showHunt() end)
     addGMFunction("Decoy heard: " .. HUNT.cfg.decoy_u .. "U", function() HUNT.cfg.decoy_u = _cycle(DECOY_U, HUNT.cfg.decoy_u); showHunt() end)
-    for _, w in ipairs(HUNT.WEIGHTS) do
-        local key = w
-        addGMFunction(key:sub(3) .. ": " .. HUNT.cfg[key], function() HUNT.cfg[key] = _cycle(WEIGHT_STEPS, HUNT.cfg[key]); showHunt() end)
-    end
+    addGMFunction("Ship's draw...", function()
+        local p = _ship()
+        if not p then return end
+        local total, parts = HUNT.energyRate(p)
+        addGMMessage(string.format("%s draws %.1f energy a minute:\nsystems' power levels %.1f\nshields %.1f\nwarp %.1f\ntow beam %.1f\n\nHeard within %.1fU (in open space).",
+            p:getCallSign(), total, parts.systems, parts.shields, parts.warp, parts.tow,
+            HUNT.cfg.hear_u * HUNT.loudness(p)))
+    end)
     addGMFunction("Hunting now: " .. HUNT.hunting(), function() showHunt() end)
 end
 
