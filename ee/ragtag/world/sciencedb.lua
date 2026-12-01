@@ -362,8 +362,24 @@ end
 --   SCIDB.rule("boneyard_survivors", {want = fn, add = function() ... end})   -- runtime entry
 -- lock = true: unlocked while want() is true, relocked otherwise. Otherwise: add() creates the
 -- entry (stored in SCIDB._entries[key]) while want() is true; it is removed otherwise.
+-- live = true: also checked every couple of seconds during play (SCIDB.tickLive), so the entry
+-- appears, announced in the ship log, as soon as want() turns true, with no add() call at the
+-- moment it happens. Removal still waits for SCIDB.sync (a GM jump or the next session).
 function SCIDB.rule(key, spec)
     SCIDB._rules[key] = spec
+end
+
+function SCIDB.tickLive()
+    if not (RT and RT.campaign) then return end
+    for key, spec in pairs(SCIDB._rules) do
+        if spec.live and not spec.lock and not SCIDB._entries[key] and spec.add then
+            local ok, want = pcall(spec.want)
+            if ok and want then
+                local ok2, err = pcall(spec.add)
+                if not ok2 then log("[SCIDB] " .. key .. " add error: " .. tostring(err)) end
+            end
+        end
+    end
 end
 
 -- Old saves recorded profiles as "<key>_known"; those meetings all happened in the Rezkov arc.
@@ -1103,6 +1119,7 @@ function _P.update(state, delta, now)
     if now >= (state.next_ach or 0) then
         state.next_ach = now + 2
         SCIDB.refreshAchievements()
+        SCIDB.tickLive()   -- mission briefings and other live entries, as their flags turn on
     end
 end
 

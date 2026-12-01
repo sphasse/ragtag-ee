@@ -650,4 +650,41 @@ if SCIDB and SCIDB.rule then
     SCIDB.rule("ledger_findings", {lock = true, want = function() return RT.flag("ledger_evidence") end})
 end
 
+-- ── Mission Briefings (Science DB): what the crew was told, one per job ───────
+ARC.briefing("ledger_brief_fragments", {
+    want  = function() return RT.flag("ledger_accepted") end,
+    title = "Ledger: the three fragments",
+    kv    = {["Client"] = "Orlan Rezkov", ["Pickups"] = "3 AI fragments"},
+    text  = function() return table.concat({
+        "THE JOB",
+        "Rezkov's program has spent months reading the Concord's books, and found an account twenty years old: 'Maw containment', 'Ashgrave remediation'. It can't leave over Concord comms, so it split itself into three fragments and went dark inside Concord space. Pick them up and bring the assembled AI to Rezkov's station in the nebula, grid " .. JOBS.gridRef(_RWX, _RWY) .. ".",
+        "",
+        "THE FRAGMENTS",
+        _fragList(),
+        "Small cold cores: Science has to pick them out. Fly into one and it comes aboard. Once all three are together, it wakes up.",
+        "",
+        "WHAT TO EXPECT",
+        "The Concord will not wave you through their space. Watch your scopes and stay off the patrol lanes. The Concord accounting unit has a notorious strike force you don't want to run across.",
+        "You will want full energy when the AI is assembled. It runs hot. Don't linger in Concord space.",
+    }, "\n") end,
+})
+ARC.briefing("ledger_brief_carry", {
+    want  = function() return RT.flag("ledger_frag_3") end,
+    title = "Ledger: carrying the AI",
+    kv    = {["Deliver to"] = "Rezkov's station", ["Power drain"] = AUDIT.DRAIN_PER_S .. " energy/s"},
+    text  = function() return table.concat({
+        "THE AI IS ABOARD",
+        "All three fragments are together and the AI is awake. It runs on the ship's reactor: Engineering shows an unknown process drawing about " .. AUDIT.DRAIN_PER_S .. " energy a second.",
+        "",
+        "KEEP THE POWER UP",
+        "If the reactor reaches zero, the AI is lost. Docking at any Independent station recharges the ship. Each fragment had an emergency power cell beside it, good for one full recharge.",
+        "",
+        "LAST RESORT",
+        "Engineering can eject the AI (press twice to confirm). It is gone for good.",
+        "",
+        "DELIVER",
+        "To Rezkov's station in the nebula, grid " .. JOBS.gridRef(_RWX, _RWY) .. ". Dock to hand it over.",
+    }, "\n") end,
+})
+
 MISSIONS.register(M)

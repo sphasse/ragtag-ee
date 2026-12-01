@@ -164,6 +164,22 @@ function ARC.meet(arc_id, profile_key, who)
     return ok and added == true
 end
 
+-- A Mission Briefings entry in the Science database: what the crew was told for one job, kept for
+-- reference. They accumulate over the campaign, one per job an arc hands the crew. It appears
+-- (announced in the ship log) once want() is true, usually the flag set when the crew takes the job,
+-- and goes again only if a GM jump clears that flag.
+--     ARC.briefing("rezkov_galen", {want = function() return RT.flag("rezkov_m1_done") end,
+--         title = "Rezkov: Waypoint Galen", text = function() return "..." end, kv = {["Pay"] = "600 cr"}})
+-- text and kv may be functions (evaluated when the entry is added).
+function ARC.briefing(key, spec)
+    if not (SCIDB and SCIDB.rule) then return end
+    local function val(v) if type(v) == "function" then return v() end return v end
+    SCIDB.rule(key, {live = true, want = spec.want, add = function()
+        if not SCIDB.addEntry or SCIDB._entries[key] then return end
+        SCIDB._entries[key] = SCIDB.addEntry("briefings", spec.title, val(spec.text), val(spec.kv))
+    end})
+end
+
 -- ── Flags, rewards, routing ──────────────────────────────────────────────────
 
 -- Run fn the first time only, remembered in a saved flag. For rewards in M.resolve, so a GM

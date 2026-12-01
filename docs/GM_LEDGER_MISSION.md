@@ -131,6 +131,10 @@ phases. The job count's starting point (`ledger_jobs_base`) survives every reset
 Enable/Disable doesn't restart the count; only rewinding the Rezkov arc does. Reputation and credits
 are not applied by a jump.
 
+## Mission Briefings (Science DB)
+
+Two entries under Mission Briefings, added (and announced) as the crew gets there and kept for the campaign (`ARC.briefing`, end of `ledger.lua`): **Ledger: the three fragments** (`ledger_accepted`: the grids, Rezkov's warnings) and **Ledger: carrying the AI** (`ledger_frag_3`: the power drain, recharging at Independent stations, the eject button). Neither mentions the Audit Service: Rezkov only warns of "a notorious strike force".
+
 ## Exports
 
 | Flag | Values |

@@ -118,6 +118,7 @@ T.step("lead paid off", function()
     T.eq("annex_hack: no pop-up telling the crew how", popups("Hack the Ashgrave Annex"), 0)
     T.eq("annex_hack: just the objective", RT.objectives.boneyard, "Hack the Annex")
 end)
+T.waitFor("briefing: Boneyard: the Ashgrave Annex (Science DB)", function() return SCIDB._entries["boneyard_brief_annex"] ~= nil end, 5)
 
 -- ── Hailing a drone: base64, a threat while hostile, a welcome once idled ───
 local drone

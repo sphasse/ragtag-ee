@@ -988,4 +988,31 @@ end
 
 -- ── Register ──────────────────────────────────────────────────────────────────
 
+-- ── Mission Briefings (Science DB): what the crew was told ────────────────────
+-- How to get in is the crew's puzzle (see the GM guide): the briefing says what Quill asked, not how.
+ARC.briefing("boneyard_brief_annex", {
+    want  = function() return RT.flag("boneyard_survivors_home") end,
+    title = "Boneyard: the Ashgrave Annex",
+    kv    = {["Asked by"] = "Dr. Mara Quill", ["Target"] = "Ashgrave Annex"},
+    text  = function()
+        local at = RT.flag("boneyard_survivors_at")
+        return table.concat({
+            "THE REQUEST",
+            "Dr. Mara Quill and the Annex staff you pulled out of the Boneyard want someone to go back: hack the Ashgrave Annex and extract its research, so somebody can be held accountable.",
+            "",
+            "WHERE",
+            "The Annex sits deep in the Boneyard's debris, north-east of Ashgrave, grid " .. JOBS.gridRef(_ANNEX_X, _ANNEX_Y) .. ".",
+            "",
+            "WHAT TO EXPECT",
+            "Its systems are encrypted and locked down. The Relic drones guard it: their war-IFF answers to the Annex. A Concord battle group is expected, sent to seal the archive for good.",
+            "",
+            "THEN",
+            "Report back to the survivors" .. (type(at) == "string" and (" at " .. at) or "") .. ".",
+            "",
+            "SEE ALSO",
+            "Records: Boneyard Survivor Records.",
+        }, "\n")
+    end,
+})
+
 MISSIONS.register(M)

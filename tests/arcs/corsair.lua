@@ -205,6 +205,7 @@ T.step("raid on", function()
     T.eq("raid: escort hull 120", e:getHullMax(), 120)
     T.eq("raid: escort shields 100/100", string.format("%d/%d", e:getShieldMax(0), e:getShieldMax(1)), "100/100")
 end)
+T.waitFor("briefing: Corsair: Forward Depot Anvil (Science DB)", function() return SCIDB._entries["corsair_brief_depot"] ~= nil end, 5)
 local mine_test
 T.step("a mine goes off on an escort", function()
     mine_test = T.st().escorts[2]
@@ -393,6 +394,7 @@ T.step("the battle", function()
     T.check("tender: no call while the racks are full", not s.low_called)
     T.moveTo(91000, 99000)   -- far from the Corsair line
 end)
+T.waitFor("briefing: Corsair: the defense of Blackwater (Science DB)", function() return SCIDB._entries["corsair_brief_battle"] ~= nil end, 5)
 T.wait(1)
 T.step("frozen while the crew is away", function()
     T.check("battle: not started yet", not T.st().battle.started)

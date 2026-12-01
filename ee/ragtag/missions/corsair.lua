@@ -1174,4 +1174,42 @@ M.gm_actions = {
     end},
 }
 
+-- ── Mission Briefings (Science DB): what the crew was told, one per job ───────
+ARC.briefing("corsair_brief_depot", {
+    want  = function() return RT.flag("corsair_briefed") end,
+    title = "Corsair: Forward Depot Anvil",
+    kv    = {["Client"] = "Reva Okonkwo, Blackwater", ["Target"] = "Forward Depot Anvil", ["Escorts"] = "Hardtack, Ninth Life"},
+    text  = function() return table.concat({
+        "THE JOB",
+        "The Concord has provisioned a forward depot for a full-scale invasion of Blackwater: mines and missiles. Reva Okonkwo wants it taken, and its weapons turned on the Concord.",
+        "",
+        "WHERE",
+        "Forward Depot Anvil, between Cinder and Tamsin, grid " .. _grid(_DEPOT_X, _DEPOT_Y) .. ". Two Concord ships guard it.",
+        "",
+        "YOUR ESCORTS",
+        "Two of Reva's best ships, Hardtack and Ninth Life. Hail them to give orders: form up, hold position, head to the depot, head back to Blackwater; near the depot, attack the defenders; once the guards are down, board the depot. Reva replaces any you lose.",
+        "",
+        "THEN",
+        "Deal with the guards; her crews board the depot, load everything that isn't bolted down and head home. Meet them at Blackwater, grid " .. _grid(_BW_X, _BW_Y) .. ".",
+    }, "\n") end,
+})
+ARC.briefing("corsair_brief_battle", {
+    want  = function() return RT.flag("corsair_joined") end,
+    title = "Corsair: the defense of Blackwater",
+    kv    = {["Enemy"] = "Concord fleet, 7 ships", ["Allies"] = "Blackwater Corsairs", ["Rearm"] = "Tender Magazine"},
+    text  = function() return table.concat({
+        "THE FIGHT",
+        "The Concord attack fleet is closing on Blackwater, detected at grid " .. _grid(_BATTLE_X - _LINE_U, _BATTLE_Y) .. ". The Corsair line is forming west of the mine ring, at grid " .. _grid(_BATTLE_X + _LINE_U, _BATTLE_Y) .. ". Join them. It starts when you close on the fleet.",
+        "",
+        "REVA'S ADVICE",
+        "Hack their big ships: it gives the line a much better chance. With their depot gone they are short of missiles, and once they run out they are sitting ducks. Any distraction your piloting can provide improves the odds.",
+        "",
+        "REARMING",
+        "The tender Magazine waits behind the north end of the Corsair line, grid " .. _grid(_TENDER_X, _TENDER_Y) .. ", with the rest of the depot's haul: " .. _RELOADS .. " full loads. Hold within about 1U of her for a few seconds to refill your racks.",
+        "",
+        "WINNING",
+        "Every ship of the Concord fleet destroyed.",
+    }, "\n") end,
+})
+
 MISSIONS.register(M)

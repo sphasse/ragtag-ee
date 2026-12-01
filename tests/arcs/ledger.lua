@@ -125,6 +125,7 @@ T.step("job accepted", function()
     local cx, cy = T.st().cells[1]:getPosition()
     T.check("relay_run: the first cell ~2.5U from its core", math.abs(math.sqrt((cx + 172000) ^ 2 + (cy + 70000) ^ 2) - 2500) < 100)
 end)
+T.waitFor("briefing: Ledger: the three fragments (Science DB)", function() return SCIDB._entries["ledger_brief_fragments"] ~= nil end, 5)
 
 -- ── A power cell: flying into it fills the reactor ───────────────────────────
 T.step("low on energy, fly into the first power cell", function()
@@ -160,6 +161,7 @@ T.step("the other two", function()
     for _, o in ipairs(getObjectsInRadius(0, 0, 3000)) do if o == v then at_vesper = at_vesper + 1 end end
     T.eq("carry: nothing of it at Port Vesper", at_vesper, 0)
 end)
+T.waitFor("briefing: Ledger: carrying the AI (Science DB)", function() return SCIDB._entries["ledger_brief_carry"] ~= nil end, 5)
 
 -- ── Carry: drain, fleet, jammers ─────────────────────────────────────────────
 local e0, other_e0

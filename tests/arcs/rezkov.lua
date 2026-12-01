@@ -23,6 +23,7 @@ T.step("sent to the nebula", function()
     T.check("m1: Rezkov's station is out", RT.valid(T.st().waypoint))
     T.check("m1: Thresh profile known", SCIDB.known("thresh_profile"))
 end)
+T.waitFor("briefing: Rezkov: the meeting (Science DB)", function() return SCIDB._entries["rezkov_brief_meeting"] ~= nil end, 5)
 
 -- ── M1: Rezkov only talks docked ─────────────────────────────────────────────
 T.undock()
@@ -41,6 +42,7 @@ T.step("Galen job accepted", function()
     T.check("m2: Galen found as the hack target", RT.valid(T.st().galen))
     T.eq("m2: objective", RT.objectives.main, "Hack Waypoint Galen")
 end)
+T.waitFor("briefing: Rezkov: Waypoint Galen (Science DB)", function() return SCIDB._entries["rezkov_brief_galen"] ~= nil end, 5)
 
 -- ── M2: the hack, then the card ──────────────────────────────────────────────
 T.step("finish the hack", function() T.action("Complete hack") end)
@@ -65,6 +67,7 @@ T.step("accept the intercept", function()
     end
     T.check("m3: rezkov_m3_accepted set", T.flag("rezkov_m3_accepted"))
 end)
+T.waitFor("briefing: Rezkov: CWS Meridian (Science DB)", function() return SCIDB._entries["rezkov_brief_meridian"] ~= nil end, 5)
 
 -- ── M3: disable, board, Kael ─────────────────────────────────────────────────
 T.undock()

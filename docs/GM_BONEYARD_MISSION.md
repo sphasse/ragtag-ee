@@ -161,6 +161,10 @@ phases. End states skip the replay so the world ends clean. Rewards are paid onc
 so jumping between end states doesn't pay twice; reputation, credits and Science DB entries already
 given are not undone.
 
+## Mission Briefings (Science DB)
+
+**Boneyard: the Ashgrave Annex**, under Mission Briefings, once the survivors are home (`boneyard_survivors_home`; `ARC.briefing`, end of `boneyard.lua`): Quill's request, where the Annex is, the drones and the expected battle group, and where to report. It says nothing about how to get in: that stays the crew's puzzle. A crew that finds the Annex without the survivors gets no briefing.
+
 ## Exports
 
 | Flag | Set when |

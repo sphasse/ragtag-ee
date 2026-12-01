@@ -843,4 +843,60 @@ if ACH and ACH.define then
         check = function(s) return s.arcs.rezkov ~= nil and (s.arcs.rezkov.completed or 0) > 0 end}
 end
 
+-- ── Mission Briefings (Science DB): what the crew was told, one per job ───────
+ARC.briefing("rezkov_brief_meeting", {
+    want  = function() return RT.flag("rezkov_hook") end,
+    title = "Rezkov: the meeting",
+    kv    = {["Contact"] = "Thresh, Dustmote Salvage", ["Where"] = "Bearing 15 from Dustmote"},
+    text  = function() return table.concat({
+        "THE INVITATION",
+        "Thresh at Dustmote Salvage passed on an invitation: someone wants to meet an independent crew in person, for serious work.",
+        "",
+        "WHERE",
+        "Head out from Dustmote at bearing 15 until you hit a nebula cloud, around grid " .. JOBS.gridRef(_RWX, _RWY) .. ". There is a station inside.",
+        "",
+        "WHAT TO EXPECT",
+        "The station only talks to a ship that docks with it.",
+    }, "\n") end,
+})
+ARC.briefing("rezkov_brief_galen", {
+    want  = function() return RT.flag("rezkov_m1_done") end,
+    title = "Rezkov: Waypoint Galen",
+    kv    = {["Client"] = "Orlan Rezkov", ["Target"] = "Concord Waypoint Galen", ["Pay"] = "600 cr"},
+    text  = function() return table.concat({
+        "THE JOB",
+        "Orlan Rezkov wants Concord Waypoint Galen's traffic log: ninety days of docking records. He needs to know whether someone in his organization is talking.",
+        "",
+        "WHERE",
+        "Concord Waypoint Galen, a small Concord checkpoint on the Arbiter Line, grid " .. JOBS.gridRef(-75000, -52000) .. ".",
+        "",
+        "HOW",
+        "Hack the station's front shield generator until Relay's hacking screen shows it 100% hacked: two successful hacks in a row, before the first one fades. The log downloads to a storage card.",
+        "",
+        "COVER",
+        "Don't make it look suspicious. Pick up jobs along the way that take you towards Galen.",
+        "",
+        "THEN",
+        "Bring the card to Thresh at Dustmote Salvage, grid " .. JOBS.gridRef(104000, -36000) .. ". 600 credits on delivery.",
+    }, "\n") end,
+})
+ARC.briefing("rezkov_brief_meridian", {
+    want  = function() return RT.flag("rezkov_m3_accepted") end,
+    title = "Rezkov: CWS Meridian",
+    kv    = {["Target"] = "CWS Meridian", ["Pay"] = "None", ["Deadline"] = "Before she reaches Arbiter"},
+    text  = function() return table.concat({
+        "THE PROBLEM",
+        "A Concord monitoring ship, the CWS Meridian, ran surveillance on Dustmote. It has traffic logs and comms intercepts on Thresh, on Rezkov and on you, and it is burning for Concord space.",
+        "",
+        "WHERE",
+        "Last spotted at grid " .. JOBS.gridRef(_MX, _MY) .. ", headed for Concord Station Arbiter, grid " .. JOBS.gridRef(-21000, -27000) .. ".",
+        "",
+        "THE JOB",
+        "Disable her and board her before she gets there, and wipe the data. Badly damaged (hull or impulse engines), she will give up; then close within 1U and dock. If she gets within 10U of Arbiter, she is gone.",
+        "",
+        "PAY",
+        "None. You're doing it to keep yourselves out of a Concord cell.",
+    }, "\n") end,
+})
+
 MISSIONS.register(M)

@@ -140,6 +140,10 @@ station going dark after the card run). **Reputation and credits are not applied
 those already given are not taken back. The two end states where the crew never met Kael (Destroyed,
 Escaped) don't add her profile.
 
+## Mission Briefings (Science DB)
+
+Three entries under Mission Briefings, one per job, added (and announced in the ship log) as the crew takes it, and kept for the rest of the campaign (`ARC.briefing`, end of `rezkov.lua`): **Rezkov: the meeting** (`rezkov_hook`: Thresh's directions), **Rezkov: Waypoint Galen** (`rezkov_m1_done`: the hack, the cover, the 600 cr) and **Rezkov: CWS Meridian** (`rezkov_m3_accepted`: where she is, disable and dock, the 10U limit). A GM jump that clears the flag removes the entry; one that replays it adds it.
+
 ## Exports
 
 | Outcome (`rezkov_arc_done`) | How | Concord | Independent | `kael_alive` |

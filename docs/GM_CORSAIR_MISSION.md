@@ -146,6 +146,10 @@ Helpers, shown only in their phase:
 A reset turns Corsair territory hostile again and removes the ring's new mines, the depot and the
 battle. Rewards are paid once (`corsair_rewarded`).
 
+## Mission Briefings (Science DB)
+
+Two entries under Mission Briefings, added (and announced) as the crew takes each job and kept for the campaign (`ARC.briefing`, end of `corsair.lua`): **Corsair: Forward Depot Anvil** (`corsair_briefed`: the depot, its guards, the escorts' orders) and **Corsair: the defense of Blackwater** (`corsair_joined`: where the fleet and the Corsair line are, Reva's advice, the tender Magazine and its three loads).
+
 ## Exports
 
 | Flag | Values |

@@ -307,6 +307,7 @@ add it to `_helpers.lua`, not to `core.lua` and not to both arcs.
 | `ARC.docked(src, tgt, msg)` | Dialog gate: true when `src` is the arc ship and docked; else sets `msg` (if given) and returns false. |
 | `ARC.stationHook(callsign, fn)` | `RT.addStationHook`, once per session however often `init` runs; runs for the arc ship only. |
 | `ARC.meet(arc_id, profile_key, who)` | First meeting: `SCIDB.meet` plus the one-time "records added" log line. |
+| `ARC.briefing(key, {want, title, text, kv})` | A Mission Briefings entry in the Science DB for one job: added (announced) once `want()` is true, usually the flag set when the crew takes the job, and kept; removed only if a GM jump clears it. `text`/`kv` may be functions. Every job an arc hands the crew gets one (they accumulate over the campaign). |
 | `ARC.once(flag, fn)` | Run `fn` the first time only (saved flag). Rewards in `M.resolve`. |
 | `ARC.route(arc_id, rules, default)` | `init` routing by saved flags: first rule `{flag_or_fn, phase}` that holds. |
 | `ARC.jumper(arc_id)` | Builder for `M.gm_states` buttons: `_jump(phase, setup, opts)`. |
