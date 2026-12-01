@@ -237,6 +237,7 @@ function PIT.placeSpectators(st)
             local from = _bearingFromCentre(x, y)
             s:setHeading((from + 180 + (math.random() * 2 - 1) * PIT.FACING_JITTER) % 360)   -- roughly at the ring
             s:setCanBeDestroyed(false)
+            RT.hideFromRelay(s)   -- Independent: it would light up Relay's map
             s:setScanningParameters(1, 1)
             s:setDescriptions("A luxury yacht, parked by the ring.", d.scan)
             s:orderIdle()
@@ -415,6 +416,7 @@ local function _standDown(b)
     for _, s in ipairs(b.enemies) do
         if RT.valid(s) then
             s:setFaction("Independent")
+            RT.hideFromRelay(s)
             local x, y = s:getPosition()
             local cx, cy = _centre()
             s:orderFlyTowardsBlind(x + (x - cx) * 3, y + (y - cy) * 3)

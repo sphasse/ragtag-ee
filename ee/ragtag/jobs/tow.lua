@@ -140,7 +140,7 @@ function M.generate(opts)
     local warning = ""
     if raiders > 0 then
         warning = '\n\n"One more thing. Raiders have been working that patch, and a ship that can\'t move is '
-            .. 'an easy mark. Once she\'s on your line, expect company. We\'ve added hazard pay, and ' .. MUNITIONS_ALLOWANCE .. ' cr for the missiles you\'ll spend."'
+            .. 'an easy mark. Once she\'s on your beam, expect company. We\'ve added hazard pay, and ' .. MUNITIONS_ALLOWANCE .. ' cr for the missiles you\'ll spend."'
     end
     return {
         id           = JOBS.nextId(),
@@ -195,9 +195,10 @@ function M.spawn(m)
     s:orderIdle():setImpulseMaxSpeed(0, 0):setRotationMaxSpeed(0):setWarpDrive(false)
     pcall(function() s:setJumpDrive(false) end)
     s:setCanBeDestroyed(false)
+    RT.hideFromRelay(s)   -- Relay can't see it from afar: the crew finds it
     s:setDescriptions("Disabled ship.", m.what:gsub("^%l", string.upper) .. ", broken down and waiting for a tow to " .. m.origin .. ".")
     s:setCommsScript(""):setCommsFunction(function()
-        setCommsMessage('"Is that you? Oh, thank goodness. Get a line on us whenever you\'re ready. We\'re not going anywhere."')
+        setCommsMessage('"Is that you? Oh, thank goodness. Get a tow beam on us whenever you\'re ready. We\'re not going anywhere."')
     end)
     m.target = s
     TOW.offer(s, {ship = JOBS.owner(m), name = m.target_cs,

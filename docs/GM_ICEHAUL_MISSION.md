@@ -53,7 +53,7 @@ is, how the tow works).
 - **Kestrel Ice** (a big asteroid, pale blue on radar; it doesn't explode on touch) drifts round the
   gold sun Kestrel, 16U out, starting west of it (about 19U east of Hob's Landing). It goes round once
   an hour, about 1.7U a minute, clockwise on the map (north-west at first).
-- Within **2U** of it, **Engineering** (and Single Pilot) gets an **"Attach tow line"** button. Pressed:
+- Within **2U** of it, **Engineering** (and Single Pilot) gets an **"Attach tow beam"** button. Pressed:
   the ice hangs **1.5U** behind the ship on the line and follows it. Speed is unchanged, but hauling
   it costs energy: up to **3 energy a second** on top of the engines, at full impulse or at warp (less
   at part throttle, nothing stopped). Engineering sees "Tow load: up to -3 energy/s".
@@ -66,12 +66,12 @@ is, how the tow works).
   Hob's, and you fly home with all your paint..." They attack at once, at **18U a minute** (20% over the
   line's limit), so the tow can't outrun them: fight, or cast off and fight. Casting off and back on
   brings no more.
-- While towing, the button reads **"Release tow line"**: the ice stays where it is (out of its orbit
+- While towing, the button reads **"Release tow beam"**: the ice stays where it is (out of its orbit
   for good). Objective back to "Pick up the ice".
 - **Half of warp 1 is the line's limit**: the ship may tow at up to **15U a minute** (250 units/s).
   Stock warp 1 is twice that, so the crew tows at warp 1 with **Engineering's warp power at about 50%**,
   while **Science** watches **"Tow speed: 14.2 of 15 U/min"** on its screen (also Operations and Single
-  Pilot). Anything faster snaps the line: "The tow line snapped: faster than half of warp 1, 15U a
+  Pilot). Anything faster breaks the beam: "The tow beam broke: faster than half of warp 1, 15U a
   minute, is more than it can take. The ice is adrift: go back for it." No other cost.
 - **The ice within 4U of Hob's Landing**: the water office hails: "We have it. Tugs are on their way out
   to take it in... 2,000 credits, and the Landing drinks this month." **2,000 cr, Independent +75**.
@@ -93,7 +93,7 @@ is, how the tow works).
 Helpers, shown only in their phase:
 - **Ship → Hob's** (hook): the Magpie 5U from Hob's Landing.
 - **Ship → Ice** (haul): the Magpie 5U from the ice.
-- **Attach the line** (haul): ties the ice on, pulling it to the ship first if it is out of reach.
+- **Attach the beam** (haul): locks the tow beam on the ice, pulling it to the ship first if it is out of reach.
 
 The state line reads e.g. "Adrift, 19U" or "Towing, 7U" (the ice's distance from Hob's Landing).
 
@@ -175,6 +175,9 @@ The tow line's own numbers are `TOW.REACH` 2U, `TOW.LENGTH` 1.5U, `TOW.DRAIN` 3/
 - 2026-11-25: two raiders come for the ice the first time the line goes on (`TOW.intercept`, `M.RAIDERS`),
   10U out, hailing and attacking at once; the water office warns about them. The tow job's raiders now
   come the same way (on the first hook-up, not as the crew arrives). Pay 1,500 -> 2,000 cr for the fight.
+- 2026-11-30 playtest: the tow line is now a tow beam in every text and button ("Attach tow beam"), drawn as
+  three beams, a centre and two fainter edges 3 degrees apart (`TOW.BEAM_SPREAD`). The towed ship no longer
+  lights up Relay's map.
 
 ### Testing
 

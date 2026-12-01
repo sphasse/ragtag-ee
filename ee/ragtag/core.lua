@@ -41,6 +41,15 @@ function RT.valid(e)
     return e ~= nil and e:isValid()
 end
 
+-- Keep a ship off Relay's map. Relay reveals what lies within the short-range radar of every
+-- friendly ship that shares it (the engine's share_short_range_radar component), and Independent
+-- ships count as friendly, so each one lit up a radar circle around itself. Without the component
+-- the ship is only seen when something the crew can see by is near it. Its faction is unchanged.
+function RT.hideFromRelay(ship)
+    if RT.valid(ship) then pcall(function() ship.components.share_short_range_radar = nil end) end
+    return ship
+end
+
 function RT.now()
     return getScenarioTime()
 end
@@ -931,4 +940,4 @@ require("ragtag/voice.lua")
 require("ragtag/stats.lua")
 require("ragtag/battle.lua")   -- BATTLE: set-piece battles over combat points (Battle Lab, Corsair arc)
 require("ragtag/platforms.lua")   -- PLATFORMS: gun platforms (the universe places them; Kuri148, PR #1)
-require("ragtag/tow.lua")   -- TOW: the tow line (Ice Haul, the tow job)
+require("ragtag/tow.lua")   -- TOW: the tow beam (Ice Haul, the tow job)

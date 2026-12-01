@@ -75,6 +75,7 @@ T.step("the spectators", function()
         by_party[d.party] = by_party[d.party] or {}
         table.insert(by_party[d.party], s)
         dists[#dists + 1] = dist(s)
+        T.check(d.cs .. ": not shown on Relay (shares no radar)", s.components.share_short_range_radar == nil)
         T.check(d.cs .. ": round the outside of the ring", dist(s) >= PIT.SPECTATOR_U - 0.01 and dist(s) <= PIT.SPECTATOR_FAR + 0.01, dist(s))
         local x, y = s:getPosition()
         local to_centre = math.deg(math.atan(cx - x, -(cy - y))) % 360
@@ -174,7 +175,10 @@ T.step("forfeit", function()
     T.eq("forfeit: no purse", T.credits(A), c0)
     T.eq("forfeit: the countdown goes", pitLine(A), nil)
     for _, s in ipairs(opp) do
-        if RT.valid(s) then T.check("forfeit: the opponents stand down", not s:isEnemy(A)) end
+        if RT.valid(s) then
+            T.check("forfeit: the opponents stand down", not s:isEnemy(A))
+            T.check("forfeit: stood down, not shown on Relay", s.components.share_short_range_radar == nil)
+        end
     end
     T.check("forfeit: a cooldown", PIT.whyNot(st, A) and PIT.whyNot(st, A):find("Patch up", 1, true) ~= nil)
     local r = lastRow()

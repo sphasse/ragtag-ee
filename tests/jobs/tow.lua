@@ -55,6 +55,7 @@ T.step("the broken-down ship", function()
     T.check("ship: spawned", RT.valid(s))
     T.eq("ship: its name", s:getCallSign(), m.target_cs)
     T.eq("ship: Independent", s:getFaction(), "Independent")
+    T.check("ship: not shown on Relay (shares no radar)", s.components.share_short_range_radar == nil)
     T.eq("ship: no engines", s:getImpulseMaxSpeed(), 0)
     T.check("ship: no warp", not s:hasWarpDrive())
     local x, y = s:getPosition()
@@ -78,7 +79,7 @@ end)
 T.wait(0.5)
 T.step("reach", function()
     T.check("other ship: no button", not TOW.buttonLabel(B))
-    T.eq("own ship: the button", TOW.buttonLabel(T.P()), "Attach tow line")
+    T.eq("own ship: the button", TOW.buttonLabel(T.P()), "Attach tow beam")
     TOW.press(T.P())
     T.eq("attach: on the job's ship's line", TOW.towedBy(m.target), T.P())
     B:setPosition(m.wx - 40000, m.wy)
@@ -87,7 +88,7 @@ T.wait(0.5)
 T.step("the line", function()
     T.check("line: trails at the line's length", math.abs(dist(T.P(), m.target) - TOW.LENGTH) < 60,
         string.format("%.0f", dist(T.P(), m.target)))
-    T.eq("line: the button", TOW.buttonLabel(T.P()), "Release tow line")
+    T.eq("line: the button", TOW.buttonLabel(T.P()), "Release tow beam")
     local b = TOW.beam(T.P())
     T.check("line: visible (a beam)", b ~= nil and b:isValid())
     if b and b:isValid() then
@@ -96,6 +97,14 @@ T.step("the line", function()
         T.check("beam: to the towed ship", be.target == m.target)
         T.eq("beam: held lit", be.fade_speed, 0)
         T.check("beam: lit", be.lifetime > 0.9, tostring(be.lifetime))
+    end
+    local bs = TOW.beams(T.P()) or {}
+    T.eq("beam: a centre and two edges", #bs, 3)
+    if bs[2] and bs[3] then
+        local o2, o3 = bs[2].components.beam_effect.target_offset, bs[3].components.beam_effect.target_offset
+        local w = math.sqrt((o2[1] - o3[1]) ^ 2 + (o2[2] - o3[2]) ^ 2)
+        local want = 2 * dist(T.P(), m.target) * math.tan(math.rad(TOW.BEAM_SPREAD / 2))
+        T.check("beam: the edges spread BEAM_SPREAD degrees", math.abs(w - want) < 10, string.format("%.0f vs %.0f", w, want))
     end
     beam1 = b
     -- Not home yet: 8U from the port.

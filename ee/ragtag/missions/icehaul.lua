@@ -195,7 +195,7 @@ local function _offer()
             .. 'U of the ice and your engineer makes it fast. Hauling it eats power, and the line takes ' .. TOW.LIMIT_TEXT
             .. ', no more: warp 1 with your warp drive at half power, about. Have your science officer watch the speed. '
             .. 'Any faster and it snaps, and you go back for the ice."\n\n"And watch yourselves. Every scavenger '
-            .. 'in the Rim saw that comet break up. Once the ice is on your line, somebody\'s going to want it."')
+            .. 'in the Rim saw that comet break up. Once the ice is on your beam, somebody\'s going to want it."')
         addCommsReply("We'll fetch it.", function()
             RT.flag("icehaul_briefed", true)
             MISSIONS.phase("icehaul", "haul")
@@ -231,8 +231,8 @@ function M._addJobEntry()
         "About forty thousand tonnes, drifting round Kestrel " .. M.ORBIT_R .. "U out. It shows pale blue on radar as " .. _BERG_CS .. ".",
         "",
         "THE TOW",
-        "Within " .. math.floor(TOW.REACH / U) .. "U of the ice, Engineering attaches the tow line. The ice trails " .. (TOW.LENGTH / U)
-            .. "U behind; moving it costs up to " .. TOW.DRAIN .. " energy a second at full impulse. The line's limit is " .. TOW.LIMIT_TEXT .. ": warp 1 with the warp drive at about half power, Science watching the tow speed. Anything faster snaps it. "
+        "Within " .. math.floor(TOW.REACH / U) .. "U of the ice, Engineering locks the tow beam on. The ice trails " .. (TOW.LENGTH / U)
+            .. "U behind; moving it costs up to " .. TOW.DRAIN .. " energy a second at full impulse. The beam's limit is " .. TOW.LIMIT_TEXT .. ": warp 1 with the warp drive at about half power, Science watching the tow speed. Anything faster breaks it. "
             .. "Bring the ice within " .. math.floor(M.DELIVER_R / U) .. "U of Hob's Landing.",
     }, "\n"), {["Pay"] = _cr(M.PAY) .. " cr", ["Where"] = "Round Kestrel", ["Deliver to"] = _HOB})
 end
@@ -303,7 +303,7 @@ M.phases.haul = {
         RT.setObjective("Pick up the ice", true, "icehaul")
         local x, y = st.berg:getPosition()
         ARC.log("[Ice Haul] The Kestrel ice is drifting round Kestrel, near " .. _sector(x, y)
-            .. ". Get within " .. math.floor(TOW.REACH / U) .. "U; Engineering attaches the line.", "#A0E0FF")
+            .. ". Get within " .. math.floor(TOW.REACH / U) .. "U; Engineering locks the tow beam on.", "#A0E0FF")
     end,
     update = function(st, delta, now) _tickHaul(st, delta, now) end,
 }
@@ -364,7 +364,7 @@ M.gm_states = {
 M.gm_actions = {
     ARC.travel("Hob's", {"hook"}, _HOB),
     ARC.travel("Ice", {"haul"}, function(st) return st.berg end),
-    {label = "Attach the line", phases = {"haul"}, fn = function(st)
+    {label = "Attach the beam", phases = {"haul"}, fn = function(st)
         local p = ARC.player()
         if not p or not RT.valid(st.berg) then return end
         if not st.towing then

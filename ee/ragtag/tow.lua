@@ -1,11 +1,12 @@
 -- ee/ragtag/tow.lua
--- TOW: a tow line. Anything can be offered for towing (a broken-down ship, a comet fragment); a
--- player ship within REACH of it gets an "Attach tow line" button on Engineering (and Single Pilot).
+-- TOW: a tow beam. Anything can be offered for towing (a broken-down ship, a comet fragment); a
+-- player ship within REACH of it gets an "Attach tow beam" button on Engineering (and Single Pilot).
 -- Attached, the object hangs LENGTH behind the ship and follows it: the engine's orbit component with
 -- period 0 (setOrbit(ship, 0)), which puts it LENGTH from the ship along its bearing every frame, so it
 -- trails like a rope and nothing knocks it off the line. While towing:
---   * the line shows: a beam (the engine's beam_effect, as weapons fire uses) from the ship to the
---     object, on the main screen and on radar, held lit while towing and fading out when it lets go;
+--   * the beam shows: the engine's beam_effect (as weapons fire uses) from the ship to the object, on
+--     the main screen and on radar, held lit while towing and fading out when it lets go; a centre
+--     beam and two dimmer edges BEAM_SPREAD degrees apart, so it reads as a widening cone;
 --   * moving costs energy: up to DRAIN a second at full impulse or at warp (scaled by the throttle);
 --   * the line holds up to MAX_SPEED (half of stock warp 1, 15U a minute) and snaps above it,
 --     measured as speed: warp 1 is only safe with Engineering's warp power turned down to about half,
@@ -41,6 +42,8 @@ TOW.SLACK     = 1.02   -- a hair over, for rounding
 TOW.BEAM_TEXTURE = "texture/beam_blue.png"   -- the visible line (3D)
 TOW.BEAM_COLOR   = {110, 190, 255, 170}      -- and on radar (alpha: how strong the line reads)
 TOW.BEAM_FADE    = 2.5                        -- let go: it fades out over 1 / this seconds
+TOW.BEAM_SPREAD  = 3                          -- degrees between the two edge beams
+TOW.BEAM_EDGE_COLOR = {110, 190, 255, 90}     -- the edges, fainter than the centre
 
 TOW.INTERCEPT_DIST  = 10000   -- raiders appear this far from the towing ship
 TOW.INTERCEPT_SPEED = 1.2     -- their impulse, as a multiple of MAX_SPEED
@@ -57,7 +60,7 @@ TOW.INTERCEPT_NAMES = {
 TOW._offers = TOW._offers or {}   -- obj -> offer {obj, ship, name, on_attach, on_release}
 TOW._lines  = TOW._lines or {}    -- ship -> offer it is towing
 TOW._shown  = TOW._shown or {}    -- ship -> label its button shows (false: none)
-TOW._beams  = TOW._beams or {}    -- ship -> the beam entity drawing its line
+TOW._beams  = TOW._beams or {}    -- ship -> the beam entities drawing its beam: {centre, edge, edge}
 
 local _BUTTON_STATIONS = {"engineering", "engineering+", "singlepilot"}
 local _INFO_STATIONS = {"engineering", "engineering+"}
@@ -134,34 +137,61 @@ end
 
 function TOW.buttonLabel(p) return p and TOW._shown[p] or false end
 
--- The visible line: a beam effect from the ship to the object. The engine moves it with both ends
--- every frame and fades it by `lifetime`; fade_speed 0 holds it lit until we let go. It has no
--- physics, so it adds nothing to the combat-music threat estimate (that only counts bodies).
-local function _beamOn(ship, obj)
-    local ok, e = pcall(function()
-        local e = createEntity()
-        local x, y = ship:getPosition()
-        e.components = {
-            transform = {},
-            beam_effect = {source = ship, target = obj, lifetime = 1.0, fade_speed = 0, fire_ring = false,
-                beam_texture = TOW.BEAM_TEXTURE, beam_color = TOW.BEAM_COLOR},
-        }
-        e:setPosition(x, y)
-        return e
-    end)
-    if ok and e then TOW._beams[ship] = e else print("[TOW] beam failed: " .. tostring(e)) end
+-- The visible beam: beam effects from the ship to the object. The engine moves them with both ends
+-- every frame and fades them by `lifetime`; fade_speed 0 holds them lit until we let go. They have no
+-- physics, so they add nothing to the combat-music threat estimate (that only counts bodies).
+-- The two edges end to either side of the object (target_offset, set by _spread every update).
+local function _beamEntity(ship, obj, color)
+    local e = createEntity()
+    local x, y = ship:getPosition()
+    e.components = {
+        transform = {},
+        beam_effect = {source = ship, target = obj, lifetime = 1.0, fade_speed = 0, fire_ring = false,
+            beam_texture = TOW.BEAM_TEXTURE, beam_color = color},
+    }
+    e:setPosition(x, y)
+    return e
 end
 
-local function _beamOff(ship)
-    local e = TOW._beams[ship]
-    TOW._beams[ship] = nil
-    if e and e:isValid() then
-        pcall(function() e.components.beam_effect.fade_speed = TOW.BEAM_FADE end)   -- the engine removes it
+local function _spread(ship, obj)
+    local b = TOW._beams[ship]
+    if not b or not _valid(obj) then return end
+    local sx, sy = ship:getPosition()
+    local ox, oy = obj:getPosition()
+    local dx, dy = ox - sx, oy - sy
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d < 1 then return end
+    local half = d * math.tan(math.rad(TOW.BEAM_SPREAD / 2))
+    local px, py = -dy / d * half, dx / d * half
+    for i, sign in ipairs({0, 1, -1}) do
+        local e = b[i]
+        if e and e:isValid() and sign ~= 0 then
+            pcall(function() e.components.beam_effect.target_offset = {px * sign, py * sign, 0} end)
+        end
     end
 end
 
--- The beam drawing `ship`'s line, or nil.
-function TOW.beam(ship) return TOW._beams[ship] end
+local function _beamOn(ship, obj)
+    local ok, e = pcall(function()
+        return {_beamEntity(ship, obj, TOW.BEAM_COLOR),
+                _beamEntity(ship, obj, TOW.BEAM_EDGE_COLOR), _beamEntity(ship, obj, TOW.BEAM_EDGE_COLOR)}
+    end)
+    if ok and e then TOW._beams[ship] = e; _spread(ship, obj) else print("[TOW] beam failed: " .. tostring(e)) end
+end
+
+local function _beamOff(ship)
+    local b = TOW._beams[ship]
+    TOW._beams[ship] = nil
+    for _, e in ipairs(b or {}) do
+        if e:isValid() then
+            pcall(function() e.components.beam_effect.fade_speed = TOW.BEAM_FADE end)   -- the engine removes it
+        end
+    end
+end
+
+-- The centre beam of `ship`'s tow, or nil; TOW.beams(ship): all three.
+function TOW.beam(ship) return TOW._beams[ship] and TOW._beams[ship][1] end
+function TOW.beams(ship) return TOW._beams[ship] end
 
 function TOW.offer(obj, opts)
     if not _valid(obj) then return nil end
@@ -213,9 +243,9 @@ function TOW.attach(ship, obj)
     TOW._lines[ship] = o
     _beamOn(ship, obj)
     _info(ship, true)
-    _log(ship, string.format("[Engineering] Tow line fast: %s trails %.1fU behind. Hauling costs up to %d energy a second. "
-        .. "The line takes up to %s: warp 1 only with the warp drive's power at about half. Science has the tow speed. "
-        .. "Any faster and it snaps.", o.name, TOW.LENGTH / 1000, TOW.DRAIN, TOW.LIMIT_TEXT))
+    _log(ship, string.format("[Engineering] Tow beam locked: %s trails %.1fU behind. Hauling costs up to %d energy a second. "
+        .. "The beam holds up to %s: warp 1 only with the warp drive's power at about half. Science has the tow speed. "
+        .. "Any faster and it breaks.", o.name, TOW.LENGTH / 1000, TOW.DRAIN, TOW.LIMIT_TEXT))
     if o.on_attach then
         local ok, err = pcall(o.on_attach, ship, obj)
         if not ok then print("[TOW] on_attach error: " .. tostring(err)) end
@@ -241,7 +271,7 @@ function TOW.press(ship)
     if not _valid(ship) then return end
     if TOW._lines[ship] then
         local o = TOW._lines[ship]
-        _log(ship, "[Engineering] Tow line cast off. " .. o.name .. " is adrift.", "#FFAA40")
+        _log(ship, "[Engineering] Tow beam released. " .. o.name .. " is adrift.", "#FFAA40")
         _letGo(ship, "cast off")
     else
         local obj = _inReach(ship)
@@ -254,22 +284,23 @@ function TOW.update(delta)
         if not _valid(ship) or not _valid(o.obj) or TOW._offers[o.obj] ~= o then
             _letGo(ship, "lost")
         elseif TOW.speed(ship) > TOW.MAX_SPEED * TOW.SLACK then
-            _log(ship, "[Engineering] The tow line snapped: faster than " .. TOW.LIMIT_TEXT .. ", is more than it can take. "
+            _log(ship, "[Engineering] The tow beam broke: faster than " .. TOW.LIMIT_TEXT .. " is more than it can hold. "
                 .. o.name .. " is adrift: go back for it.", "#FFAA40")
             _letGo(ship, "snapped")
         else
             local d = TOW.drain(ship) * (delta or 0)
             if d > 0 then ship:setEnergyLevel(math.max(0, ship:getEnergy() - d)) end
             _showSpeed(ship)
-            local b = TOW._beams[ship]
-            if not (b and b:isValid()) then _beamOn(ship, o.obj) end   -- lost somehow: draw it again
+            local b = TOW.beam(ship)
+            if not (b and b:isValid()) then _beamOff(ship); _beamOn(ship, o.obj) end   -- lost somehow: draw it again
+            _spread(ship, o.obj)
         end
     end
     for _, p in ipairs(RT.players or {}) do
         if _valid(p) then
             local label = false
-            if TOW._lines[p] then label = "Release tow line"
-            elseif _inReach(p) then label = "Attach tow line" end
+            if TOW._lines[p] then label = "Release tow beam"
+            elseif _inReach(p) then label = "Attach tow beam" end
             _setButton(p, label)
         end
     end
