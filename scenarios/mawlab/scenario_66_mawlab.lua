@@ -21,7 +21,7 @@ local LAB = {
     nebulae      = 6,
     start        = {-32 * U, 0},          -- the ship; the beacon is just ahead of it
     probes       = 8,
-    hollow_mode  = "listening",           -- "holding" | "listening" | "attacking"
+    hollow_mode  = "patrolling",          -- "patrolling" | "listening" | "holding" | "attacking"
 }
 local S = {}   -- beacon, hollow = {}, nebulae = {}, unfold_until
 
@@ -102,12 +102,31 @@ local function _spawnBeacon()
 end
 
 -- ── The field: Hollow and nebulae ────────────────────────────────────────────
+-- A patrol for one ship, made once when it spawns: every other ship flies a loop round its spawn point
+-- (4 points, 3-6U across), the rest run a lane back and forth (8-12U long) through it.
+local function _route(i, x, y)
+    local a0 = math.random() * 2 * math.pi
+    if i % 2 == 1 then
+        local r = (1.5 + math.random() * 1.5) * U
+        local pts = {}
+        for k = 0, 3 do
+            local a = a0 + k * math.pi / 2
+            pts[#pts + 1] = {x + math.cos(a) * r, y + math.sin(a) * r}
+        end
+        return pts
+    end
+    local half = (4 + math.random() * 2) * U
+    return {{x + math.cos(a0) * half, y + math.sin(a0) * half}, {x - math.cos(a0) * half, y - math.sin(a0) * half}}
+end
+
 local function _orderHollow()
     HUNT.reset()
-    for _, s in ipairs(S.hollow or {}) do
+    for i, s in ipairs(S.hollow or {}) do
         if RT.valid(s) and s:getFaction() == "Hollow" then
+            local post = S.posts and S.posts[i]
             if LAB.hollow_mode == "attacking" then s:orderRoaming()
-            elseif LAB.hollow_mode == "listening" then HUNT.add(s)
+            elseif LAB.hollow_mode == "patrolling" then HUNT.add(s, post and post[1], post and post[2], S.routes[i])
+            elseif LAB.hollow_mode == "listening" then HUNT.add(s, post and post[1], post and post[2])
             else s:orderIdle() end
         end
     end
@@ -122,7 +141,7 @@ end
 local function _spawnField()
     for _, s in ipairs(S.hollow or {}) do if RT.valid(s) then s:destroy() end end
     for _, n in ipairs(S.nebulae or {}) do if RT.valid(n) then n:destroy() end end
-    S.hollow, S.nebulae = {}, {}
+    S.hollow, S.nebulae, S.posts, S.routes = {}, {}, {}, {}
     for i = 1, LAB.nebulae do
         local x, y = _inDisc(4, LAB.field_r - 3)
         S.nebulae[#S.nebulae + 1] = Nebula():setPosition(x, y)
@@ -134,6 +153,8 @@ local function _spawnField()
         s:setPosition(x, y):setRotation(math.random(0, 359))
         s:setCallSign("Hollow " .. i)
         S.hollow[#S.hollow + 1] = s
+        S.posts[i] = {x, y}
+        S.routes[i] = _route(i, x, y)
     end
     _orderHollow()
 end
@@ -229,7 +250,7 @@ showGM = function()
     end
     addGMFunction("Reset everything", function() _reset(); showGM() end)
     addGMFunction("Hollow: " .. LAB.hollow_mode, function()
-        LAB.hollow_mode = _cycle({"listening", "holding", "attacking"}, LAB.hollow_mode); _orderHollow(); showGM()
+        LAB.hollow_mode = _cycle({"patrolling", "listening", "holding", "attacking"}, LAB.hollow_mode); _orderHollow(); showGM()
     end)
     addGMFunction((HUNT.decoys and "■ " or "□ ") .. "decoy probes", function() HUNT.decoys = not HUNT.decoys; showGM() end)
     addGMFunction("Refill probes (" .. LAB.probes .. ")", function() _refillProbes() end)

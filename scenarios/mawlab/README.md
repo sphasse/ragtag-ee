@@ -25,7 +25,7 @@ nebulae in it. Nothing is saved.
 |---|---|
 | Start broadcast now / Restart broadcast, Pause / Resume | The cure, skipping the tow and countdown |
 | Reset everything | Ship and beacon back to the edge, a fresh field, probes refilled |
-| Hollow: listening / holding / attacking | Hunting by EM (the default), sitting still, or roaming and attacking |
+| Hollow: patrolling / listening / holding / attacking | Patrolling (the default): each flies its own route (every other one a loop round its spawn point, the rest a lane 8-12U long), hunts only what it hears, and rejoins its route when it gives up, so a decoy can pull one out of its loop for a while. Listening: the same, sitting at its post. Holding: sitting still, deaf. Attacking: roaming, attacking whatever it finds |
 | ■ / □ decoy probes | Whether launched probes are decoys |
 | Refill probes (8) | Back to eight |
 | Hunt tuning... | Hearing radius at 100% (3-10U), the nebula muffle (x0.2-1.0), decoy life and loudness, and how loud each system is (impulse, warp, beams, shields, tow); "Hunting now" counts the hunters |
@@ -34,7 +34,8 @@ nebulae in it. Nothing is saved.
 
 ## How it works
 
-`ee/ragtag/hunt.lua` (HUNT): listeners sit idle (the engine AI attacks nothing while idle). Each second, each
+`ee/ragtag/hunt.lua` (HUNT): listeners sit idle or fly their patrol blind (the engine AI attacks nothing while
+idle or flying blind). Each second, each
 one hears the loudest thing within `hear_u x loudness` (x the nebula muffle) and gets an attack order on it: the
 engine's AI does the chase, and a probe (a 1-point hull, the launching ship's faction) dies to one hit. The
 ship's loudness is also written into its EM signature (`dynamic_radar_signature`, electrical), so another ship's

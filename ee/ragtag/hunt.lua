@@ -2,12 +2,13 @@
 -- HUNT: Hollow that hunt by electromagnetic energy. Built for the Maw finale (scenarios/sandbox/plan.md,
 -- Arc 5, 2026-12-01) and tried out in the Maw Lab (scenario 66). Not loaded by core.
 --
--- Listeners (Hollow ships given to HUNT.add) sit idle at their posts and listen. About once a second, each
+-- Listeners (Hollow ships given to HUNT.add) sit idle at their posts, or fly a patrol route, and listen. About once a second, each
 -- one checks every loud thing: player ships and decoy probes. A thing of loudness L can be heard within
 -- cfg.hear_u * L (in U), less if either end is inside a nebula (cfg.nebula_mult). The loudest one heard
 -- (loudness over distance) gets an attack order, and the engine's AI does the chase (a probe has a 1-point
 -- hull: one hit). A listener that has not heard its quarry for cfg.give_up seconds, or whose quarry is
--- gone, flies back to its post (blind: it attacks nothing on the way) and idles there.
+-- gone, flies back to its post (blind: it attacks nothing on the way) and idles there, or rejoins its
+-- patrol at the nearest point. A decoy that leads a patroller off pulls it out of its loop for a while.
 --
 -- A player ship's loudness is worked out from what it is running (HUNT.loudness): a floor, plus impulse
 -- (power x throttle), warp (power x level), beams (power), shields (up, power) and the tow beam. It is
@@ -15,7 +16,8 @@
 -- it, and Engineering, Helm and Science get an "EM output" line. Decoys: while HUNT.decoys is on, a probe
 -- a player ship launches is loud (cfg.decoy_loud) and burns out after cfg.decoy_secs.
 --
---   HUNT.add(ship [, post_x, post_y])   a listener (post: where it is now unless given)
+--   HUNT.add(ship [, post_x, post_y [, route]])   a listener (post: where it is now unless given; route:
+--                                       a list of {x, y} it patrols)
 --   HUNT.armShip(p)                     decoy probes for this ship (the onProbeLaunch hook)
 --   HUNT.tick(now)                      every frame or so
 --   HUNT.reset()                        forget every listener and decoy (removes nothing)
@@ -61,11 +63,30 @@ function HUNT.reset()
     HUNT.listeners, HUNT.probes, HUNT._shown = {}, {}, {}
 end
 
-function HUNT.add(ship, px, py)
+-- A listener. Without a route it idles at its post (px, py: where it is now unless given). With a route (a
+-- list of {x, y}), it patrols it, round and round, blind (attacking nothing it has not heard), and goes
+-- back to the nearest point of it when it gives up a hunt.
+function HUNT.add(ship, px, py, route)
     if not _valid(ship) then return end
     if not px then px, py = ship:getPosition() end
-    HUNT.listeners[ship] = {post = {px, py}, state = "idle"}
-    pcall(function() ship:orderIdle() end)
+    local rec = {post = {px, py}, state = "idle", route = route, leg = 1}
+    HUNT.listeners[ship] = rec
+    if route and #route > 0 then
+        rec.state = "patrolling"
+        pcall(function() ship:orderFlyTowardsBlind(route[1][1], route[1][2]) end)
+    else
+        pcall(function() ship:orderIdle() end)
+    end
+end
+
+local function _nearestLeg(ship, route)
+    local x, y = ship:getPosition()
+    local best, best_d = 1, nil
+    for i, pt in ipairs(route) do
+        local d = (pt[1] - x) ^ 2 + (pt[2] - y) ^ 2
+        if not best_d or d < best_d then best, best_d = i, d end
+    end
+    return best
 end
 
 -- ── Loudness ─────────────────────────────────────────────────────────────────
@@ -158,8 +179,26 @@ local function _hear(ship, sources)
 end
 
 local function _goHome(ship, rec)
-    rec.state, rec.quarry = "returning", nil
-    pcall(function() ship:orderFlyTowardsBlind(rec.post[1], rec.post[2]) end)
+    rec.quarry = nil
+    if rec.route and #rec.route > 0 then
+        rec.state, rec.leg = "patrolling", _nearestLeg(ship, rec.route)
+        local pt = rec.route[rec.leg]
+        pcall(function() ship:orderFlyTowardsBlind(pt[1], pt[2]) end)
+    else
+        rec.state = "returning"
+        pcall(function() ship:orderFlyTowardsBlind(rec.post[1], rec.post[2]) end)
+    end
+end
+
+-- On patrol: the next point once this one is reached.
+local function _patrol(ship, rec)
+    local pt = rec.route[rec.leg]
+    local x, y = ship:getPosition()
+    if (x - pt[1]) ^ 2 + (y - pt[2]) ^ 2 < (0.8 * U) ^ 2 then
+        rec.leg = rec.leg % #rec.route + 1
+        pt = rec.route[rec.leg]
+        pcall(function() ship:orderFlyTowardsBlind(pt[1], pt[2]) end)
+    end
 end
 
 local function _listen(now)
@@ -181,6 +220,8 @@ local function _listen(now)
                 rec.state, rec.quarry, rec.heard_at = "hunting", q, now
                 pcall(function() ship:orderAttack(q) end)
                 if HUNT.onHeard then pcall(HUNT.onHeard, ship, q) end
+            elseif rec.state == "patrolling" then
+                _patrol(ship, rec)
             elseif rec.state == "returning" then
                 local x, y = ship:getPosition()
                 if (x - rec.post[1]) ^ 2 + (y - rec.post[2]) ^ 2 < (1 * U) ^ 2 then

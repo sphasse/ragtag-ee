@@ -89,6 +89,36 @@ T.step("a decoy draws it", function()
     HUNT.decoys = false
 end)
 
+-- A patroller: flies its route blind, moves on at each point, and after a hunt rejoins the route.
+T.step("a patrol", function()
+    HUNT.decoys = false
+    HUNT.override = {[A] = 0.15}
+    A:setPosition(X + 40 * U, Y)
+    saved.pat = CpuShip():setTemplate("Phobos T3"):setFaction("Hollow"):setPosition(X, Y + 20 * U)
+    HUNT.add(saved.pat, X, Y + 20 * U, {{X + 3 * U, Y + 20 * U}, {X - 3 * U, Y + 20 * U}})
+    local r = HUNT.listeners[saved.pat]
+    T.eq("patrol: patrolling", r.state, "patrolling")
+    T.check("patrol: flying, not idle", saved.pat:getOrder() ~= "Idle", saved.pat:getOrder())
+    saved.pat:setPosition(X + 3 * U, Y + 20 * U)   -- at the first point
+    listen()
+    T.eq("patrol: on to the second point", r.leg, 2)
+    -- Heard: hunts; then quiet for give_up: back on the route, not to an idle post.
+    A:setPosition(X + 6 * U, Y + 20 * U)
+    HUNT.override[A] = 1.0
+    listen()
+    T.eq("patrol: heard, hunting", r.state, "hunting")
+    HUNT.override[A] = 0.05
+    A:setPosition(X + 40 * U, Y)
+end)
+T.wait(1.5)
+T.step("the patrol resumes", function()
+    listen()
+    local r = HUNT.listeners[saved.pat]
+    T.eq("patrol: back on the route", r.state, "patrolling")
+    T.check("patrol: not attacking", saved.pat:getOrder() ~= "Attack", saved.pat:getOrder())
+    saved.pat:destroy()
+end)
+
 T.step("loudness and the EM signature", function()
     HUNT.override = nil
     pcall(function() A:setShieldsActive(false) end)
