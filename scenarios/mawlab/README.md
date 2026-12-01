@@ -8,9 +8,9 @@ and a field of fourteen Hollow ships holding still, 3U to 30U from the beacon. N
 
 1. **Tow the beacon.** Within 2U, Engineering's "Attach tow beam" picks it up (the same tow beam as the tow job).
 2. **Put it somewhere** and press "Release tow beam".
-3. **Dock with it** and hail it: "Start the broadcast". A 20-second countdown shows on Helm, Relay, Science,
-   Engineering and Single Pilot ("Lullaby: unfolding 12 s").
-4. **Get clear.** The broadcast runs on its own and spreads; the same screens show "Lullaby: 45%, 11.3U, 4 asleep".
+3. **Dock with it** and hail it: "Start the broadcast". "The broadcast will start in 20 seconds...", and a
+   countdown shows on Helm, Relay, Science, Engineering and Single Pilot ("Lullaby: broadcast in 12 s").
+4. **Head out.** The broadcast runs on its own and spreads; the same screens show "Lullaby: 45%, 11.3U, 4 asleep".
 
 ## The GM screen
 

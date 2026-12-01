@@ -47,7 +47,7 @@ end
 
 local function _startCountdown()
     S.unfold_until = getScenarioTime() + LAB.unfold_secs
-    RT.shipLog("[Lullaby] Broadcast armed. Unfolding: " .. LAB.unfold_secs .. " seconds. Get clear.", "#80FFC0")
+    RT.shipLog("[Lullaby] The broadcast will start in " .. LAB.unfold_secs .. " seconds.", "#80FFC0")
 end
 
 local function _beaconComms(source, target)
@@ -66,7 +66,8 @@ local function _beaconComms(source, target)
     setCommsMessage("Lullaby, Phase II reversal transmitter. Power is connected. Ready to unfold and broadcast.")
     addCommsReply("Start the broadcast", function()
         _startCountdown()
-        setCommsMessage("Unfolding. " .. LAB.unfold_secs .. " seconds. Undock and get clear: it runs on its own from here.")
+        setCommsMessage("The broadcast will start in " .. LAB.unfold_secs .. " seconds. It runs on its own from here: "
+            .. "you can head out, and you should be able to see the effect as it spreads.")
     end)
 end
 
@@ -192,14 +193,14 @@ function update(delta)
     if S.unfold_until and now >= S.unfold_until then
         S.unfold_until = nil
         CURE.start(S.beacon)
-        RT.shipLog("[Lullaby] Broadcasting.", "#80FFC0")
+        RT.shipLog("[Lullaby] Broadcasting. Watch the sky.", "#80FFC0")
         showGM()
     end
     CURE.tick(now)
     if now >= _next_info then
         _next_info = now + 1
         if S.unfold_until then
-            _info(string.format("Lullaby: unfolding %d s", math.ceil(S.unfold_until - now)))
+            _info(string.format("Lullaby: broadcast in %d s", math.ceil(S.unfold_until - now)))
         elseif CURE.state.beacon then
             _info(string.format("Lullaby: %d%%, %.1fU, %d asleep", math.floor(CURE.progress() * 100),
                 CURE.radius() / U, CURE.state.slept or 0))
