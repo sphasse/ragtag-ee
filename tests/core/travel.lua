@@ -2,7 +2,7 @@
 -- jumped to each of its GM states; every travel button offered in that phase is pressed, and the arc
 -- ship must land 5U from the place it names, undocked. Every travel button must be offered (and
 -- pressed) in at least one phase. Not covered: what the arcs then do with a ship that arrived
--- (their own tests cover the real triggers).
+-- (their own tests cover the real triggers). Also the Missions list's state marks (√ ▶ □ ×).
 
 T.suite("core")
 
@@ -72,6 +72,37 @@ T.step("labels fit the GM console", function()
             local n = select(2, a.label:gsub("[^\128-\191]", ""))
             T.check(id .. ": " .. a.label .. " fits", n <= MISSIONS.GM_LABEL_MAX, n)
         end
+    end
+end)
+
+-- The Missions list marks each arc's state: √ finished, ▶ running, □ available, × not available.
+T.step("the Missions list marks each arc's state", function()
+    local id = MISSIONS._order[1]
+    local saved = {status = MISSIONS._status[id], enabled = MISSIONS._enabled[id]}
+    local function mark(status, enabled)
+        MISSIONS._status[id], MISSIONS._enabled[id] = status, enabled
+        return MISSIONS.stateMark(id)
+    end
+    T.eq("done", mark("done", true), "√")
+    T.eq("running", mark("active", true), "▶")
+    T.eq("triggered: available", mark("triggered", true), "□")
+    T.eq("disabled: not available", mark("triggered", false), "×")
+    if MISSIONS._registry[id].triggers then
+        T.eq("waiting on its triggers: not available", mark("inactive", true), "×")
+    end
+    MISSIONS._status[id], MISSIONS._enabled[id] = saved.status, saved.enabled
+    local labels = {}
+    local add, clear = addGMFunction, clearGMFunctions
+    addGMFunction = function(l) labels[#labels + 1] = l end
+    clearGMFunctions = function() labels = {} end
+    local ok, err = pcall(MISSIONS._showList, function() end)
+    addGMFunction, clearGMFunctions = add, clear
+    T.check("list: no error", ok, tostring(err))
+    for i, mid in ipairs(MISSIONS._order) do
+        local l = labels[i + 1] or ""
+        T.check(mid .. ": marked", l:sub(1, #MISSIONS.stateMark(mid)) == MISSIONS.stateMark(mid), l)
+        local n = select(2, l:gsub("[^\128-\191]", ""))
+        T.check(mid .. ": fits", n <= MISSIONS.GM_LABEL_MAX, l)
     end
 end)
 

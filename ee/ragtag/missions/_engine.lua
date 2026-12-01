@@ -451,14 +451,27 @@ function MISSIONS.addGMButton(backToMainFn)
     end)
 end
 
+-- The mark in front of each arc on the Missions list, its state at a glance (the same box glyphs as
+-- the upgrades menu; the GM font has no ✓, so finished is √):
+--   √ finished · ▶ running · □ available (its triggers are met, or it has none and the GM can start
+--   it) · × not available (triggers not met yet, or the arc is disabled)
+MISSIONS.MARKS = {done = "√", active = "▶", available = "□", unavailable = "×"}
+function MISSIONS.stateMark(id)
+    local M, status = MISSIONS._registry[id], MISSIONS._status[id]
+    if status == "done" then return MISSIONS.MARKS.done end
+    if status == "active" then return MISSIONS.MARKS.active end
+    if MISSIONS._enabled[id] and (status == "triggered" or not (M and M.triggers)) then
+        return MISSIONS.MARKS.available
+    end
+    return MISSIONS.MARKS.unavailable
+end
+
 function MISSIONS._showList(backToMainFn)
     clearGMFunctions()
     addGMFunction("← Back to Main", backToMainFn)
     for _, id in ipairs(MISSIONS._order) do
         local M      = MISSIONS._registry[id]
-        local status = MISSIONS._status[id]
-        local phase  = MISSIONS._cur_phase[id]
-        local lbl = M.name
+        local lbl = MISSIONS.stateMark(id) .. " " .. M.name
         local mid = id
         addGMFunction(lbl, function()
             MISSIONS._showDetail(mid, backToMainFn)
