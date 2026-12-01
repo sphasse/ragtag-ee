@@ -98,6 +98,30 @@ function RT.stocks(info, id)
     return false
 end
 
+-- What the shipwright says after fitting an upgrade (never the same line twice in a row).
+RT.SHIPWRIGHT_QUIPS = {
+    "Try not to scratch it.",
+    "She'll fly better for it. Probably.",
+    "No refunds once it's been shot at.",
+    "Torqued to spec. Mostly to spec.",
+    "Read the manual. Or don't. Nobody does.",
+    "If it rattles, that's normal. If it hums, call me.",
+    "Warranty's good until you clear the docking clamps.",
+    "Go easy on it for the first few runs. It's still settling in.",
+    "Fresh out of the crate. Mind the packing foam in the vents.",
+    "Pleasure doing business. Come back in one piece.",
+    "We tested it. Well, we turned it on.",
+    "Bring it back dented and I'll know what you've been up to.",
+    "Keep the receipt. You won't need it, but keep it.",
+}
+function RT.shipwrightQuip()
+    local q = RT.SHIPWRIGHT_QUIPS
+    local i = math.random(#q)
+    if #q > 1 and i == RT._last_quip then i = i % #q + 1 end
+    RT._last_quip = i
+    return q[i]
+end
+
 function RT.shipwrightMenu(source, target)
     local info = RT.stations[target:getCallSign()] or {shop = true}
     local lines = {"Shipwright. Balance: " .. RT.credits(source) .. " credits.\n"}
@@ -120,7 +144,7 @@ function RT.shipwrightMenu(source, target)
                 else
                     RT.addCredits(-u.cost, (u.crew and "hired " or "bought ") .. u.name, s)
                     setCommsMessage(u.crew and ("Hired: two more engineering crew. They'll report to Engineering this shift.")
-                        or ("Installed: " .. u.name .. ". Try not to scratch it."))
+                        or ("Installed: " .. u.name .. ". " .. RT.shipwrightQuip()))
                     RT.emit("upgrade", {id = u.id, how = "bought", station = t:getCallSign(), ship = s:getCallSign()})
                 end
                 addCommsReply("Back to shipwright", function(s2, t2) RT.shipwrightMenu(s2, t2) end)

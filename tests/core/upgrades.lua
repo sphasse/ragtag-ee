@@ -295,3 +295,20 @@ T.step("probes: both removed", function()
     RT.revokeUpgrade("ludicrous_probes", B); RT.revokeUpgrade("fast_probes", B)
 end)
 launchProbe("removed");               expectSpeed("both removed (stock again)", 1000)
+
+-- What the shipwright says after a sale: one of RT.SHIPWRIGHT_QUIPS, never the same twice running.
+T.step("the shipwright's parting lines", function()
+    T.check("quips: a dozen or more", #RT.SHIPWRIGHT_QUIPS >= 13, #RT.SHIPWRIGHT_QUIPS)
+    local known, seen, last, repeats = {}, {}, nil, 0
+    for _, q in ipairs(RT.SHIPWRIGHT_QUIPS) do known[q] = true end
+    for _ = 1, 200 do
+        local q = RT.shipwrightQuip()
+        T.check("quip: from the list", known[q], q)
+        if q == last then repeats = repeats + 1 end
+        seen[q], last = true, q
+    end
+    T.eq("quips: never twice in a row", repeats, 0)
+    local n = 0
+    for _ in pairs(seen) do n = n + 1 end
+    T.check("quips: they vary", n >= 8, n)
+end)
