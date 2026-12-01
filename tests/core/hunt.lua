@@ -1,0 +1,112 @@
+-- HUNT (ee/ragtag/hunt.lua): Hollow that hunt by electromagnetic energy. One listener far from everything:
+-- a quiet ship out of earshot is not heard; louder, it is (an attack order on it, onHeard); gone quiet
+-- for give_up seconds, the hunter flies home; a nebula muffles; a decoy probe is louder than the ship and
+-- draws the attack; a ship's loudness rises with its shields up and lands in its EM signature; a listener
+-- the cure puts to sleep is dropped.
+--
+-- Not covered: how it plays (the Maw Lab, scenario 66); the ship's loudness from real throttle and warp
+-- (the formula is checked with shields only; loudness is set directly elsewhere).
+
+T.suite("core")
+require("ragtag/hunt.lua")
+
+local U = 1000
+local X, Y = -600000, 600000
+local A, hollow
+local heard = {}
+local saved = {}
+
+local function listen() HUNT._next = 0; HUNT.tick(T.now()) end
+local function rec() return HUNT.listeners[hollow] end
+
+T.step("setup", function()
+    A = T.P()
+    saved.cfg = {}
+    for k, v in pairs(HUNT.cfg) do saved.cfg[k] = v end
+    HUNT.reset()
+    HUNT.override = {}
+    HUNT.onHeard = function(l, q) heard[#heard + 1] = q end
+    hollow = CpuShip():setTemplate("Phobos T3"):setFaction("Hollow"):setPosition(X, Y)
+    HUNT.add(hollow)
+    pcall(function() if A:getDockedWith() then A:commandUndock() end end)
+    A:setPosition(X + 5 * U, Y)
+    HUNT.cfg.hear_u = 6
+    HUNT.override[A] = 0.5          -- heard within 3U: not at 5U
+    listen()
+    T.eq("quiet: not heard at 5U", rec().state, "idle")
+    T.eq("quiet: still idle", hollow:getOrder(), "Idle")
+    HUNT.override[A] = 1.0          -- 6U
+    listen()
+end)
+
+T.step("heard", function()
+    T.eq("loud: hunting", rec().state, "hunting")
+    T.eq("loud: attack order", hollow:getOrder(), "Attack")
+    T.check("loud: on the ship", rec().quarry == A)
+    T.check("onHeard: told", heard[1] == A)
+    HUNT.cfg.give_up = 1
+    HUNT.override[A] = 0.05         -- 0.3U, x1.5 chase: not heard at 5U
+    listen()
+end)
+T.wait(1.5)
+T.step("gone quiet: it goes home", function()
+    listen()
+    T.eq("give up: returning", rec().state, "returning")
+    T.check("give up: not attacking", hollow:getOrder() ~= "Attack", hollow:getOrder())
+    hollow:setPosition(X, Y)
+    listen()
+    T.eq("home: idle again", rec().state, "idle")
+end)
+
+T.step("a nebula muffles", function()
+    saved.neb = Nebula():setPosition(X + 5 * U, Y)
+    HUNT.override[A] = 1.0          -- 6U, x0.4 in the nebula: 2.4U
+    listen()
+    T.eq("nebula: not heard at 5U", rec().state, "idle")
+    saved.neb:destroy()
+end)
+
+-- A real launch (the engine makes the probe; the stock Lua ScanProbe() errors on this EE version), so the
+-- onProbeLaunch hook is exercised too.
+T.step("a decoy is launched", function()
+    A:setPosition(X + 10 * U, Y)    -- the ship: 0.15 x 6U = 0.9U, out of earshot at 10U
+    HUNT.override[A] = 0.15
+    HUNT.decoys = true
+    HUNT.armShip(A)
+    A:setMaxScanProbeCount(8)
+    A:setScanProbeCount(8)
+    A:commandLaunchProbe(X + 9 * U, Y)
+end)
+T.waitFor("the decoy is out", function() return next(HUNT.probes) ~= nil end, 3)
+T.step("a decoy draws it", function()
+    saved.probe = next(HUNT.probes)
+    local life = saved.probe.components.lifetime.lifetime
+    T.check("decoy: shorter life", life <= HUNT.cfg.decoy_secs, life)
+    T.check("decoy: a loud EM signature", saved.probe.components.radar_signature.electrical >= HUNT.cfg.decoy_loud - 0.01)
+    listen()                        -- the decoy: 2.0 x 6U = 12U, heard at about 10U
+    T.eq("decoy: hunting", rec().state, "hunting")
+    T.check("decoy: the probe, not the ship", rec().quarry == saved.probe)
+    HUNT.decoys = false
+end)
+
+T.step("loudness and the EM signature", function()
+    HUNT.override = nil
+    pcall(function() A:setShieldsActive(false) end)
+    local quiet = HUNT.loudness(A)
+    pcall(function() A:setShieldsActive(true) end)
+    local up = HUNT.loudness(A)
+    T.check("loudness: at least the floor", quiet >= HUNT.cfg.floor, quiet)
+    T.check("loudness: shields up is louder", up > quiet, up .. " vs " .. quiet)
+    listen()
+    local sig = A.components.dynamic_radar_signature
+    T.check("EM signature: written", sig ~= nil and math.abs(sig.electrical - HUNT.loudness(A)) < 0.01)
+end)
+
+T.step("the cure puts it to sleep", function()
+    hollow:setFaction("Derelict")
+    listen()
+    T.check("asleep: no longer listening", HUNT.listeners[hollow] == nil)
+    for k, v in pairs(saved.cfg) do HUNT.cfg[k] = v end
+    HUNT.reset(); HUNT.onHeard = nil; HUNT.override = nil
+    for _, e in ipairs({hollow, saved.probe}) do if e and e:isValid() then e:destroy() end end
+end)

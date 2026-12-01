@@ -1,8 +1,8 @@
 -- Name: Maw Lab
--- Description: A test range for the Maw finale's cure: the Lullaby beacon broadcasting and the Hollow going dormant as it spreads. Tow the beacon with the Magpie, release it, dock and start the broadcast; after a short countdown it spreads on its own. From the GM screen, switch each effect on or off (sky, radar fill, radar ring, pulses, wisps, dormancy), change the sky, the speed and the size, and move the ship out to watch the front arrive. Nothing is saved.
+-- Description: A test range for the Maw finale: sneaking the Lullaby beacon through Hollow that hunt by electromagnetic energy, and the cure spreading once it broadcasts. Tow the beacon into a dense Hollow field, keep your EM output down (Engineering shows it), use the nebulae and up to 8 decoy probes, release it, dock and start the broadcast. From the GM screen, tune the hearing, the decoys and how loud each system is, and switch each cure effect. Nothing is saved.
 ---
---- The Drift, a look-and-feel lab: what does the cure look like on the main screen and on each radar?
---- Open space, a field of Hollow ships holding still, and the beacon. CURE: ee/ragtag/cure.lua.
+--- The Drift, a lab for the Maw finale: the sneak in (HUNT, ee/ragtag/hunt.lua) and what the cure looks like
+--- (CURE, ee/ragtag/cure.lua). Open space, a field of Hollow with nebulae, the beacon at its edge.
 -- Type: The Drift Universe
 
 require("utils.lua")
@@ -10,25 +10,39 @@ require("ragtag/core.lua")
 require("ragtag/verse.lua")           -- the factions (Hollow, Derelict)
 require("ragtag/ship_templates.lua")  -- custom playership templates; must load before init
 require("ragtag/cure.lua")
+require("ragtag/hunt.lua")
 
 local U = 1000
 local LAB = {
-    unfold_secs = 20,                       -- the countdown after the crew starts the broadcast
+    unfold_secs  = 20,                    -- the countdown after the crew starts the broadcast
     hollow_types = {"Phobos T3", "Stalker R7", "Nirvana R5", "Atlantis X23", "Fiend G4"},
-    hollow_count = 14,
-    beacon_home = {0, 0},
-    hollow_attack = false,
+    hollow_count = 30,
+    field_r      = 25,                    -- U: the field's radius round the centre (0, 0)
+    nebulae      = 6,
+    start        = {-32 * U, 0},          -- the ship; the beacon is just ahead of it
+    probes       = 8,
+    hollow_mode  = "listening",           -- "holding" | "listening" | "attacking"
 }
-local S = {}   -- beacon, hollow = {}, unfold_until, started
+local S = {}   -- beacon, hollow = {}, nebulae = {}, unfold_until
 
 local INFO_POS = {"helms", "relay", "science", "engineering", "singlepilot"}
 local SKIES = {"green", "purple", "void", "simulation", "default"}
 local TIMES = {60, 120, 180, 300}
 local RADII = {10, 15, 25, 35}
+local HEARS = {3, 4, 6, 8, 10}
+local MUFFLES = {0.2, 0.4, 0.6, 1.0}
+local DECOY_LIFE = {60, 90, 150, 300}
+local DECOY_LOUD = {1.0, 1.5, 2.0, 3.0}
+local WEIGHT_STEPS = {0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.5}
 
 local function _cycle(list, cur)
     for i, v in ipairs(list) do if v == cur then return list[i % #list + 1] end end
     return list[1]
+end
+
+local function _ship()
+    for _, p in ipairs(RT.players) do if RT.valid(p) then return p end end
+    return nil
 end
 
 -- ── The beacon ───────────────────────────────────────────────────────────────
@@ -77,38 +91,61 @@ local function _spawnBeacon()
         S.beacon:destroy()
     end
     local b = SpaceStation():setTemplate("Small Station"):setFaction("Independent"):setCallSign("Lullaby")
-    b:setPosition(LAB.beacon_home[1], LAB.beacon_home[2])
+    b:setPosition(LAB.start[1] + 2500, LAB.start[2])
     b:setCanBeDestroyed(false)
     b:setDescriptions("A transmitter station, folded for transport.",
         "Lullaby: the Hob Works' Phase II reversal transmitter. Tow it into place, dock to bring it up.")
     b:setCommsScript(""):setCommsFunction(_beaconComms)
+    pcall(function() b.components.docking_bay.restock_probes = false end)   -- the 8 decoys are the run's
     S.beacon = b
     TOW.offer(b, {name = "Lullaby"})
 end
 
--- ── The Hollow ───────────────────────────────────────────────────────────────
+-- ── The field: Hollow and nebulae ────────────────────────────────────────────
 local function _orderHollow()
+    HUNT.reset()
     for _, s in ipairs(S.hollow or {}) do
         if RT.valid(s) and s:getFaction() == "Hollow" then
-            if LAB.hollow_attack then s:orderRoaming() else s:orderIdle() end
+            if LAB.hollow_mode == "attacking" then s:orderRoaming()
+            elseif LAB.hollow_mode == "listening" then HUNT.add(s)
+            else s:orderIdle() end
         end
     end
 end
 
-local function _spawnHollow()
+local function _inDisc(min_u, max_u)
+    local a = math.random() * 2 * math.pi
+    local d = math.sqrt(min_u ^ 2 + math.random() * (max_u ^ 2 - min_u ^ 2)) * U   -- even over the area
+    return math.cos(a) * d, math.sin(a) * d
+end
+
+local function _spawnField()
     for _, s in ipairs(S.hollow or {}) do if RT.valid(s) then s:destroy() end end
-    S.hollow = {}
-    local bx, by = LAB.beacon_home[1], LAB.beacon_home[2]
+    for _, n in ipairs(S.nebulae or {}) do if RT.valid(n) then n:destroy() end end
+    S.hollow, S.nebulae = {}, {}
+    for i = 1, LAB.nebulae do
+        local x, y = _inDisc(4, LAB.field_r - 3)
+        S.nebulae[#S.nebulae + 1] = Nebula():setPosition(x, y)
+    end
     for i = 1, LAB.hollow_count do
-        local a = math.random() * 2 * math.pi
-        local d = (3 + (i - 1) / (LAB.hollow_count - 1) * 27) * U    -- 3U to 30U out, evenly
+        local x, y = _inDisc(2, LAB.field_r)
         local tmpl = LAB.hollow_types[(i - 1) % #LAB.hollow_types + 1]
         local s = CpuShip():setTemplate(tmpl):setFaction("Hollow")
-        s:setPosition(bx + math.cos(a) * d, by + math.sin(a) * d):setRotation(math.random(0, 359))
+        s:setPosition(x, y):setRotation(math.random(0, 359))
         s:setCallSign("Hollow " .. i)
         S.hollow[#S.hollow + 1] = s
     end
     _orderHollow()
+end
+
+local function _refillProbes()
+    local p = _ship()
+    if not p then return end
+    pcall(function()
+        p:setMaxScanProbeCount(LAB.probes)
+        p:setScanProbeCount(LAB.probes)
+    end)
+    HUNT.armShip(p)
 end
 
 local function _reset()
@@ -116,16 +153,26 @@ local function _reset()
     S.unfold_until = nil
     _info(nil)
     _spawnBeacon()
-    _spawnHollow()
+    _spawnField()
+    local p = _ship()
+    if p then
+        pcall(function() if p:getDockedWith() then p:commandUndock() end end)
+        p:setPosition(LAB.start[1], LAB.start[2])
+        p:setHeading(90)
+        pcall(function() p:commandImpulse(0) end)
+    end
+    _refillProbes()
+end
+
+-- When a listener turns on the crew's ship (not a decoy), Science and Relay hear about it.
+HUNT.onHeard = function(listener, quarry)
+    if RT.isPlayer(quarry) then
+        quarry:addToShipLog("[Science] " .. listener:getCallSign() .. " has turned toward us. It heard us.", "#FF8080")
+    end
 end
 
 -- ── The GM screen ────────────────────────────────────────────────────────────
-local showGM
-
-local function _ship()
-    for _, p in ipairs(RT.players) do if RT.valid(p) then return p end end
-    return nil
-end
+local showGM, showHunt, showCure
 
 local function _moveShip(du)
     local p, b = _ship(), S.beacon
@@ -135,6 +182,38 @@ local function _moveShip(du)
     p:setPosition(bx + du * U, by)
     p:setHeading(270)    -- facing the beacon
     pcall(function() p:commandImpulse(0) end)
+end
+
+showHunt = function()
+    clearGMFunctions()
+    addGMFunction("← Back", function() showGM() end)
+    addGMFunction("Hearing: " .. HUNT.cfg.hear_u .. "U at 100%", function() HUNT.cfg.hear_u = _cycle(HEARS, HUNT.cfg.hear_u); showHunt() end)
+    addGMFunction("Nebula: x" .. HUNT.cfg.nebula_mult, function() HUNT.cfg.nebula_mult = _cycle(MUFFLES, HUNT.cfg.nebula_mult); showHunt() end)
+    addGMFunction("Decoy life: " .. HUNT.cfg.decoy_secs .. "s", function() HUNT.cfg.decoy_secs = _cycle(DECOY_LIFE, HUNT.cfg.decoy_secs); showHunt() end)
+    addGMFunction("Decoy loud: " .. HUNT.cfg.decoy_loud, function() HUNT.cfg.decoy_loud = _cycle(DECOY_LOUD, HUNT.cfg.decoy_loud); showHunt() end)
+    for _, w in ipairs(HUNT.WEIGHTS) do
+        local key = w
+        addGMFunction(key:sub(3) .. ": " .. HUNT.cfg[key], function() HUNT.cfg[key] = _cycle(WEIGHT_STEPS, HUNT.cfg[key]); showHunt() end)
+    end
+    addGMFunction("Hunting now: " .. HUNT.hunting(), function() showHunt() end)
+end
+
+showCure = function()
+    clearGMFunctions()
+    addGMFunction("← Back", function() showGM() end)
+    addGMFunction("Time: " .. CURE.cfg.secs .. "s", function() CURE.cfg.secs = _cycle(TIMES, CURE.cfg.secs); showCure() end)
+    addGMFunction("Radius: " .. CURE.cfg.max_u .. "U", function() CURE.cfg.max_u = _cycle(RADII, CURE.cfg.max_u); showCure() end)
+    addGMFunction("Sky: " .. CURE.cfg.sky, function()
+        CURE.cfg.sky = _cycle(SKIES, CURE.cfg.sky); CURE.styleZone(); showCure()
+    end)
+    for _, id in ipairs(CURE.EFFECT_ORDER) do
+        local key = id
+        addGMFunction((CURE.effects[key] and "■ " or "□ ") .. key, function()
+            CURE.effects[key] = not CURE.effects[key]
+            CURE.styleZone()
+            showCure()
+        end)
+    end
 end
 
 showGM = function()
@@ -149,22 +228,13 @@ showGM = function()
         addGMFunction(CURE.state.paused and "Resume" or "Pause", function() CURE.pause(not CURE.state.paused); showGM() end)
     end
     addGMFunction("Reset everything", function() _reset(); showGM() end)
-    addGMFunction("Time: " .. CURE.cfg.secs .. "s", function() CURE.cfg.secs = _cycle(TIMES, CURE.cfg.secs); showGM() end)
-    addGMFunction("Radius: " .. CURE.cfg.max_u .. "U", function() CURE.cfg.max_u = _cycle(RADII, CURE.cfg.max_u); showGM() end)
-    addGMFunction("Sky: " .. CURE.cfg.sky, function()
-        CURE.cfg.sky = _cycle(SKIES, CURE.cfg.sky); CURE.styleZone(); showGM()
+    addGMFunction("Hollow: " .. LAB.hollow_mode, function()
+        LAB.hollow_mode = _cycle({"listening", "holding", "attacking"}, LAB.hollow_mode); _orderHollow(); showGM()
     end)
-    for _, id in ipairs(CURE.EFFECT_ORDER) do
-        local key = id
-        addGMFunction((CURE.effects[key] and "■ " or "□ ") .. key, function()
-            CURE.effects[key] = not CURE.effects[key]
-            CURE.styleZone()
-            showGM()
-        end)
-    end
-    addGMFunction(LAB.hollow_attack and "Hollow: attacking" or "Hollow: holding", function()
-        LAB.hollow_attack = not LAB.hollow_attack; _orderHollow(); showGM()
-    end)
+    addGMFunction((HUNT.decoys and "■ " or "□ ") .. "decoy probes", function() HUNT.decoys = not HUNT.decoys; showGM() end)
+    addGMFunction("Refill probes (" .. LAB.probes .. ")", function() _refillProbes() end)
+    addGMFunction("Hunt tuning...", function() showHunt() end)
+    addGMFunction("Cure look...", function() showCure() end)
     addGMFunction("Ship → beacon", function() _moveShip(2) end)
     addGMFunction("Ship → 12U out", function() _moveShip(12) end)
     addGMFunction("Ship → 24U out", function() _moveShip(24) end)
@@ -177,11 +247,13 @@ function init()
     RT.loadCampaign(true)
     RT._saves_frozen = true
     RT.PLAYER_TEMPLATE = "Light Freighter"
-    RT.spawnPlayer(-3000, 0, 90)
+    RT.spawnPlayer(LAB.start[1], LAB.start[2], 90)
     onNewPlayerShip(function(ship)
         ship:setFaction(RT.PLAYER_FACTION)
         RT.adoptPlayer(ship)
+        _refillProbes()
     end)
+    HUNT.decoys = true
     _reset()
     showGM()
 end
@@ -197,6 +269,7 @@ function update(delta)
         showGM()
     end
     CURE.tick(now)
+    HUNT.tick(now)
     if now >= _next_info then
         _next_info = now + 1
         if S.unfold_until then

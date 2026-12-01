@@ -51,9 +51,12 @@ Contributors add **universe extensions** and **scenarios** independently.
   engine's AI (it removes the ship's `ai_controller`: range-keeping/kiting, aim, arc strafing, missile dodging and
   firing, asteroid avoidance; Rookie / Veteran / Ace): the arena's "Duel the pilot..." opponent and an option for
   the sim's stand-in
-- `scenarios/mawlab/scenario_66_mawlab.lua` — Maw Lab: a look-and-feel range for the Maw finale's cure. Tow the
-  Lullaby beacon, dock, start the broadcast (a countdown, then it spreads on its own) and watch a field of Hollow go
-  dormant; the GM switches each effect, the sky, speed and size. The cure itself is `ee/ragtag/cure.lua` (`CURE`:
+- `scenarios/mawlab/scenario_66_mawlab.lua` — Maw Lab: a lab for the Maw finale. Sneak the Lullaby beacon on the
+  tow beam through a dense field of Hollow that hunt by electromagnetic energy (`ee/ragtag/hunt.lua`, `HUNT`: idle
+  listeners hear a ship within a radius that grows with what it runs, nebulae muffle, Relay's probes are short-lived
+  loud decoys; the ship's loudness is its EM signature and an "EM output" line; test `tests/core/hunt.lua`), dock,
+  start the broadcast (a countdown, then it spreads on its own) and watch the Hollow go dormant; the GM tunes the
+  hearing, the decoys and each system's loudness, and switches each cure effect, the sky, speed and size. The cure itself is `ee/ragtag/cure.lua` (`CURE`:
   a growing engine Zone with a skybox for the main screen and a radar fill, a radar ring marker, electric pulses,
   render-only nebula wisps, Hollow going Derelict; loaded by the scenario, not by core; test `tests/core/cure.lua`)
 - `scenarios/_battlelab/` — **parked** (the leading `_` keeps it out of installs and releases; `check.py` still checks it).

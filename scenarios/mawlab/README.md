@@ -1,47 +1,55 @@
 # Maw Lab (scenario 66)
 
-A look-and-feel range for the Maw finale's cure (`scenarios/sandbox/plan.md`, Arc 5): what does the Lullaby
-broadcast look like on the main screen and on each radar? Open space, one Light Freighter, the Lullaby beacon
-and a field of fourteen Hollow ships holding still, 3U to 30U from the beacon. Nothing is saved.
+A lab for the Maw finale (`scenarios/sandbox/plan.md`, Arc 5): **sneaking** the Lullaby beacon through Hollow
+that hunt by electromagnetic energy, and what **the cure** looks like once it broadcasts. Open space: your Light
+Freighter and the beacon at the west edge of a field of 30 Hollow ships (up to 25U round the centre) with six
+nebulae in it. Nothing is saved.
 
 ## Playing it as the crew
 
-1. **Tow the beacon.** Within 2U, Engineering's "Attach tow beam" picks it up (the same tow beam as the tow job).
-2. **Put it somewhere** and press "Release tow beam".
-3. **Dock with it** and hail it: "Start the broadcast". "The broadcast will start in 20 seconds...", and a
-   countdown shows on Helm, Relay, Science, Engineering and Single Pilot ("Lullaby: broadcast in 12 s").
-4. **Head out.** The broadcast runs on its own and spreads; the same screens show "Lullaby: 45%, 11.3U, 4 asleep".
+1. **Tow the beacon.** Within 2U, Engineering's "Attach tow beam" picks it up. Towing is loud.
+2. **Keep quiet.** Engineering, Helm and Science show "EM output: 75% (heard within 4.5U)". What counts: impulse
+   (its power x the throttle), warp, beams powered, shields up, the tow beam. A Hollow ship hears you within that
+   radius, less inside a nebula (yours or its). Turn power down, go slow, drop shields, use the nebulae.
+3. **Decoys.** Relay's probes are decoys (8, and the beacon does not restock them): louder than the ship, and
+   they burn out after 150 s. A Hollow ship that hears one goes for it and kills it. They still scan as usual.
+4. **Heard?** The ship log says "[Science] Hollow 12 has turned toward us. It heard us." A hunter chases while it
+   can still hear you (1.5 x the radius) and gives up 20 s after it last did, flying back to its post. Release
+   the beacon, lead them off or go quiet, and come back for it.
+5. **Deploy.** Release the beacon, dock and hail it: "Start the broadcast". 20 seconds later it spreads on its
+   own and the Hollow it reaches go dormant.
 
 ## The GM screen
 
 | Button | What it does |
 |---|---|
-| Start broadcast now / Restart broadcast | Skip the tow and the countdown: broadcast from where the beacon is |
-| Pause / Resume | Hold the front where it is |
-| Reset everything | Beacon back to the centre, a fresh field of Hollow, the broadcast gone |
-| Time: 180s | How long the front takes to reach full size (60 / 120 / 180 / 300) |
-| Radius: 25U | The full size (10 / 15 / 25 / 35) |
-| Sky: green | The main screen's sky inside the broadcast: green, purple, void, simulation, default |
-| ■ sky / □ sky ... | Each effect on (■) or off (□), live |
-| Hollow: holding / attacking | Whether the Hollow sit still or come for the ship |
+| Start broadcast now / Restart broadcast, Pause / Resume | The cure, skipping the tow and countdown |
+| Reset everything | Ship and beacon back to the edge, a fresh field, probes refilled |
+| Hollow: listening / holding / attacking | Hunting by EM (the default), sitting still, or roaming and attacking |
+| ■ / □ decoy probes | Whether launched probes are decoys |
+| Refill probes (8) | Back to eight |
+| Hunt tuning... | Hearing radius at 100% (3-10U), the nebula muffle (x0.2-1.0), decoy life and loudness, and how loud each system is (impulse, warp, beams, shields, tow); "Hunting now" counts the hunters |
+| Cure look... | The broadcast's time, radius, sky and each effect (sky, fill, ring, pulses, wisps, dormant) |
 | Ship → beacon / 12U out / 24U out | Move the ship to watch the front arrive |
 
-## The effects (`ee/ragtag/cure.lua`)
+## How it works
 
-| Effect | Where it shows | How |
-|---|---|---|
-| sky | Main screen | An engine Zone with a skybox: inside it the sky crossfades to the chosen one over 2U from the edge |
-| fill | Relay, Science, GM | The same Zone, filled (the engine draws zones translucent) |
-| ring | Every radar, Helm's too | An invisible marker whose radar icon (the stock wormhole swirl) is sized to the front |
-| pulses | Main screen and radar | An electric flash at the beacon every 8 s, and a small one on each Hollow ship as it falls asleep |
-| wisps | Main screen | Nebula clouds left along the front (render only: they block no radar), gone after 30 s. Off by default |
-| dormant | Everywhere | Hollow ships inside the front go Derelict (grey) and idle |
+`ee/ragtag/hunt.lua` (HUNT): listeners sit idle (the engine AI attacks nothing while idle). Each second, each
+one hears the loudest thing within `hear_u x loudness` (x the nebula muffle) and gets an attack order on it: the
+engine's AI does the chase, and a probe (a 1-point hull, the launching ship's faction) dies to one hit. The
+ship's loudness is also written into its EM signature (`dynamic_radar_signature`, electrical), so another ship's
+Science raw scanner shows it. A Hollow ship the cure puts to sleep stops listening.
 
-Things to judge: does the sky change read as "the cure reaching us"? Is the ring clear on Helm, or noise? Do
-the wisps help or clutter? Is 180 s for 25U the right pace to watch?
+`ee/ragtag/cure.lua` (CURE): the broadcast. The sky crossfades on the main screen as the front passes, Relay and
+Science get a filled area, every radar a swirl on the front, pulses at the beacon, and Hollow going Derelict.
 
-Only one zone's sky shows at a time, so the Maw itself can't also have a sickly sky under the cured one. A custom
-sky, a clean ring icon or tinted clouds would each need a file installed on every client (as the radar icons are).
+## Things to judge
 
-Tested headless (`tests/core/cure.lua`): the zone, ring, wisps, dormancy, pause, the switches and stop. Not
-tested: how any of it looks, and the lab's own buttons and countdown.
+- Is sneaking in fun, or fiddly? Is the EM readout enough to play by?
+- Are the decoys strong enough at 150 s? Too strong?
+- Does a quiet ship feel quiet (it should crawl, shields down), and a loud one get caught?
+- How many Hollow, and how close together, make it a puzzle rather than a wall?
+
+Tested headless (`tests/core/hunt.lua`, `tests/core/cure.lua`): hearing and not hearing, the attack order, giving
+up and going home, the nebula, a launched decoy drawing the attack, loudness and the EM signature, and the cure.
+Not tested: how it plays, and the lab's own buttons.
