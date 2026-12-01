@@ -82,8 +82,9 @@ T.step("a decoy draws it", function()
     saved.probe = next(HUNT.probes)
     local life = saved.probe.components.lifetime.lifetime
     T.check("decoy: shorter life", life <= HUNT.cfg.decoy_secs, life)
-    T.check("decoy: a loud EM signature", saved.probe.components.radar_signature.electrical >= HUNT.cfg.decoy_loud - 0.01)
-    listen()                        -- the decoy: 2.0 x 6U = 12U, heard at about 10U
+    T.check("decoy: a loud EM signature", saved.probe.components.radar_signature.electrical >= HUNT.decoyLoudness() - 0.01)
+    T.check("decoy: heard within decoy_u", math.abs(HUNT.heardWithin(hollow, saved.probe) - HUNT.cfg.decoy_u * U) < 1)
+    listen()                        -- the decoy: heard within 10U, launched about 10U out (it flies closer)
     T.eq("decoy: hunting", rec().state, "hunting")
     T.check("decoy: the probe, not the ship", rec().quarry == saved.probe)
     HUNT.decoys = false

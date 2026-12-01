@@ -11,8 +11,9 @@ nebulae in it. Nothing is saved.
 2. **Keep quiet.** Engineering, Helm and Science show "EM output: 75% (heard within 4.5U)". What counts: impulse
    (its power x the throttle), warp, beams powered, shields up, the tow beam. A Hollow ship hears you within that
    radius, less inside a nebula (yours or its). Turn power down, go slow, drop shields, use the nebulae.
-3. **Decoys.** Relay's probes are decoys (8, and the beacon does not restock them): louder than the ship, and
-   they burn out after 150 s. A Hollow ship that hears one goes for it and kills it. They still scan as usual.
+3. **Decoys.** Relay's probes are decoys (8, and the beacon does not restock them): heard within 10U (less in a
+   nebula) from the moment they launch, and they burn out after 150 s. A Hollow ship a decoy flies past within
+   10U turns and follows it to where it stops, and kills it there. They still scan as usual.
 4. **Heard?** The ship log says "[Science] Hollow 12 has turned toward us. It heard us." A hunter chases while it
    can still hear you (1.5 x the radius) and gives up 20 s after it last did, flying back to its post. Release
    the beacon, lead them off or go quiet, and come back for it.
@@ -28,7 +29,7 @@ nebulae in it. Nothing is saved.
 | Hollow: patrolling / listening / holding / attacking | Patrolling (the default): each flies its own route (every other one a loop round its spawn point, the rest a lane 8-12U long), hunts only what it hears, and rejoins its route when it gives up, so a decoy can pull one out of its loop for a while. Listening: the same, sitting at its post. Holding: sitting still, deaf. Attacking: roaming, attacking whatever it finds |
 | ■ / □ decoy probes | Whether launched probes are decoys |
 | Refill probes (8) | Back to eight |
-| Hunt tuning... | Hearing radius at 100% (3-10U), the nebula muffle (x0.2-1.0), decoy life and loudness, and how loud each system is (impulse, warp, beams, shields, tow); "Hunting now" counts the hunters |
+| Hunt tuning... | Hearing radius at 100% (3-10U), the nebula muffle (x0.2-1.0), decoy life and how far a decoy is heard (4-15U), and how loud each system is (impulse, warp, beams, shields, tow); "Hunting now" counts the hunters |
 | Cure look... | The broadcast's time, radius, sky and each effect (sky, fill, ring, pulses, wisps, dormant) |
 | Ship → beacon / 12U out / 24U out | Move the ship to watch the front arrive |
 

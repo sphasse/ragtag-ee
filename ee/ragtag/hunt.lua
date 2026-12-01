@@ -14,7 +14,7 @@
 -- (power x throttle), warp (power x level), beams (power), shields (up, power) and the tow beam. It is
 -- written into the ship's dynamic_radar_signature (electrical), so other ships' Science raw scanners show
 -- it, and Engineering, Helm and Science get an "EM output" line. Decoys: while HUNT.decoys is on, a probe
--- a player ship launches is loud (cfg.decoy_loud) and burns out after cfg.decoy_secs.
+-- a player ship launches is heard within cfg.decoy_u (nebulae muffle it too) and burns out after cfg.decoy_secs.
 --
 --   HUNT.add(ship [, post_x, post_y [, route]])   a listener (post: where it is now unless given; route:
 --                                       a list of {x, y} it patrols)
@@ -32,7 +32,8 @@ HUNT.cfg = HUNT.cfg or {
     nebula_mult = 0.4,     -- hearing radius when either end is inside a nebula
     give_up     = 20,      -- seconds unheard before a hunter goes back to its post
     chase_mult  = 1.5,     -- a hunter keeps hearing its quarry out to this times the hearing radius
-    decoy_loud  = 2.0,     -- a decoy probe's loudness
+    decoy_u     = 10,      -- a decoy probe is heard within this (U), from launch: one that flies past a
+                           -- listener in range turns it, and it follows the probe to where it stops
     decoy_secs  = 150,     -- a decoy's life (a stock probe lasts 600 s)
     every       = 1,       -- seconds between listens
     floor       = 0.15,    -- a ship's loudness with everything off
@@ -111,8 +112,11 @@ function HUNT.loudness(p)
     return L
 end
 
+-- A decoy's loudness: whatever makes it heard within decoy_u at the current hearing radius.
+function HUNT.decoyLoudness() return HUNT.cfg.decoy_u / math.max(HUNT.cfg.hear_u, 0.1) end
+
 local function _loudnessOf(e)
-    if HUNT.probes[e] then return HUNT.cfg.decoy_loud end
+    if HUNT.probes[e] then return HUNT.decoyLoudness() end
     return HUNT.loudness(e)
 end
 
@@ -148,7 +152,7 @@ function HUNT.armShip(p)
             -- between EE builds (lifetime vs maximum).
             pcall(function() probe.components.lifetime.lifetime = HUNT.cfg.decoy_secs end)
             pcall(function()
-                probe.components.radar_signature = {gravity = 0, electrical = HUNT.cfg.decoy_loud, biological = 0}
+                probe.components.radar_signature = {gravity = 0, electrical = HUNT.decoyLoudness(), biological = 0}
             end)
         end)
     end)
