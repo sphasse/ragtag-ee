@@ -18,7 +18,7 @@ Where it sits in the campaign:
   `list_arc_done`).
 - **It teaches that the Hollow were people** before the finale says so outright: ships with registries, and Sauvola's
   line for each one ("That one was a grain hauler. Forty families.").
-- **It rehearses the Maw's scans**: the finale asks for deep scans of five sleepers.
+- **It rehearses the Maw's scans**: the finale asks for deep scans of three sleepers.
 
 ## Triggers
 

@@ -2,7 +2,7 @@
 -- The Maw: the finale. The Hob Works have built Lullaby, the Phase II reversal transmitter. The crew
 -- picks it up at Hob's Landing, tows it into the Maw past Hollow that hunt by electromagnetic energy,
 -- releases it at the Maw's heart and starts the broadcast. Everything in range falls asleep; the crew
--- samples five sleepers with deep scans, docks again and wakes them: the Hollow wake up as the Pale Sun
+-- samples three sleepers with deep scans, docks again and wakes them: the Hollow wake up as the Pale Sun
 -- colonists they were. Problem solving, not a fight: every Hollow killed on the way counts against the
 -- ending. Designed in the Maw Lab (scenario 66). GM guide: docs/GM_MAW_MISSION.md
 --
@@ -543,7 +543,7 @@ local function _briefing()
     addCommsReply("Go on.", function()
         setCommsMessage('"Then dock with her and start the broadcast, and get clear while it spreads. If we\'ve got this right, '
             .. 'it puts the Hollow to sleep. The whole Maw."\n\n'
-            .. '"Asleep isn\'t cured. She can\'t wake them blind: deep scan five of the sleepers so she has the data to tune the '
+            .. '"Asleep isn\'t cured. She can\'t wake them blind: deep scan three of the sleepers so she has the data to tune the '
             .. 'reversal, then dock with her again and start it. That\'s what brings them back."\n\n'
             .. '"If it goes wrong, drop her, run, patch up and come back for her. She keeps, and folded up she should be '
             .. 'invisible to the Hollow. But when you activate her, they will definitely see it."')
@@ -1021,7 +1021,7 @@ M.gm_actions = {
         CURE.state.elapsed = CURE.cfg.secs
         CURE.state.next_draw = 0
     end},
-    {label = "Take 5 samples", phases = {"sample"}, fn = function(st)
+    {label = "Take samples", phases = {"sample"}, fn = function(st)
         local p = ARC.player()
         if not p then return end
         local n = 0

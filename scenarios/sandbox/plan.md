@@ -916,7 +916,7 @@ If an arc module is lost, rebuild against these rails:
   - **Stragglers stay hostile** (decided): a Hollow chasing the crew outside the broadcast's reach (out of the
     Maw) is not put to sleep and stays Hollow. No sweep at 100%.
 - **Waking them: a second phase at the Lullaby** (built in the Maw Lab, `CURE.wake`). At full strength the beacon
-  needs a sampling of the sleepers: **5 deep scans** of sleeping ships (scans are cleared as they fall asleep).
+  needs a sampling of the sleepers: **3 deep scans** of sleeping ships (scans are cleared as they fall asleep).
   Then dock and "Wake them": the broadcast clears **from the inside out** (the fill and sky draw back from the
   beacon, a warm swirl spreads over the cleared area) and each sleeper wakes as the front reaches it, **scanned
   for every faction** (friendly on every screen), with people answering hails again. As built (2026-12-01): waking

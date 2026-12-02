@@ -36,7 +36,7 @@ nebulae in it. Nothing is saved.
    "Reset everything" brings them back.
    Hail Lullaby at any time, docked or not, for its status and the next step (starting and waking need you
    docked). The same steps are in the campaign's Science DB entry, Records → "Lullaby (Phase II reversal beacon)".
-6. **Sample the sleepers.** At full strength the Lullaby needs deep scans of 5 sleeping ships to wake them
+6. **Sample the sleepers.** At full strength the Lullaby needs deep scans of 3 sleeping ships to wake them
    safely (their scans are cleared as they fall asleep). The info line counts them ("samples 2/5"); the ship log
    says when there are enough.
 7. **Wake them.** Dock with Lullaby: "Wake them". The broadcast clears from the inside out (2 minutes): the radar

@@ -7,7 +7,7 @@ The finale of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this
 
 The Hob Works have built Lullaby, the Phase II reversal transmitter. The crew picks it up at Hob's Landing and tows it
 into the Maw, past Hollow that hunt by electromagnetic energy, to the Maw's heart. Docked, they start the broadcast
-and get clear: everything it reaches falls asleep. They deep scan five sleepers so Lullaby can tune the wake, dock
+and get clear: everything it reaches falls asleep. They deep scan three sleepers so Lullaby can tune the wake, dock
 again, and wake them: the Hollow wake up as the Pale Sun colonists they were. It is problem solving, not a fight:
 every Hollow the crew kills is someone who does not wake up.
 
@@ -39,7 +39,7 @@ hook ─► haul ─► broadcast ─► sample ─► wake ─► done (liberat
 
 Docked at Hob's Landing: **[SPECIAL] Lullaby is ready**. Marchetti, with Lullaby "folded up like a giant fist" behind
 him: tow her to the heart of the Maw and release her within **5U of it** (the release point on radar); dock and start
-the broadcast to put the Hollow to sleep; deep scan five sleepers for the data, dock again and start the reversal;
+the broadcast to put the Hollow to sleep; deep scan three sleepers for the data, dock again and start the reversal;
 drop her and come back if it goes wrong ("folded up she should be invisible to the Hollow. But when you activate
 her, they will definitely see it."). Then "Quill has continued her research..." (**Let's hear it.**): Quill, two
 pages: the Hollow hunt by EM; they were Pale Sun colonists, mostly farmers, who can be brought back, so keep as many
@@ -97,8 +97,8 @@ outside its reach (out of the Maw) stay Hollow. Lost here: the sleepers wake up 
 
 ### Sample
 
-Full strength: the EM readout and ring go; Lullaby can no longer be hurt. "To wake them it needs deep scans of 5
-sleeping ships." (objective "Deep scan 5 sleepers"; hailing Lullaby gives the count; only scans made since they fell
+Full strength: the EM readout and ring go; Lullaby can no longer be hurt. "To wake them it needs deep scans of 3
+sleeping ships." (objective "Deep scan 3 sleepers"; hailing Lullaby gives the count; only scans made since they fell
 asleep count). Then "Enough
 samples. Dock with Lullaby to wake them." (objective "Dock: wake them"); docked: **Wake them** → wake.
 
@@ -139,7 +139,7 @@ Helpers, shown only in their phase:
 - **Lullaby → heart** (haul): Lullaby 2U from the heart, off the tow, the ship beside it.
 - **Start broadcast** (haul): skips the 5U rule and the dock.
 - **Full strength** (broadcast): the broadcast at 100% now.
-- **Take 5 samples** (sample): five sleepers scanned.
+- **Take samples** (sample): three sleepers scanned.
 - **Wake all now** (wake): the wake done now.
 - **Lose Lullaby** (haul, broadcast): as if it were destroyed.
 
@@ -187,6 +187,9 @@ killed), both hidden.
 (`M.GUN_CLEAR`). Lastchance's defense platforms, which ran in a line into the Maw (the last 9U from its heart), were
 moved to an arc just outside its edge (`verse/extensions/lastchance_defense.lua`). A lost Lullaby used to make the
   whole field vanish; it now stands down. Field deaths are logged (`[MAW] field ship ... destroyed by ...`).
+- History (2026-12-02, playtest): the sample asked for five deep scans of sleepers; with everything asleep it is
+  no challenge, just a task, so it is three (`CURE.cfg.samples`). Lullaby unfolding now draws every Hollow still
+  awake to her (`HUNT.lure`). Marchetti's briefing was split, with Quill briefing on the Hollow.
 
 ### Testing
 
