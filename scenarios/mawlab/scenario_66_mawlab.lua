@@ -62,7 +62,9 @@ end
 
 local function _startCountdown()
     S.unfold_until = getScenarioTime() + LAB.unfold_secs
-    RT.shipLog("[Lullaby] The broadcast will start in " .. LAB.unfold_secs .. " seconds.", "#80FFC0")
+    local n = HUNT.lure(S.beacon)   -- unfolding, she is heard by every Hollow awake (as in the Maw arc)
+    RT.shipLog("[Lullaby] The broadcast will start in " .. LAB.unfold_secs .. " seconds. " .. n
+        .. " Hollow are turning towards her.", "#80FFC0")
 end
 
 -- Hailed from anywhere, the Lullaby gives its status and the next step; the two actions (start the

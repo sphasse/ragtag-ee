@@ -26,6 +26,9 @@
 --   HUNT.tick(now)                      every frame or so
 --   HUNT.reset()                        forget every listener and decoy (removes nothing)
 --   HUNT.onHeard = fn(listener, quarry) a listener turns on something (once per hunt)
+--   HUNT.lure(target)                   every listener hears `target` at once, wherever it is and whatever it
+--                                       is doing, and goes for it; it never gives it up (nothing else turns it)
+--                                       until the target is gone (the Maw's Lullaby unfolding)
 
 HUNT = HUNT or {}
 
@@ -258,6 +261,8 @@ local function _listen(now)
     for ship, rec in pairs(HUNT.listeners) do
         if not _valid(ship) or ship:getFaction() ~= "Hollow" then
             HUNT.listeners[ship] = nil     -- destroyed, or asleep (the cure)
+        elseif rec.state == "lured" then
+            if not _valid(rec.quarry) then _goHome(ship, rec) end
         elseif rec.state == "hunting" then
             local q = rec.quarry
             if not _valid(q) then
@@ -287,6 +292,20 @@ local function _listen(now)
             end
         end
     end
+end
+
+function HUNT.lure(target)
+    if not _valid(target) then return 0 end
+    local n = 0
+    for ship, rec in pairs(HUNT.listeners) do
+        if _valid(ship) and ship:getFaction() == "Hollow" then
+            rec.state, rec.quarry, rec.last = "lured", target, {target:getPosition()}
+            pcall(function() ship:orderAttack(target) end)
+            if HUNT.onHeard then pcall(HUNT.onHeard, ship, target) end
+            n = n + 1
+        end
+    end
+    return n
 end
 
 -- The EM readout and the ring on or off (off once the Lullaby has done its work: nothing is listening).

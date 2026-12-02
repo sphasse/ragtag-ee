@@ -70,7 +70,8 @@ function M.init_state()
         posts      = {},     -- ship -> {x, y, route}: where each one listens from
         towing     = false,
         unfold_at  = nil,    -- the broadcast starts then (scenario time)
-        hailed     = false,  -- the Works' hail got through (hook)
+        drawn      = 0,      -- Hollow that came for Lullaby when she unfolded (HUNT.lure)
+        hailed    = false,  -- the Works' hail got through (hook)
         next_hail  = 0,
         next_save  = 0,
         told_full  = false,
@@ -438,7 +439,8 @@ _lullabyComms = function(src, tgt)
     end
     if ph == "broadcast" then
         if st.unfold_at then
-            setCommsMessage(string.format("Lullaby: unfolding. Broadcast in %d seconds.\n\nNext: get clear and watch. It spreads on its own.",
+            setCommsMessage(string.format("Lullaby: unfolding. Broadcast in %d seconds. Every Hollow in the Maw is coming "
+                .. "for it.\n\nNext: get clear and watch. It spreads on its own.",
                 math.max(0, math.ceil(st.unfold_at - getScenarioTime()))))
         else
             setCommsMessage(string.format("Lullaby: broadcasting, %d%% strength, %d ships asleep.\n\n"
@@ -467,8 +469,9 @@ _lullabyComms = function(src, tgt)
     setCommsMessage("Lullaby, Phase II reversal transmitter. Power is connected. Ready to unfold and broadcast.")
     addCommsReply("Start the broadcast", function()
         M.startBroadcast()
-        setCommsMessage("The broadcast will start in " .. M.UNFOLD_SECS .. " seconds. It runs on its own from here: "
-            .. "you can head out, and you should be able to see the effect as it spreads.")
+        setCommsMessage("Lullaby unfolds. The broadcast will start in " .. M.UNFOLD_SECS .. " seconds, and every Hollow in the "
+            .. "Maw can hear her now: they are all turning towards her. It runs on its own from here: get clear, and you "
+            .. "should be able to see the effect as it spreads.")
     end)
 end
 
@@ -542,7 +545,8 @@ local function _briefing()
             .. 'it puts the Hollow to sleep. The whole Maw."\n\n'
             .. '"Asleep isn\'t cured. She can\'t wake them blind: deep scan five of the sleepers so she has the data to tune the '
             .. 'reversal, then dock with her again and start it. That\'s what brings them back."\n\n'
-            .. '"If it goes wrong, drop her, run, patch up and come back for her. She keeps."')
+            .. '"If it goes wrong, drop her, run, patch up and come back for her. She keeps, and folded up she should be '
+            .. 'invisible to the Hollow. But when you activate her, they will definitely see it."')
         addCommsReply("Go on.", function()
             setCommsMessage('"One more thing. Quill has continued her research and has some very interesting findings about the '
                 .. 'Hollow that you might find helpful. She can brief you on them."')
@@ -814,7 +818,12 @@ M.phases.broadcast = {
         TOW.withdraw(st.lullaby)
         st.towing = false
         st.unfold_at = getScenarioTime() + M.UNFOLD_SECS
-        ARC.log("[Lullaby] The broadcast will start in " .. M.UNFOLD_SECS .. " seconds.", "#80FFC0")
+        -- Folded, Lullaby is silent; unfolding, she is the loudest thing in the Maw. Every Hollow still awake
+        -- drops what it is doing and comes for her (HUNT.lure), until the broadcast puts it to sleep.
+        st.drawn = HUNT.lure(st.lullaby)
+        log("[MAW] Lullaby unfolding: " .. st.drawn .. " Hollow drawn to her")
+        ARC.log("[Lullaby] Unfolding. The broadcast starts in " .. M.UNFOLD_SECS .. " seconds. Every Hollow in the Maw "
+            .. "can hear her now, and they are all turning towards her.", "#80FFC0")
         RT.setObjective("Get clear of Lullaby", true, "maw")
     end,
     update = function(st, delta, now)

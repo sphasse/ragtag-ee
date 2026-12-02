@@ -187,6 +187,30 @@ T.step("loudness and the EM signature", function()
     T.check("shown again: the ring back", HUNT.ringOf(A) ~= nil)
 end)
 
+-- A lure (the Lullaby unfolding): heard at any range, whatever the listener is doing, and never given up.
+local lure_target
+T.step("a lure draws it from anywhere", function()
+    lure_target = SpaceStation():setTemplate("Small Station"):setFaction("Independent"):setPosition(X + 60 * U, Y)
+    HUNT.override = HUNT.override or {}
+    HUNT.override[A] = 1.0
+    if not rec() then HUNT.add(hollow) end
+    A:setPosition(X + 2 * U, Y)          -- a loud ship right next to it
+    listen()
+    T.eq("lure: hunting the ship first", rec().state, "hunting")
+    T.eq("lure: one listener drawn", HUNT.lure(lure_target), 1)
+    T.eq("lure: lured", rec().state, "lured")
+    T.check("lure: on the target, 60U away", rec().quarry == lure_target)
+    T.eq("lure: attack order", hollow:getOrder(), "Attack")
+    T.check("lure: onHeard told", heard[#heard] == lure_target)
+    listen()
+    T.check("lure: the loud ship next to it doesn't turn it", rec().state == "lured" and rec().quarry == lure_target)
+    lure_target:destroy()
+    listen()
+    T.eq("lure: target gone, it searches where it was", rec().state, "patrolling")
+    T.check("lure: its beat is where the target was", math.abs(rec().post[1] - (X + 60 * U)) < 100, rec().post[1])
+    HUNT.override[A] = 0.05
+end)
+
 T.step("the cure puts it to sleep", function()
     hollow:setFaction("Derelict")
     listen()

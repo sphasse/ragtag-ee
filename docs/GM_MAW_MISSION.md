@@ -40,7 +40,8 @@ hook ─► haul ─► broadcast ─► sample ─► wake ─► done (liberat
 Docked at Hob's Landing: **[SPECIAL] Lullaby is ready**. Marchetti, with Lullaby "folded up like a giant fist" behind
 him: tow her to the heart of the Maw and release her within **5U of it** (the release point on radar); dock and start
 the broadcast to put the Hollow to sleep; deep scan five sleepers for the data, dock again and start the reversal;
-drop her and come back if it goes wrong. Then "Quill has continued her research..." (**Let's hear it.**): Quill, two
+drop her and come back if it goes wrong ("folded up she should be invisible to the Hollow. But when you activate
+her, they will definitely see it."). Then "Quill has continued her research..." (**Let's hear it.**): Quill, two
 pages: the Hollow hunt by EM; they were Pale Sun colonists, mostly farmers, who can be brought back, so keep as many
 alive as you can; the Magpie's radar now shows their detection range (the ring), shut systems down to shrink the EM
 footprint, out of range they stop following; **8 decoy probes** that put out a ton of EM ("Lullaby can't restock
@@ -85,7 +86,11 @@ off). With the new Lullaby they listen again.
 
 ### Broadcast
 
-"The broadcast will start in 20 seconds." Then it spreads on its own (45U over 4 minutes: the whole Maw from anywhere
+"Lullaby unfolds. The broadcast will start in 20 seconds, and every Hollow in the Maw can hear her now." Folded,
+Lullaby makes no noise; unfolding, she is the loudest thing in the Maw: **every Hollow still awake drops whatever it
+is doing (hunting the crew, chasing a decoy, patrolling) and comes for her** with an attack order (`HUNT.lure`), and
+nothing turns it away. Those close by can reach and shoot her before the broadcast starts; the rest meet the
+spreading broadcast on the way in and fall asleep in it. The crew gets clear (or defends her). Then it spreads on its own (45U over 4 minutes: the whole Maw from anywhere
 in the release circle): the sky turns, Relay and Science get a green fill, a swirl on the front; every Hollow it
 reaches falls asleep (the **Pale Sun** faction, enemy of nobody; hailed: "No response."). Hollow chasing the crew
 outside its reach (out of the Maw) stay Hollow. Lost here: the sleepers wake up Hollow again, back to the hook.

@@ -178,6 +178,17 @@ T.step("broadcast", function()
     T.eq("broadcast: phase", T.phase(), "broadcast")
     T.check("broadcast: started", T.flag("maw_started"))
     T.check("broadcast: counting down", T.st().unfold_at ~= nil)
+    T.check("broadcast: unfolding, she is heard", T.msg():find("they are all turning towards her", 1, true) ~= nil, T.msg())
+    local listening, lured = 0, 0
+    for ship, rec in pairs(HUNT.listeners) do
+        if RT.valid(ship) and ship:getFaction() == "Hollow" then
+            listening = listening + 1
+            if rec.state == "lured" and rec.quarry == lull() and ship:getOrder() == "Attack" then lured = lured + 1 end
+        end
+    end
+    T.check("broadcast: there are Hollow awake", listening > 10, listening)
+    T.eq("broadcast: every one of them comes for Lullaby", lured, listening)
+    T.eq("broadcast: counted", T.st().drawn, listening)
     T.st().unfold_at = T.now()
 end)
 T.closeComms()
