@@ -11,7 +11,8 @@
 --   ring     every radar, Helm's too: an invisible marker whose radar icon is sized to the front
 --   pulses   main screen and radar: an electric flash at the beacon every cfg.pulse_every seconds
 --   wisps    main screen: nebula clouds (render only: they block no radar) left along the front
---   dormant  Hollow ships the front reaches go Sleeping Hollow (enemy of nobody) and idle, each with a small flash
+--   dormant  Hollow ships the front reaches go Pale Sun (enemy of nobody) and idle, each with a small flash;
+--            hailed, they answer asleep (CURE.SLEEP_HAILS)
 -- Nothing here is saved.
 --
 --   CURE.start(beacon)       begin (or restart) the broadcast from this entity
@@ -46,7 +47,7 @@ CURE.cfg = CURE.cfg or {
     segments    = 48,                   -- the zone's outline
     redraw      = 0.5,                  -- seconds between outline redraws
     hollow      = "Hollow",             -- the faction that goes dormant
-    dormant     = "Sleeping Hollow",    -- and what it becomes (verse.lua: enemy of nobody)
+    dormant     = "Pale Sun",           -- and what it becomes (verse.lua: enemy of nobody)
 }
 CURE.effects = CURE.effects or {sky = true, fill = true, ring = true, pulses = true, wisps = false, dormant = true}
 CURE.EFFECT_ORDER = {"sky", "fill", "ring", "pulses", "wisps", "dormant"}
@@ -174,6 +175,19 @@ local function _wisps(now)
     end
 end
 
+-- What a sleeping ship answers with (one at random each hail).
+CURE.SLEEP_HAILS = {
+    "The channel opens on its own. No voice: slow breathing, many people, close to the pickup. Then the carrier drops.",
+    "A low hum on the Lullaby's frequency, and under it, faintly, someone talking in their sleep. You can't make out the words.",
+    "Static, and a tone that rises and falls like a lullaby. Nobody aboard is awake to answer.",
+    "Their comms system acknowledges the hail automatically. Life support: nominal. Crew: unresponsive. Nothing else.",
+    "A child's voice, half asleep: \"...is it morning?\" Then only breathing.",
+}
+
+local function _sleepComms(comms_source, comms_target)
+    setCommsMessage(CURE.SLEEP_HAILS[math.random(#CURE.SLEEP_HAILS)])
+end
+
 -- Hollow ships inside the front go to sleep.
 function CURE.sleep(ship)
     if not _valid(ship) then return false end
@@ -182,6 +196,7 @@ function CURE.sleep(ship)
         ship:orderIdle()
         ship.components.weapons_target = nil
     end)
+    pcall(function() ship:setCommsFunction(_sleepComms) end)
     if CURE.effects.pulses then
         local x, y = ship:getPosition()
         _flash(x, y, 250)

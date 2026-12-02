@@ -29,7 +29,8 @@ nebulae in it. Nothing is saved.
    where it last heard you, from then on: so you can herd the Hollow, with the ship or a decoy, away from your
    path. Release the beacon, lead them off or go quiet, and come back for it.
 5. **Deploy.** Release the beacon, dock and hail it: "Start the broadcast". 20 seconds later it spreads on its
-   own and the Hollow it reaches go dormant: the Sleeping Hollow faction, enemy of nobody. At 100% the EM
+   own and the Hollow it reaches go dormant: the Pale Sun faction (the colonists they were), enemy of nobody; hailed, they answer
+   asleep. At 100% the EM
    readout and the ring go (nothing is listening); "Reset everything" brings them back.
 
 ## The GM screen
@@ -55,7 +56,7 @@ ship's loudness is also written into its EM signature (`dynamic_radar_signature`
 Science raw scanner shows it. A Hollow ship the cure puts to sleep stops listening.
 
 `ee/ragtag/cure.lua` (CURE): the broadcast. The sky crossfades on the main screen as the front passes, Relay and
-Science get a filled area, every radar a swirl on the front, pulses at the beacon, and Hollow going Sleeping Hollow (a faction of its own, `verse.lua`).
+Science get a filled area, every radar a swirl on the front, pulses at the beacon, and Hollow going to sleep as the Pale Sun (a faction of its own, `verse.lua`).
 
 ## Things to judge
 

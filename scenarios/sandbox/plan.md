@@ -891,11 +891,9 @@ If an arc module is lost, rebuild against these rails:
   - The beacon does not restock probes, so the 8 are the run's; Lastchance does, for a crew that falls back.
 - **The Maw becomes Hollow-dense** (the players have not been there yet): the arc's own garrisons replace the
   verse's, enough that the sneak and the decoys matter.
-- Proposed, not decided: a **Concord strike group** arrives once the broadcast starts, to destroy the beacon and
-  the Hollow before they wake (the cover-up's last stand); the race is the front against their guns, every Hollow
-  death counts against Liberation, the Corsair wing (if allied) meets them, Kael (if alive) warns of it. Open:
-  the motive's tone (kill vs capture), Sauvola's parents' ship as a stake, the Concord's size without the
-  Corsairs, and what a lost beacon costs.
+- **No Concord strike group** (decided after the Maw Lab tries): the sneak in is the mission's challenge.
+- **Sleeping Hollow are the Pale Sun** (a faction, `verse.lua`, enemy of nobody), not Derelict; hailed, they
+  answer asleep (breathing, someone talking in their sleep: `CURE.SLEEP_HAILS`).
 
 ## Decisions made (2026-11-24)
 

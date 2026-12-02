@@ -7,7 +7,7 @@
 
 require("utils.lua")
 require("ragtag/core.lua")
-require("ragtag/verse.lua")           -- the factions (Hollow, Sleeping Hollow)
+require("ragtag/verse.lua")           -- the factions (Hollow, Pale Sun)
 require("ragtag/ship_templates.lua")  -- custom playership templates; must load before init
 require("ragtag/cure.lua")
 require("ragtag/hunt.lua")
