@@ -576,6 +576,10 @@ rift entity, the wormhole exit and the second-warhead rule.
    it is transmitted to every station (from the beacon or Lastchance). Kael, if alive, heads for
    Ostia with it (the optional Arc 6 hook). Resolve.
 
+**Superseded in part (2026-12-01):** the sneak replaces approach/deploy/defend, the Ledger's transmission is its
+own later mission, the Lullaby is picked up at Hob's Landing, and failure keeps the arc open (a new Lullaby for
+5,000 cr). See "Decisions made (2026-12-01)" below, and Sauvola's thread there.
+
 **Thread effects:** Ledger (`ledger_evidence`) — the transmission and the two best endings;
 Corsairs (`corsair_ally`) — the escort/defense wing; drones (`boneyard_drone_flip`) — a defense
 wing; Kael (`kael_alive`) — deploy intel and the Arc 6 hook. Concord is absent from the climax.
@@ -911,8 +915,62 @@ If an arc module is lost, rebuild against these rails:
   needs a sampling of the sleepers: **5 deep scans** of sleeping ships (scans are cleared as they fall asleep).
   Then dock and "Wake them": the broadcast clears **from the inside out** (the fill and sky draw back from the
   beacon, a warm swirl spreads over the cleared area) and each sleeper wakes as the front reaches it, **scanned
-  for every faction** (friendly on every screen), with people answering hails again. Still to plan: Sauvola's
-  parents' ship among them, the Ledger's transmission and the endings at dawn, and whether waking is a choice.
+  for every faction** (friendly on every screen), with people answering hails again. Still open: whether waking
+  is a choice, and the endings at dawn now that the Ledger goes elsewhere (below).
+- **The Ledger's transmission is its own shorter mission** after the Maw (decided): it sets up the Concord's
+  collapse (the deferred "Concord's fracture", Arc 6). The Maw arc no longer transmits anything.
+- **The Lullaby pickup** (decided): once it is built, news from the Hob Works' staff (a hail, not a board job)
+  asks the crew to come back to Hob's Landing. There they take it on the tow beam and haul it to the Maw
+  (Hob's Landing to Lastchance is about 53U, Lastchance to the heart about 49U: warp most of the way, quiet once
+  inside). This is where the 8 decoy probes are fitted and the how-to is given in person (Marchetti).
+- **Failure keeps the mission open** (decided). The crew can **release the Lullaby anywhere**, retreat to
+  Lastchance to repair and restock probes (Lastchance restocks; the beacon does not), come back and pick it up
+  where they left it. A Lullaby left behind is silent (folded: the Hollow do not hunt it) and stays on Relay's
+  map from anywhere (never radar-blocked), so it can be found again. **If the Lullaby is lost, the Works build
+  another for 5,000 cr** and the run starts again from Hob's Landing. Proposed (confirm): it is lost when it is
+  destroyed (Hollow crossfire: it is not indestructible) or when the Magpie is destroyed with it on the tow beam.
+  The Hollow already asleep stay asleep only if the broadcast had finished; a lost beacon mid-broadcast lets
+  them wake up Hollow again.
+
+### Marit Sauvola's thread (proposed 2026-12-01)
+
+Sauvola runs Lastchance. Twenty years ago she was sixteen, sent out on the last shuttle before the Pale Sun went
+quiet; her parents, **Ilse and Tomas Sauvola**, stayed aboard the colony tender **Kittiwake** to get the last
+families out. She runs the outpost nearest the Maw because it is as close as she can get. The thread is told in
+small touches across the campaign, so by the Maw she is someone the crew knows and the Kittiwake is a ship they
+are looking for.
+
+1. **Lastchance, any visit (ambient, from the start).** Her first hail is the turn-back speech; later hails are
+   short and dry. A People entry, **Marit Sauvola** (Science DB), says only what the station knows: stationmaster,
+   came out of the Pale Sun as a girl, keeps a list.
+2. **"The list" (a small repeatable Lastchance job, tier 1+).** Sauvola pays for **full scans of Hollow ships**
+   taken at the Maw's edge: Science's scan of a Hollow ship reads "Registry: overwritten. Partial hull
+   markings: PSC-..." She is matching hull markings to the Pale Sun's colony registry, ship by ship. Pays modestly,
+   risky (the crew has to get close to Hollow). It teaches the crew that Hollow ships were ships with names, and
+   it rehearses the scan the Maw will ask for. Each delivery gets a line: "Not her." / "That one was a grain
+   hauler. Forty families."
+3. **After the Hob Works' reveal** (the Hollow are the Pale Sun colonists): her next hail is different. She has
+   read the news; she says out loud what she has always suspected, and tells the crew about the Kittiwake: her
+   parents, the registry **PSC-0417**, and that it is in none of the wreck reports. The People entry grows.
+4. **The Maw arc's hook** (as planned): when the Lullaby is on its way, she calls: *"Can you bring them back?"*
+   She asks one thing: if they see PSC-0417, tell her. No reward offered; it is not that kind of ask.
+5. **In the Maw.** The **Kittiwake is one of the arc's Hollow**, placed somewhere in the field, a Hollow callsign
+   like any other. During the sneak it is just another threat, and **if the crew destroys it, it is gone**: the
+   cost of fighting is personal, not only a number against the ending (the crew may not know until later).
+6. **Sampling the sleepers.** Deep scans of sleepers read their registries. Scanning the Kittiwake logs
+   "[Science] Registry match: PSC-0417, Kittiwake. Sauvola's ship." So the five samples are a search as well
+   as a requirement; finding it is optional.
+7. **The wake.** When the Kittiwake wakes, it hails the crew itself: Ilse Sauvola, confused and weak, asking where
+   they are, and whether anyone from the last shuttle made it. The crew can answer "Your daughter runs
+   Lastchance" and **patch Lastchance through**: a short exchange between Marit and her mother, the emotional
+   close of the arc. (If the crew never scanned it, the Kittiwake still hails at the wake.)
+8. **After.** The Kittiwake flies to Lastchance and docks there for good (an ambient ship). Sauvola stops telling
+   crews to turn back ("Go on through. Mind the traffic, it's mostly family."), and the Magpie gets Lastchance's
+   best prices. If the Kittiwake was destroyed, she learns it from the registry at dawn; her line is grief, not
+   blame, and she thanks them anyway.
+
+Flags (to add): `sauvola_list` (count of deliveries), `sauvola_told` (the Kittiwake told), `kittiwake` =
+`"found"` / `"woken"` / `"lost"`.
 
 ## Decisions made (2026-11-24)
 
