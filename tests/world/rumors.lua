@@ -106,6 +106,26 @@ T.step("seeds", function()
     RUMORS.removeCategory("TEST_SEED")
 end)
 
+-- ── Leads: a side mission's way in, likelier than a seed, never on every ask ──
+T.step("leads", function()
+    local id = RUMORS.add({text = "LEAD: the stationmaster pays.", priority = 4, category = "TEST_LEAD"})
+    local src = fresh_source()
+    RUMORS.get(src, "Independent")
+    T.check("lead: under the cooldown (not a hook)", is_no_news(RUMORS.get(src, "Independent")))
+    local c, pool = RUMORS.chances("Independent")
+    T.check("lead: weighs LEAD_WEIGHT against the pool",
+        math.abs(c[id] - RUMORS.LEAD_WEIGHT / (RUMORS.LEAD_WEIGHT + #RUMORS.pool)) < 1e-9, c[id])
+    T.check("lead: well above a seed, not certain", c[id] > 0.1 and c[id] < 0.5, c[id])
+    local told = 0
+    for _ = 1, 200 do
+        RUMORS._heard[id] = nil
+        if RUMORS.get(fresh_source(), "Independent") == "LEAD: the stationmaster pays." then told = told + 1 end
+    end
+    T.check("lead: drawn about as often as its chance", told > 200 * c[id] * 0.5 and told < 200 * c[id] * 1.6, told)
+    T.check("status: leads named", RUMORS.statusText():find("Priority 4 (leads)", 1, true) ~= nil)
+    RUMORS.removeCategory("TEST_LEAD")
+end)
+
 -- ── The GM's Rumor status ────────────────────────────────────────────────────
 T.step("rumor status", function()
     local s = RUMORS.statusText()

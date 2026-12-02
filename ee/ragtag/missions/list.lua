@@ -313,16 +313,26 @@ end
 
 -- ── Rumors ──────────────────────────────────────────────────────────────────
 
-local _HOOK_TEXT = "Lastchance's stationmaster is paying for scans of Hollow ships. Don't ask her why."
+M.HOOK_TEXTS = {
+    "Lastchance's stationmaster is paying for scans of Hollow ships. Don't ask her why.",
+    "Crew I know got fifty credits a ship from the stationmaster at Lastchance. All she wanted was a full scan of "
+        .. "some Hollow hulls. Easy money, if you don't mind the Maw.",
+    "Sauvola, out at Lastchance? Keeps a list of every Hollow ship anyone's ever scanned for her. Pays for new ones. "
+        .. "Been doing it for twenty years, they say.",
+}
 
--- Seed tier (3), not hook tier: a hook replaces every other rumor until it is acted on, and this is a
--- skippable side mission that may wait for many sessions. A seed is mixed in, favoured over the pool.
+-- Lead tier (4, RUMORS): mixed in with the chatter under the same cooldown, not told on every ask like a hook
+-- (a hook would crowd out every other rumor until acted on), but weighted well above the pool: with three,
+-- about one ask in three at an Independent port turns one up. (A seed, 3, was about 1 in 80: a playtest
+-- found the List too easy to miss once the Maw waited on it.)
 local function _hookRumor()
     RUMORS.removeCategory("LIST_HOOK")
-    RUMORS.add({text = _HOOK_TEXT, priority = 3, faction = "Independent", category = "LIST_HOOK",
-        on_heard = function()
-            if _active("hook") then RT.setObjective("Lastchance: Sauvola", false, "list") end
-        end})
+    for _, text in ipairs(M.HOOK_TEXTS) do
+        RUMORS.add({text = text, priority = 4, faction = "Independent", category = "LIST_HOOK",
+            on_heard = function()
+                if _active("hook") then RT.setObjective("Lastchance: Sauvola", false, "list") end
+            end})
+    end
 end
 
 -- ── Science database ────────────────────────────────────────────────────────

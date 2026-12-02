@@ -116,7 +116,8 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 
 - **Rumors...**: **Rumors: ON/OFF**; **Rumor status** pops up every rumor an "any news?" can turn up now,
   by priority: its category, where it is told (any station, or one faction's stations), and its chance per
-  ask (hooks, priority 4+, are told on every ask and crowd out everything below them; seeds and the
+  ask (hooks, priority 5+, are told on every ask and crowd out everything below them; leads (4, ten times a
+  seed's weight), seeds and the
   background share a 5-minute cooldown per ship). The background pool is one `<random>` line at priority 1.
   **Clear injected** drops every arc and plugin rumor for the session.
 - **The Pit...**: **The Pit: OPEN/CLOSED** removes the Pit altogether for this session (the pit boss's

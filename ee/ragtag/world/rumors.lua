@@ -12,7 +12,11 @@
 --                          each pool rumor (RUMORS.SEED_WEIGHT, default 1.5 vs 1), subject to
 --                          the normal cooldown, each heard once before any repeats. Safe to
 --                          load early and never be heard. (Priority 2 behaves the same.)
---     priority >= 4 HOOK   actionable quest leads (use 5). Bypass the cooldown and replace
+--     priority 4    LEAD   a side mission's way in that should be heard soon, but not on every ask:
+--                          drawn like a seed (the same cooldown, heard once before any repeats) but
+--                          weighing RUMORS.LEAD_WEIGHT (15) instead of 1.5: with the pool's 100+ rumors,
+--                          one lead is about 1 ask in 8, three about 1 in 3.
+--     priority >= 5 HOOK   actionable quest leads (use 5). Bypass the cooldown and replace
 --                          the pool entirely; equal-priority hooks from different arcs
 --                          are mixed so the crew hears all of them and can choose.
 --
@@ -263,9 +267,16 @@ RUMORS.no_news = {
 --   callsign     : player ship callsign (used for cooldown tracking)
 --   source_faction: faction of the NPC being hailed (nil = any)
 --
--- Hooks (priority >= 4) bypass the cooldown; seeds (2-3) and the background pool share it.
-RUMORS.SEED_MAX_PRIORITY = 3   -- priority <= this is a seed; above it is a hook
+-- Hooks (priority >= 5) bypass the cooldown; seeds (2-3), leads (4) and the background pool share it.
+RUMORS.SEED_MAX_PRIORITY = 4   -- priority <= this is drawn with the pool (seed or lead); above it is a hook
+RUMORS.LEAD_PRIORITY     = 4
 RUMORS.SEED_WEIGHT       = 1.5 -- pick weight of each unheard seed; each pool rumor weighs 1
+RUMORS.LEAD_WEIGHT       = 15  -- pick weight of each unheard lead
+
+-- A seed's or lead's pick weight.
+function RUMORS.weight(r)
+    return r.priority == RUMORS.LEAD_PRIORITY and RUMORS.LEAD_WEIGHT or RUMORS.SEED_WEIGHT
+end
 RUMORS._heard            = RUMORS._heard or {}  -- id -> true (seed already delivered)
 
 -- Pick a seed this source faction can hear, preferring ones not yet heard.
@@ -328,11 +339,17 @@ function RUMORS.get(callsign, source_faction)
         return RUMORS.no_news[math.random(#RUMORS.no_news)]
     end
     RUMORS._cooldowns[callsign] = now
-    -- Weighted draw: every unheard seed vs every background rumor.
+    -- Weighted draw: every unheard seed and lead (by its weight) vs every background rumor.
     local fresh = _freshSeeds(source_faction)
-    local seed_w = #fresh * RUMORS.SEED_WEIGHT
-    if seed_w > 0 and math.random() * (seed_w + #RUMORS.pool) < seed_w then
-        local chosen = fresh[math.random(#fresh)]
+    local seed_w = 0
+    for _, r in ipairs(fresh) do seed_w = seed_w + RUMORS.weight(r) end
+    local roll = math.random() * (seed_w + #RUMORS.pool)
+    if seed_w > 0 and roll < seed_w then
+        local chosen = fresh[#fresh]
+        for _, r in ipairs(fresh) do
+            roll = roll - RUMORS.weight(r)
+            if roll < 0 then chosen = r; break end
+        end
         RUMORS._heard[chosen.id] = true
         if chosen.once then RUMORS.remove(chosen.id) end
         _told(chosen)
@@ -367,8 +384,9 @@ function RUMORS.chances(faction)
         end
     end
     if #fresh == 0 then fresh = pool end   -- all heard: they start over
-    local total = #fresh * RUMORS.SEED_WEIGHT + #RUMORS.pool
-    for _, r in ipairs(fresh) do out[r.id] = total > 0 and RUMORS.SEED_WEIGHT / total or 0 end
+    local total = #RUMORS.pool
+    for _, r in ipairs(fresh) do total = total + RUMORS.weight(r) end
+    for _, r in ipairs(fresh) do out[r.id] = total > 0 and RUMORS.weight(r) / total or 0 end
     return out, total > 0 and #RUMORS.pool / total or 0, false
 end
 
@@ -432,10 +450,11 @@ function RUMORS.statusText()
     table.sort(pris, function(a, b) return a > b end)
 
     local lines = {"RUMORS: what an \"any news?\" can turn up now (stations and freighters).",
-        "Hooks (priority 4+) are told on every ask, top priority first. Seeds and the background share a "
+        "Hooks (priority 5+) are told on every ask, top priority first. Leads (4), seeds (2-3) and the background share a "
         .. RUMORS.COOLDOWN_SECONDS .. " s cooldown per ship; the chance is per ask once it is up."}
     for _, pri in ipairs(pris) do
-        local kind = pri > RUMORS.SEED_MAX_PRIORITY and "hooks" or (pri >= 2 and "seeds" or "background")
+        local kind = pri > RUMORS.SEED_MAX_PRIORITY and "hooks"
+            or (pri == RUMORS.LEAD_PRIORITY and "leads" or (pri >= 2 and "seeds" or "background"))
         lines[#lines + 1] = ""
         lines[#lines + 1] = string.format("Priority %d (%s)", pri, kind)
         for _, r in ipairs(by_pri[pri]) do

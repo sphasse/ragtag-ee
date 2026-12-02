@@ -50,9 +50,14 @@ end)
 T.step("hook", function()
     T.jump("hook")
     T.eq("hook: phase", T.phase(), "hook")
-    T.eq("hook: the rumor", T.rumors("LIST_HOOK"), 1)
+    T.eq("hook: three rumors", T.rumors("LIST_HOOK"), 3)
     local r
     for _, x in ipairs(RUMORS._injected) do if x.category == "LIST_HOOK" then r = x end end
+    T.eq("hook: the lead tier (mixed in, not every ask)", r.priority, RUMORS.LEAD_PRIORITY)
+    local c = RUMORS.chances("Independent")
+    local p = 0
+    for _, x in ipairs(RUMORS._injected) do if x.category == "LIST_HOOK" then p = p + (c[x.id] or 0) end end
+    T.check("hook: about one ask in three at an Independent port", p > 0.2 and p < 0.5, p)
     r.on_heard()
     T.eq("hook: hearing it sets the objective", RT.objectives.list, "Lastchance: Sauvola")
 end)
@@ -225,7 +230,7 @@ end)
 -- ── GM states ────────────────────────────────────────────────────────────────
 T.gmWalk({
     {key = "hook", phase = "hook", check = function()
-        T.eq("GM hook: the rumor", T.rumors("LIST_HOOK"), 1)
+        T.eq("GM hook: the rumors", T.rumors("LIST_HOOK"), 3)
         T.check("GM hook: no list", T.flag("list_paid") == nil)
     end},
     {key = "listing", phase = "listing", check = function()
