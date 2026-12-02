@@ -37,10 +37,15 @@ hook ─► haul ─► broadcast ─► sample ─► wake ─► done (liberat
 
 ### Hook
 
-Docked at Hob's Landing: **[SPECIAL] Lullaby is ready**. Marchetti, three pages: the Hollow hunt by EM noise (the EM
-readout and the ring); **8 decoy probes** fitted ("Lullaby can't restock them. Lastchance can."); release within
-**5U of the Maw's heart**; deep scan five sleepers, dock again, wake them; "every Hollow you kill is somebody who
-doesn't wake up." **We'll take her.** → haul (probes fitted, the Mission Briefing "Lullaby: into the Maw" added).
+Docked at Hob's Landing: **[SPECIAL] Lullaby is ready**. Marchetti, with Lullaby "folded up like a giant fist" behind
+him: tow her to the heart of the Maw and release her within **5U of it** (the release point on radar); dock and start
+the broadcast to put the Hollow to sleep; deep scan five sleepers for the data, dock again and start the reversal;
+drop her and come back if it goes wrong. Then "Quill has continued her research..." (**Let's hear it.**): Quill, two
+pages: the Hollow hunt by EM; they were Pale Sun colonists, mostly farmers, who can be brought back, so keep as many
+alive as you can; the Magpie's radar now shows their detection range (the ring), shut systems down to shrink the EM
+footprint, out of range they stop following; **8 decoy probes** that put out a ton of EM ("Lullaby can't restock
+them. Lastchance can."); "Good luck and godspeed, Magpie. All those people are counting on you." **We'll take her.**
+→ haul (probes fitted, the Mission Briefing "Lullaby: into the Maw" added).
 
 After a loss: **[SPECIAL] Rebuild Lullaby**: 5,000 cr (**Build her again**), only offered when the crew has it.
 

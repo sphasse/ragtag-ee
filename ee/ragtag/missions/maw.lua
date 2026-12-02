@@ -507,27 +507,46 @@ local function _takeIt()
     MISSIONS.phase("maw", "haul")
 end
 
+-- Marchetti on Lullaby (two pages), then he hands over to Quill on the Hollow (two pages).
+local function _quill()
+    setCommsMessage('Dr. Mara Quill comes down the ramp with a datapad under her arm.\n\n'
+        .. '"The Hollow are extremely sensitive to electromagnetic radiation. That\'s how they hunt: everything your ship '
+        .. 'runs, they hear."\n\n'
+        .. '"And they were people. Pale Sun colonists, farmers most of them. We think they can be brought back, every one of '
+        .. 'them, so we want to keep as many alive as we can. Every Hollow you kill is somebody who doesn\'t wake up."')
+    addCommsReply("Go on.", function()
+        setCommsMessage('"We\'ve retrofitted the Magpie with a radar that shows their detection range: the ring around your '
+            .. 'ship. Engineering shows your EM output. Shut systems down to shrink your footprint. Once they can\'t see your '
+            .. 'EM signature they should stop following, and search where they lost you."\n\n'
+            .. '"We\'ve also retrofitted your current stock of probes, ' .. M.PROBES .. ' of them, to put out a ton of EM radiation, '
+            .. 'so the Hollow will be drawn to them. Relay launches one and every Hollow that hears it goes after it. They don\'t '
+            .. 'last long, and Lullaby can\'t restock them. Lastchance can."\n\n'
+            .. '"Good luck and godspeed, Magpie. All those people are counting on you."')
+        addCommsReply("We'll take her.", function()
+            _takeIt()
+            setCommsMessage('Marchetti: "She\'s on the pad. Engineering locks the tow beam on within ' .. math.floor(TOW.REACH / U)
+                .. 'U. Hail her any time: she\'ll tell you what\'s next."')
+        end)
+        addCommsReply("Not right now.", function() setCommsMessage('"She\'ll be here."') end)
+    end)
+end
+
 local function _briefing()
     setCommsMessage('Anton Marchetti meets you on the pad, grinning, with grease to the elbows. Behind him, folded up like a '
-        .. 'fist, is Lullaby.\n\n"Here\'s how she works. You tow her in. The Hollow hunt by electromagnetic noise: everything '
-        .. 'your ship runs, they hear. Engineering shows your EM output and how far it carries; your radar shows the ring. '
-        .. 'Power down, drop shields, use the nebulae."')
+        .. 'giant fist, is Lullaby.\n\n"Here\'s the job. Lullaby is a broadcast beacon: one signal, tuned to what the Maw put '
+        .. 'in the Hollow, strong enough to cover the whole Maw from its heart. She has no engines worth the name, so you tow '
+        .. 'her in on your tow beam, all the way to the heart of the Maw. It\'s on your radar as the release point. Let her go '
+        .. 'within ' .. CURE.cfg.release_u .. 'U of it."')
     addCommsReply("Go on.", function()
-        setCommsMessage('"I\'ve fitted your probes to read like a ship: ' .. M.PROBES .. ' decoys. Relay throws one and every Hollow '
-            .. 'that hears it goes after it. They don\'t last long, and Lullaby can\'t restock them. Lastchance can."\n\n'
-            .. '"Release her within ' .. CURE.cfg.release_u .. 'U of the Maw\'s heart: it\'s on your radar as the release point. '
-            .. 'From there the broadcast reaches all of it. Dock, start it, and get clear: it puts them to sleep as it spreads."')
+        setCommsMessage('"Then dock with her and start the broadcast, and get clear while it spreads. If we\'ve got this right, '
+            .. 'it puts the Hollow to sleep. The whole Maw."\n\n'
+            .. '"Asleep isn\'t cured. She can\'t wake them blind: deep scan five of the sleepers so she has the data to tune the '
+            .. 'reversal, then dock with her again and start it. That\'s what brings them back."\n\n'
+            .. '"If it goes wrong, drop her, run, patch up and come back for her. She keeps."')
         addCommsReply("Go on.", function()
-            setCommsMessage('"Then the hard part. She can\'t wake them blind. Deep scan five of the sleepers so she can tune '
-                .. 'the wake to them, dock again, and bring them back."\n\n'
-                .. '"If it goes wrong, drop her, run, come back for her. She keeps. And Magpie: every Hollow you kill is somebody '
-                .. 'who doesn\'t wake up."')
-            addCommsReply("We'll take her.", function()
-                _takeIt()
-                setCommsMessage('"She\'s on the pad. Engineering locks the tow beam on within ' .. math.floor(TOW.REACH / U)
-                    .. 'U. Hail her any time: she\'ll tell you what\'s next."')
-            end)
-            addCommsReply("Not right now.", function() setCommsMessage('"She\'ll be here."') end)
+            setCommsMessage('"One more thing. Quill has continued her research and has some very interesting findings about the '
+                .. 'Hollow that you might find helpful. She can brief you on them."')
+            addCommsReply("Let's hear it.", _quill)
         end)
     end)
 end
