@@ -44,6 +44,10 @@ HUNT.cfg = HUNT.cfg or {
                            -- Freighter draws 120 with every system at 100%, 210 with shields up, 36 with
                            -- everything at 30%; towing adds up to 180 (3/s at full throttle)
 }
+HUNT.cfg.ring       = HUNT.cfg.ring == nil and true or HUNT.cfg.ring   -- the dotted ring on the radars
+HUNT.cfg.ring_dots  = HUNT.cfg.ring_dots or 32
+HUNT.cfg.ring_px    = HUNT.cfg.ring_px or 5                -- each dot's size on screen
+HUNT.cfg.ring_color = HUNT.cfg.ring_color or {255, 150, 40, 255}
 
 HUNT.SYSTEMS = {"beamweapons", "missilesystem", "maneuver", "impulse", "warp", "jumpdrive", "frontshield", "rearshield"}
 HUNT.POWER_RATE = 0.08     -- the engine's ShipSystem::power_factor_rate
@@ -53,6 +57,8 @@ HUNT.decoys    = HUNT.decoys or false
 HUNT.probes    = HUNT.probes or {}      -- probe -> true (decoys out)
 HUNT._next     = 0
 HUNT._shown    = HUNT._shown or {}
+HUNT._within   = HUNT._within or {}     -- player ship -> detected-within radius (world units), as shown
+HUNT._rings    = HUNT._rings or {}      -- player ship -> its ring's dots
 
 local _INFO_POS = {"engineering", "helms", "science", "singlepilot"}
 
@@ -63,8 +69,14 @@ local function _dist(a, b)
     return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
 end
 
+local function _dropRing(p)
+    for _, d in ipairs(HUNT._rings[p] or {}) do if d:isValid() then d:destroy() end end
+    HUNT._rings[p] = nil
+end
+
 function HUNT.reset()
-    HUNT.listeners, HUNT.probes, HUNT._shown = {}, {}, {}
+    for p in pairs(HUNT._rings) do _dropRing(p) end
+    HUNT.listeners, HUNT.probes, HUNT._shown, HUNT._within, HUNT._rings = {}, {}, {}, {}, {}
 end
 
 -- A listener. Without a route it idles at its post (px, py: where it is now unless given). With a route (a
@@ -273,6 +285,7 @@ local function _show()
                 em = string.format("EM output: %.1f/min", HUNT.energyRate(p))
             end
             local within = HUNT.cfg.hear_u * L * (_inNebula(p) and HUNT.cfg.nebula_mult or 1)
+            HUNT._within[p] = within * U
             local heard = string.format("Detected within: %.1fU", within)
             if HUNT._shown[p] ~= em .. heard then
                 HUNT._shown[p] = em .. heard
@@ -293,7 +306,52 @@ function HUNT.hunting()
     return n
 end
 
+-- The detection radius as a dotted ring round each player ship, on every radar that reaches it (Helm and
+-- Weapons see it only while it is inside their short range; Science and Relay further out). The dots are
+-- bare radar traces: no hull, no scan state, so nobody can select them. Moved every frame.
+local function _dot()
+    local e = createEntity()
+    local c = HUNT.cfg.ring_color
+    e.components = {
+        transform = {},
+        never_radar_blocked = {},
+        radar_trace = {icon = "radar/blip.png", radius = 10, min_size = HUNT.cfg.ring_px,
+            max_size = HUNT.cfg.ring_px, color = c, blend_add = true},
+    }
+    return e
+end
+
+function HUNT.drawRings()
+    for p in pairs(HUNT._rings) do
+        if not _valid(p) or not HUNT.cfg.ring then _dropRing(p) end
+    end
+    if not HUNT.cfg.ring then return end
+    for _, p in ipairs(RT.players or {}) do
+        local r = HUNT._within[p]
+        if _valid(p) and r then
+            local dots = HUNT._rings[p]
+            local n = HUNT.cfg.ring_dots
+            if not dots or #dots ~= n then
+                _dropRing(p)
+                dots = {}
+                for i = 1, n do dots[i] = _dot() end
+                HUNT._rings[p] = dots
+            end
+            local x, y = p:getPosition()
+            for i, d in ipairs(dots) do
+                if not d:isValid() then d = _dot(); dots[i] = d end
+                local a = (i - 1) / n * 2 * math.pi
+                d:setPosition(x + math.cos(a) * r, y + math.sin(a) * r)
+            end
+        end
+    end
+end
+
+-- The ring's dots, for tests.
+function HUNT.ringOf(p) return HUNT._rings[p] end
+
 function HUNT.tick(now)
+    HUNT.drawRings()
     if now < HUNT._next then return end
     HUNT._next = now + HUNT.cfg.every
     _listen(now)

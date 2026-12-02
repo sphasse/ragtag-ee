@@ -11,6 +11,8 @@ nebulae in it. Nothing is saved.
 2. **Keep quiet.** Engineering, Helm, Science and Single Pilot show two lines, "EM output: 120.0/min" and
    "Detected within: 6.0U" (which already allows for a nebula round the ship). A Hollow ship hears you within that
    radius (also less when it is the one in a nebula). Turn power down, drop shields, crawl, use the nebulae.
+   The same radius is a dotted amber ring round the ship on the radars: Science and Relay see it at any size;
+   Helm and Weapons only while it fits inside their short range (5U), so no ring there means you are loud.
 
    EM output is the ship's energy draw, a minute, as Engineering counts it: each system's power level (the
    engine charges 0.08 x the system's power factor x its power level a second), plus the shields while they are
@@ -36,7 +38,7 @@ nebulae in it. Nothing is saved.
 | Hollow: patrolling / listening / holding / attacking | Patrolling (the default): each flies its own route (every other one a loop round its spawn point, the rest a lane 8-12U long), hunts only what it hears, and rejoins its route when it gives up, so a decoy can pull one out of its loop for a while. Listening: the same, sitting at its post. Holding: sitting still, deaf. Attacking: roaming, attacking whatever it finds |
 | ■ / □ decoy probes | Whether launched probes are decoys |
 | Refill probes (8) | Back to eight |
-| Hunt tuning... | The hearing radius (3-10U) at a reference draw (60-240/min), the nebula muffle (x0.2-1.0), decoy life and how far a decoy is heard (4-15U); "Ship's draw..." breaks the ship's draw down (systems, shields, warp, tow); "Hunting now" counts the hunters |
+| Hunt tuning... | The hearing radius (3-10U) at a reference draw (60-240/min), the nebula muffle (x0.2-1.0), decoy life and how far a decoy is heard (4-15U); "Ship's draw..." breaks the ship's draw down (systems, shields, warp, tow); ■ / □ "Range ring on radar"; "Hunting now" counts the hunters |
 | Cure look... | The broadcast's time, radius, sky and each effect (sky, fill, ring, pulses, wisps, dormant) |
 | Ship → beacon / 12U out / 24U out | Move the ship to watch the front arrive |
 

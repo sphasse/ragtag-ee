@@ -221,6 +221,7 @@ showHunt = function()
             p:getCallSign(), total, parts.systems, parts.shields, parts.warp, parts.tow,
             HUNT.cfg.hear_u * HUNT.loudness(p)))
     end)
+    addGMFunction((HUNT.cfg.ring and "■" or "□") .. " Range ring on radar", function() HUNT.cfg.ring = not HUNT.cfg.ring; showHunt() end)
     addGMFunction("Hunting now: " .. HUNT.hunting(), function() showHunt() end)
 end
 

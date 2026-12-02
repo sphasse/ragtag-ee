@@ -155,6 +155,20 @@ T.step("loudness and the EM signature", function()
     local shown = tostring(HUNT._shown[A])
     T.check("readout: the output line, energy a minute", shown:find("EM output: [%d.]+/min") ~= nil, shown)
     T.check("readout: the radius line", shown:find("Detected within: [%d.]+U") ~= nil, shown)
+    -- The ring: dots at the detection radius round the ship.
+    HUNT.cfg.ring = true
+    HUNT.drawRings()
+    local dots = HUNT.ringOf(A)
+    T.check("ring: drawn", dots ~= nil and #dots == HUNT.cfg.ring_dots)
+    local ax, ay = A:getPosition()
+    local dx, dy = dots[1]:getPosition()
+    local d = math.sqrt((dx - ax) ^ 2 + (dy - ay) ^ 2)
+    T.check("ring: at the detection radius", math.abs(d - HUNT._within[A]) < 50, d .. " vs " .. tostring(HUNT._within[A]))
+    T.check("ring: not selectable", dots[1].components.hull == nil and dots[1].components.scan_state == nil)
+    HUNT.cfg.ring = false
+    HUNT.drawRings()
+    T.check("ring: off removes it", HUNT.ringOf(A) == nil and not dots[1]:isValid())
+    HUNT.cfg.ring = true
 end)
 
 T.step("the cure puts it to sleep", function()
