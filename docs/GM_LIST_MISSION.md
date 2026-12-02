@@ -34,7 +34,8 @@ hook ─► listing ─► done (found)
 
 ### Hook
 
-Docked at Lastchance: **[SPECIAL] The stationmaster's list**. Two pages: the Kittiwake and PSC-0417, then the terms:
+Docked at Lastchance: **[SPECIAL] The stationmaster's list**. Two pages: she introduces herself ("Marit Sauvola. I run
+Lastchance, for what that's worth."), the Kittiwake and PSC-0417, then the terms:
 "Fifty credits for every Maw ship you fully scan that isn't on my list yet. But I only have 200 credits right now, so
 that's the most I can pay." **We'll do it.** → listing (the profile and the "Sauvola's list" Mission Briefing are
 added). **Not right now.** → stays in the hook.

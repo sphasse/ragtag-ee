@@ -163,7 +163,9 @@ local function _jobTerms()
 end
 
 local function _firstJob()
-    setCommsMessage('Sauvola doesn\'t look up from her console. "You heard I pay for scans. I do."\n\n'
+    setCommsMessage('The stationmaster is a woman in her thirties, short ash-blonde hair, a heavy green station coat, at a console '
+        .. 'covered in handwritten registry numbers. She doesn\'t look up. "Marit Sauvola. I run Lastchance, for what '
+        .. 'that\'s worth. You heard I pay for scans. I do."\n\n'
         .. '"Twenty years ago I was sixteen, on the last shuttle out of the Pale Sun. My parents stayed aboard '
         .. 'the Kittiwake, a colony tender, to get the last families off. Registry PSC-0417. She\'s in no wreck '
         .. 'report. I think they\'re still out there."')
