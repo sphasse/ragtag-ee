@@ -578,7 +578,8 @@ rift entity, the wormhole exit and the second-warhead rule.
 
 **Superseded in part (2026-12-01):** the sneak replaces approach/deploy/defend, the Ledger's transmission is its
 own later mission, the Lullaby is picked up at Hob's Landing, and failure keeps the arc open (a new Lullaby for
-5,000 cr). See "Decisions made (2026-12-01)" below, and Sauvola's thread there.
+5,000 cr). Sauvola no longer hooks the arc: her "Can you bring them back?" ends her own side mission, The List.
+See "Decisions made (2026-12-01)" below.
 
 **Thread effects:** Ledger (`ledger_evidence`) — the transmission and the two best endings;
 Corsairs (`corsair_ally`) — the escort/defense wing; drones (`boneyard_drone_flip`) — a defense
@@ -932,45 +933,42 @@ If an arc module is lost, rebuild against these rails:
   The Hollow already asleep stay asleep only if the broadcast had finished; a lost beacon mid-broadcast lets
   them wake up Hollow again.
 
-### Marit Sauvola's thread (proposed 2026-12-01)
+### The List: Marit Sauvola's side mission (decided 2026-12-01)
 
-Sauvola runs Lastchance. Twenty years ago she was sixteen, sent out on the last shuttle before the Pale Sun went
-quiet; her parents, **Ilse and Tomas Sauvola**, stayed aboard the colony tender **Kittiwake** to get the last
-families out. She runs the outpost nearest the Maw because it is as close as she can get. The thread is told in
-small touches across the campaign, so by the Maw she is someone the crew knows and the Kittiwake is a ship they
-are looking for.
+A small, skippable side mission. Sauvola runs Lastchance. Twenty years ago she was sixteen, sent out on the last
+shuttle before the Pale Sun went quiet; her parents, **Ilse and Tomas Sauvola**, stayed aboard the colony tender
+**Kittiwake** (registry **PSC-0417**) to get the last families out. She thinks they are still out there, and she
+is looking for their ship. Nothing else depends on it: the Maw arc plays the same without it; done, it adds depth.
 
-1. **Lastchance, any visit (ambient, from the start).** Her first hail is the turn-back speech; later hails are
-   short and dry. A People entry, **Marit Sauvola** (Science DB), says only what the station knows: stationmaster,
-   came out of the Pale Sun as a girl, keeps a list.
-2. **"The list" (a small repeatable Lastchance job, tier 1+).** Sauvola pays for **full scans of Hollow ships**
-   taken at the Maw's edge: Science's scan of a Hollow ship reads "Registry: overwritten. Partial hull
-   markings: PSC-..." She is matching hull markings to the Pale Sun's colony registry, ship by ship. Pays modestly,
-   risky (the crew has to get close to Hollow). It teaches the crew that Hollow ships were ships with names, and
-   it rehearses the scan the Maw will ask for. Each delivery gets a line: "Not her." / "That one was a grain
-   hauler. Forty families."
-3. **After the Hob Works' reveal** (the Hollow are the Pale Sun colonists): her next hail is different. She has
-   read the news; she says out loud what she has always suspected, and tells the crew about the Kittiwake: her
-   parents, the registry **PSC-0417**, and that it is in none of the wreck reports. The People entry grows.
-4. **The Maw arc's hook** (as planned): when the Lullaby is on its way, she calls: *"Can you bring them back?"*
-   She asks one thing: if they see PSC-0417, tell her. No reward offered; it is not that kind of ask.
-5. **In the Maw.** The **Kittiwake is one of the arc's Hollow**, placed somewhere in the field, a Hollow callsign
-   like any other. During the sneak it is just another threat, and **if the crew destroys it, it is gone**: the
-   cost of fighting is personal, not only a number against the ending (the crew may not know until later).
-6. **Sampling the sleepers.** Deep scans of sleepers read their registries. Scanning the Kittiwake logs
-   "[Science] Registry match: PSC-0417, Kittiwake. Sauvola's ship." So the five samples are a search as well
-   as a requirement; finding it is optional.
-7. **The wake.** When the Kittiwake wakes, it hails the crew itself: Ilse Sauvola, confused and weak, asking where
-   they are, and whether anyone from the last shuttle made it. The crew can answer "Your daughter runs
-   Lastchance" and **patch Lastchance through**: a short exchange between Marit and her mother, the emotional
-   close of the arc. (If the crew never scanned it, the Kittiwake still hails at the wake.)
-8. **After.** The Kittiwake flies to Lastchance and docks there for good (an ambient ship). Sauvola stops telling
-   crews to turn back ("Go on through. Mind the traffic, it's mostly family."), and the Magpie gets Lastchance's
-   best prices. If the Kittiwake was destroyed, she learns it from the registry at dawn; her line is grief, not
-   blame, and she thanks them anyway.
+- **Trigger:** after the Boneyard arc (any ending). Rumors lead the crew to Lastchance ("Lastchance's
+  stationmaster is paying for scans of Hollow ships. Don't ask her why.").
+- **The first job (the arc's own):** hail Sauvola docked. She tells them straight away: her parents' ship, its
+  registry, that she thinks they are still out there, and that every Hollow ship carries a registry number. She
+  pays **50 cr for each Maw ship fully scanned**, **up to 200 cr a job** ("I only have 200 credits right now, so
+  that's the most I can pay."). Return and dock to be paid, with a line per ship ("Not her." / "That one was a
+  grain hauler. Forty families.").
+- **Then a recurring special job:** Lastchance offers "The list" again now and then, at random (she has had to
+  earn the money to hire them again), the same terms. Injected as a `[SPECIAL]` job for the primary ship.
+- **Only new ships pay.** Each Hollow ship carries a registry, and the campaign saves the registries already
+  paid for (across jobs and sessions); a scan of one already on the list pays nothing ("Got that one.").
+  Scans are recorded when they happen (the job polls the Hollow ships the crew has fully scanned and keeps their
+  registries on the job record), so a ship destroyed or despawned before the crew gets home still counts.
+- **The end:** PSC-0417 sits **deep on the far side of the Maw** from Lastchance (south-east of the heart). Scanning
+  it and reporting it at Lastchance ends the list jobs; Sauvola asks *"Can you bring them back?"*, and the mission
+  ends there (`list_arc_done = "found"`).
+- **After the Maw:** if the list mission ended with that ask and the crew has woken the Pale Sun, the **next docking
+  at Lastchance** gets a message from Sauvola thanking them for all they did to reunite her with her family. No
+  reunion is shown.
 
-Flags (to add): `sauvola_list` (count of deliveries), `sauvola_told` (the Kittiwake told), `kittiwake` =
-`"found"` / `"woken"` / `"lost"`.
+**Registries and names (decided):** every Hollow ship's callsign is just a registry number ("PSC-0213"). When the
+wake reaches a ship and it is scanned, its callsign changes to a friendlier name ("Kittiwake", "Long Furrow",
+"Seventh Harvest"...), from a registry-to-name table. Registries are stable across sessions: the verse's Hollow
+garrisons get fixed registries by slot, PSC-0417 is a fixed placement of its own, and patrols (PROX) draw from a
+fixed pool, so the same ship keeps its number and the saved list stays meaningful. In the Maw arc, PSC-0417 is
+among the arc's Hollow; destroying it costs the thank-you (and a sadder line from Sauvola instead: to write).
+
+Flags (to add): `list_arc_done` (`"found"`), `list_paid` (the registries paid for, a saved set),
+`list_thanked` (the thank-you given).
 
 ## Decisions made (2026-11-24)
 
