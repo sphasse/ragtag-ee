@@ -79,6 +79,8 @@ DIR.last_write = -100
 DIR.last_pump = -100
 DIR.pump_interval = 1.0
 DIR.state_interval = 3.0
+DIR.GM_INTERVAL = 5.0         -- the console's status panels are rebuilt at most this often
+DIR.gm_until = 0              -- the console is open (the director's heartbeat says so) until then
 DIR.last_hb = nil
 DIR.last_hb_time = -1000
 DIR.online = false
@@ -230,6 +232,19 @@ function DIR.buildState()
     end
     st.player = st.players[1] or {destroyed = true}
 
+    -- The GM's status panels and the job form's lists (GMCONSOLE.consoleState, gm_console.lua), only
+    -- while the director console is open (the director sets gm in its heartbeat), rebuilt at most every
+    -- DIR.GM_INTERVAL seconds: they are some tens of kB. Never read by the model's prompt.
+    local now = getScenarioTime()
+    if (DIR.gm_until or 0) > now and GMCONSOLE and GMCONSOLE.consoleState then
+        if not DIR._gm_cache or now - (DIR._gm_cache_t or -1000) >= DIR.GM_INTERVAL then
+            local ok, v = pcall(GMCONSOLE.consoleState)
+            DIR._gm_cache = ok and v or {panels = {{group = "Console", title = "Error", text = tostring(v)}}}
+            DIR._gm_cache_t = now
+        end
+        st.gm = DIR._gm_cache
+    end
+
     st.extra = RT.extraState()
     if RT.campaign then
         local c = RT.campaign
@@ -282,6 +297,8 @@ function DIR.update(delta)
             for i = #DIR.events, 1, -1 do
                 if DIR.events[i].id <= ack then table.remove(DIR.events, i); DIR.dirty = true end
             end
+            -- The GM has the director console open: send its status panels too (DIR.buildState).
+            if msg.gm == 1 or msg.gm == true then DIR.gm_until = now + 15 end
             if type(msg.cmds) == "table" then
                 for _, cmd in ipairs(msg.cmds) do
                     local cid = tonumber(cmd.id) or 0

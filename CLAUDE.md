@@ -74,7 +74,10 @@ Contributors add **universe extensions** and **scenarios** independently.
   Ashgrave) and an open-space Concord vs Corsairs battle (+ the crew), triggered and tuned from the GM screen; for
   balancing set-piece battles (see its README); `scenario_64_auditlab.lua` — Audit Lab: the Ledger arc's carry and
   Concord Audit Service attack from the last fragment, replayable from the GM screen; `scenario_89_platform_range.lua` — Platform Range: one barrage and one lance gun platform to fly into
-- `director/` — Python 3.11+ stdlib-only AI director; `generated/world.md` is generated
+- `director/` — Python 3.11+ stdlib-only AI director; `generated/world.md` is generated. Its browser GM console
+  (`console.html`) has three tabs: Director's desk; Game status (every GM status text full height:
+  `GMCONSOLE.consoleState()` in `gm_console.lua`, sent as `state.gm` only while the console polls: the heartbeat's
+  `gm` flag); Post a job (typed delivery jobs: the GM-only `new_job` action, `GMCONSOLE.postDelivery/assignDelivery`)
 - `tests/` — in-game regression tests run by `tools/game_tests.py` (never installed into a played game): `_harness.lua`,
   `arcs/<arc>.lua` (one per story arc), `jobs/<type>.lua` (one per job type) plus `jobs/board.lua`, `jobs/multiship.lua`
   and `jobs/credits.lua`, `world/<plugin>.lua` (one per world plugin) plus `world/engine.lua`, and `core/records.lua`

@@ -132,6 +132,23 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   books at, and what else stands in the way (a bout running, a cooldown, too far from the ring). While it is
   open, the station and the ring are on the map whatever the ships' upgrades; only booking a fight waits for tier 2.
 
+### The director console (a browser, beside the GM screen)
+
+The GM screen's pop-ups are small (a 900 by 230 box) and EmptyEpsilon gives scripts no text box. The director's
+browser console has both. Run the director (`cd director && python3 main.py`; add `--mock-llm` to run it with no
+language model) and open the address it prints, on a second screen or a tablet. Three tabs:
+
+- **Director's desk**: the AI director, as before (notes from the model, lines to the crew, actions).
+- **Game status**: every status screen the GM menus pop up, full height and refreshed every few seconds:
+  Campaign status; for each ship its jobs (and the GM jobs posted), standing and ship sheet; each story arc's
+  state and trigger criteria; Rumors, the Pit and Combat. **Find** narrows the list to the panels whose title or
+  text has what you type, and marks it in the text. The game only builds these while the console is open.
+- **Post a job**: a delivery written in full: from, to, **cargo**, **briefing** and **on delivery** message as
+  typed text (empty: a stock one, as the in-game **New delivery...**), pay and time limit (empty: what the board
+  would offer), urgent, [SPECIAL] or normal work, and which ship (or any ship). **Post on the board** puts it on
+  the starting port's board; **Assign now** gives it to the ship at once. What the game made of it shows under
+  the buttons. It is the GM-only `new_job` action: the model can never send it.
+
 ---
 
 ## If Something Breaks

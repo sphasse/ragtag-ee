@@ -44,6 +44,7 @@ class Bridge:
         self.events: list[dict] = []
         self.results: dict[int, dict] = {}
         self.msg: dict = {}
+        self.gm = 0   # 1: ask for the GM's status panels, as the director does while its console is open
 
     def sync(self) -> dict:
         msg = self.ee.read_scenario()
@@ -62,7 +63,7 @@ class Bridge:
             self.results[r["id"]] = r
         self.hb += 1
         self.ee.write_director({"proto": 1, "run": msg["run"], "hb": self.hb, "event_ack": self.ack,
-                                "paused": False, "cmds": self.cmds})
+                                "paused": False, "cmds": self.cmds, "gm": self.gm})
         return msg
 
     def send(self, action: str, args: dict, source: str = "llm") -> int:
@@ -127,6 +128,38 @@ def test_actions(b: Bridge) -> None:
             check(name, bool(r["ok"]) == expect, r["msg"])
 
 
+def test_console(b: Bridge) -> None:
+    """The director console's side of the mailbox: the GM's status panels (state.gm, only while it asks)
+    come through the real encoder and HTTP intact, and the GM-only new_job posts a typed job."""
+    print("Director console:")
+    st = b.sync()["state"]
+    check("no GM panels unless asked", "gm" not in st)
+    b.gm = 1
+    gm, end = None, time.time() + 15
+    while time.time() < end and not gm:
+        gm = b.sync()["state"].get("gm")
+        if not gm:
+            time.sleep(0.7)
+    panels = (gm or {}).get("panels") or []
+    check("GM panels arrive when asked", len(panels) >= 5, f"{len(panels)} panels")
+    titles = {p.get("title"): p.get("text", "") for p in panels if isinstance(p, dict)}
+    camp = titles.get("Campaign status", "")
+    check("campaign status intact (multi-line, UTF-8)", "CAMPAIGN STATUS" in camp and "\n" in camp and "—" in camp,
+          camp[:60].replace("\n", " "))
+    check("arcs and rumors among them", any(t == "Rumors" for t in titles) and
+          sum(1 for p in panels if p.get("group") == "Story arcs") >= 5)
+    ports = ((gm or {}).get("job") or {}).get("ports") or []
+    check("job form's ports", "Port Vesper" in ports, f"{len(ports)} ports")
+    dest = next((p for p in ports if p != "Port Vesper"), "")
+    job = {"origin": "Port Vesper", "dest": dest, "cargo": "smoke-test eels", "brief": "Line one.\nLine two.",
+           "pay": 120, "minutes": 20, "kind": "normal", "mode": "post"}
+    r = b.wait_result(b.send("new_job", job, "llm"))
+    check("model: new_job refused", r is not None and not r["ok"], r and r["msg"])
+    r = b.wait_result(b.send("new_job", job, "gm"))
+    check("GM: new_job posts a typed job", r is not None and r["ok"] and "smoke-test eels" in r["msg"], r and r["msg"])
+    b.gm = 0
+
+
 def test_verse(b: Bridge) -> None:
     print("The verse:")
     r = b.lua(
@@ -168,6 +201,7 @@ def run_checks(url: str) -> int:
     print(f"Scenario run {b.msg['run']}")
     test_verse(b)
     test_actions(b)
+    test_console(b)
     print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
     return 0 if not FAIL else 1
 

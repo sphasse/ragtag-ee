@@ -11,70 +11,236 @@
 
 GMCONSOLE = GMCONSOLE or {}
 
+-- ── Texts and jobs shared by the in-game menus and the director's browser console ──────────
+-- The GM screen can only show them in its small pop-up (addGMMessage); the director console
+-- (director/console.html) shows the same texts full height and has real text boxes for jobs.
+
+-- What a faction's standing does, as lines (the Reputation status).
+local function _repEffects(faction, rep)
+    local lines = {}
+    if faction == "Concord" then
+        if rep < -500 then
+            lines[#lines+1] = "  Action: Shakedowns suspended (treated as wanted)"
+        elseif rep < -200 then
+            lines[#lines+1] = "  Action: Inspection — detention threat, patrol goes hostile"
+        elseif rep < 0 then
+            lines[#lines+1] = "  Action: Inspection — fine offer"
+        elseif rep < 200 then
+            lines[#lines+1] = "  Action: Inspection — nothing flagged"
+        elseif rep < 500 then
+            lines[#lines+1] = "  Action: Inspection — clean pass"
+        else
+            lines[#lines+1] = "  Action: Inspection — callsign recognized, compliment"
+        end
+    elseif faction == "Corsairs" then
+        if rep <= -400 then
+            lines[#lines+1] = "  Action: Patrols 50% more frequent (very aggressive)"
+        elseif rep <= -200 then
+            lines[#lines+1] = "  Action: Patrols 30% more frequent"
+        else
+            lines[#lines+1] = "  Action: Patrol spawn rate normal"
+        end
+    elseif faction == "Hollow" or faction == "Relic" then
+        lines[#lines+1] = "  Action: Always hostile — no rep effects"
+        return lines
+    end
+    if rep < -400 then
+        lines[#lines+1] = "  Jobs: board closed at this faction's stations"
+    elseif rep < -200 then
+        lines[#lines+1] = "  Jobs: 2 fewer offers at this faction's stations"
+    elseif rep < 0 then
+        lines[#lines+1] = "  Jobs: 1 fewer offer at this faction's stations"
+    else
+        lines[#lines+1] = "  Jobs: full board at this faction's stations"
+    end
+    return lines
+end
+
+-- One ship's standing with every faction and what it does.
+function GMCONSOLE.repText(p)
+    if not RT.valid(p) then return "That ship is gone." end
+    local msg = {"REPUTATION STATUS: " .. p:getCallSign()}
+    for _, faction in ipairs({"Concord", "Corsairs", "Independent", "Hollow", "Relic"}) do
+        local rep = RT.getReputation(faction, p) or 0
+        msg[#msg+1] = ""
+        msg[#msg+1] = string.format("%s: %+d", faction, rep)
+        for _, line in ipairs(_repEffects(faction, rep)) do msg[#msg+1] = line end
+    end
+    return table.concat(msg, "\n")
+end
+
+-- "Campaign Status": the primary ship's record, the other ships, and the STATS overview.
+function GMCONSOLE.campaignText(session)
+    session = session or GMCONSOLE._session
+    local lines = {"=== CAMPAIGN STATUS ===\n"}
+    if RT.campaign then
+        table.insert(lines, string.format("Session: %d", (session or 1)))
+        -- The primary ship's record (the arc ship). Other ships: see OTHER SHIPS below.
+        local primary = RT.player
+        table.insert(lines, string.format("Credits: %d", RT.credits(primary)))
+
+        -- Upgrades and investment
+        local total_invested = RT.upgradeSpend(primary)
+        local upgrade_lines = {}
+        for _, id in ipairs(RT.upgrades(primary)) do
+            local u = RT.upgradeById(id)
+            if u then upgrade_lines[#upgrade_lines+1] = string.format("  %s (%dcr)", u.name, u.cost) end
+        end
+        local tier = JOBS.maxTier(primary)
+        local next_threshold = tier == 0 and 500 or (tier == 1 and 1000 or nil)
+        local tier_note = next_threshold
+            and string.format(" — tier %d (next tier at %dcr)", tier, next_threshold)
+            or  string.format(" — tier %d (max)", tier)
+        table.insert(lines, string.format("\nUPGRADES: %dcr invested%s", total_invested, tier_note))
+        if #upgrade_lines == 0 then
+            table.insert(lines, "  (none)")
+        else
+            for _, l in ipairs(upgrade_lines) do table.insert(lines, l) end
+        end
+
+        table.insert(lines, "\nREPUTATION:")
+        local factions = {"Concord", "Corsairs", "Independent", "Hollow", "Relic", "Unknown"}
+        for _, faction in ipairs(factions) do
+            local rep = RT.getReputation(faction, primary)
+            local standing = ""
+            if rep >= 50 then standing = " (Friendly)"
+            elseif rep >= 20 then standing = " (Liked)"
+            elseif rep >= -20 then standing = " (Neutral)"
+            elseif rep >= -50 then standing = " (Disliked)"
+            else standing = " (Hostile)" end
+            table.insert(lines, string.format("  %s: %+d%s", faction, rep, standing))
+        end
+
+        -- Every other player ship has its own credits, standing and upgrades.
+        local others = {}
+        for i = 2, #RT.players do
+            local p = RT.players[i]
+            if RT.valid(p) then
+                others[#others + 1] = string.format("  %s: %dcr, %dcr in upgrades (tier %d), Concord %+d, Independent %+d",
+                    p:getCallSign(), RT.credits(p), RT.upgradeSpend(p), JOBS.maxTier(p),
+                    RT.getReputation("Concord", p), RT.getReputation("Independent", p))
+            end
+        end
+        if #others > 0 then
+            table.insert(lines, "\nOTHER SHIPS:")
+            for _, l in ipairs(others) do table.insert(lines, l) end
+        end
+    end
+    -- Overall overview: money, jobs by type, regions, story arcs, achievements.
+    if STATS then
+        table.insert(lines, "")
+        table.insert(lines, STATS.reportText())
+    end
+    return table.concat(lines, "\n")
+end
+
+-- ── GM jobs: a delivery the GM writes (in-game "Jobs... → New delivery...", or the director
+-- console's "Post a job" form, which can also type the cargo, briefing and completion message) ──
+GMCONSOLE.GM_JOBS = "GM_JOBS"   -- their JOBS.inject category
+
+local function _delivery() return JOBS._registry["delivery"] end
+
+-- The ports a delivery can run between: universe stations with a job board, by name.
+function GMCONSOLE.ports()
+    local out = {}
+    for _, s in ipairs(VERSE.STATIONS or {}) do
+        if s.fac ~= "Corsairs" and s.fac ~= "Hollow" and RT.valid(RT.find(s.cs)) then
+            out[#out + 1] = s.cs
+        end
+    end
+    table.sort(out)
+    return out
+end
+
+-- Posted GM jobs still in the engine (waiting on a board or taken and under way).
+function GMCONSOLE.gmJobs()
+    local out = {}
+    for _, e in ipairs(JOBS._injected) do
+        if e.category == GMCONSOLE.GM_JOBS then out[#out + 1] = e end
+    end
+    return out
+end
+
+local function _whoName(who)
+    if who == "any" then return "any ship" end
+    return RT.valid(who) and who:getCallSign() or "?"
+end
+
+-- spec = {origin, dest, arch (a delivery archetype, or nil: random from the origin's), cargo, brief,
+-- done (typed text: each replaces the archetype's, nil or "" keeps it), urgent, pay, secs (nil: what
+-- the board would offer), special, who = a player ship | "any" | nil (the primary ship)}.
+-- Returns the job record, or nil and why not.
+function GMCONSOLE.buildDelivery(spec)
+    if not spec.origin then return nil, "Pick a starting port first." end
+    if not spec.dest then return nil, "Pick an ending port first." end
+    if spec.origin == spec.dest then return nil, "The starting and ending ports are the same." end
+    local who = spec.who ~= "any" and spec.who or nil
+    local pay, secs = _delivery().suggest{origin = spec.origin, dest = spec.dest, urgent = spec.urgent,
+                                          arch = spec.arch, ship = who}
+    if not pay then return nil, "One of the ports is gone." end
+    local arch = spec.arch
+    if not arch then
+        local pool = _delivery().archetypesFor(JOBS.stationFaction(spec.origin))
+        arch = pool[math.random(#pool)]
+    end
+    local function typed(s) return type(s) == "string" and s ~= "" and s or nil end
+    local cargo = typed(spec.cargo)
+    local brief = typed(spec.brief)
+    if not brief then
+        -- The archetype's story is about its own cargo: typed cargo gets a plain line instead.
+        brief = cargo and string.format("%s for %s. Mind it on the way.", cargo, spec.dest)
+            or (arch.lore .. "\n\n" .. arch.accept_msg)
+    end
+    local m = JOBS.build("delivery", {
+        origin = spec.origin, dest = spec.dest, cargo = cargo or arch.cargo, urgent = spec.urgent,
+        reward = spec.pay or pay, time_limit = spec.secs or secs,
+        brief = brief, complete_msg = typed(spec.done) or (not cargo and arch.recv_msg or nil),
+        story = spec.special or nil, category = GMCONSOLE.GM_JOBS,
+    })
+    m.tier = math.min(JOBS.maxTier(who), 1)
+    return m
+end
+
+function GMCONSOLE.jobSummary(m, where, who)
+    return string.format("%s%s: %s\n%dm, %dcr, for %s.\n\n%s",
+        m.special and "[SPECIAL] " or "", where, m.short, math.floor(m.time_limit / 60), m.reward,
+        _whoName(who or RT.player), m.brief)
+end
+
+-- Post the job on its starting port's board. Returns the record (nil if not) and a summary or why not.
+function GMCONSOLE.postDelivery(spec)
+    local m, why = GMCONSOLE.buildDelivery(spec)
+    if not m then return nil, why end
+    local inj_id
+    local function gone() JOBS.removeInjected(inj_id) end
+    m.on_complete, m.on_fail = gone, gone   -- finished either way: off the GM list, never re-offered
+    local who = spec.who or RT.player
+    inj_id = JOBS.inject{
+        category = GMCONSOLE.GM_JOBS, priority = 5, origin = spec.origin, record = m,
+        any_ship = (who == "any") or nil,
+        for_ship = (who ~= "any" and who ~= RT.player) and who or nil,
+    }
+    return m, GMCONSOLE.jobSummary(m, "Posted at " .. spec.origin, who)
+end
+
+-- Give the job straight to a ship (spec.who, or the primary ship). Returns the record and a summary.
+function GMCONSOLE.assignDelivery(spec)
+    local ship = (spec.who ~= "any" and spec.who) or RT.player
+    local m, why = GMCONSOLE.buildDelivery(spec)
+    if not m then return nil, why end
+    if not RT.valid(ship) then return nil, "No ship to give it to." end
+    if not JOBS.accept(m, false, ship) then
+        return nil, ship:getCallSign() .. " already has " .. JOBS.config.max_active
+            .. " jobs. Make it [SPECIAL] (no cap), or post it."
+    end
+    JOBS.log(m, m.brief)
+    return m, GMCONSOLE.jobSummary(m, "Given to " .. ship:getCallSign(), ship)
+end
+
 function GMCONSOLE.add(opts)
     opts = opts or {}
-    addGMFunction("Campaign Status", function()
-        local lines = {"=== CAMPAIGN STATUS ===\n"}
-        if RT.campaign then
-            table.insert(lines, string.format("Session: %d", (opts.session or 1)))
-            -- The primary ship's record (the arc ship). Other ships: see OTHER SHIPS below.
-            local primary = RT.player
-            table.insert(lines, string.format("Credits: %d", RT.credits(primary)))
-
-            -- Upgrades and investment
-            local total_invested = RT.upgradeSpend(primary)
-            local upgrade_lines = {}
-            for _, id in ipairs(RT.upgrades(primary)) do
-                local u = RT.upgradeById(id)
-                if u then upgrade_lines[#upgrade_lines+1] = string.format("  %s (%dcr)", u.name, u.cost) end
-            end
-            local tier = JOBS.maxTier(primary)
-            local next_threshold = tier == 0 and 500 or (tier == 1 and 1000 or nil)
-            local tier_note = next_threshold
-                and string.format(" — tier %d (next tier at %dcr)", tier, next_threshold)
-                or  string.format(" — tier %d (max)", tier)
-            table.insert(lines, string.format("\nUPGRADES: %dcr invested%s", total_invested, tier_note))
-            if #upgrade_lines == 0 then
-                table.insert(lines, "  (none)")
-            else
-                for _, l in ipairs(upgrade_lines) do table.insert(lines, l) end
-            end
-
-            table.insert(lines, "\nREPUTATION:")
-            local factions = {"Concord", "Corsairs", "Independent", "Hollow", "Relic", "Unknown"}
-            for _, faction in ipairs(factions) do
-                local rep = RT.getReputation(faction, primary)
-                local standing = ""
-                if rep >= 50 then standing = " (Friendly)"
-                elseif rep >= 20 then standing = " (Liked)"
-                elseif rep >= -20 then standing = " (Neutral)"
-                elseif rep >= -50 then standing = " (Disliked)"
-                else standing = " (Hostile)" end
-                table.insert(lines, string.format("  %s: %+d%s", faction, rep, standing))
-            end
-
-            -- Every other player ship has its own credits, standing and upgrades.
-            local others = {}
-            for i = 2, #RT.players do
-                local p = RT.players[i]
-                if RT.valid(p) then
-                    others[#others + 1] = string.format("  %s: %dcr, %dcr in upgrades (tier %d), Concord %+d, Independent %+d",
-                        p:getCallSign(), RT.credits(p), RT.upgradeSpend(p), JOBS.maxTier(p),
-                        RT.getReputation("Concord", p), RT.getReputation("Independent", p))
-                end
-            end
-            if #others > 0 then
-                table.insert(lines, "\nOTHER SHIPS:")
-                for _, l in ipairs(others) do table.insert(lines, l) end
-            end
-        end
-        -- Overall overview: money, jobs by type, regions, story arcs, achievements.
-        if STATS then
-            table.insert(lines, "")
-            table.insert(lines, STATS.reportText())
-        end
-        addGMMessage(table.concat(lines, "\n"))
-    end)
+    GMCONSOLE._session = opts.session
+    addGMFunction("Campaign Status", function() addGMMessage(GMCONSOLE.campaignText(opts.session)) end)
 
     local function _toMain()
         clearGMFunctions()
@@ -92,60 +258,7 @@ function GMCONSOLE.add(opts)
     -- (skipped when only one ship is in play).
     local showReputation, showReputationFactionList  -- forward declarations (mutual recursion)
 
-    local function _repEffects(faction, rep)
-        local lines = {}
-        if faction == "Concord" then
-            if rep < -500 then
-                lines[#lines+1] = "  Action: Shakedowns suspended (treated as wanted)"
-            elseif rep < -200 then
-                lines[#lines+1] = "  Action: Inspection — detention threat, patrol goes hostile"
-            elseif rep < 0 then
-                lines[#lines+1] = "  Action: Inspection — fine offer"
-            elseif rep < 200 then
-                lines[#lines+1] = "  Action: Inspection — nothing flagged"
-            elseif rep < 500 then
-                lines[#lines+1] = "  Action: Inspection — clean pass"
-            else
-                lines[#lines+1] = "  Action: Inspection — callsign recognized, compliment"
-            end
-        elseif faction == "Corsairs" then
-            if rep <= -400 then
-                lines[#lines+1] = "  Action: Patrols 50% more frequent (very aggressive)"
-            elseif rep <= -200 then
-                lines[#lines+1] = "  Action: Patrols 30% more frequent"
-            else
-                lines[#lines+1] = "  Action: Patrol spawn rate normal"
-            end
-        elseif faction == "Hollow" or faction == "Relic" then
-            lines[#lines+1] = "  Action: Always hostile — no rep effects"
-            return lines
-        end
-        if rep < -400 then
-            lines[#lines+1] = "  Jobs: board closed at this faction's stations"
-        elseif rep < -200 then
-            lines[#lines+1] = "  Jobs: 2 fewer offers at this faction's stations"
-        elseif rep < 0 then
-            lines[#lines+1] = "  Jobs: 1 fewer offer at this faction's stations"
-        else
-            lines[#lines+1] = "  Jobs: full board at this faction's stations"
-        end
-        return lines
-    end
-
-    local function showRepStatusPopup(p)
-        if not RT.valid(p) then addGMMessage("That ship is gone."); return end
-        local factions = {"Concord", "Corsairs", "Independent", "Hollow", "Relic"}
-        local msg = {"REPUTATION STATUS: " .. p:getCallSign()}
-        for _, faction in ipairs(factions) do
-            local rep = RT.getReputation(faction, p) or 0
-            msg[#msg+1] = ""
-            msg[#msg+1] = string.format("%s: %+d", faction, rep)
-            for _, line in ipairs(_repEffects(faction, rep)) do
-                msg[#msg+1] = line
-            end
-        end
-        addGMMessage(table.concat(msg, "\n"))
-    end
+    local function showRepStatusPopup(p) addGMMessage(GMCONSOLE.repText(p)) end
 
     local function showFactionDetail(faction, p)
         clearGMFunctions()
@@ -207,13 +320,12 @@ function GMCONSOLE.add(opts)
     -- The GM writes a delivery job: starting and ending port, cargo, time, pay and who it is for,
     -- then posts it on the starting port's board or hands it straight to a ship. EE's GM screen
     -- has buttons but no text box, so the cargo and its lines come from the delivery archetypes
-    -- (picked, or Random). Time and pay start at what the board would offer ("suggested") and
-    -- follow the ports until the GM changes them. The draft is kept between visits.
+    -- (picked, or Random); the director console's "Post a job" form can type them. Time and pay
+    -- start at what the board would offer ("suggested") and follow the ports until the GM changes
+    -- them. The draft is kept between visits. Building and posting: GMCONSOLE.buildDelivery & co.
     local showNewDelivery, showPostedJobs, showPortPicker, showCargoPicker, showAdjust
-    local GM_CATEGORY = "GM_JOBS"
     local PAGE = 12
-
-    local function _delivery() return JOBS._registry["delivery"] end
+    local _ports, _gmJobs = GMCONSOLE.ports, GMCONSOLE.gmJobs
 
     local function _draft()
         local d = GMCONSOLE._draft
@@ -223,27 +335,6 @@ function GMCONSOLE.add(opts)
         end
         if d.who ~= "any" and not RT.valid(d.who) then d.who = RT.player end
         return d
-    end
-
-    -- The ports a delivery can run between: universe stations with a job board, by name.
-    local function _ports()
-        local out = {}
-        for _, s in ipairs(VERSE.STATIONS or {}) do
-            if s.fac ~= "Corsairs" and s.fac ~= "Hollow" and RT.valid(RT.find(s.cs)) then
-                out[#out + 1] = s.cs
-            end
-        end
-        table.sort(out)
-        return out
-    end
-
-    -- Posted GM jobs still in the engine (waiting on a board or taken and under way).
-    local function _gmJobs()
-        local out = {}
-        for _, e in ipairs(JOBS._injected) do
-            if e.category == GM_CATEGORY then out[#out + 1] = e end
-        end
-        return out
     end
 
     local function _arch(d)
@@ -269,60 +360,20 @@ function GMCONSOLE.add(opts)
 
     local function _mins(secs) return string.format("%dm", math.floor(secs / 60)) end
 
-    -- The draft as a job record (cargo resolved now when Random), or nil and why not.
-    local function _buildJob(d)
-        if not d.origin then return nil, "Pick a starting port first." end
-        if not d.dest then return nil, "Pick an ending port first." end
-        if d.origin == d.dest then return nil, "The starting and ending ports are the same." end
-        local pay, secs = _suggested(d)
-        if not pay then return nil, "One of the ports is gone." end
-        local arch = _arch(d)
-        if not arch then
-            local pool = _delivery().archetypesFor(JOBS.stationFaction(d.origin))
-            arch = pool[math.random(#pool)]
-        end
-        local m = JOBS.build("delivery", {
-            origin = d.origin, dest = d.dest, cargo = arch.cargo, urgent = d.urgent,
-            reward = d.pay or pay, time_limit = d.secs or secs,
-            brief = arch.lore .. "\n\n" .. arch.accept_msg, complete_msg = arch.recv_msg,
-            story = d.special or nil, category = GM_CATEGORY,
-        })
-        m.tier = math.min(JOBS.maxTier(_who(d)), 1)
-        return m
-    end
-
-    local function _summary(m, where)
-        return string.format("%s%s: %s\n%dm, %dcr, for %s.\n\n%s",
-            m.special and "[SPECIAL] " or "", where, m.short, math.floor(m.time_limit / 60), m.reward,
-            _whoName(_draft()), m.brief)
+    -- The draft as GMCONSOLE.buildDelivery's spec.
+    local function _spec(d)
+        return {origin = d.origin, dest = d.dest, arch = _arch(d), urgent = d.urgent, pay = d.pay,
+                secs = d.secs, special = d.special, who = d.who}
     end
 
     local function _post(d)
-        local m, why = _buildJob(d)
-        if not m then addGMMessage(why); return end
-        local inj_id
-        local function gone() JOBS.removeInjected(inj_id) end
-        m.on_complete, m.on_fail = gone, gone   -- finished either way: off the GM list, never re-offered
-        inj_id = JOBS.inject{
-            category = GM_CATEGORY, priority = 5, origin = d.origin, record = m,
-            any_ship = (d.who == "any") or nil,
-            for_ship = (d.who ~= "any" and d.who ~= RT.player) and d.who or nil,
-        }
-        addGMMessage(_summary(m, "Posted at " .. d.origin))
+        local _, text = GMCONSOLE.postDelivery(_spec(d))
+        addGMMessage(text)
     end
 
     local function _assign(d)
-        local ship = _who(d) or RT.player
-        local m, why = _buildJob(d)
-        if not m then addGMMessage(why); return end
-        if not RT.valid(ship) then addGMMessage("No ship to give it to."); return end
-        if not JOBS.accept(m, false, ship) then
-            addGMMessage(ship:getCallSign() .. " already has " .. JOBS.config.max_active
-                .. " jobs. Make it [SPECIAL] (no cap), or post it.")
-            return
-        end
-        JOBS.log(m, m.brief)
-        addGMMessage(_summary(m, "Given to " .. ship:getCallSign()))
+        local _, text = GMCONSOLE.assignDelivery(_spec(d))
+        addGMMessage(text)
     end
 
     showNewDelivery = function()
@@ -565,8 +616,10 @@ function GMCONSOLE.addUpgradesButton(back)
         return glyph .. " " .. (u.gm_label or (group_label .. " lvl " .. (idx + 1)))
     end
 
-    local function showShipStatusPopup(p)
-        if not RT.valid(p) then addGMMessage("That ship is gone."); return end
+    -- A ship's status sheet (upgrades and what they give). Also the director console's ship panels,
+    -- once a scenario has added this menu.
+    function GMCONSOLE.shipText(p)
+        if not RT.valid(p) then return "That ship is gone." end
 
         local total_invested = RT.upgradeSpend(p)
 
@@ -657,8 +710,9 @@ function GMCONSOLE.addUpgradesButton(back)
         end
         add(string.format("  speed: %d wu/s (%d U/min)", spd, spd * 60 / 1000))
 
-        addGMMessage(table.concat(L, "\n"))
+        return table.concat(L, "\n")
     end
+    local function showShipStatusPopup(p) addGMMessage(GMCONSOLE.shipText(p)) end
 
     showShipUpgradesMenu = function(p)
         clearGMFunctions()
@@ -708,4 +762,69 @@ function GMCONSOLE.addUpgradesButton(back)
         end
     end
     addGMFunction("Ship Upgrades...", showUpgradesMenu)
+end
+
+-- ── For the director's browser console ────────────────────────────────────────
+-- director.lua sends this with its state snapshot while the console is open (director/console.html:
+-- "Game status" shows the panels full height; "Post a job" uses the lists). Read-only.
+
+-- A ship's active jobs, one line each.
+function GMCONSOLE.jobsText(p)
+    if not RT.valid(p) then return "That ship is gone." end
+    local L = {"JOBS: " .. p:getCallSign()}
+    local list = JOBS.activeFor(p)
+    if #list == 0 then L[#L + 1] = "  (none)" end
+    for _, e in ipairs(list) do
+        local m = e.mission or {}
+        L[#L + 1] = string.format("  %s%s — %s, %dcr, phase %s", m.special and "[SPECIAL] " or "",
+            tostring(m.short or "?"), tostring(m.type or "?"), m.reward or 0, tostring(e.phase or "?"))
+    end
+    local posted = GMCONSOLE.gmJobs()
+    if #posted > 0 then
+        L[#L + 1] = "\nGM JOBS POSTED (every ship):"
+        for _, e in ipairs(posted) do
+            local m = e.record
+            if m then
+                local taken = JOBS._done[m.id] and RT.valid(m.ship) and (" — taken by " .. m.ship:getCallSign()) or ""
+                L[#L + 1] = string.format("  %s @ %s%s", m.short, JOBS.shortName(m.origin), taken)
+            end
+        end
+    end
+    return table.concat(L, "\n")
+end
+
+-- {panels = {{group, title, text}, ...}, job = {ports, cargo, ships}}. Each panel is built in a
+-- pcall: one that fails shows its error, the rest still come.
+function GMCONSOLE.consoleState()
+    local panels = {}
+    local function add(group, title, fn)
+        local ok, text = pcall(fn)
+        panels[#panels + 1] = {group = group, title = title,
+                               text = ok and tostring(text or "") or ("(could not build: " .. tostring(text) .. ")")}
+    end
+    if RT.campaign then add("Campaign", "Campaign status", function() return GMCONSOLE.campaignText() end) end
+    local ships = {}
+    RT.forEachPlayer(function(p)
+        local cs = p:getCallSign()
+        ships[#ships + 1] = cs
+        add("Ships", cs .. ": jobs", function() return GMCONSOLE.jobsText(p) end)
+        add("Ships", cs .. ": standing", function() return GMCONSOLE.repText(p) end)
+        if GMCONSOLE.shipText then add("Ships", cs .. ": ship", function() return GMCONSOLE.shipText(p) end) end
+    end)
+    if MISSIONS and MISSIONS._order then
+        for _, id in ipairs(MISSIONS._order) do
+            local M = MISSIONS._registry[id]
+            add("Story arcs", M and M.name or id, function()
+                return MISSIONS._stateText(id) .. "\n\n" .. MISSIONS._criteriaText(id)
+            end)
+        end
+    end
+    if RUMORS and RUMORS.statusText then add("World", "Rumors", RUMORS.statusText) end
+    if PIT and PIT.statusText then add("World", "The Pit", PIT.statusText) end
+    if COMBAT and COMBAT.statusText then add("World", "Combat", COMBAT.statusText) end
+
+    local cargo = {}
+    local d = JOBS._registry["delivery"]
+    for _, a in ipairs(d and d.archetypes() or {}) do cargo[#cargo + 1] = a.cargo end
+    return {panels = panels, job = {ports = GMCONSOLE.ports(), cargo = cargo, ships = ships}}
 end

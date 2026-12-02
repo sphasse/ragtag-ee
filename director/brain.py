@@ -74,6 +74,7 @@ class Director:
         self.ee_online = False
         self.last_ee_error = ""
         self.last_scenario_seq = None
+        self.gm_view_until = 0.0   # the console is open until then: the game sends its GM panels
 
         # Thinking state
         self.history: collections.deque = collections.deque(maxlen=40)   # events for context
@@ -186,7 +187,9 @@ class Director:
 
             self.hb += 1
             out = {"proto": PROTO, "run": self.run, "hb": self.hb, "event_ack": self.event_ack,
-                   "paused": self.paused, "cmds": list(self.outgoing)}
+                   "paused": self.paused, "cmds": list(self.outgoing),
+                   # Ask for the GM's status panels (state.gm) only while someone has the console open.
+                   "gm": 1 if time.time() < self.gm_view_until else 0}
         try:
             self.ee.write_director(out)
         except EEError as e:
@@ -592,6 +595,10 @@ class Director:
         self._log("info", f"Session {sid} summarised into campaign memory.")
 
     # ------------------------------------------------------------------ status
+
+    def console_seen(self) -> None:
+        """The console polled: keep asking the game for its GM panels a little longer."""
+        self.gm_view_until = time.time() + 10
 
     def status(self) -> dict:
         with self.lock:

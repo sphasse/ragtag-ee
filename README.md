@@ -213,7 +213,8 @@ line to the crew ("say") or set the objective from the director's web console.
 - **Campaign buttons**: Campaign Status, Reputation, Jobs, Ship Upgrades (per ship), World Plugins, Missions (story arcs), campaign backup and restore
 - **Job generation**: Stations offer procedural contracts weighted by type and by the asking ship's tier
 - **Encounter spawns**: Patrols spawn by zone (see Proximity Spawn System)
-- **Director console** (if running): the session at a glance, notes from the model, lines to the crew
+- **Director console** (if running): the session at a glance, notes from the model, lines to the crew; every GM
+  status screen full height (**Game status**), and a **Post a job** form with typed cargo and briefing (see the GM guide)
 
 ### For the Crew
 - **Station docking**: Request work, buy upgrades, hear rumors

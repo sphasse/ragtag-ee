@@ -223,6 +223,52 @@ T.step("assign now", function()
     T.check("clear: empty again", has("From: (pick)"), labels())
 end)
 
+-- ── The director console's side (director/console.html): typed text, and the status panels ──
+T.step("console: a typed delivery", function()
+    local m, text = GMCONSOLE.postDelivery{origin = HOME, dest = DEST, cargo = "a crate of live eels",
+        brief = "Keep them wet.", done = "The eels made it. Mostly.", pay = 333, secs = 900, special = true, who = B}
+    T.check("typed: posted", m ~= nil, text)
+    T.eq("typed: the cargo", m.cargo, "a crate of live eels")
+    T.check("typed: the job line names it", m.short:find("a crate of live eels", 1, true) ~= nil, m.short)
+    T.eq("typed: the briefing", m.brief, "Keep them wet.")
+    T.eq("typed: the delivery message", m.complete_msg, "The eels made it. Mostly.")
+    T.eq("typed: the pay", m.reward, 333)
+    T.eq("typed: the time", m.time_limit, 900)
+    T.check("typed: on the board for B", onBoard(HOME, B, m))
+    T.check("typed: the summary", text:find("Posted at " .. HOME, 1, true) ~= nil and text:find("for " .. B:getCallSign(), 1, true) ~= nil, text)
+    -- Typed cargo alone: a plain briefing naming it, not an archetype's story about other cargo.
+    local m2 = GMCONSOLE.buildDelivery{origin = HOME, dest = DEST, cargo = "spare boots"}
+    T.check("cargo only: a briefing naming it", m2.brief:find("spare boots", 1, true) ~= nil, m2.brief)
+    T.check("cargo only: board pay", m2.reward > 0, m2.reward)
+    local m3, why = GMCONSOLE.buildDelivery{origin = HOME, dest = HOME}
+    T.check("same port: refused", m3 == nil and why:find("same", 1, true) ~= nil, why)
+    for _, e in ipairs(gmJobs()) do JOBS.removeInjected(e.id) end
+    T.eq("typed: withdrawn again", #gmJobs(), 0)
+end)
+T.step("console: the status panels", function()
+    local cs = GMCONSOLE.consoleState()
+    local by = {}
+    for _, p in ipairs(cs.panels) do by[p.title] = p end
+    T.check("panels: the campaign status", by["Campaign status"] ~= nil and by["Campaign status"].text:find("CAMPAIGN STATUS", 1, true) ~= nil)
+    for _, p in ipairs({A, B}) do
+        for _, what in ipairs({"jobs", "standing", "ship"}) do
+            T.check("panels: " .. p:getCallSign() .. ": " .. what, by[p:getCallSign() .. ": " .. what] ~= nil)
+        end
+    end
+    T.check("panels: the rumors", by["Rumors"] ~= nil and by["Rumors"].text:find("RUMORS", 1, true) ~= nil)
+    local arcs = 0
+    for _, p in ipairs(cs.panels) do if p.group == "Story arcs" then arcs = arcs + 1 end end
+    T.eq("panels: one per story arc", arcs, #MISSIONS._order)
+    local broken = {}
+    for _, p in ipairs(cs.panels) do if p.text:find("^%(could not build") then broken[#broken + 1] = p.title .. ": " .. p.text end end
+    T.check("panels: every one built", #broken == 0, table.concat(broken, "; "))
+    local home = false
+    for _, cs_ in ipairs(cs.job.ports) do if cs_ == HOME then home = true end end
+    T.check("job lists: the ports", home, #cs.job.ports)
+    T.eq("job lists: the ships, primary first", cs.job.ships[1], A:getCallSign())
+    T.check("job lists: the stock cargo", #cs.job.cargo > 0)
+end)
+
 T.step("restore the GM functions", function()
     getGMSelection = _sel
     addGMFunction, clearGMFunctions, addGMMessage = _add, _clear, _msg

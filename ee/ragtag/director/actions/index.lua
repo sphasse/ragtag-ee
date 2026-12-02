@@ -2,5 +2,6 @@
 -- Loads every director action in this folder, alphabetically.
 require("ragtag/director/actions/gm_note.lua")
 require("ragtag/director/actions/gm_only.lua")
+require("ragtag/director/actions/new_job.lua")
 require("ragtag/director/actions/noop.lua")
 require("ragtag/director/actions/say.lua")

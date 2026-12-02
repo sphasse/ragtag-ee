@@ -42,6 +42,7 @@ def start_console(director: Director, bind: str, port: int, token: str = "") -> 
             if path in ("/", "/index.html"):
                 return self._send(200, html, "text/html; charset=utf-8")
             if path == "/api/status":
+                director.console_seen()
                 return self._json(director.status())
             return self._send(404, b"not found", "text/plain")
 

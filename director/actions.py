@@ -60,6 +60,20 @@ _add(Action("say", "Speak to the crew as a named character. If the speaker is a 
 _add(Action("set_objective", "Set the crew's displayed objective.", {"text": Arg("str", True, max_len=160)}, llm_allowed=False))
 _add(Action("restore_campaign", "Overwrite the campaign save on the game server.", {"campaign": Arg("dict", True)}, llm_allowed=False))
 _add(Action("rename_ship", "Rename the crew's ship (persists).", {"name": Arg("str", True, max_len=24)}, llm_allowed=False))
+_add(Action("new_job", "Write a delivery job: post it on the starting port's board, or give it straight to a ship. "
+            "Empty cargo, briefing or completion message use a stock one; empty pay or time use what the board would offer.", {
+    "origin": Arg("str", True, max_len=60, help="starting port"),
+    "dest": Arg("str", True, max_len=60, help="ending port"),
+    "cargo": Arg("str", max_len=60, help="what is carried"),
+    "brief": Arg("str", max_len=800, help="what the crew is told when they take it"),
+    "done": Arg("str", max_len=400, help="what the receiving port says on delivery"),
+    "pay": Arg("int", lo=0, hi=20000, help="credits"),
+    "minutes": Arg("int", lo=1, hi=240, help="time limit"),
+    "urgent": Arg("enum", choices=["no", "yes"]),
+    "kind": Arg("enum", choices=["special", "normal"], help="special: [SPECIAL], no 2-job cap, no failure penalty"),
+    "ship": Arg("str", max_len=40, help="a player ship's callsign, or any; empty = the campaign ship"),
+    "mode": Arg("enum", choices=["post", "assign"], help="post on the board, or assign now"),
+}, llm_allowed=False))
 
 
 def validate(action: str, args: Any, *, from_llm: bool) -> tuple[bool, dict, str]:

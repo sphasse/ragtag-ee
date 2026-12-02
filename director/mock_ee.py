@@ -64,6 +64,22 @@ class MockLink:
                                       {"callsign": "Port Vesper", "type": "Medium Station", "faction": "Independent",
                                        "dist_u": 10.4, "hostile": False, "ai_spawned": False}]},
                 "campaign": {"credits": 150, "upgrades": [], "flags": {}},
+                # The GM's status panels and the job form's lists (GMCONSOLE.consoleState in the game).
+                "gm": {
+                    "panels": [
+                        {"group": "Campaign", "title": "Campaign status",
+                         "text": "=== CAMPAIGN STATUS ===\n\nSession: 1\nCredits: 150\n\nUPGRADES: 0cr invested — tier 0 (next tier at 500cr)\n  (none)"},
+                        {"group": "Ships", "title": "Magpie: jobs",
+                         "text": "JOBS: Magpie\n  [SPECIAL] crates → Halcyon — delivery, 120cr, phase travel"},
+                        {"group": "Story arcs", "title": "Rezkov",
+                         "text": "=== Rezkov -- State ===\n\nStatus:  inactive\nPhase:   -\n" + "\n".join(f"  line {i}" for i in range(80))},
+                        {"group": "World", "title": "Rumors",
+                         "text": "RUMORS: what an \"any news?\" can turn up now.\n\nPriority 0 (background, weight 8): 100% per ask"},
+                    ],
+                    "job": {"ports": ["Calder's Reach", "Dustmote Salvage", "Halcyon Rest", "Port Vesper"],
+                            "cargo": ["medical supplies", "ration crates", "machine parts"],
+                            "ships": ["Magpie", "Wren"]},
+                },
             },
         }
 

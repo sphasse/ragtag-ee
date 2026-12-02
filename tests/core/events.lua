@@ -155,6 +155,56 @@ T.step("the GM still can", function()
     T.eq("gm: the objective changed", RT.objective, "GM objective")
 end)
 
+-- ── The director console: the GM's typed job and the status panels ───────────
+T.step("the GM's typed job (new_job)", function()
+    local function posted()
+        for _, e in ipairs(JOBS._injected) do if e.category == GMCONSOLE.GM_JOBS then return e.record end end
+    end
+    local r = run("new_job", {origin = "Port Vesper", dest = "Port Vesper", cargo = "eels"}, "llm")
+    T.check("job: refused from the model", not r.ok and posted() == nil, r.msg)
+    r = run("new_job", {origin = "Port Vesper", dest = "Nowhere Station"}, "gm")
+    T.check("job: an unknown port is refused", not r.ok and r.msg:find("unknown ending port", 1, true) ~= nil, r.msg)
+    local dest
+    for _, cs in ipairs(GMCONSOLE.ports()) do if cs ~= "Port Vesper" then dest = cs; break end end
+    r = run("new_job", {origin = "Port Vesper", dest = dest, ship = "No Such Ship"}, "gm")
+    T.check("job: an unknown ship is refused", not r.ok and r.msg:find("No Such Ship", 1, true) ~= nil, r.msg)
+    r = run("new_job", {origin = "Port Vesper", dest = dest, cargo = "a crate of live eels",
+                        brief = "Keep them wet.\nDo not open the crate.", done = "The eels made it. Mostly.",
+                        pay = "250", minutes = "12", kind = "normal", urgent = "no", mode = "post"}, "gm")
+    T.check("job: posted by the GM", r.ok, r.msg)
+    local m = posted()
+    T.check("job: on the engine's list", m ~= nil)
+    if m then
+        T.eq("job: the typed cargo", m.cargo, "a crate of live eels")
+        T.eq("job: the typed briefing, line break kept", m.brief, "Keep them wet.\nDo not open the crate.")
+        T.eq("job: the typed delivery message", m.complete_msg, "The eels made it. Mostly.")
+        T.eq("job: the pay", m.reward, 250)
+        T.eq("job: the time", m.time_limit, 720)
+        T.check("job: normal work, not [SPECIAL]", not m.special and not m.story)
+    end
+    r = run("new_job", {origin = "Port Vesper", dest = dest, pay = 99999999, minutes = -5}, "gm")
+    m = nil
+    for _, e in ipairs(JOBS._injected) do
+        if e.category == GMCONSOLE.GM_JOBS and e.record.cargo ~= "a crate of live eels" then m = e.record end
+    end
+    T.check("job: clamped (pay at most 20000, at least a minute)", r.ok and m and m.reward == 20000 and m.time_limit == 60, r.msg)
+    r = run("new_job", {origin = "Port Vesper", dest = dest, ship = "any", mode = "assign"}, "gm")
+    T.check("job: assigning to any ship is refused", not r.ok, r.msg)
+    for i = #JOBS._injected, 1, -1 do
+        if JOBS._injected[i].category == GMCONSOLE.GM_JOBS then JOBS.removeInjected(JOBS._injected[i].id) end
+    end
+end)
+T.step("the console's status panels go out only while it is open", function()
+    DIR.gm_until, DIR._gm_cache = 0, nil
+    T.check("gm: not in the snapshot with the console closed", DIR.buildState().gm == nil)
+    DIR.gm_until = getScenarioTime() + 15
+    local st = DIR.buildState()
+    T.check("gm: in the snapshot while it is open", st.gm ~= nil and #st.gm.panels > 0)
+    T.check("gm: the job form's ports", st.gm ~= nil and #st.gm.job.ports > 0)
+    T.check("gm: never in what the model reads (state.player)", st.player.gm == nil)
+    DIR.gm_until, DIR._gm_cache = 0, nil
+end)
+
 -- ── With the director switched off the game does not queue for it ────────────
 T.step("director off", function()
     DIR.enabled = false

@@ -74,6 +74,39 @@ ul.plain li:last-child { border-bottom: 0; }
 .fields { display: grid; gap: 6px; margin: 8px 0; }
 .fields label { font-size: 13px; color: var(--muted); }
 details summary { cursor: pointer; font-weight: 600; }
+nav.tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+nav.tabs button { border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; background: transparent; padding: 7px 14px; margin-bottom: -1px; color: var(--muted); }
+nav.tabs button[aria-selected="true"] { background: var(--panel); border-color: var(--line); color: var(--ink); font-weight: 600; }
+.view[hidden] { display: none; }
+
+/* Game status: the panel list on the left, the chosen panel full height on the right. */
+.status-grid { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; height: calc(100vh - 150px); min-height: 420px; }
+@media (max-width: 800px) { .status-grid { grid-template-columns: 1fr; height: auto; } }
+.status-list { overflow-y: auto; margin: 0; }
+.status-list h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 12px 0 4px; }
+.status-list h3:first-of-type { margin-top: 8px; }
+.status-list button { display: block; width: 100%; text-align: left; border: 0; border-radius: 6px; background: transparent; padding: 5px 8px; }
+.status-list button[aria-current="true"] { background: var(--brass-soft); font-weight: 600; }
+.status-list button .hits { color: var(--muted); font-size: 12px; font-weight: 400; }
+.status-text { display: flex; flex-direction: column; margin: 0; min-height: 0; }
+.status-text h2 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.status-text h2 .when { font: 13px system-ui, sans-serif; color: var(--muted); }
+.status-text pre { flex: 1; overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
+  font: 13.5px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+mark { background: var(--brass-soft); color: inherit; outline: 1px solid var(--brass); border-radius: 2px; }
+
+/* Post a job */
+.job-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; max-width: 900px; }
+.job-form .wide { grid-column: 1 / -1; }
+.job-form label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
+.job-form textarea { resize: vertical; }
+.job-form .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.job-form .check { display: flex; gap: 6px; align-items: center; width: auto; }
+.job-form .check input { width: auto; }
+@media (max-width: 700px) { .job-form { grid-template-columns: 1fr; } }
+#job-results { font-size: 14px; margin-top: 10px; }
+#job-results .ok { color: var(--ok); } #job-results .bad { color: var(--bad); }
+
 #toast { position: fixed; bottom: 16px; right: 16px; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 6px; opacity: 0; transition: opacity .2s; }
 #toast.show { opacity: .95; }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
@@ -89,7 +122,57 @@ details summary { cursor: pointer; font-weight: 600; }
   </div>
 </header>
 
-<div class="grid">
+<nav class="tabs" role="tablist" aria-label="Views">
+  <button role="tab" id="tab-desk" aria-controls="view-desk" aria-selected="true">Director's desk</button>
+  <button role="tab" id="tab-status" aria-controls="view-status" aria-selected="false">Game status</button>
+  <button role="tab" id="tab-job" aria-controls="view-job" aria-selected="false">Post a job</button>
+</nav>
+
+<div class="view" id="view-status" role="tabpanel" aria-labelledby="tab-status" hidden>
+  <div class="status-grid">
+    <section class="status-list">
+      <label for="status-find" style="font-size:13px;color:var(--muted)">Find</label>
+      <input id="status-find" type="search" placeholder="Title or text, e.g. hollow_">
+      <div id="status-nav"></div>
+    </section>
+    <section class="status-text">
+      <h2><span id="status-title">Game status</span><span class="when" id="status-when"></span></h2>
+      <pre id="status-body" tabindex="0"></pre>
+    </section>
+  </div>
+</div>
+
+<div class="view" id="view-job" role="tabpanel" aria-labelledby="tab-job" hidden>
+  <section>
+    <h2>Post a job</h2>
+    <p class="empty" style="margin-top:0">A delivery, written here, with your own cargo and words. Empty fields use a stock cargo and briefing, and what the board would pay and allow.</p>
+    <div class="job-form">
+      <div><label for="job-origin">From</label><select id="job-origin"></select></div>
+      <div><label for="job-dest">To</label><select id="job-dest"></select></div>
+      <div class="wide"><label for="job-cargo">Cargo</label>
+        <input id="job-cargo" list="job-cargo-list" maxlength="60" placeholder="Empty: a stock cargo for the starting port">
+        <datalist id="job-cargo-list"></datalist></div>
+      <div class="wide"><label for="job-brief">Briefing (what the crew is told when they take it)</label>
+        <textarea id="job-brief" rows="4" maxlength="800" placeholder="Empty: a stock briefing"></textarea></div>
+      <div class="wide"><label for="job-done">On delivery (what the receiving port says)</label>
+        <textarea id="job-done" rows="2" maxlength="400" placeholder="Empty: a stock thank-you"></textarea></div>
+      <div><label for="job-pay">Pay (credits)</label><input id="job-pay" type="number" min="0" max="20000" step="5" placeholder="What the board would pay"></div>
+      <div><label for="job-minutes">Time limit (minutes)</label><input id="job-minutes" type="number" min="1" max="240" placeholder="What the board would allow"></div>
+      <div><label for="job-ship">For</label><select id="job-ship"></select></div>
+      <div><label for="job-kind">Kind</label>
+        <select id="job-kind"><option value="special">[SPECIAL]: no 2-job cap, no failure penalty</option><option value="normal">Normal work</option></select></div>
+      <div class="wide row">
+        <label class="check"><input type="checkbox" id="job-urgent"> Urgent</label>
+        <span style="flex:1"></span>
+        <button id="job-assign">Assign now</button>
+        <button id="job-post" class="primary">Post on the board</button>
+      </div>
+    </div>
+    <div id="job-results" aria-live="polite"></div>
+  </section>
+</div>
+
+<div class="view grid" id="view-desk" role="tabpanel" aria-labelledby="tab-desk">
   <main>
     <section class="slip">
       <h2><label for="prompt">Tell the director what you want</label></h2>
@@ -279,6 +362,121 @@ function draftAction() {
     .finally(() => { btn.disabled = false; btn.textContent = "Draft with AI"; });
 }
 
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+const VIEWS = ["desk", "status", "job"];
+function showView(name) {
+  if (!VIEWS.includes(name)) name = "desk";
+  for (const k of VIEWS) {
+    $("view-" + k).hidden = k !== name;
+    $("tab-" + k).setAttribute("aria-selected", k === name ? "true" : "false");
+  }
+  history.replaceState(null, "", name === "desk" ? location.pathname + location.search : "#" + name);
+  if (status) render(status);
+}
+VIEWS.forEach(k => $("tab-" + k).onclick = () => showView(k));
+showView(location.hash.slice(1));
+
+const arr = v => Array.isArray(v) ? v : [];   // (the game sends an empty list as {})
+
+// ── Game status: the GM's status texts from the running scenario, full height ──────────
+let statusPick = localStorage.getItem("gmPanel") || "", statusNavKey = "", statusBodyKey = "";
+$("status-find").addEventListener("input", () => { statusNavKey = ""; statusBodyKey = ""; if (status) render(status); });
+
+function countHits(text, q) {
+  if (!q) return 0;
+  let n = 0, i = text.toLowerCase().indexOf(q);
+  while (i >= 0) { n++; i = text.toLowerCase().indexOf(q, i + q.length); }
+  return n;
+}
+function highlight(text, q) {
+  if (!q) return esc(text);
+  const low = text.toLowerCase();
+  let out = "", at = 0, i = low.indexOf(q);
+  while (i >= 0) { out += esc(text.slice(at, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>"; at = i + q.length; i = low.indexOf(q, at); }
+  return out + esc(text.slice(at));
+}
+function pickPanel(title) { statusPick = title; localStorage.setItem("gmPanel", title); statusNavKey = ""; statusBodyKey = ""; render(status); }
+window.pickPanel = pickPanel;
+
+function renderStatus(st, online) {
+  const panels = arr(st.gm && st.gm.panels);
+  if (!panels.length) {
+    $("status-nav").innerHTML = "";
+    $("status-title").textContent = "Game status";
+    $("status-when").textContent = "";
+    $("status-body").textContent = online
+      ? "Waiting for the game's status. It comes from a running ragtag scenario while this page is open: give it a few seconds."
+      : "The game is not connected.";
+    statusNavKey = statusBodyKey = "";
+    return;
+  }
+  const q = $("status-find").value.trim().toLowerCase();
+  const shown = panels.filter(p => !q || p.title.toLowerCase().includes(q) || countHits(p.text, q) > 0);
+  if (!shown.some(p => p.title === statusPick)) statusPick = (shown[0] || panels[0]).title;
+  const navKey = q + "|" + statusPick + "|" + shown.map(p => p.title + ":" + countHits(p.text, q)).join(",");
+  if (navKey !== statusNavKey) {
+    statusNavKey = navKey;
+    let html = "", group = null;
+    for (const p of shown) {
+      if (p.group !== group) { group = p.group; html += `<h3>${esc(group)}</h3>`; }
+      const hits = q ? countHits(p.text, q) : 0;
+      html += `<button aria-current="${p.title === statusPick}" onclick="pickPanel(${esc(JSON.stringify(p.title))})">${esc(p.title)}${hits ? ` <span class="hits">${hits}</span>` : ""}</button>`;
+    }
+    $("status-nav").innerHTML = html || `<p class="empty">Nothing matches.</p>`;
+  }
+  const panel = panels.find(p => p.title === statusPick) || panels[0];
+  $("status-title").textContent = panel.title;
+  $("status-when").textContent = "game time " + fmtTime(st.time);
+  const bodyKey = q + "|" + panel.title + "|" + panel.text;
+  if (bodyKey !== statusBodyKey) {
+    const body = $("status-body"), keep = statusBodyKey.split("|")[1] === panel.title ? body.scrollTop : 0;
+    statusBodyKey = bodyKey;
+    body.innerHTML = highlight(panel.text, q);
+    body.scrollTop = keep;
+  }
+}
+
+// ── Post a job (the GM-only new_job action) ───────────────────────────────────
+let jobListsKey = "";
+function fillSelect(el, options) {   // options: [[value, label]]; keeps the current choice
+  const cur = el.value;
+  el.innerHTML = options.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  if (options.some(([v]) => v === cur)) el.value = cur;
+}
+function renderJob(st, s) {
+  const job = (st.gm && st.gm.job) || {};
+  const ports = arr(job.ports), ships = arr(job.ships), cargo = arr(job.cargo);
+  const key = JSON.stringify([ports, ships, cargo]);
+  if (key !== jobListsKey) {
+    jobListsKey = key;
+    const portOpts = [["", ports.length ? "(pick a port)" : "(waiting for the game)"]].concat(ports.map(p => [p, p]));
+    fillSelect($("job-origin"), portOpts);
+    fillSelect($("job-dest"), portOpts);
+    const shipOpts = ships.map((c, i) => [i === 0 ? "" : c, i === 0 ? c + " (the campaign ship)" : c]);
+    if (ships.length > 1) shipOpts.push(["any", "Any ship (post only)"]);
+    fillSelect($("job-ship"), shipOpts.length ? shipOpts : [["", "(waiting for the game)"]]);
+    $("job-cargo-list").innerHTML = [...new Set(cargo)].map(c => `<option value="${esc(c)}">`).join("");
+  }
+  const ready = s.ee_online && ports.length > 0;
+  $("job-post").disabled = $("job-assign").disabled = !ready;
+  const res = (s.log || []).filter(e => e.kind === "result" && / new_job /.test(e.text)).slice(-5).reverse();
+  $("job-results").innerHTML = res.map(e => `<div class="${/ new_job ok/.test(e.text) ? "ok" : "bad"}">${esc(e.t)} ${esc(e.text.replace(/^#\d+ new_job /, ""))}</div>`).join("");
+}
+function sendJob(mode) {
+  const origin = $("job-origin").value, dest = $("job-dest").value;
+  if (!origin || !dest) { toast("Pick both ports"); return; }
+  if (origin === dest) { toast("The two ports are the same"); return; }
+  if (mode === "assign" && $("job-ship").value === "any") { toast("Pick a ship to assign it to"); return; }
+  const args = {origin, dest, mode, kind: $("job-kind").value, urgent: $("job-urgent").checked ? "yes" : "no"};
+  for (const [k, id] of [["cargo", "job-cargo"], ["brief", "job-brief"], ["done", "job-done"], ["pay", "job-pay"], ["minutes", "job-minutes"], ["ship", "job-ship"]]) {
+    const v = $(id).value.trim();
+    if (v !== "") args[k] = v;
+  }
+  api("/api/action", {action: "new_job", args}).then(r => toast(r.ok ? "Sent to the game" : "Not sent: " + r.msg));
+}
+$("job-post").onclick = () => sendJob("post");
+$("job-assign").onclick = () => sendJob("assign");
+
 function fireBeat(id) { api("/api/action", {action: "fire_beat", args: {beat: id}}).then(r => toast(r.ok ? "Beat sent: " + id : r.msg)); }
 function approve(id, yes) { api(yes ? "/api/approve" : "/api/reject", {id}).then(r => toast(r.msg)); }
 window.fireBeat = fireBeat; window.approve = approve;
@@ -328,6 +526,8 @@ function render(s) {
   $("memory").innerHTML = (mem || `<p class="empty">No sessions summarised yet.</p>`) + (npcs ? `<h2 style="margin-top:10px">Characters</h2><ul class="plain">${npcs}</ul>` : "");
 
   if (!actionsBuilt && s.actions) buildActions(s.actions);
+  if (!$("view-status").hidden) renderStatus(st, s.ee_online);
+  renderJob(st, s);
 }
 
 function tick() { api("/api/status").then(render).catch(() => { $("t-ee").textContent = "Console lost contact with the director"; }).finally(() => setTimeout(tick, 1500)); }
