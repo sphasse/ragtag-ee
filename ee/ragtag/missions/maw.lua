@@ -76,6 +76,7 @@ function M.init_state()
         next_save  = 0,
         told_full  = false,
         told_samples = false,
+        samples_seen = 0,    -- samples already logged (the objective's count)
     }
 end
 
@@ -89,6 +90,7 @@ local function _phase() return MISSIONS._cur_phase["maw"] end
 
 local _WORDS = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
 local function _word(n) return _WORDS[n] or tostring(n) end
+local _sampleObjective, _tickSamples   -- the samples' objective and log lines (defined with the phases)
 
 local function _cr(n)
     local s = tostring(math.floor(n))
@@ -886,11 +888,13 @@ M.phases.broadcast = {
                 local text = "Lullaby: broadcasting. Open comms with me for updates.\n\nFully scan " .. _word(CURE.cfg.samples)
                     .. " sleeping Hollow to prepare for the next step."
                 if not ARC.hail(st.lullaby, text) then ARC.log("[Lullaby] " .. text, "#80FFC0") end
-                RT.setObjective("Deep scan " .. CURE.cfg.samples .. " sleepers", true, "maw")
+                st.samples_seen = CURE.samples()
+                RT.setObjective(_sampleObjective(st.samples_seen), true, "maw")
             end
             return
         end
         CURE.tick(now)
+        _tickSamples(st)
         if not st.told_samples and CURE.samples() >= CURE.cfg.samples then
             st.told_samples = true
             ARC.log("[Lullaby] Enough samples. Once the broadcast is at full strength, dock with Lullaby to wake them.", "#80FFC0")
@@ -903,6 +907,21 @@ M.phases.broadcast = {
     end,
 }
 
+-- The samples so far on the objective ("Scan sleepers: 1/3"), and a ship log (Relay) line for each new one.
+_sampleObjective = function(n)
+    return string.format("Scan sleepers: %d/%d", math.min(n, CURE.cfg.samples), CURE.cfg.samples)
+end
+
+_tickSamples = function(st)
+    local n, need = CURE.samples(), CURE.cfg.samples
+    local was = st.samples_seen or 0
+    for i = was + 1, math.min(n, need) do
+        ARC.log(string.format("[Lullaby] Sleeper scan received: %d/%d samples for the wake.", i, need), "#80FFC0")
+    end
+    st.samples_seen = n
+    if n < need and RT.objectives.maw ~= _sampleObjective(n) then RT.setObjective(_sampleObjective(n), true, "maw") end
+end
+
 M.phases.sample = {
     enter = function(st)
         if not (CURE.state.beacon and CURE.progress() >= 1) then
@@ -911,6 +930,7 @@ M.phases.sample = {
         if RT.valid(st.lullaby) then st.lullaby:setCanBeDestroyed(false) end
         HUNT.setShown(false)
         st.told_samples = false
+        st.samples_seen = CURE.samples()
         if CURE.samples() >= CURE.cfg.samples then   -- sampled while it spread
             st.told_samples = true
             ARC.log("[Lullaby] Full strength, and enough samples. Dock with Lullaby to wake them.", "#80FFC0")
@@ -918,10 +938,11 @@ M.phases.sample = {
             return
         end
         ARC.log("[Lullaby] Full strength. To wake them it needs deep scans of " .. CURE.cfg.samples .. " sleeping ships.", "#80FFC0")
-        RT.setObjective("Deep scan " .. CURE.cfg.samples .. " sleepers", true, "maw")
+        RT.setObjective(_sampleObjective(st.samples_seen), true, "maw")
     end,
     update = function(st, delta, now)
         CURE.tick(now)
+        _tickSamples(st)
         if not st.told_samples and CURE.samples() >= CURE.cfg.samples then
             st.told_samples = true
             ARC.log("[Lullaby] Enough samples. Dock with Lullaby to wake them.", "#80FFC0")

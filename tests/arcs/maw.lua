@@ -202,7 +202,7 @@ T.step("everything asleep", function()
     T.eq("sample: none awake", awake, 0)
     T.check("sample: Lullaby can't be hurt now", not lull():getCanBeDestroyed())
     T.check("sample: the EM readout gone", not HUNT.shown)
-    T.eq("sample: objective", RT.objectives.maw, "Deep scan 3 sleepers")
+    T.eq("sample: objective", RT.objectives.maw, "Scan sleepers: 0/3")
 end)
 T.dock(lull)
 T.talk(lull, {})
@@ -318,16 +318,32 @@ T.step("sampling early: the broadcast starts", function()
 end)
 T.waitFor("early: spreading", function() return CURE.state.beacon ~= nil end, 3)
 T.step("early: Lullaby asks for the scans at once", function()
-    T.eq("early: objective", RT.objectives.maw, "Deep scan 3 sleepers")
+    T.eq("early: objective", RT.objectives.maw, "Scan sleepers: 0/3")
     CURE.state.elapsed = CURE.cfg.secs * 0.5   -- half way out: plenty asleep
 end)
 T.waitFor("early: three asleep", function() return #(CURE.state.sleepers or {}) >= 3 end, 5)
-T.step("early: scan three while it spreads", function()
+local logged, real_log = {}, nil
+T.step("early: one scan", function()
     T.eq("early: still spreading", T.phase(), "broadcast")
+    real_log = ARC.log
+    ARC.log = function(m, c) logged[#logged + 1] = m; return real_log(m, c) end
+    local p = T.P()
+    for _, s in ipairs(CURE.state.sleepers) do
+        if RT.valid(s) then s:setScanStateByFaction(p:getFaction(), "fullscan"); break end
+    end
+end)
+T.waitFor("early: counted", function() return RT.objectives.maw == "Scan sleepers: 1/3" end, 3)
+T.step("early: the Relay line", function()
+    T.check("early: logged 1/3", table.concat(logged, " | "):find("Sleeper scan received: 1/3", 1, true) ~= nil,
+        table.concat(logged, " | "))
     T.action("Take samples")
 end)
 T.waitFor("early: enough", function() return T.st().told_samples end, 3)
 T.step("early: wait for full strength", function()
+    local all = table.concat(logged, " | ")
+    T.check("early: logged 2/3 and 3/3", all:find("2/3", 1, true) ~= nil and all:find("3/3", 1, true) ~= nil, all)
+    T.check("early: each once", select(2, all:gsub("1/3 samples", "")) == 1, all)
+    ARC.log = real_log
     T.eq("early: objective", RT.objectives.maw, "Let it spread")
     T.action("Full strength")
 end)

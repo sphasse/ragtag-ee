@@ -96,16 +96,17 @@ reaches falls asleep (the **Pale Sun** faction, enemy of nobody; hailed: "No res
 outside its reach (out of the Maw) stay Hollow. Lost here: the sleepers wake up Hollow again, back to the hook.
 
 The spread takes minutes, so the crew samples while it goes. As it starts Lullaby hails: "Lullaby: broadcasting.
-Open comms with me for updates. Fully scan three sleeping Hollow to prepare for the next step." (objective "Deep
-scan 3 sleepers"; hailing Lullaby gives its strength, the sleepers and the scans so far; a ship counts once it is
-asleep). With three: "Enough samples. Once the broadcast is at full strength, dock with Lullaby to wake them."
+Open comms with me for updates. Fully scan three sleeping Hollow to prepare for the next step." (objective "Scan
+sleepers: 0/3", counting up; each scan that counts logs "[Lullaby] Sleeper scan received: 1/3 samples for the wake."
+on Relay; hailing Lullaby gives its strength, the sleepers and the scans so far; a ship counts once it is asleep).
+With three: "Enough samples. Once the broadcast is at full strength, dock with Lullaby to wake them."
 (objective "Let it spread").
 
 ### Sample
 
 Full strength: the EM readout and ring go; Lullaby can no longer be hurt. With the scans already taken: "Full
 strength, and enough samples. Dock with Lullaby to wake them." Otherwise "To wake them it needs deep scans of 3
-sleeping ships." (objective "Deep scan 3 sleepers"), then "Enough samples. Dock with Lullaby to wake them."
+sleeping ships." (objective "Scan sleepers: 0/3", counting up, a Relay line for each), then "Enough samples. Dock with Lullaby to wake them."
 (objective "Dock: wake them"); docked: **Wake them** → wake.
 
 ### Wake
