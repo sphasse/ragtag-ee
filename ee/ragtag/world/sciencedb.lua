@@ -289,6 +289,7 @@ SCIDB.PROFILES = {
     -- Met in the List arc (missions/list.lua: she offers the first job at Lastchance).
     sauvola_profile = {
         who  = "sauvola",
+        image = "ragtag/img/people/sauvola.png",   -- tools/make_portraits.py
         name = "Marit Sauvola",
         desc = "Stationmaster of Lastchance Outpost, the last inhabited station before the Maw.\n\n" ..
                "Twenty years ago she was sixteen, on the last shuttle out of the Pale Sun before it went " ..
