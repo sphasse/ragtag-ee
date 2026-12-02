@@ -13,7 +13,9 @@ works her list until they find the Kittiwake on the far side of the Maw.
 
 Where it sits in the campaign:
 
-- **It is skippable.** Nothing else needs it. Done, it adds depth to the finale.
+- **The finale waits for it.** The Maw starts only after at least one set of scans has been reported to Sauvola
+  (`list_paid`); after that it is optional (if the GM disables the List, the Maw doesn't wait). Finished, it adds
+  depth to the finale.
 - **It introduces Marit Sauvola** (a People profile), who thanks the crew after the Maw (the Maw arc reads
   `list_arc_done`).
 - **It teaches that the Hollow were people** before the finale says so outright: ships with registries, and Sauvola's
@@ -99,6 +101,7 @@ A jump clears the arc's flags, her list included. Credits paid are not taken bac
 | Flag | Values |
 |---|---|
 | `list_arc_done` | `"found"` (the Maw arc: Sauvola's thanks after the wake), `"thanked"` (the List thanked the crew itself after the wake) |
+| `list_paid` | registries she has paid for (the Maw arc starts only once it is not empty) |
 
 Rewards: 50 cr a new registry, up to 200 cr a job (the Kittiwake on top). Science DB: People → Marit Sauvola;
 Mission Briefings → Sauvola's list. Achievement: **Next of Kin** (hidden).

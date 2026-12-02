@@ -68,7 +68,7 @@ Hob's**): it puts the Magpie 5U from the place, undocked and stopped, so a playt
 | The Holdout | Rezkov over, 1,500 cr of upgrades | One-off money job: hold Breaker's Claim against three waves of Shroud Raiders (3,000 cr) | [GM_HOLDOUT_MISSION.md](GM_HOLDOUT_MISSION.md) |
 | Ice Haul | Rezkov over | One-off money job: tow a comet fragment, with two raiders coming for it, from round Kestrel to Hob's Landing (2,000 cr); the first tow line | [GM_ICEHAUL_MISSION.md](GM_ICEHAUL_MISSION.md) |
 | The List | Boneyard over | Small side mission: Marit Sauvola at Lastchance pays for scans of Hollow ships' registries (50 cr each, 200 a job), looking for her parents' ship, the Kittiwake; ends when the crew finds it | [GM_LIST_MISSION.md](GM_LIST_MISSION.md) |
-| The Maw | The Hob Works funded, then 3 board jobs | The finale: tow Lullaby past Hollow that hunt by EM noise to the Maw's heart, broadcast, sample three sleepers, wake the Pale Sun (Liberation, or Mercy if too many were killed) | [GM_MAW_MISSION.md](GM_MAW_MISSION.md) |
+| The Maw | The Hob Works funded, then 3 board jobs, and one set of scans reported to Sauvola (The List) | The finale: tow Lullaby past Hollow that hunt by EM noise to the Maw's heart, broadcast, sample three sleepers, wake the Pale Sun (Liberation, or Mercy if too many were killed) | [GM_MAW_MISSION.md](GM_MAW_MISSION.md) |
 
 Each arc's GM guide (spoilers) covers its premise and place in the campaign, triggers, phases, GM
 buttons and what it leaves for later arcs, with design notes at the end. Arc objectives show as one

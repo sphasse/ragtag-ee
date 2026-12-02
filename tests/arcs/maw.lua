@@ -44,6 +44,20 @@ T.step("the gate", function()
     T.check("gate: not before the jobs", not M_m.triggers.custom())
     local rec = RT.shipRecord()
     RT.flag("maw_jobs_base", (rec and rec.jobs_done or 0) - M_m.JOBS_AFTER_FUNDED)
+    -- And not before a set of scans reported to Sauvola (unless the GM has disabled the List).
+    local list_on = MISSIONS._enabled["list"]
+    MISSIONS._enabled["list"] = true
+    RT.clearFlag("list_paid")
+    T.check("gate: not before a List report", not M_m.triggers.custom())
+    T.check("gate: the criteria say so", M_m.triggers.custom_label():find("reported to Sauvola (The List)  (now: no)", 1, true) ~= nil,
+        M_m.triggers.custom_label())
+    RT.flag("list_paid", HOLLOW.POOL[1])
+    T.check("gate: one report opens it", M_m.triggers.custom())
+    RT.clearFlag("list_paid")
+    MISSIONS._enabled["list"] = false
+    T.check("gate: the List disabled waives it", M_m.triggers.custom())
+    MISSIONS._enabled["list"] = list_on
+    RT.flag("list_paid", HOLLOW.POOL[1])
 end)
 T.waitFor("gate: the arc starts on its own", function() return T.status() == "active" end, 3)
 

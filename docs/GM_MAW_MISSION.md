@@ -24,6 +24,9 @@ Where it sits in the campaign:
 ## Triggers
 
 - The Hob Works funded, then **3 board jobs** by the primary ship (Lullaby takes time to build). Starts on its own.
+- And **at least one set of scans reported to Sauvola** (The List: `list_paid` not empty, or the List over), so the
+  crew has met the Hollow as people with registries before the finale. Waived if the GM has disabled the List.
+  **Mission criteria** shows it ("now: yes/no").
 - The Works hail the crew ("Lullaby is built... Come to Hob's Landing when you can."; the ship log if the hail can't
   get through), and a hook rumor at Independent ports. Objective "Hob's Landing".
 

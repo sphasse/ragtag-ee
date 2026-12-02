@@ -991,19 +991,28 @@ local function _available()
     return ok
 end
 
+-- The crew has reported at least one set of scans to Sauvola (the List): they have met the Hollow as people
+-- with registries before the finale. Waived when the GM has disabled the List, so the finale can't be stuck.
+function M.listReported()
+    if MISSIONS._enabled["list"] == false then return true end
+    return (RT.flag("list_paid") or "") ~= "" or RT.flag("list_arc_done") ~= nil
+end
+
 M.triggers = {
     not_flagged    = {"maw_arc_done"},
     requires       = _available,
     requires_label = "The Hob Works funded (Lullaby being built)",
     custom = function()
-        if not _available() then return false end
+        if not _available() or not M.listReported() then return false end
         return _jobsDone() - (RT.flag("maw_jobs_base") or _jobsDone()) >= M.JOBS_AFTER_FUNDED
     end,
     custom_label = function()
         local base = RT.flag("maw_jobs_base")
         local n = base ~= nil and math.max(0, _jobsDone() - base) or 0
         local now = n >= M.JOBS_AFTER_FUNDED and (M.JOBS_AFTER_FUNDED .. "+") or tostring(n)
-        return M.JOBS_AFTER_FUNDED .. " board jobs done by the primary ship since then  (now: " .. now .. ")"
+        return M.JOBS_AFTER_FUNDED .. " board jobs done by the primary ship since then  (now: " .. now .. "), and "
+            .. "at least one set of scans reported to Sauvola (The List)  (now: "
+            .. (M.listReported() and "yes" or "no") .. ")"
     end,
 }
 
@@ -1028,7 +1037,7 @@ M.flags = {
     maw_celebrated     = "the celebration at Hob's after the wake: the Works paid out what was left of Lullaby's budget",
     maw_arc_done       = 'outcome: "liberation" (KILL_LIMIT or fewer Hollow killed) | "mercy" (more)',
 }
-M.reads = {"hob_arc_done", "list_arc_done"}
+M.reads = {"hob_arc_done", "list_arc_done", "list_paid"}
 M.keep_flags = {"maw_jobs_base"}
 
 M.gm_state_fn = function()
