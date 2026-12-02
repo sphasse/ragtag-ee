@@ -29,9 +29,16 @@ nebulae in it. Nothing is saved.
    where it last heard you, from then on: so you can herd the Hollow, with the ship or a decoy, away from your
    path. Release the beacon, lead them off or go quiet, and come back for it.
 5. **Deploy.** Release the beacon, dock and hail it: "Start the broadcast". 20 seconds later it spreads on its
-   own and the Hollow it reaches go dormant: the Pale Sun faction (the colonists they were), enemy of nobody; hailed, they answer
-   asleep. At 100% the EM
-   readout and the ring go (nothing is listening); "Reset everything" brings them back.
+   own and the Hollow it reaches go dormant: the Pale Sun faction (the colonists they were), enemy of nobody;
+   hailed, next to nothing ("No response."). At 100% the EM readout and the ring go (nothing is listening);
+   "Reset everything" brings them back.
+6. **Sample the sleepers.** At full strength the Lullaby needs deep scans of 5 sleeping ships to wake them
+   safely (their scans are cleared as they fall asleep). The info line counts them ("samples 2/5"); the ship log
+   says when there are enough.
+7. **Wake them.** Dock with Lullaby: "Wake them". The broadcast clears from the inside out (2 minutes): the radar
+   fill and the green sky draw back from the beacon outward, a warm swirl spreads over the cleared area, and each
+   sleeper the front reaches wakes with a flash: scanned for everyone (so it reads friendly on every screen), a
+   new description, and hails answered by people again.
 
 ## The GM screen
 
@@ -43,7 +50,8 @@ nebulae in it. Nothing is saved.
 | ■ / □ decoy probes | Whether launched probes are decoys |
 | Refill probes (8) | Back to eight |
 | Hunt tuning... | The hearing radius (3-10U) at a reference draw (60-240/min), the nebula muffle (x0.2-1.0), decoy life and how far a decoy is heard (4-15U); "Ship's draw..." breaks the ship's draw down (systems, shields, warp, tow); ■ / □ "Range ring on radar"; "Hunting now" counts the hunters |
-| Cure look... | The broadcast's time, radius, sky and each effect (sky, fill, ring, pulses, wisps, dormant) |
+| Wake now (skip samples) | Full strength at once, then the wake |
+| Cure look... | The broadcast's time, radius, sky, wake time, samples needed, and each effect (sky, fill, ring, pulses, wisps, dormant) |
 | Ship → beacon / 12U out / 24U out | Move the ship to watch the front arrive |
 
 ## How it works

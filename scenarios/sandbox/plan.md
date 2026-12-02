@@ -892,8 +892,14 @@ If an arc module is lost, rebuild against these rails:
 - **The Maw becomes Hollow-dense** (the players have not been there yet): the arc's own garrisons replace the
   verse's, enough that the sneak and the decoys matter.
 - **No Concord strike group** (decided after the Maw Lab tries): the sneak in is the mission's challenge.
-- **Sleeping Hollow are the Pale Sun** (a faction, `verse.lua`, enemy of nobody), not Derelict; hailed, they
-  answer asleep (breathing, someone talking in their sleep: `CURE.SLEEP_HAILS`).
+- **Sleeping Hollow are the Pale Sun** (a faction, `verse.lua`, enemy of nobody), not Derelict; hailed, next to
+  nothing ("No response.": `CURE.SLEEP_HAILS`).
+- **Waking them: a second phase at the Lullaby** (built in the Maw Lab, `CURE.wake`). At full strength the beacon
+  needs a sampling of the sleepers: **5 deep scans** of sleeping ships (scans are cleared as they fall asleep).
+  Then dock and "Wake them": the broadcast clears **from the inside out** (the fill and sky draw back from the
+  beacon, a warm swirl spreads over the cleared area) and each sleeper wakes as the front reaches it, **scanned
+  for every faction** (friendly on every screen), with people answering hails again. Still to plan: Sauvola's
+  parents' ship among them, the Ledger's transmission and the endings at dawn, and whether waking is a choice.
 
 ## Decisions made (2026-11-24)
 

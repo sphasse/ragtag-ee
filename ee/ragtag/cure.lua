@@ -20,6 +20,15 @@
 --   CURE.stop()              remove everything it drew (dormant ships stay dormant)
 --   CURE.tick(now)           every frame (or so) from the scenario's update
 --   CURE.onDormant = fn(ship) called once per ship it puts to sleep
+--
+-- The wake (Phase II's second half): once the broadcast is at full strength, CURE.wake() clears it from
+-- the inside out over cfg.wake_secs. The zone becomes a ring whose hole grows from the beacon (no fill,
+-- the normal sky inside it), a warm swirl spreads over the cleared area, the clouds inside it go, and
+-- every sleeper inside the wake's front wakes: scanned for every faction (friendlier on every screen),
+-- a new description, hails answered by people again. At the full radius it all goes ("dawn").
+--   CURE.samples()           sleepers fully scanned by a player ship since they fell asleep
+--   CURE.wake() / CURE.waking() / CURE.awake() / CURE.wakeProgress()
+--   CURE.onWake = fn(ship), CURE.onDawn = fn()
 
 CURE = CURE or {}
 
@@ -48,6 +57,9 @@ CURE.cfg = CURE.cfg or {
     redraw      = 0.5,                  -- seconds between outline redraws
     hollow      = "Hollow",             -- the faction that goes dormant
     dormant     = "Pale Sun",           -- and what it becomes (verse.lua: enemy of nobody)
+    samples     = 5,                    -- sleepers fully scanned (after they fell asleep) before the wake
+    wake_secs   = 120,                  -- seconds for the wake to clear the broadcast, inside out
+    wake_color  = {255, 200, 120, 255}, -- the swirl over the cleared area while the wake spreads
 }
 CURE.effects = CURE.effects or {sky = true, fill = true, ring = true, pulses = true, wisps = false, dormant = true}
 CURE.EFFECT_ORDER = {"sky", "fill", "ring", "pulses", "wisps", "dormant"}
@@ -64,13 +76,32 @@ function CURE.progress()
     return math.min(1, (s.elapsed or 0) / math.max(1, CURE.cfg.secs))
 end
 
-local function _zoneOutline(cx, cy, r)
+-- The zone's outline: a disc, or with `inner` a ring. The engine fills a simple polygon (ear clipping)
+-- and tests "inside" by crossings, so the ring is one polygon with a hair-thin slit: out round the outer
+-- circle one way, back round the inner circle the other. Inside the hole is outside the zone: no fill,
+-- and the normal sky.
+local SLIT = 0.0005
+local function _zoneOutline(cx, cy, r, inner)
     local pts = {}
     local n = CURE.cfg.segments
-    for i = 0, n - 1 do
-        local a = i / n * 2 * math.pi
+    if not inner or inner <= 0 then
+        for i = 0, n - 1 do
+            local a = i / n * 2 * math.pi
+            pts[#pts + 1] = cx + math.cos(a) * r
+            pts[#pts + 1] = cy + math.sin(a) * r
+        end
+        return pts
+    end
+    local span = 2 * math.pi - 2 * SLIT
+    for i = 0, n do
+        local a = SLIT + i / n * span
         pts[#pts + 1] = cx + math.cos(a) * r
         pts[#pts + 1] = cy + math.sin(a) * r
+    end
+    for i = n, 0, -1 do
+        local a = SLIT + i / n * span
+        pts[#pts + 1] = cx + math.cos(a) * inner
+        pts[#pts + 1] = cy + math.sin(a) * inner
     end
     return pts
 end
@@ -96,7 +127,8 @@ local function _drawZone()
         s.zone = Zone()
         _styleZone()
     end
-    pcall(function() s.zone:setPoints(table.unpack(_zoneOutline(cx, cy, s.r))) end)
+    local ok, err = pcall(function() s.zone:setPoints(table.unpack(_zoneOutline(cx, cy, s.r, s.wake_r))) end)
+    s.zone_err = (not ok) and tostring(err) or nil
 end
 
 local function _drawRing()
@@ -108,16 +140,19 @@ local function _drawRing()
     end
     if not _valid(s.beacon) then return end
     local cx, cy = s.beacon:getPosition()
-    local icon_r = s.r / CURE.cfg.ring_reach
+    -- Sleeping: the swirl on the broadcast's front. Waking: a warm swirl on the wake's front instead.
+    local waking = s.wake_r ~= nil
+    local icon_r = (waking and s.wake_r or s.r) / CURE.cfg.ring_reach
+    if _valid(s.ring) and s.ring_waking ~= waking then s.ring:destroy(); s.ring = nil end
     if not _valid(s.ring) then
         local e = createEntity()
         e.components = {
             transform = {},
             never_radar_blocked = {},
             radar_trace = {icon = CURE.cfg.ring_icon, min_size = 0, max_size = 8192, radius = icon_r,
-                color = CURE.cfg.ring_color, blend_add = true},
+                color = waking and CURE.cfg.wake_color or CURE.cfg.ring_color, blend_add = true},
         }
-        s.ring = e
+        s.ring, s.ring_waking = e, waking
     end
     s.ring:setPosition(cx, cy)
     pcall(function() s.ring.components.radar_trace.radius = icon_r end)
@@ -175,20 +210,33 @@ local function _wisps(now)
     end
 end
 
--- What a sleeping ship answers with (one at random each hail).
+-- What a sleeping ship answers with (one at random each hail): next to nothing.
 CURE.SLEEP_HAILS = {
-    "The channel opens on its own. No voice: slow breathing, many people, close to the pickup. Then the carrier drops.",
-    "A low hum on the Lullaby's frequency, and under it, faintly, someone talking in their sleep. You can't make out the words.",
-    "Static, and a tone that rises and falls like a lullaby. Nobody aboard is awake to answer.",
-    "Their comms system acknowledges the hail automatically. Life support: nominal. Crew: unresponsive. Nothing else.",
-    "A child's voice, half asleep: \"...is it morning?\" Then only breathing.",
+    "No response.",
+    "No response. The channel is open; nobody is on it.",
+    "No response. Their comms acknowledge the hail automatically, and nothing else.",
 }
+
+-- And a ship the wake has reached.
+CURE.WAKE_HAILS = {
+    "\"Who is this? What system is this? The last thing I remember is the evening shift on the colony.\"",
+    "\"We're awake. Most of us. Can you tell us how long... no. Don't tell us yet.\"",
+    "\"Our medic says everyone aboard is alive. Thin, weak, but alive. Thank you, whoever you are.\"",
+    "\"Why is this ship armed? We grew grain. Why are the guns warm?\"",
+    "\"Please don't go far. We don't know where we are, and we don't remember how to fly her.\"",
+}
+CURE.WAKE_DESCRIPTION = "A Pale Sun colony ship, its crew awake again after years as the Hollow. Weak, disoriented, unarmed in spirit if not in fact."
 
 local function _sleepComms(comms_source, comms_target)
     setCommsMessage(CURE.SLEEP_HAILS[math.random(#CURE.SLEEP_HAILS)])
 end
 
--- Hollow ships inside the front go to sleep.
+local function _wakeComms(comms_source, comms_target)
+    setCommsMessage(CURE.WAKE_HAILS[math.random(#CURE.WAKE_HAILS)])
+end
+
+-- Hollow ships inside the front go to sleep. Their scan is cleared: a sample of the sleepers is the
+-- crew's to take (CURE.samples), scanned asleep.
 function CURE.sleep(ship)
     if not _valid(ship) then return false end
     pcall(function()
@@ -196,7 +244,10 @@ function CURE.sleep(ship)
         ship:orderIdle()
         ship.components.weapons_target = nil
     end)
-    pcall(function() ship:setCommsFunction(_sleepComms) end)
+    pcall(function() ship:setScanned(false) end)
+    pcall(function() ship:setCommsScript(""):setCommsFunction(_sleepComms) end)
+    CURE.state.sleepers = CURE.state.sleepers or {}
+    CURE.state.sleepers[#CURE.state.sleepers + 1] = ship
     if CURE.effects.pulses then
         local x, y = ship:getPosition()
         _flash(x, y, 250)
@@ -213,6 +264,90 @@ local function _dormant()
     for _, obj in ipairs(getObjectsInRadius(cx, cy, s.r)) do
         if isObjectType(obj, "CpuShip") and obj:getFaction() == CURE.cfg.hollow then CURE.sleep(obj) end
     end
+end
+
+-- ── The wake ─────────────────────────────────────────────────────────────────
+-- Sleepers fully scanned by a player ship since they fell asleep.
+function CURE.samples()
+    local n = 0
+    for _, ship in ipairs(CURE.state.sleepers or {}) do
+        if _valid(ship) then
+            for _, p in ipairs(RT.players or {}) do
+                local ok, yes = pcall(function() return _valid(p) and ship:isFullyScannedBy(p) end)
+                if ok and yes then n = n + 1; break end
+            end
+        end
+    end
+    return n
+end
+
+function CURE.waking() return CURE.state.wake_r ~= nil and not CURE.state.dawn end
+function CURE.awake() return CURE.state.dawn == true end
+function CURE.wakeProgress()
+    local s = CURE.state
+    if s.dawn then return 1 end
+    if not s.wake_r then return 0 end
+    return math.min(1, (s.wake_elapsed or 0) / math.max(1, CURE.cfg.wake_secs))
+end
+
+-- The broadcast, at full strength, starts the wake: the effects clear from the beacon outward and the
+-- sleepers wake as the front reaches them. False if the broadcast is not at full strength.
+function CURE.wake()
+    local s = CURE.state
+    if not _valid(s.beacon) or CURE.progress() < 1 or s.wake_r then return false end
+    s.wake_r, s.wake_elapsed, s.woke = CURE.cfg.start_u * U, 0, 0
+    s.awake_ships = {}
+    return true
+end
+
+-- A sleeper the wake reaches: awake, and scanned for everyone (the crew can read what it is: friendlier).
+function CURE.wakeShip(ship)
+    local s = CURE.state
+    if not _valid(ship) or (s.awake_ships and s.awake_ships[ship]) then return false end
+    s.awake_ships = s.awake_ships or {}
+    s.awake_ships[ship] = true
+    pcall(function() ship:setScanned(true) end)
+    pcall(function() ship:setDescription(CURE.WAKE_DESCRIPTION) end)
+    pcall(function() ship:setCommsScript(""):setCommsFunction(_wakeComms) end)
+    local x, y = ship:getPosition()
+    _flash(x, y, 250)
+    s.woke = (s.woke or 0) + 1
+    if CURE.onWake then pcall(CURE.onWake, ship) end
+    return true
+end
+
+local function _wakeShips()
+    local s = CURE.state
+    local cx, cy = s.beacon:getPosition()
+    for _, ship in ipairs(s.sleepers or {}) do
+        if _valid(ship) and not s.awake_ships[ship] then
+            local x, y = ship:getPosition()
+            if (x - cx) ^ 2 + (y - cy) ^ 2 <= s.wake_r ^ 2 then CURE.wakeShip(ship) end
+        end
+    end
+    -- The clouds inside the wake go.
+    local keep = {}
+    for _, w in ipairs(s.wisps or {}) do
+        local gone = true
+        if _valid(w.e) then
+            local x, y = w.e:getPosition()
+            if (x - cx) ^ 2 + (y - cy) ^ 2 > s.wake_r ^ 2 then gone = false; keep[#keep + 1] = w
+            else w.e:destroy() end
+        end
+    end
+    s.wisps = keep
+end
+
+-- The wake has cleared everything: the zone, the swirl and the clouds go; the sleepers are all awake.
+local function _dawn()
+    local s = CURE.state
+    s.wake_r = s.r
+    _wakeShips()
+    if _valid(s.zone) then s.zone:destroy() end
+    if _valid(s.ring) then s.ring:destroy() end
+    for _, w in ipairs(s.wisps or {}) do if _valid(w.e) then w.e:destroy() end end
+    s.zone, s.ring, s.wisps, s.dawn = nil, nil, {}, true
+    if CURE.onDawn then pcall(CURE.onDawn) end
 end
 
 function CURE.start(beacon)
@@ -241,16 +376,23 @@ function CURE.tick(now)
     if not _valid(s.beacon) then CURE.stop(); return end
     local dt = math.max(0, now - (s.last or now))
     s.last = now
+    if s.dawn then return end
     if not s.paused then s.elapsed = (s.elapsed or 0) + dt end
     local start, full = CURE.cfg.start_u * U, CURE.cfg.max_u * U
     s.r = start + (full - start) * CURE.progress()
+    if s.wake_r then
+        if not s.paused then s.wake_elapsed = (s.wake_elapsed or 0) + dt end
+        if CURE.wakeProgress() >= 1 then _dawn(); return end
+        s.wake_r = start + (s.r - start) * CURE.wakeProgress()
+    end
     if now >= (s.next_draw or 0) then
         s.next_draw = now + CURE.cfg.redraw
+        _dormant()
+        if s.wake_r then _wakeShips() end
         _drawZone()
         _drawRing()
-        _dormant()
     end
-    if not s.paused then
+    if not s.paused and not s.wake_r then
         _pulse(now)
         _wisps(now)
     end

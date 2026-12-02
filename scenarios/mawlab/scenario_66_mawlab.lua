@@ -73,6 +73,31 @@ local function _beaconComms(source, target)
         setCommsMessage("Lullaby, Phase II reversal transmitter. Dock to bring it up.")
         return
     end
+    if CURE.awake() then
+        setCommsMessage("Lullaby: the broadcast is off. Every ship it reached is awake.")
+        return
+    end
+    if CURE.waking() then
+        setCommsMessage(string.format("Lullaby is waking them: %d%%. Give them room.", math.floor(CURE.wakeProgress() * 100)))
+        return
+    end
+    if CURE.state.beacon and CURE.progress() >= 1 then
+        local n, need = CURE.samples(), CURE.cfg.samples
+        if n < need then
+            setCommsMessage(string.format("Lullaby: at full strength. Everything in range is asleep.\n\n"
+                .. "To wake them safely it needs a sampling of the sleepers: deep scans of %d of them. "
+                .. "%d so far. Scan sleeping ships (they read as the Pale Sun now) and come back.", need, n))
+            return
+        end
+        setCommsMessage(string.format("Lullaby: at full strength, and %d sleepers sampled. "
+            .. "The wake can be tuned to them. Ready to bring them back.", n))
+        addCommsReply("Wake them", function()
+            CURE.wake()
+            setCommsMessage("The broadcast is changing. It will ease off from here outward, "
+                .. "and they will wake as it does. Watch the sky.")
+        end)
+        return
+    end
     if S.unfold_until or CURE.state.beacon then
         setCommsMessage("Lullaby is already running. Get clear of it.")
         return
@@ -171,7 +196,7 @@ end
 
 local function _reset()
     CURE.stop()
-    S.unfold_until = nil
+    S.unfold_until, S.told_full, S.told_samples = nil, nil, nil
     _info(nil)
     _spawnBeacon()
     _spawnField()
@@ -230,6 +255,8 @@ showCure = function()
     addGMFunction("← Back", function() showGM() end)
     addGMFunction("Time: " .. CURE.cfg.secs .. "s", function() CURE.cfg.secs = _cycle(TIMES, CURE.cfg.secs); showCure() end)
     addGMFunction("Radius: " .. CURE.cfg.max_u .. "U", function() CURE.cfg.max_u = _cycle(RADII, CURE.cfg.max_u); showCure() end)
+    addGMFunction("Wake time: " .. CURE.cfg.wake_secs .. "s", function() CURE.cfg.wake_secs = _cycle(TIMES, CURE.cfg.wake_secs); showCure() end)
+    addGMFunction("Samples: " .. CURE.cfg.samples, function() CURE.cfg.samples = _cycle({1, 3, 5, 8}, CURE.cfg.samples); showCure() end)
     addGMFunction("Sky: " .. CURE.cfg.sky, function()
         CURE.cfg.sky = _cycle(SKIES, CURE.cfg.sky); CURE.styleZone(); showCure()
     end)
@@ -253,6 +280,15 @@ showGM = function()
     end)
     if running then
         addGMFunction(CURE.state.paused and "Resume" or "Pause", function() CURE.pause(not CURE.state.paused); showGM() end)
+        if not CURE.waking() and not CURE.awake() then
+            addGMFunction("Wake now (skip samples)", function()
+                if CURE.progress() < 1 then CURE.state.elapsed = CURE.cfg.secs end   -- full strength first
+                CURE.state.next_draw = 0
+                CURE.tick(getScenarioTime())
+                CURE.wake()
+                showGM()
+            end)
+        end
     end
     addGMFunction("Reset everything", function() _reset(); showGM() end)
     addGMFunction("Hollow: " .. LAB.hollow_mode, function()
@@ -303,6 +339,23 @@ function update(delta)
         _next_info = now + 1
         if S.unfold_until then
             _info(string.format("Lullaby: broadcast in %d s", math.ceil(S.unfold_until - now)))
+        elseif CURE.awake() then
+            _info(string.format("Lullaby: done, %d awake", CURE.state.woke or 0))
+        elseif CURE.waking() then
+            _info(string.format("Lullaby: waking %d%%, %d awake", math.floor(CURE.wakeProgress() * 100),
+                CURE.state.woke or 0))
+        elseif CURE.state.beacon and CURE.progress() >= 1 then
+            local n = CURE.samples()
+            _info(string.format("Lullaby: %d asleep, samples %d/%d", CURE.state.slept or 0, n, CURE.cfg.samples))
+            if not S.told_full then
+                S.told_full = true
+                RT.shipLog("[Lullaby] Full strength. To wake them it needs deep scans of "
+                    .. CURE.cfg.samples .. " sleeping ships.", "#80FFC0")
+            end
+            if n >= CURE.cfg.samples and not S.told_samples then
+                S.told_samples = true
+                RT.shipLog("[Lullaby] Enough samples. Dock with Lullaby to wake them.", "#80FFC0")
+            end
         elseif CURE.state.beacon then
             _info(string.format("Lullaby: %d%%, %.1fU, %d asleep", math.floor(CURE.progress() * 100),
                 CURE.radius() / U, CURE.state.slept or 0))

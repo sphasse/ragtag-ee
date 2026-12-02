@@ -87,6 +87,44 @@ T.step("full", function()
     saved.wisps = CURE.state.wisps
 end)
 
+-- The wake: sleepers sampled by scanning, then the broadcast clears from the inside out and they wake.
+T.step("samples, then the wake starts", function()
+    T.eq("samples: none yet (scans cleared at sleep)", CURE.samples(), 0)
+    near:setScanStateByFaction(T.P():getFaction(), "fullscan")
+    T.eq("samples: one scanned sleeper", CURE.samples(), 1)
+    T.check("a sleeper: no answer to speak of", CURE.SLEEP_HAILS[1]:find("No response") ~= nil)
+    CURE.effects.ring = true
+    CURE.cfg.wake_secs = 4
+    T.check("wake: starts", CURE.wake())
+    T.check("wake: waking", CURE.waking() and not CURE.awake())
+    T.check("wake: only once", not CURE.wake())
+end)
+
+tickFor("half the wake", 2)
+T.step("the wake spreads from the beacon", function()
+    local s = CURE.state
+    T.check("wake: the front out from the beacon", s.wake_r > 2 * U and s.wake_r < 5 * U, s.wake_r)
+    T.check("wake: the zone still there (a ring)", s.zone and s.zone:isValid())
+    T.check("wake: the ring outline accepted", s.zone_err == nil, tostring(s.zone_err))
+    T.check("wake: the warm swirl", s.ring and s.ring:isValid() and s.ring_waking == true)
+    T.check("near: awake", s.awake_ships[near] == true)
+    T.check("near: scanned by everyone", near:isFullyScannedByFaction("Concord") and near:isFullyScannedByFaction("Independent"))
+    T.check("mid: still asleep", s.awake_ships[mid] == nil)
+    T.check("mid: not scanned yet", not mid:isFullyScannedByFaction("Concord"))
+    T.eq("far: never asleep, never woken", s.awake_ships[far], nil)
+end)
+
+tickFor("the rest of the wake", 3)
+T.step("dawn", function()
+    local s = CURE.state
+    T.check("dawn: done", CURE.awake() and not CURE.waking())
+    T.check("dawn: the zone gone", not saved.zone:isValid())
+    T.check("dawn: the swirl gone", s.ring == nil)
+    T.eq("dawn: both sleepers awake", s.woke, 2)
+    T.check("mid: awake and scanned", s.awake_ships[mid] == true and mid:isFullyScannedByFaction("Concord"))
+    T.eq("woken: still the Pale Sun", mid:getFaction(), "Pale Sun")
+end)
+
 T.step("stop", function()
     CURE.stop()
     T.check("stopped", not CURE.running())
