@@ -29,6 +29,10 @@
 --   CURE.samples()           sleepers fully scanned by a player ship since they fell asleep
 --   CURE.wake() / CURE.waking() / CURE.awake() / CURE.wakeProgress()
 --   CURE.onWake = fn(ship), CURE.onDawn = fn()
+--
+-- The heart: where the beacon must be released (within cfg.release_u) for the broadcast to reach all of it.
+--   CURE.markHeart(x, y [, name]) / CURE.unmarkHeart()   a named radar marker and a dotted release circle
+--   CURE.heartDistance(e) / CURE.canRelease(beacon)
 
 CURE = CURE or {}
 
@@ -60,6 +64,9 @@ CURE.cfg = CURE.cfg or {
     samples     = 5,                    -- sleepers fully scanned (after they fell asleep) before the wake
     wake_secs   = 120,                  -- seconds for the wake to clear the broadcast, inside out
     wake_color  = {255, 200, 120, 255}, -- the swirl over the cleared area while the wake spreads
+    release_u   = 5,                    -- the beacon must be released within this of the heart to start
+    heart_color = {140, 200, 255, 255}, -- the heart's marker and its release circle
+    heart_dots  = 24,
 }
 CURE.effects = CURE.effects or {sky = true, fill = true, ring = true, pulses = true, wisps = false, dormant = true}
 CURE.EFFECT_ORDER = {"sky", "fill", "ring", "pulses", "wisps", "dormant"}
@@ -149,8 +156,10 @@ local function _drawRing()
         e.components = {
             transform = {},
             never_radar_blocked = {},
+            -- Additive blending draws the icon in its own colours (the engine ignores `color` with it), so
+            -- the wake's warm swirl is drawn plain, tinted.
             radar_trace = {icon = CURE.cfg.ring_icon, min_size = 0, max_size = 8192, radius = icon_r,
-                color = waking and CURE.cfg.wake_color or CURE.cfg.ring_color, blend_add = true},
+                color = waking and CURE.cfg.wake_color or CURE.cfg.ring_color, blend_add = not waking},
         }
         s.ring, s.ring_waking = e, waking
     end
@@ -264,6 +273,58 @@ local function _dormant()
     for _, obj in ipairs(getObjectsInRadius(cx, cy, s.r)) do
         if isObjectType(obj, "CpuShip") and obj:getFaction() == CURE.cfg.hollow then CURE.sleep(obj) end
     end
+end
+
+-- ── The heart: where the beacon must be released ─────────────────────────────
+-- A named marker on every radar (its callsign shows on the crews' radars), with a dotted circle of
+-- cfg.release_u round it. Never radar-blocked, so Relay's map shows it from anywhere. Bare traces: no hull,
+-- no scan state, so nobody can select it. Kept apart from CURE.state: a restart of the broadcast keeps it.
+CURE.heart = CURE.heart or {}
+
+local function _mark(x, y, icon, px, name)
+    local e = createEntity()
+    e.components = {
+        transform = {},
+        never_radar_blocked = {},
+        radar_trace = {icon = icon, radius = 10, min_size = px, max_size = px, color = CURE.cfg.heart_color},
+    }
+    if name then e.components.callsign = {callsign = name} end
+    e:setPosition(x, y)
+    return e
+end
+
+function CURE.unmarkHeart()
+    local h = CURE.heart
+    if _valid(h.marker) then h.marker:destroy() end
+    for _, d in ipairs(h.dots or {}) do if _valid(d) then d:destroy() end end
+    CURE.heart = {}
+end
+
+function CURE.markHeart(x, y, name)
+    CURE.unmarkHeart()
+    local h = {x = x, y = y, dots = {}}
+    h.marker = _mark(x, y, "radar/blip.png", 14, name or "Release point")
+    local n, r = CURE.cfg.heart_dots, CURE.cfg.release_u * U
+    for i = 1, n do
+        local a = (i - 1) / n * 2 * math.pi
+        h.dots[i] = _mark(x + math.cos(a) * r, y + math.sin(a) * r, "radar/blip.png", 4)
+    end
+    CURE.heart = h
+    return h
+end
+
+-- How far an entity is from the heart (world units), or nil with no heart marked.
+function CURE.heartDistance(e)
+    local h = CURE.heart
+    if not h.x or not _valid(e) then return nil end
+    local x, y = e:getPosition()
+    return math.sqrt((x - h.x) ^ 2 + (y - h.y) ^ 2)
+end
+
+-- Whether the beacon may start here: within cfg.release_u of the heart (anywhere, with no heart marked).
+function CURE.canRelease(beacon)
+    local d = CURE.heartDistance(beacon)
+    return d == nil or d <= CURE.cfg.release_u * U
 end
 
 -- ── The wake ─────────────────────────────────────────────────────────────────

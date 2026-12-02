@@ -684,7 +684,7 @@ function M.lullabyText()
         "They were very close. The engineering did not stop them; the political fallout of building and deploying it would have been too great.",
         "",
         "HOW IT IS USED (Anton Marchetti's notes)",
-        "1. Tow it in. It travels folded, on a tow beam. The Hollow hunt by electromagnetic output: run the ship quiet (power down, shields off), use the nebulae, and throw decoy probes to pull them away. Release it deep in the Maw.",
+        "1. Tow it in. It travels folded, on a tow beam. The Hollow hunt by electromagnetic output: run the ship quiet (power down, shields off), use the nebulae, and throw decoy probes to pull them away. Release it within 5U of the Maw's heart (marked on your radar as the release point): from there the broadcast reaches all of it.",
         "2. Start the broadcast. Dock and bring it up. It unfolds and starts broadcasting 20 seconds later, and spreads on its own. Get clear and watch: every Hollow ship the front reaches falls asleep.",
         "3. Sample the sleepers. Once it is at full strength, it cannot wake them blind. It needs deep scans of five sleeping ships to tune the wake to them.",
         "4. Wake them. Dock again and start the wake. The broadcast eases off from the beacon outward, and they wake as it does.",

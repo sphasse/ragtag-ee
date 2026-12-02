@@ -28,7 +28,9 @@ nebulae in it. Nothing is saved.
    you are inside your ring. Once you are out of it (a second's listen), it loses you and patrols a 2U loop round
    where it last heard you, from then on: so you can herd the Hollow, with the ship or a decoy, away from your
    path. Release the beacon, lead them off or go quiet, and come back for it.
-5. **Deploy.** Release the beacon, dock and hail it: "Start the broadcast". 20 seconds later it spreads on its
+5. **Deploy.** The heart is marked on every radar ("Release point", the field's centre) with a dotted 5U circle
+   round it, and the info line gives the beacon's distance to it ("Lullaby: 14.2U from the heart (need 5)").
+   Release the beacon within 5U, dock and hail it: "Start the broadcast" (further out, it explains and won't). 20 seconds later it spreads on its
    own and the Hollow it reaches go dormant: the Pale Sun faction (the colonists they were), enemy of nobody;
    hailed, next to nothing ("No response."). At 100% the EM readout and the ring go (nothing is listening);
    "Reset everything" brings them back.
@@ -54,6 +56,7 @@ nebulae in it. Nothing is saved.
 | Hunt tuning... | The hearing radius (3-10U) at a reference draw (60-240/min), the nebula muffle (x0.2-1.0), decoy life and how far a decoy is heard (4-15U); "Ship's draw..." breaks the ship's draw down (systems, shields, warp, tow); ■ / □ "Range ring on radar"; "Hunting now" counts the hunters |
 | Wake now (skip samples) | Full strength at once, then the wake |
 | Cure look... | The broadcast's time, radius, sky, wake time, samples needed, and each effect (sky, fill, ring, pulses, wisps, dormant) |
+| Beacon → heart | The beacon (off the tow) 2U from the heart, the ship beside it |
 | Ship → beacon / 12U out / 24U out | Move the ship to watch the front arrive |
 
 ## How it works

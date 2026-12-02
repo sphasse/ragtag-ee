@@ -355,7 +355,7 @@ local function _dot()
         transform = {},
         never_radar_blocked = {},
         radar_trace = {icon = "radar/blip.png", radius = 10, min_size = HUNT.cfg.ring_px,
-            max_size = HUNT.cfg.ring_px, color = c, blend_add = true},
+            max_size = HUNT.cfg.ring_px, color = c},   -- not blend_add: the engine ignores color with it
     }
     return e
 end

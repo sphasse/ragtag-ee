@@ -894,6 +894,10 @@ If an arc module is lost, rebuild against these rails:
 - **No Concord strike group** (decided after the Maw Lab tries): the sneak in is the mission's challenge.
 - **Sleeping Hollow are the Pale Sun** (a faction, `verse.lua`, enemy of nobody), not Derelict; hailed, next to
   nothing ("No response.": `CURE.SLEEP_HAILS`).
+- **Where to release it** (decided): within **5U of the Maw's heart** (the Maw station stays where it is). The
+  heart shows on every radar as a named marker ("Release point", never radar-blocked, so Relay's map shows it
+  from anywhere) with a dotted 5U circle; an info line gives the beacon's distance; further out the Lullaby
+  won't start and says why. No waypoint (`CURE.markHeart`, `CURE.canRelease`).
 - **Waking them: a second phase at the Lullaby** (built in the Maw Lab, `CURE.wake`). At full strength the beacon
   needs a sampling of the sleepers: **5 deep scans** of sleeping ships (scans are cleared as they fall asleep).
   Then dock and "Wake them": the broadcast clears **from the inside out** (the fill and sky draw back from the

@@ -22,6 +22,7 @@ local LAB = {
     start        = {-32 * U, 0},          -- the ship; the beacon is just ahead of it
     probes       = 8,
     hollow_mode  = "patrolling",          -- "patrolling" | "listening" | "holding" | "attacking"
+    heart        = {0, 0},                -- the Maw's heart: the beacon is released within 5U of it
 }
 local S = {}   -- beacon, hollow = {}, nebulae = {}, unfold_until
 
@@ -68,9 +69,12 @@ end
 -- broadcast, wake them) need the ship docked.
 local function _beaconComms(source, target)
     local docked = source:isDocked(target)
+    local release_u = CURE.cfg.release_u
+    local far_u = (CURE.heartDistance(target) or 0) / U
     if TOW.towedBy(target) then
-        setCommsMessage("Lullaby is on your tow beam, folded.\n\nNext: release it deep in the Maw, "
-            .. "then dock with it to bring it up and start the broadcast.")
+        setCommsMessage(string.format("Lullaby is on your tow beam, folded. %.1fU from the heart.\n\n"
+            .. "Next: release it within %dU of the heart (the release point on your radar), "
+            .. "then dock with it to bring it up and start the broadcast.", far_u, release_u))
         return
     end
     if CURE.awake() then
@@ -116,9 +120,16 @@ local function _beaconComms(source, target)
             math.floor(CURE.progress() * 100), CURE.state.slept or 0, CURE.cfg.samples))
         return
     end
+    if not CURE.canRelease(target) then
+        setCommsMessage(string.format("Lullaby, Phase II reversal transmitter, folded. %.1fU from the heart.\n\n"
+            .. "From here the broadcast won't reach all of them. Next: take it in on your tow beam (Engineering, "
+            .. "within 2U) and release it within %dU of the heart (the release point on your radar), then dock "
+            .. "with it to start the broadcast.", far_u, release_u))
+        return
+    end
     if not docked then
-        setCommsMessage("Lullaby, Phase II reversal transmitter, folded.\n\nNext: take it in on your tow beam "
-            .. "(Engineering, within 2U), release it deep in the Maw, then dock with it to start the broadcast.")
+        setCommsMessage(string.format("Lullaby, Phase II reversal transmitter, folded. %.1fU from the heart: "
+            .. "close enough.\n\nNext: dock with it to start the broadcast.", far_u))
         return
     end
     setCommsMessage("Lullaby, Phase II reversal transmitter. Power is connected. Ready to unfold and broadcast.")
@@ -217,6 +228,7 @@ local function _reset()
     CURE.stop()
     S.unfold_until, S.told_full, S.told_samples = nil, nil, nil
     _info(nil)
+    CURE.markHeart(LAB.heart[1], LAB.heart[2], "Release point")
     _spawnBeacon()
     _spawnField()
     local p = _ship()
@@ -317,6 +329,13 @@ showGM = function()
     addGMFunction("Refill probes (" .. LAB.probes .. ")", function() _refillProbes() end)
     addGMFunction("Hunt tuning...", function() showHunt() end)
     addGMFunction("Cure look...", function() showCure() end)
+    addGMFunction("Beacon → heart", function()
+        if not RT.valid(S.beacon) then return end
+        TOW.withdraw(S.beacon)
+        S.beacon:setPosition(LAB.heart[1] + 2 * U, LAB.heart[2])
+        TOW.offer(S.beacon, {name = "Lullaby"})   -- withdraw lets go and drops the offer
+        _moveShip(2)
+    end)
     addGMFunction("Ship → beacon", function() _moveShip(2) end)
     addGMFunction("Ship → 12U out", function() _moveShip(12) end)
     addGMFunction("Ship → 24U out", function() _moveShip(24) end)
@@ -378,6 +397,14 @@ function update(delta)
         elseif CURE.state.beacon then
             _info(string.format("Lullaby: %d%%, %.1fU, %d asleep", math.floor(CURE.progress() * 100),
                 CURE.radius() / U, CURE.state.slept or 0))
+        elseif RT.valid(S.beacon) and CURE.heartDistance(S.beacon) then
+            -- Before the broadcast: how far the beacon is from the heart.
+            local d = CURE.heartDistance(S.beacon) / U
+            if CURE.canRelease(S.beacon) then
+                _info(string.format("Lullaby: %.1fU from the heart, close enough", d))
+            else
+                _info(string.format("Lullaby: %.1fU from the heart (need %d)", d, CURE.cfg.release_u))
+            end
         end
     end
 end
