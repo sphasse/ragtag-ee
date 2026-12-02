@@ -628,3 +628,6 @@ T.deactivate({
         T.eq("inactive: no rumors", T.rumors("CORSAIR_HOOK") + T.rumors("CORSAIR_DONE"), 0)
     end,
 })
+
+-- Finished in an earlier session: no seed rumors.
+T.settledLater("corsair_arc_done", "CORSAIR_SEED")

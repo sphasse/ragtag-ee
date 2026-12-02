@@ -217,6 +217,39 @@ function T.restart()
     MISSIONS.start(_arc)
 end
 
+-- (Top level, not inside a step.) An arc settled by `flag` (finished or declined) in an earlier session:
+-- a later session has it "inactive" with the flag kept, its triggers never met. It is not waiting, so
+-- its waiting set-up (M.on_load: the `category` seed rumors) is not loaded; with the flag cleared again
+-- (and nothing else settling it) the seeds come back.
+function T.settledLater(flag, category)
+    local M = MISSIONS._registry[_arc]
+    local auto, enabled
+    T.step("later session, " .. flag .. " set", function()
+        auto, M.auto_start = M.auto_start, false   -- waiting stays waiting when the triggers are met
+        enabled = MISSIONS._enabled[_arc]
+        MISSIONS.setEnabled(_arc, true)            -- (a disabled arc is never loaded anyway)
+        RT.flag(flag, true)
+        MISSIONS.cancel(_arc)
+        T.eq("later session: the arc is inactive", MISSIONS._status[_arc], "inactive")
+    end)
+    T.wait(0.5)
+    T.step("later session, " .. flag .. ": no seeds", function()
+        T.check("later session: settled (" .. flag .. ")", MISSIONS.settled(_arc))
+        T.check("later session: not loaded", not MISSIONS._loaded[_arc])
+        T.eq("later session: no " .. category .. " rumors", T.rumors(category), 0)
+        RT.clearFlag(flag)
+    end)
+    T.wait(0.5)
+    T.step("later session, " .. flag .. " cleared: waiting again", function()
+        M.auto_start = auto
+        if not MISSIONS.settled(_arc) then          -- (another of its flags may still settle it)
+            T.check("waiting: loaded", MISSIONS._loaded[_arc])
+            T.check("waiting: " .. category .. " rumors back", T.rumors(category) > 0, T.rumors(category))
+        end
+        MISSIONS.setEnabled(_arc, enabled)
+    end)
+end
+
 -- Press one of the arc's GM helper buttons by label (only offered in its phases, as in the menu).
 function T.action(label)
     local M = MISSIONS._registry[_arc]

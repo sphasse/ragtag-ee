@@ -548,3 +548,6 @@ T.deactivate({
         end
     end,
 })
+
+-- Finished in an earlier session: no seed rumors.
+T.settledLater("hob_arc_done", "HOB_SEED")

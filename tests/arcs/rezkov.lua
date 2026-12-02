@@ -202,3 +202,8 @@ T.deactivate({
         T.check("inactive: profiles forgotten", not SCIDB.known("thresh_profile") and not SCIDB.known("rezkov_profile"))
     end,
 })
+
+-- Finished, or declined, in an earlier session: no seed rumors (they were told every session after).
+-- (rezkov_declined is still set from the "-> Inactive" above, so the first run cannot bring them back.)
+T.settledLater("rezkov_arc_done", "REZKOV_SEED")
+T.settledLater("rezkov_declined", "REZKOV_SEED")

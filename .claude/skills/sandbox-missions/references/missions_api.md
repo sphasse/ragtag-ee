@@ -42,8 +42,8 @@ Add `require("ragtag/missions/<name>.lua")` to `ee/ragtag/missions.lua`.
 | `M.init_state()` | function | Returns fresh mutable state table for each run |
 | `M.resolve(st)` | function | Called when entering the terminal `"done"` phase |
 | `M.on_cancel(st)` | function | Called on `MISSIONS.cancel(id)`; clean up world objects here |
-| `M.on_load(st)` | function | Optional. Runs once when the arc is enabled and *waiting* (inactive/triggered), i.e. before its trigger is met. Use it to seed vague rumors (`RUMORS.add{priority=2, category="X_SEED"}`). Must be idempotent (remove the category first). Re-runs after a cancel. |
-| `M.on_unload(st)` | function | Optional. Runs when the arc starts or is GM-disabled (`MISSIONS.setEnabled(id,false)`, "Disable arc" button). Undo what `on_load` did. |
+| `M.on_load(st)` | function | Optional. Runs once when the arc is enabled and *waiting* (inactive/triggered), i.e. before its trigger is met. Use it to seed vague rumors (`RUMORS.add{priority=2, category="X_SEED"}`). Must be idempotent (remove the category first). Re-runs after a cancel. Not run for a settled arc (`MISSIONS.settled(id)`: one of its `triggers.not_flagged` flags is set, i.e. finished or declined, usually in an earlier session, when its status is "inactive" but it can never start). Test with `T.settledLater(flag, category)`. |
+| `M.on_unload(st)` | function | Optional. Runs when the arc starts, is GM-disabled (`MISSIONS.setEnabled(id,false)`, "Disable arc" button) or becomes settled. Undo what `on_load` did. |
 
 ### Phase definition
 

@@ -544,3 +544,6 @@ T.deactivate({
         T.eq("inactive: the gun platforms are Relic again", platformFactions().Relic, 3)
     end,
 })
+
+-- Finished in an earlier session: no seed rumors (they were told every session after).
+T.settledLater("boneyard_arc_done", "BONEYARD_SEED")

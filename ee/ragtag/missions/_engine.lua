@@ -127,6 +127,19 @@ end
 -- runs when it starts, is disabled, or is otherwise no longer waiting. A cancel
 -- returns the mission to waiting, so it loads again. Both hooks must be idempotent
 -- (the engine does not persist across a scenario restart).
+--
+-- An arc that can never start (one of its triggers' not_flagged flags is set: finished or declined,
+-- usually in an earlier session) is not waiting, though its status stays "inactive" (its triggers
+-- are never met, so it is not restarted and routed to "done"): it is not loaded, so its seeds are
+-- not told forever after.
+function MISSIONS.settled(id)
+    local M = MISSIONS._registry[id]
+    local t = M and M.triggers
+    for _, flag in ipairs(t and t.not_flagged or {}) do
+        if RT.flag(flag) then return true end
+    end
+    return false
+end
 function MISSIONS._load(id)
     local M = MISSIONS._registry[id]
     if not M or MISSIONS._loaded[id] then return end
@@ -302,8 +315,9 @@ function MISSIONS.update(delta)
         _watchRequires(id)
         local status = MISSIONS._status[id]
 
-        -- Lifecycle: waiting + enabled missions are loaded (e.g. seed rumors in place).
-        if (status == "inactive" or status == "triggered") and MISSIONS._enabled[id] then
+        -- Lifecycle: waiting + enabled missions are loaded (e.g. seed rumors in place); a finished or
+        -- declined arc is not waiting (MISSIONS.settled).
+        if (status == "inactive" or status == "triggered") and MISSIONS._enabled[id] and not MISSIONS.settled(id) then
             MISSIONS._load(id)
         else
             MISSIONS._unload(id)

@@ -632,3 +632,6 @@ T.deactivate({
         T.check("inactive: Thresh profile forgotten", not SCIDB.known("thresh_profile"))
     end,
 })
+
+-- Finished in an earlier session: no seed rumors.
+T.settledLater("ledger_arc_done", "LEDGER_SEED")
