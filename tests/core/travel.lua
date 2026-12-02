@@ -36,6 +36,13 @@ for _, id in ipairs(MISSIONS._order) do
                         local pv = RT.find("Port Vesper")
                         local x, y = pv:getPosition()
                         T.P():setPosition(x + 300, y)
+                        -- Repaired first: some arcs' jumps spawn hostiles, the test ship can't die but its
+                        -- systems can, and the engine won't undock with impulse under 10% (a CI run failed
+                        -- every press after one arc's jump shot it out).
+                        for _, sys in ipairs({"impulse", "maneuver", "warp", "jumpdrive", "frontshield", "rearshield",
+                                              "beamweapons", "missilesystem", "reactor"}) do
+                            pcall(function() T.P():setSystemHealth(sys, 1.0); T.P():setSystemPower(sys, 1.0) end)
+                        end
                         local dp = T.P().components.docking_port
                         dp.target = pv
                         dp.state = "docked"
@@ -58,6 +65,19 @@ for _, id in ipairs(MISSIONS._order) do
     end
     T.step(id .. ": back to inactive", function() MISSIONS.gmDeactivate(id) end)
 end
+
+-- A crippled ship (impulse shot out: the engine refuses to undock it) still goes where the GM sends it.
+T.step("travel undocks a crippled ship", function()
+    local pv = RT.find("Port Vesper")
+    local x, y = pv:getPosition()
+    T.P():setPosition(x + 300, y)
+    local dp = T.P().components.docking_port
+    dp.target, dp.state = pv, "docked"
+    T.P():setSystemHealth("impulse", 0.0)
+    ARC.shipTo("Lastchance Outpost")
+    T.check("crippled: undocked", not T.P():isDocked(pv))
+    T.P():setSystemHealth("impulse", 1.0)
+end)
 
 T.step("every travel button was offered somewhere", function()
     T.check("there are travel buttons", #offered >= 15, #offered)

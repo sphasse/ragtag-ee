@@ -246,6 +246,8 @@ function ARC.shipTo(target, dist)
     end
     local dp = p.components.docking_port
     if dp and dp.state ~= "not_docking" then pcall(function() p:commandUndock() end) end
+    -- The engine refuses to undock with impulse under 10% (a damaged ship): a GM moving it means it.
+    if dp and dp.state ~= "not_docking" then pcall(function() dp.state = "not_docking" end) end
     local px, py = p:getPosition()
     local dx, dy = px - tx, py - ty
     local d = math.sqrt(dx * dx + dy * dy)
