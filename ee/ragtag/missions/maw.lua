@@ -173,8 +173,8 @@ end
 -- point, and round the route) keeps MINE_CLEAR from all of them. Blind patrols that crossed the ring
 -- kept blowing themselves up.
 M.MINE_CLEAR = 1500
--- And of anything armed that would shoot them: Lastchance's defense platforms reach into the Maw (one
--- 9U from the heart; lastchance_defense.lua), and a test run lost field ships to them.
+-- And of anything armed that would shoot them (Lastchance's defense platforms, just outside the Maw's edge
+-- since 2026-12-02: they used to reach 9U from the heart, and a test run lost field ships to them).
 M.GUN_CLEAR = 7000
 local function _hazards()
     local out = {}

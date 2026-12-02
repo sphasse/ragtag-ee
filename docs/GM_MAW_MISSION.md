@@ -62,9 +62,10 @@ the ship is inside its ring and patrols round where it lost it (the crew herds t
 The heart is marked on every radar: a blue **Release point** at the Maw's centre (156, 109) U, with a dotted 5U
 circle. It is inside the verse's **minefield**, a ring of 34 mines 12U round the Maw station (151, 114) with one 40°
 gap to the north-north-east: the crew has to bring Lullaby (trailing 1.5U on the beam) through the gap or between
-mines. Lastchance's defense platforms reach into the Maw too (one at (148, 105), 9U from the heart): Independent,
-so they shoot Hollow, not the crew. While the arc owns the Maw its asteroids don't explode on touch (they are still
-solid), and the field's posts and patrol routes keep 1.5U from every mine and 7U from the platforms; Hollow chasing the crew can still run into one (a death with no player
+mines. Lastchance's three defense platforms stand just outside the Maw's edge on the Lastchance side (Independent:
+they shoot Hollow that chase the crew out, not the crew). While the arc owns the Maw its asteroids don't explode on
+touch (they are still solid), and the field's posts and patrol routes keep 1.5U from every mine and 7U from anything
+armed that isn't Hollow; Hollow chasing the crew can still run into one (a death with no player
 instigator does not count against the ending, and that ship is back next session). Hailed from anywhere, Lullaby gives its distance and the next step. Released within 5U and docked: **Start
 the broadcast** → broadcast. Further out it explains and won't.
 
@@ -172,8 +173,9 @@ killed), both hidden.
   too long? Is the minefield round the heart a good puzzle or a trap for Lullaby?
 - History (2026-12-02, review before the first playtest): the field spawned on and patrolled through the Maw's
   asteroids and minefield and lost several ships a minute to them (the Maw Lab has neither). Now the asteroids are
-  defused while the arc runs and patrols keep clear of the mines (`M.MINE_CLEAR`) and of Lastchance's defense
-platforms, which reach into the Maw (`M.GUN_CLEAR`). A lost Lullaby used to make the
+  defused while the arc runs and patrols keep clear of the mines (`M.MINE_CLEAR`) and of anything armed
+(`M.GUN_CLEAR`). Lastchance's defense platforms, which ran in a line into the Maw (the last 9U from its heart), were
+moved to an arc just outside its edge (`verse/extensions/lastchance_defense.lua`). A lost Lullaby used to make the
   whole field vanish; it now stands down. Field deaths are logged (`[MAW] field ship ... destroyed by ...`).
 
 ### Testing
