@@ -2,7 +2,7 @@
 
 A Phase II story arc of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
 players. Module: `ee/ragtag/missions/boneyard.lua` (the fight: `BATTLE.annex` in
-`ee/ragtag/battle.lua`). Back to the [GM guide](GM_GUIDE.md).
+`ee/ragtag/world/shared/battle.lua`). Back to the [GM guide](GM_GUIDE.md).
 
 ## Premise
 
@@ -201,7 +201,7 @@ Science DB with the archive: **Hollow true nature**, **Ashgrave Research** and *
 
 ### The Annex fight
 
-`BATTLE.annex` in `ee/ragtag/battle.lua`, tuned by `BATTLE.ANNEX`; the Battle Lab's Annex mode
+`BATTLE.annex` in `ee/ragtag/world/shared/battle.lua`, tuned by `BATTLE.ANNEX`; the Battle Lab's Annex mode
 (`scenarios/_battlelab`, parked) runs the same code. Positions are relative to the Annex.
 
 - **Concord battle group** (`Concord Hostile`): seven ships, Atlantis X23 and Phobos T3 alternating,

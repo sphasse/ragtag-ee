@@ -432,7 +432,8 @@ ARC_DUPLICATES = [
     (re.compile(r'RT\.voice\.(hail|log)\('), "ARC.hail(RT.voice.get(id), text, name) / ARC.log (arc ship only)"),
 ]
 # Mission-layer names that must not appear in the layers below it.
-CORE_FILES = ["core.lua", "verse.lua", "voice.lua", "stats.lua", "ship_templates.lua", "battle.lua", "platforms.lua"]
+CORE_FILES = ["core.lua", "verse.lua", "stats.lua", "ship_templates.lua"]
+CORE_DIRS = ["core", "world/shared"]   # every file in these too (world/shared/: tow, hollow, platforms, battle, voice)
 
 
 def check_arc_helpers() -> None:
@@ -448,9 +449,13 @@ def check_arc_helpers() -> None:
                 line = text.count("\n", 0, m.start()) + 1
                 errors.append(f"ee/ragtag/missions/{f.name}:{line}: use {use} from missions/_helpers.lua "
                               f"instead of `{m.group(0)}`")
-    core = [ROOT / "ee" / "ragtag" / name for name in CORE_FILES] + sorted((ROOT / "ee" / "ragtag" / "core").glob("*.lua"))
+    core = [ROOT / "ee" / "ragtag" / name for name in CORE_FILES]
+    for d in CORE_DIRS:
+        core += sorted((ROOT / "ee" / "ragtag" / d).glob("*.lua"))
     for f in core:
         if not f.exists():
+            errors.append(f"tools/check.py: CORE_FILES names ee/ragtag/{f.relative_to(ROOT / 'ee' / 'ragtag')}, "
+                          f"which does not exist (moved? update CORE_FILES / CORE_DIRS)")
             continue
         name = str(f.relative_to(ROOT / "ee" / "ragtag"))
         code = "\n".join(line.split("--", 1)[0] for line in f.read_text(encoding="utf-8").splitlines())

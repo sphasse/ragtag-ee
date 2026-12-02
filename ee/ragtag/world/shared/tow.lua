@@ -1,4 +1,4 @@
--- ee/ragtag/tow.lua
+-- ee/ragtag/world/shared/tow.lua
 -- TOW: a tow beam. Anything can be offered for towing (a broken-down ship, a comet fragment); a
 -- player ship within REACH of it gets an "Attach tow beam" button on Engineering (and Single Pilot).
 -- Attached, the object hangs LENGTH behind the ship and follows it: the engine's orbit component with

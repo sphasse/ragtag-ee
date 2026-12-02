@@ -188,8 +188,8 @@ killed), both hidden.
   again); `maw_started` → broadcast (restarts it); briefed and not lost → haul; else hook.
 - Tuning: `M.HEART` (156, 109) U, `M.MAW_R` 39U, `M.BROADCAST_U` 45, `M.BROADCAST_SECS` 240, `M.FIELD` 36,
   `M.FIELD_MIN_U` 3, `M.CLEAR_OF_LASTCHANCE` 22U, `M.MINE_CLEAR` 1.5U, `M.GUN_CLEAR` 7U, `M.PROBES` 8, `M.UNFOLD_SECS` 20, `M.REBUILD_COST` 5000,
-  `M.KILL_LIMIT` 6, `M.PAY` 1000, `M.REP` 500, `M.SHOW_U` 10. The hunt and the cure are `ee/ragtag/hunt.lua` and
-  `ee/ragtag/cure.lua` (tuned in the Maw Lab, scenario 66); registries and names `ee/ragtag/hollow.lua`.
+  `M.KILL_LIMIT` 6, `M.PAY` 1000, `M.REP` 500, `M.SHOW_U` 10. The hunt and the cure are `ee/ragtag/missions/maw/hunt.lua` and
+  `ee/ragtag/missions/maw/cure.lua` (tuned in the Maw Lab, scenario 66); registries and names `ee/ragtag/world/shared/hollow.lua`.
 - Only kills by a player ship count (and stay dead); a field ship something else kills is back next session.
 - The thanks: a 2 s timer (`maw_thanks`) while the arc is done and `maw_thanked` unset; with `list_arc_done = "found"`
   it arms once the Magpie is seen away from Lastchance, then fires when it is docked there.

@@ -1,4 +1,4 @@
--- ee/ragtag/arena.lua
+-- ee/ragtag/experiments/arena/arena.lua
 -- ARENA: the Combat Arena (scenarios/arena/scenario_65_arena.lua), for balancing encounters. The GM
 -- builds a roster of enemy ships from the ship types the Drift uses, spawns it frozen at a chosen
 -- distance in front of the crews, starts the fight, and reads a report: the two sides' strength

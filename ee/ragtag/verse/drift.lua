@@ -16,6 +16,7 @@ VERSE.extend({
     lore = {
         "The Drift: a cluster of five suns at the edge of settled space. Money is tight, law is far away, and everyone owes someone. Twenty years ago the Settlement War ended with the Concord in charge; the Border and the Rim remember losing it.",
         "The white sun Lumen anchors the rich Concord Core. The Border worlds sit around Port Vesper and the red sun Cinder. The Rim runs east to the Shroud nebula, and beyond Lastchance Outpost the blue Pale Sun marks Hollow space.",
+        "The nebula patches between Port Vesper and Dustmote aren't dense enough to hide in forever, but they'll buy you time.",
     },
 
     -- Suns are planets with the star texture.
@@ -198,6 +199,11 @@ VERSE.extend({
         {x = -58, y = 26, r = 13, count = 3},     -- border pockets
         {x = 20, y = 16, r = 10, count = 2},
         {x = -98, y = -20, r = 13, count = 3},
+        -- Cover southeast of the Port Vesper → Dustmote run (once the witness_nebula extension). Keep these last:
+        -- the nebulae are placed in this order from the map's seed, so the map stays the same.
+        {x = 65, y = -30, r = 8, count = 12},     -- southeast of the midpoint
+        {x = 80, y = -45, r = 10, count = 15},    -- deeper southeast, near Dustmote
+        {x = 50, y = -35, r = 6, count = 8},      -- south of the route
     },
 
     -- Asteroid fields: kind = "blob" (around a point) or "belt" (along a line)
@@ -265,7 +271,7 @@ VERSE.extend({
         {x = 151, y = 114, r = 12, count = 34, gap_angle = 300, gap_width = 40},
     },
 
-    -- Gun platforms (ragtag/platforms.lua, contributed by Kuri148): Settlement War guns still
+    -- Gun platforms (ragtag/world/shared/platforms.lua, contributed by Kuri148): Settlement War guns still
     -- standing in the Boneyard, Relic like its drones, so they fire on any crew in range. Kept well
     -- away from the Ashgrave Annex (43, -104; over 25U), its fight and the rescue pod (22, -72).
     -- kind "barrage" (3-shell fan) or "lance" (one stream); max_range in U (default 6).
@@ -333,6 +339,7 @@ VERSE.extend({
         "Folk on Tamsin say the Shroud hums at night. Folk on Tamsin say a lot of things.",
         "Calder's Reach pays bonuses for hull plating installs this month. Miners know armour.",
         "Somebody saw a ship with no transponder near Corvid. Just sat there. Watching.",
+        "If Concord's chasing you toward Dustmote, there's nebula to the southeast. Might give you an edge.",
     },
 
 })

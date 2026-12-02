@@ -8,7 +8,7 @@
 -- Type: The Drift Universe
 
 require("utils.lua")
-require("ragtag/core.lua")              -- loads PLATFORMS (ragtag/platforms.lua)
+require("ragtag/core.lua")              -- loads PLATFORMS (ragtag/world/shared/platforms.lua)
 require("ragtag/verse.lua")             -- factions
 require("ragtag/ship_templates.lua")    -- the Light Freighter
 

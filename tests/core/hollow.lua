@@ -1,4 +1,4 @@
--- HOLLOW (ee/ragtag/hollow.lua): Hollow ships' registries. The verse's Maw garrisons carry fixed registries
+-- HOLLOW (ee/ragtag/world/shared/hollow.lua): Hollow ships' registries. The verse's Maw garrisons carry fixed registries
 -- (platforms none), the Kittiwake its own on the far side; the patrol pool hands out registries not flying
 -- now and runs dry when all are out; every set is payable and nothing else is; names are fixed per registry.
 -- Not covered: a real Maw patrol spawning (world/proximity.lua uses HOLLOW.poolPick; patrols are off in tests).

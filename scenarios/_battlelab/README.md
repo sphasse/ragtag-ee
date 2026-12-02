@@ -12,7 +12,7 @@ save (`battlelab`), never the campaign's; no universe beyond what each mode need
 ## Annex mode (the default): the Boneyard arc's climax
 Ashgrave, the Ashgrave Annex and the Boneyard's six nebulae, at their real places in the Drift (the
 nebulae come from the universe's seed, so they are the campaign's clouds). The crew's Light Freighter
-starts 2U south-east of the Annex. The fight is `BATTLE.annex` in `ee/ragtag/battle.lua`, the same code
+starts 2U south-east of the Annex. The fight is `BATTLE.annex` in `ee/ragtag/world/shared/battle.lua`, the same code
 the Boneyard arc runs, tuned by `BATTLE.ANNEX`:
 
 - **Concord** (`Concord Hostile`, default 7): spawns active on a line 15U north-west of the Annex,
@@ -49,7 +49,7 @@ space**. When the last Concord ship dies, the time and drone losses go to the GM
 - No warp or jump drive for any NPC.
 - **Speeds are normalized.** Each hull's impulse, turn rate and acceleration are mapped linearly
   from the range the lab's hulls have stock onto 80–120 impulse, 15–28 °/s and 15–25 acceleration
-  (`BATTLE.NORM` in `ee/ragtag/battle.lua`): the slowest hull gets the low end, the fastest the high end.
+  (`BATTLE.NORM` in `ee/ragtag/world/shared/battle.lua`): the slowest hull gets the low end, the fastest the high end.
 
   | Hull | Stock | Normalized |
   |---|---|---|
@@ -88,7 +88,7 @@ space**. When the last Concord ship dies, the time and drone losses go to the GM
 
 To try other hull mixes, edit `CONCORD_HULLS` / `CORSAIR_HULLS` at the top of the scenario. The battle
 rules (normalization `BATTLE.NORM`, `BATTLE.HULL_TWEAKS`, points, retargeting, top-ups) live in
-`ee/ragtag/battle.lua`, shared with the Corsair arc's battle at Blackwater, so tuning found here
+`ee/ragtag/world/shared/battle.lua`, shared with the Corsair arc's battle at Blackwater, so tuning found here
 carries over.
 
 First version (six points in a ring 3U out, no retargeting), headless: the sides met after about a
@@ -99,7 +99,7 @@ survivors sat at different points. Retargeting is meant to remove that tail.
 
 The Ledger arc's last leg on its own: carrying Rezkov's AI home and the Concord Audit Service stop
 that comes for it. Its own save (`auditlab`); no universe, just open space at fragment 3's real place
-(near Waypoint Galen, (-80, -62)). The carry is `AUDIT` in `ee/ragtag/missions/_audit.lua`, the same
+(near Waypoint Galen, (-80, -62)). The carry is `AUDIT` in `ee/ragtag/missions/ledger/audit.lua`, the same
 code the arc runs, so tuning carries over (`AUDIT.*` at the top of that file).
 
 - The crew's Light Freighter starts 6U west of the **data core**, facing it. Fly into it (or GM
@@ -123,6 +123,6 @@ now**, **Pause / resume drain**, **Refill energy**.
 
 ## Platform Range (scenario 89)
 
-A test range for the gun platforms (`ee/ragtag/platforms.lua`, contributed by Kuri148 in PR #1):
+A test range for the gun platforms (`ee/ragtag/world/shared/platforms.lua`, contributed by Kuri148 in PR #1):
 one barrage and one lance platform (Corsairs) east of a Light Freighter. Fly into them: they turn
 to the ship, fire once pointed at it and in range (barrage 6U, lance 8U), and sweep either side of it (barrage ±6°, lance ±2°). GM: **Platform info**. See `docs/PLATFORMS.md`.

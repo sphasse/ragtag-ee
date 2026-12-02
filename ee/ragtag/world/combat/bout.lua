@@ -1,4 +1,4 @@
--- ee/ragtag/bout.lua
+-- ee/ragtag/world/combat/bout.lua
 -- BOUT: records fights for balancing. A bout is one fight between the player ships and a group of
 -- enemies (the Combat Arena's, and later the Pit's and the patrols'). While it runs, every player ship
 -- in it is sampled twice a second; when it ends there is one row per ship, kept in the fight log with
@@ -14,7 +14,7 @@
 --   local b = BOUT.start{source = "arena", enemies = {...entities}, info = {slot = "match", predicted_r = 1.3}}
 --   BOUT.tick(b, now)                    -- every frame (samples at BOUT.SAMPLE_SECS)
 --   BOUT.finish(b, "won" | "lost" | "stopped")   -- writes the rows; offers the crews the rating buttons
--- Loaded by the scenarios that record fights, not by core. Test: tests/core/bout.lua.
+-- Loaded by the Combat world plugin (world/combat.lua) and the Combat Arena, not by core. Test: tests/core/bout.lua.
 
 BOUT = BOUT or {}
 BOUT.LOG_KEY      = "ragtag.fightlog"

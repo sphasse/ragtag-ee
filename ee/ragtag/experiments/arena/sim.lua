@@ -1,4 +1,4 @@
--- ee/ragtag/sim.lua
+-- ee/ragtag/experiments/arena/sim.lua
 -- SIM: unattended fights in the Combat Arena, one after another. An AI-flown Light Freighter with a chosen
 -- loadout of the Drift's upgrades (the stand-in, ARENA.state.side) meets each matchup in a series, a few
 -- times over, at the arena's distance, faction and trim. Every fight is logged by BOUT with source "sim"

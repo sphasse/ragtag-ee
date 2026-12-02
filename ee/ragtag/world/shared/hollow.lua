@@ -1,4 +1,4 @@
--- ee/ragtag/hollow.lua
+-- ee/ragtag/world/shared/hollow.lua
 -- HOLLOW: every Hollow ship's registry. The Hollow are the Pale Sun colonists (scenarios/sandbox/plan.md,
 -- Arc 5), and their ships were colony ships: each one carries a Pale Sun colony registry ("PSC-0213") as
 -- its callsign. The Maw is a finite set of them, so the same ship keeps its number across sessions and

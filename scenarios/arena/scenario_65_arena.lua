@@ -3,7 +3,7 @@
 ---
 --- The Drift, a test range for multiplayer sessions: work out what a fair encounter is for one, two or more crews
 --- with a given set of upgrades. Open space, no universe, no jobs or arcs. Everything is on the GM screen
---- (ARENA, ee/ragtag/arena.lua).
+--- (ARENA, ee/ragtag/experiments/arena/arena.lua).
 -- Type: The Drift Universe
 
 require("utils.lua")
@@ -11,12 +11,12 @@ require("ragtag/core.lua")
 require("ragtag/verse.lua")           -- the factions
 require("ragtag/gm_console.lua")      -- Ship Upgrades... (GMCONSOLE.addUpgradesButton, on the arena's GM screen)
 require("ragtag/ships_used.lua")      -- SCIDB.SHIPS_USED: the ship types the Drift uses
-require("ragtag/bout.lua")            -- BOUT: the fight log (scriptstorage.json), crew numbers, the crews' rating
-require("ragtag/match.lua")           -- MATCH: time-to-kill model, three opponents
-require("ragtag/trim.lua")            -- TRIM: how hard enemies fight, and mercy as the crews' hull goes
-require("ragtag/arena.lua")
-require("ragtag/pilot.lua")           -- PILOT: ships flown from Lua (the duelist, the sim's stand-in)
-require("ragtag/sim.lua")             -- SIM: unattended series of fights with an AI stand-in (Sim series...)
+require("ragtag/world/combat/bout.lua")    -- BOUT: the fight log (scriptstorage.json), crew numbers, the crews' rating
+require("ragtag/world/combat/match.lua")   -- MATCH: time-to-kill model, three opponents
+require("ragtag/world/combat/trim.lua")    -- TRIM: how hard enemies fight, and mercy as the crews' hull goes
+require("ragtag/experiments/arena/arena.lua")  -- ARENA: the range itself and its GM screen
+require("ragtag/world/combat/pilot.lua")   -- PILOT: ships flown from Lua (the duelist, the sim's stand-in)
+require("ragtag/experiments/arena/sim.lua")   -- SIM: unattended series of fights with an AI stand-in (Sim series...)
 require("ragtag/ship_templates.lua")  -- custom playership templates; must load before init
 
 -- The ships on offer: stock Light Freighters, the Drift's sister ships.

@@ -1,4 +1,4 @@
--- PLATFORMS (ee/ragtag/platforms.lua, contributed by Kuri148, PR #1): stationary gun platforms.
+-- PLATFORMS (ee/ragtag/world/shared/platforms.lua, contributed by Kuri148, PR #1): stationary gun platforms.
 -- The universe places three Relic ones in the Boneyard, away from the Ashgrave Annex; a platform
 -- turns to a hostile player ship, fires once it is pointed at it and the ship is in range, its
 -- shells damage the ship, it holds fire out of range, and a destroyed one drops off the list.

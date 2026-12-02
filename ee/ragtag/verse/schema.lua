@@ -21,7 +21,7 @@
 --       minefields = { ... }, hazards = { ... }, wreck_fields = { ... },
 --       salvage = { ... }, routes = { ... }, rumors = { "..." },
 --       gun_platforms = { {kind = "lance", fac = "Relic", x = 12, y = -95, max_range = 7} },
---                  -- PLATFORMS (ragtag/platforms.lua): "barrage" or "lance"; x, y and max_range in U
+--                  -- PLATFORMS (ragtag/world/shared/platforms.lua): "barrage" or "lance"; x, y and max_range in U
 --       lore = { "A paragraph the AI director should know about this part of the universe." },
 --       route_stops = { border = {"New Station"} },   -- add stops to existing routes
 --   })

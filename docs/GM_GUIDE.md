@@ -112,7 +112,11 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 | 500–999 cr | Tier 1 | Hacking, tailing |
 | 1000 cr+ | Tier 2 | Boarding, destroy |
 
-### World Plugins: Rumors and the Pit
+### World Plugins: Rumors, Combat and the Pit
+
+- **Combat...**: **Combat status** pops up the fight log's size and, for each ship, its crew number, Pit skill and
+  the fights it had this run (won, rated). The fight log (BOUT) and the skill-based opponent offers (MATCH) live in
+  `ee/ragtag/world/combat/`, with TRIM and PILOT, which only the Combat Arena uses so far.
 
 - **Rumors...**: **Rumors: ON/OFF**; **Rumor status** pops up every rumor an "any news?" can turn up now,
   by priority: its category, where it is told (any station, or one faction's stations), and its chance per

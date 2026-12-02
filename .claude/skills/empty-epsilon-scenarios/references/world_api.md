@@ -202,7 +202,7 @@ The scenario's GM button cycles four modes via `PROX.cycleMode()` / `PROX.getMod
 | the Maw | Hollow | silent |
 
 Hollow patrols are named by Pale Sun colony registry ("PSC-0213") from a fixed pool of 24 (`HOLLOW.poolPick`,
-`ee/ragtag/hollow.lua`): a registry flying now is taken, and when all 24 are out the Maw sends no patrol until one
+`ee/ragtag/world/shared/hollow.lua`): a registry flying now is taken, and when all 24 are out the Maw sends no patrol until one
 dies or despawns (the List arc pays per new registry, so the Maw is finite). Once the Maw arc is done, the Maw zone
 stays suspended.
 

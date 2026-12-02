@@ -1,6 +1,6 @@
 -- ee/ragtag/jobs/tow.lua
 -- Tow job type: a ship has broken down out in quiet space and called the port. The crew flies out,
--- puts a tow line on it (TOW, ee/ragtag/tow.lua: Engineering's "Attach tow line" within 2U; up to
+-- puts a tow line on it (TOW, ee/ragtag/world/shared/tow.lua: Engineering's "Attach tow line" within 2U; up to
 -- half of warp 1; hauling costs energy) and brings it within DELIVER_R of the port, then docks to be paid.
 -- Basic work like deliveries: common at tier 0 and tapering off as the crew moves up (the engine's
 -- _TIER_WEIGHTS). The breakdown is always somewhere no patrol flies. Once the ship asking has upgraded
@@ -23,7 +23,7 @@ local RAIDER_ODDS = {
     [1] = {0.5, 0.5},
     [2] = {0.25, 0.35, 0.40},
 }
--- The raiders themselves are TOW.intercept (ee/ragtag/tow.lua): ships, names, speed.
+-- The raiders themselves are TOW.intercept (ee/ragtag/world/shared/tow.lua): ships, names, speed.
 
 local _ARCHETYPES = {
     {what = "a grain hauler", tmpl = "Goods Freighter 2", reward_mult = 1.0,

@@ -102,7 +102,7 @@ function VERSE.setupFactions()
         "No transponder. No registry. No voice. Seen only deep in the Shroud.")
     local derelict = make("Derelict", 120, 120, 120,
         "Dead hulls. Nobody aboard, nothing powered.")
-    -- Pale Sun: Hollow ships the Lullaby has put to sleep (the Maw finale, ee/ragtag/cure.lua): the
+    -- Pale Sun: Hollow ships the Lullaby has put to sleep (the Maw finale, ee/ragtag/missions/maw/cure.lua): the
     -- Pale Sun colonists they were. Enemy of nobody: they drift, and nothing fires on them unless a
     -- script orders it.
     make("Pale Sun", 170, 190, 230,
@@ -450,7 +450,7 @@ end
 -- defenders plugin to walk round their post. Rebuilt with the universe.
 VERSE.PICKETS = {}
 
--- Gun platforms (PLATFORMS, ragtag/platforms.lua; contributed by Kuri148): stationary guns from the
+-- Gun platforms (PLATFORMS, ragtag/world/shared/platforms.lua; contributed by Kuri148): stationary guns from the
 -- universe data's gun_platforms list. They fire at player ships of a faction hostile to theirs.
 -- A Relic platform answers hails like the drones (base64). Destructible; rebuilt every session.
 local function buildGunPlatforms()

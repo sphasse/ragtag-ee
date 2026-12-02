@@ -1,4 +1,4 @@
--- ARENA (ee/ragtag/arena.lua), the Combat Arena's rules: the ship types on offer, the roster, the spawn
+-- ARENA (ee/ragtag/experiments/arena/arena.lua), the Combat Arena's rules: the ship types on offer, the roster, the spawn
 -- distance and faction, enemies spawned frozen in front of the crews, START / freeze / clear, the end of a
 -- fight and its report, restoring a ship, and the shared Ship Upgrades... menu with the arena's own Back.
 --
@@ -7,9 +7,9 @@
 
 T.suite("core")
 require("ragtag/ships_used.lua")
-require("ragtag/bout.lua")
-require("ragtag/match.lua")
-require("ragtag/arena.lua")
+require("ragtag/world/combat/bout.lua")
+require("ragtag/world/combat/match.lua")
+require("ragtag/experiments/arena/arena.lua")
 BOUT.LOG_KEY = "ragtag.fightlog.test"   -- never the real log
 BOUT._log = nil
 

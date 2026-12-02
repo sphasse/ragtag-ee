@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the fight log (BOUT, ee/ragtag/bout.lua) out of EmptyEpsilon's scriptstorage.json.
+"""Read the fight log (BOUT, ee/ragtag/world/combat/bout.lua) out of EmptyEpsilon's scriptstorage.json.
 
 Where the file is: in the EmptyEpsilon folder on Windows (next to EmptyEpsilon.exe), and
 ~/.emptyepsilon/scriptstorage.json on macOS and Linux. Copy it from each server machine and pass them all:
@@ -11,7 +11,7 @@ rows are merged (a row is its run's session id + sequence number), so the same f
   python3 tools/fight_stats.py scriptstorage.json --correlate     # which stats track the crews' rating
   python3 tools/fight_stats.py scriptstorage.json --sim           # the arena's sim series, by matchup
 
---sim groups the AI stand-in's fights (source "sim", ee/ragtag/sim.lua) by loadout, trim and enemy group:
+--sim groups the AI stand-in's fights (source "sim", ee/ragtag/experiments/arena/sim.lua) by loadout, trim and enemy group:
 how often the stand-in won, the average time and hull lost, and MATCH's predicted R, sorted by R, so a
 matchup the model misjudges stands out (a high R lost, a low R won). The rank correlation of R with
 the win rate says how well R orders them.

@@ -1,4 +1,4 @@
--- ee/ragtag/battle.lua
+-- ee/ragtag/world/shared/battle.lua
 -- BATTLE: set-piece battles between two lines of NPC ships, fought over a few invisible combat
 -- points so they stay spread out instead of collapsing into one mass. Worked out in the Battle Lab
 -- (scenarios/battlelab) and used by it, by the Corsair arc's battle at Blackwater and, through

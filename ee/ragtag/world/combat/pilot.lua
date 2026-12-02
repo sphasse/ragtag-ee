@@ -1,4 +1,4 @@
--- ee/ragtag/pilot.lua
+-- ee/ragtag/world/combat/pilot.lua
 -- PILOT: a ship flown from Lua instead of the engine's AI, to fight more like a crew. PILOT.take removes the
 -- ship's ai_controller; from then on PILOT.tick decides, every `think` seconds (the skill's reaction time):
 --   range    hold a distance: with the longer beams (and a skill that kites), just outside the target's reach and

@@ -1,7 +1,7 @@
 # The Corsair Arc — GM guide
 
 A Phase II story arc of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
-players. Module: `ee/ragtag/missions/corsair.lua` (the battle: `ee/ragtag/battle.lua`). Back to the
+players. Module: `ee/ragtag/missions/corsair.lua` (the battle: `ee/ragtag/world/shared/battle.lua`). Back to the
 [GM guide](GM_GUIDE.md). Linear: defend Blackwater, or don't.
 
 ## Premise
@@ -195,7 +195,7 @@ they then dock through that opening. (Playtest: ships flying to a point inside t
 
 ### The battle
 
-`BATTLE` (`ee/ragtag/battle.lua`), the Battle Lab's rules (scenario 63):
+`BATTLE` (`ee/ragtag/world/shared/battle.lua`), the Battle Lab's rules (scenario 63):
 - **Where:** five invisible combat points on a north-south line through (30, 99), 1.5U apart. The
   Concord line 10U west of them, the Corsair line 10U east (about 6U outside the ring), ships 2U apart.
 - **Who:** CNS *Retribution*, *Remand*, *Injunction* (Atlantis X23) and CNS *Writ*, *Summons*, *Levy*,

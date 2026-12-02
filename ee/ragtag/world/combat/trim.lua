@@ -1,4 +1,4 @@
--- ee/ragtag/trim.lua
+-- ee/ragtag/world/combat/trim.lua
 -- TRIM: how hard enemy ships fight, tuned without adding or removing ships. Hull, shields and beam arcs stay
 -- as the ship type has them. Each lever is a multiplier on the ship type's own value; above 1 is harder:
 --   turn     turn rate              accel    acceleration           speed    top impulse speed

@@ -1,4 +1,4 @@
--- ee/ragtag/voice.lua
+-- ee/ragtag/world/shared/voice.lua
 -- RT.voice: invisible NPC voices that can hail the crew and hold a branching conversation.
 --
 -- A voice is an Artifact stripped of its position, radar blip, model and body (RT.voice.create),

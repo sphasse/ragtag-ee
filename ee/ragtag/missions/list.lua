@@ -2,7 +2,7 @@
 -- The List: Marit Sauvola's side mission. A small, skippable arc after the Boneyard. Sauvola runs
 -- Lastchance; twenty years ago her parents stayed aboard the colony tender Kittiwake (PSC-0417) when
 -- the Pale Sun went quiet, and she thinks they are still out there. Every Hollow ship still carries
--- its colony registry (HOLLOW, ee/ragtag/hollow.lua), and she pays for full scans of them, matching
+-- its colony registry (HOLLOW, ee/ragtag/world/shared/hollow.lua), and she pays for full scans of them, matching
 -- them one by one. GM guide: docs/GM_LIST_MISSION.md
 --
 -- Structure: init -> hook -> listing -> done ("found")

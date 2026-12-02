@@ -1,4 +1,4 @@
--- CURE (ee/ragtag/cure.lua): the Lullaby broadcast spreading from its beacon. A short broadcast far from
+-- CURE (ee/ragtag/missions/maw/cure.lua): the Lullaby broadcast spreading from its beacon. A short broadcast far from
 -- everything: the zone (sky and radar fill) grows with it, the radar ring follows the front, wisps are
 -- clouds that block no radar, Hollow ships inside the front go Pale Sun (enemy of nobody) and idle (one outside does
 -- not), the switches restyle the zone, pause holds the front, and stop removes what it drew.
@@ -6,7 +6,7 @@
 -- Not covered: how any of it looks (the Maw Lab, scenario 66, is for eyes on the main screen and radars).
 
 T.suite("core")
-require("ragtag/cure.lua")
+require("ragtag/missions/maw/cure.lua")
 
 local U = 1000
 local BX, BY = -400000, 400000

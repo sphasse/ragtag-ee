@@ -21,13 +21,22 @@ Contributors add **universe extensions** and **scenarios** independently.
   - `director.lua` (DIR: the mailbox to the AI director and nothing else: it listens to the event bus) +
     `director/actions/*.lua` (the action whitelist; `index.lua` is generated)
   - `jobs/` — the job board: `_engine.lua` (`JOBS.board` decides the offers, a renderer shows them), one file per job type
-  - `world/` — ambient plugins: `_engine.lua` (WORLD), `proximity`, `defenders`, `salvage`, `traffic`, `rumors`, `sciencedb`, `pit` (the Pit: a fighting ring south of the Deep Shroud, the station and region in
+  - `world/shared/` — shared world pieces used by several layers (the verse, jobs, arcs, world plugins), loaded by
+    `core.lua`: `tow` (TOW), `hollow` (HOLLOW), `platforms` (PLATFORMS), `battle` (BATTLE), `voice` (RT.voice). Not
+    world plugins (none registers with WORLD), so `check.py` does not ask for a test per file
+  - `world/combat/` — what balances the combat experience, kept long-term: `bout` (BOUT: the fight log), `match`
+    (MATCH: opponents by a learned skill), `trim` (TRIM: enemy levers, mercy), `pilot` (PILOT: our own combat AI).
+    The `combat` world plugin (`world/combat.lua`) loads BOUT and MATCH for the sandbox and shows the GM their state
+  - `experiments/<experiment>/` — files only an experiment (a lab scenario) uses: `experiments/arena/` (`arena`, `sim`:
+    the Combat Arena's range and its unattended series). A lab's scenario file stays in `scenarios/<lab>/`
+  - `world/` — ambient plugins: `_engine.lua` (WORLD), `proximity`, `defenders`, `salvage`, `traffic`, `rumors`, `sciencedb`, `combat`, `pit` (the Pit: a fighting ring south of the Deep Shroud, the station and region in
     `verse/extensions/the_pit.lua`; tier-2 bouts for purses, three offers from `MATCH`, logged by `BOUT`)
     (the Science database: the Drift's sections (Regions with maps; People, Records and Mission Briefings, where arcs add entries: there is no Lore section), the stock Ships section cut to the ships the game uses (`SCIDB.SHIPS_USED`, generated into `ee/ragtag/ships_used.lua` by `check.py --fix` from every template name in the Lua; `tools/ship_templates.py`), Ports and Ship Upgrades built from `RT.UPGRADES` and the stations' `shop`,
     and Achievements: every `ACH` achievement, earned or not; new ones are also announced in the ship log)
   - `missions/` — story arcs: `_engine.lua` (MISSIONS phase machine), `_helpers.lua` (`ARC`: helpers shared by arcs),
-    `_audit.lua` (`AUDIT`: the Ledger arc's carry and audit stop, shared with the Audit Lab), `_aftermath.lua`
-    (`AFTERMATH`: the news rumors that follow arc outcomes, each told once across sessions), one file per arc.
+    `_aftermath.lua` (`AFTERMATH`: the news rumors that follow arc outcomes, each told once across sessions), one file
+    per arc. An arc's own extra files go in a folder named after it and are required by the arc itself:
+    `missions/maw/` (`cure`, `hunt`), `missions/ledger/audit.lua` (`AUDIT`: the carry and audit stop, shared with the Audit Lab).
     Core never depends on this folder; shared arc code goes in `_helpers.lua`, not `core.lua`.
     Arcs belong to the primary ship only (`ARC.player()`; other player ships just work the job board; if it is lost, a ship
     that joins under or is renamed to the campaign's ship name becomes the primary again: `RT.promotePrimary`), and declare
@@ -39,24 +48,24 @@ Contributors add **universe extensions** and **scenarios** independently.
 - `scenarios/arena/scenario_65_arena.lua` — Combat Arena: a balancing range for multiplayer sessions (open space,
   nothing saved). The GM fits the crews' upgrades (`GMCONSOLE.addUpgradesButton`), picks enemies (type and number,
   from `SCIDB.SHIPS_USED`), a spawn distance (2-10U) and faction, spawns them frozen, starts the fight and reads a
-  strength/time/damage report; Restore refills the crews. Rules and GM screen: `ee/ragtag/arena.lua` (`ARENA`,
-  loaded by the scenario, not by core); see its README. Fights are logged by `ee/ragtag/bout.lua` (`BOUT`: one row
+  strength/time/damage report; Restore refills the crews. Rules and GM screen: `ee/ragtag/experiments/arena/arena.lua` (`ARENA`,
+  loaded by the scenario, not by core); see its README. Fights are logged by `ee/ragtag/world/combat/bout.lua` (`BOUT`: one row
   per ship as JSON in script storage, key `ragtag.fightlog`, with a crew number 1-10 and the crews' own rating;
-  read with `tools/fight_stats.py`); opponents are matched by `ee/ragtag/match.lua` (`MATCH`: time-to-kill ratio R,
-  an easy / good / hard offer); enemies are tuned by `ee/ragtag/trim.lua` (`TRIM`: levers on
+  read with `tools/fight_stats.py`); opponents are matched by `ee/ragtag/world/combat/match.lua` (`MATCH`: time-to-kill ratio R,
+  an easy / good / hard offer); enemies are tuned by `ee/ragtag/world/combat/trim.lua` (`TRIM`: levers on
   turn, acceleration, speed, boost, fire rate, beam damage, reload, missile agility and damage, a "lively" style
   (more, smaller hits), beam reach as a share of the crews'; mercy eases them as the crews' hull goes); unattended
-  series of fights with an AI-flown Light Freighter stand-in run from `ee/ragtag/sim.lua` (`SIM`, source `sim` in
-  the fight log, `fight_stats.py --sim`); `ee/ragtag/pilot.lua` (`PILOT`) flies a ship from Lua instead of the
+  series of fights with an AI-flown Light Freighter stand-in run from `ee/ragtag/experiments/arena/sim.lua` (`SIM`, source `sim` in
+  the fight log, `fight_stats.py --sim`); `ee/ragtag/world/combat/pilot.lua` (`PILOT`) flies a ship from Lua instead of the
   engine's AI (it removes the ship's `ai_controller`: range-keeping/kiting, aim, arc strafing, missile dodging and
   firing, asteroid avoidance; Rookie / Veteran / Ace): the arena's "Duel the pilot..." opponent and an option for
   the sim's stand-in
 - `scenarios/mawlab/scenario_66_mawlab.lua` — Maw Lab: a lab for the Maw finale. Sneak the Lullaby beacon on the
-  tow beam through a dense field of Hollow that hunt by electromagnetic energy (`ee/ragtag/hunt.lua`, `HUNT`: idle
+  tow beam through a dense field of Hollow that hunt by electromagnetic energy (`ee/ragtag/missions/maw/hunt.lua`, `HUNT`: idle
   listeners hear a ship within a radius that grows with what it runs, nebulae muffle, Relay's probes are short-lived
   loud decoys; the ship's loudness is its EM signature and an "EM output" line; test `tests/core/hunt.lua`), dock,
   start the broadcast (a countdown, then it spreads on its own) and watch the Hollow go dormant; the GM tunes the
-  hearing, the decoys and each system's loudness, and switches each cure effect, the sky, speed and size. The cure itself is `ee/ragtag/cure.lua` (`CURE`:
+  hearing, the decoys and each system's loudness, and switches each cure effect, the sky, speed and size. The cure itself is `ee/ragtag/missions/maw/cure.lua` (`CURE`:
   a growing engine Zone with a skybox for the main screen and a radar fill, a radar ring marker, electric pulses,
   render-only nebula wisps, Hollow going to sleep as the Pale Sun, the heart's release marker, the inside-out wake;
   loaded by the Maw Lab and the Maw arc (`missions/maw.lua`), not by core; test `tests/core/cure.lua`)
@@ -77,7 +86,7 @@ Contributors add **universe extensions** and **scenarios** independently.
   and `core/stations.lua` (ports are indestructible; a lost station is reported), `core/upgrades.lua` (the upgrade catalogue and line bases), `core/achievements.lua` (counter achievements: warp jammers and Shroud Raiders destroyed, upgrade value, 100 jobs), `core/transponder.lua` (the fake transponder code; a covering code calls hostile Concord patrols off, `RT.codeCovers`, `PROX.tickCover`), `core/race.lua` (The Short Haul's clock, score and leaderboard), `core/arena.lua` (the Combat Arena: roster, frozen spawn, start/freeze, report, restore, its GM screen), `core/bout.lua` (the fight log and MATCH's model and offers), `core/trim.lua` (TRIM: enemy levers, mercy as hull drops, the arena's Trim menu), `core/sim.lua` (SIM: the stand-in, a series run and logged, the arena handed back), `core/pilot.lua` (the controls a Lua pilot needs once an AI ship's `ai_controller` is removed: `maneuvering_thrusters.target`, `impulse_engine.request`, combat boost/strafe requests, beams firing by themselves at `weapons_target.entity`, tubes loaded and fired by command; then PILOT: ranges by skill, kiting, a missile dodged, an asteroid avoided, the arena's duel and its GM screen), `core/platforms.lua` (gun platforms: placed, aim, fire, range), `core/hollow.lua` (Hollow registries: the verse's, the patrol pool running dry, names), `core/orbit.lua` (the engine's orbit component: the
   Deep Shroud's asteroid ring, a tow line), `jobs/tow.lua` (the tow job, its achievements)
 - `tools/` — `check.py`, `install.py`, `smoke_test.py`, `game_tests.py`, `ci_headless.sh`, `make_map.py`, `make_convoy_map.py` (the Hob Works convoy-route map, `ee/ragtag/img/convoy_route.png`, for its Science DB entry; needs macOS to render; `check.py` fails if a `"ragtag/img/..."` the Lua names is missing), `make_region_maps.py` (the Science DB's maps: the whole Drift on Regions, one per region entry, `ee/ragtag/img/maps/`; `SCIDB.REGION_MAPS` names them; both map tools are drawn from the universe data, and `check.py` fails when one is stale: `check.py --fix` on a Mac redraws them), `gen_world.py`, `gen_sfx.py` (synthesizes `ee/ragtag/sfx/*.wav`), `make_portraits.py` (the People entries' faces from `tools/portraits/portraits.json`: one shared style, one look per person; `--print` for pasting into ChatGPT, or generates with DALL-E 3 given `OPENAI_API_KEY`; saves 512x512 PNGs in `ee/ragtag/img/people/`), `dump_verse.lua`
-- `ee/ragtag/voice.lua` (`RT.voice`: invisible NPC voices that hail and converse), `ee/ragtag/stats.lua` (`STATS`/`ACH`: persistent statistics and achievements) `ee/ragtag/battle.lua` (`BATTLE`: set-piece battles over combat points, shared by the Battle Lab, the Corsair arc and, as `BATTLE.annex`, the Boneyard arc), `ee/ragtag/tow.lua` (`TOW`: the tow beam for Ice Haul, the tow job and the Maw's Lullaby, and `TOW.intercept`, the raiders who come for a tow; `RT.update` ticks it), `ee/ragtag/hollow.lua` (`HOLLOW`: every Hollow ship's Pale Sun colony registry as its callsign, "PSC-0213": fixed for the verse's Maw garrisons and the Kittiwake (PSC-0417), a 24-registry pool the Maw's patrols draw from (none left: no patrol), the Maw arc's field; the friendly names ships take when the Lullaby wakes them; the List arc pays per new registry, so the Maw is finite) and `ee/ragtag/platforms.lua` (`PLATFORMS`: stationary gun platforms, contributed by Kuri148 in PR #1; the universe places them from its `gun_platforms` data, three Relic ones in the Boneyard; `docs/PLATFORMS.md`), all loaded by `core.lua`
+- `ee/ragtag/world/shared/voice.lua` (`RT.voice`: invisible NPC voices that hail and converse), `ee/ragtag/stats.lua` (`STATS`/`ACH`: persistent statistics and achievements) `ee/ragtag/world/shared/battle.lua` (`BATTLE`: set-piece battles over combat points, shared by the Battle Lab, the Corsair arc and, as `BATTLE.annex`, the Boneyard arc), `ee/ragtag/world/shared/tow.lua` (`TOW`: the tow beam for Ice Haul, the tow job and the Maw's Lullaby, and `TOW.intercept`, the raiders who come for a tow; `RT.update` ticks it), `ee/ragtag/world/shared/hollow.lua` (`HOLLOW`: every Hollow ship's Pale Sun colony registry as its callsign, "PSC-0213": fixed for the verse's Maw garrisons and the Kittiwake (PSC-0417), a 24-registry pool the Maw's patrols draw from (none left: no patrol), the Maw arc's field; the friendly names ships take when the Lullaby wakes them; the List arc pays per new registry, so the Maw is finite) and `ee/ragtag/world/shared/platforms.lua` (`PLATFORMS`: stationary gun platforms, contributed by Kuri148 in PR #1; the universe places them from its `gun_platforms` data, three Relic ones in the Boneyard; `docs/PLATFORMS.md`), all loaded by `core.lua`
 - `.claude/skills/empty-epsilon-scenarios/` — EE scripting knowledge and gotchas. **Read it before writing EE Lua.**
 
 ## Commands
@@ -168,7 +177,7 @@ Say plainly in PR descriptions what was and wasn't tested.
 5. **Boarding** (1.8x): Disable and board target ships. Highest difficulty.
 6. **Escort** (1.5x, +90 cr munitions allowance): Shepherd a convoy to its destination; the convoy takes orders from its escort.
 7. **Tailing** (1.4x): Shadow a ship to a covert meeting and scan both vessels.
-8. **Tow** (1.2x): Bring a broken-down ship home on a tow line (`TOW`, `ee/ragtag/tow.lua`: a tow beam; the broken-down ship is kept off Relay's map, `RT.hideFromRelay`). Basic work: common at tier 0, rarer as the tier rises; after the first upgrade tier some tows draw Shroud Raiders (up to one at tier 1, two at tier 2).
+8. **Tow** (1.2x): Bring a broken-down ship home on a tow line (`TOW`, `ee/ragtag/world/shared/tow.lua`: a tow beam; the broken-down ship is kept off Relay's map, `RT.hideFromRelay`). Basic work: common at tier 0, rarer as the tier rises; after the first upgrade tier some tows draw Shroud Raiders (up to one at tier 1, two at tier 2).
 
 **Dynamic scaling**:
 - Distance bonus: +1% per U beyond 10U

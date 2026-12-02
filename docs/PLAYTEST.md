@@ -79,7 +79,7 @@ Details: [GM_HOB_WORKS_MISSION.md](GM_HOB_WORKS_MISSION.md).
 
 # Session 2: towing
 
-Both use the same tow line (`ee/ragtag/tow.lua`): its numbers apply to each.
+Both use the same tow line (`ee/ragtag/world/shared/tow.lua`): its numbers apply to each.
 
 ## 2a. Tow jobs (the board; common at tier 0, rarer later)
 

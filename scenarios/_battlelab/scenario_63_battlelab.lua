@@ -2,12 +2,12 @@
 -- Description: A test bed for the campaign's set-piece battles. Annex mode: the Boneyard arc's climax at the Ashgrave Annex, a Concord battle group against swarms of Relic drones. Open-space mode: a Concord battle group against lighter Corsair ships, with the crew on the Corsair side. Tune and trigger it from the GM screen.
 ---
 --- Built on the ragtag framework (scripts/ragtag/). Install with tools/install.py.
---- For balancing the Boneyard and Corsair battles. The battle rules live in ragtag/battle.lua
+--- For balancing the Boneyard and Corsair battles. The battle rules live in ragtag/world/shared/battle.lua
 --- (BATTLE, and BATTLE.annex for the Annex fight), shared with the arcs, so tuning found here carries over.
 -- Type: The Drift Universe
 
 require("utils.lua")
-require("ragtag/core.lua")        -- also loads ragtag/battle.lua
+require("ragtag/core.lua")        -- also loads ragtag/world/shared/battle.lua
 require("ragtag/verse.lua")
 require("ragtag/ship_templates.lua")   -- the Light Freighter
 
@@ -15,7 +15,7 @@ local U = 1000
 
 -- ── Open space: what fights ──────────────────────────────────────────────────
 -- Hulls by slot, repeated as needed. Edit these to try other mixes. Speeds are normalized across
--- all of them (BATTLE.NORM, BATTLE.HULL_TWEAKS in ragtag/battle.lua).
+-- all of them (BATTLE.NORM, BATTLE.HULL_TWEAKS in ragtag/world/shared/battle.lua).
 local CONCORD_HULLS = {"Atlantis X23", "Phobos T3", "Phobos T3", "Atlantis X23", "Phobos T3"}
 local CORSAIR_HULLS = {"Adder MK5", "Adder MK5", "Piranha F12"}
 local CONCORD_NAMES = {"Retribution", "Remand", "Writ", "Summons", "Levy", "Distraint", "Injunction", "Tariff",

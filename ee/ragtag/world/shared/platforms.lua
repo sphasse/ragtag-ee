@@ -1,4 +1,4 @@
--- ee/ragtag/platforms.lua
+-- ee/ragtag/world/shared/platforms.lua
 -- PLATFORMS: stationary gun platforms that aim at enemy player ships and fire HVLI shells.
 -- Contributed by Kuri148 (PR #1); loaded by core.lua; the universe places them from its
 -- `platforms` data (verse.lua, VERSE.PLATFORMS) and VERSE.update runs PLATFORMS.update.
@@ -23,7 +23,7 @@
 --   "lance"    one barrel, faster cadence: a single stream walked across the target.
 --
 -- Usage in a scenario:
---   (core.lua loads it; a stand-alone scenario can require("ragtag/platforms.lua"))
+--   (core.lua loads it; a stand-alone scenario can require("ragtag/world/shared/platforms.lua"))
 --   -- in init(), after factions exist (VERSE.setupFactions()):
 --   PLATFORMS.spawn{kind = "barrage", x = x, y = y, faction = "Corsairs"}
 --   PLATFORMS.spawn{kind = "lance", x = x2, y = y2, faction = "Corsairs", max_range = 8000}

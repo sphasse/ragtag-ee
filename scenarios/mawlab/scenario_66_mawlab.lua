@@ -1,16 +1,16 @@
 -- Name: Maw Lab
 -- Description: A test range for the Maw finale: sneaking the Lullaby beacon through Hollow that hunt by electromagnetic energy, and the cure spreading once it broadcasts. Tow the beacon into a dense Hollow field, keep your EM output down (Engineering shows it), use the nebulae and up to 8 decoy probes, release it, dock and start the broadcast. From the GM screen, tune the hearing, the decoys and how loud each system is, and switch each cure effect. Nothing is saved.
 ---
---- The Drift, a lab for the Maw finale: the sneak in (HUNT, ee/ragtag/hunt.lua) and what the cure looks like
---- (CURE, ee/ragtag/cure.lua). Open space, a field of Hollow with nebulae, the beacon at its edge.
+--- The Drift, a lab for the Maw finale: the sneak in (HUNT, ee/ragtag/missions/maw/hunt.lua) and what the cure looks like
+--- (CURE, ee/ragtag/missions/maw/cure.lua). Open space, a field of Hollow with nebulae, the beacon at its edge.
 -- Type: The Drift Universe
 
 require("utils.lua")
 require("ragtag/core.lua")
 require("ragtag/verse.lua")           -- the factions (Hollow, Pale Sun)
 require("ragtag/ship_templates.lua")  -- custom playership templates; must load before init
-require("ragtag/cure.lua")
-require("ragtag/hunt.lua")
+require("ragtag/missions/maw/cure.lua")   -- the Maw arc's own files: the lab tunes them
+require("ragtag/missions/maw/hunt.lua")
 
 local U = 1000
 local LAB = {

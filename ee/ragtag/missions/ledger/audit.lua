@@ -1,6 +1,6 @@
--- ee/ragtag/missions/_audit.lua
+-- ee/ragtag/missions/ledger/audit.lua
 -- AUDIT: carrying Rezkov's AI home, and the Concord Audit Service stop that comes for it. Shared
--- by the Ledger arc's carry phase and the Audit Lab (scenarios/battlelab/scenario_64_auditlab.lua),
+-- by the Ledger arc's carry phase and the Audit Lab (scenarios/_battlelab/scenario_64_auditlab.lua),
 -- so tuning found in the lab carries over.
 --
 -- Everything lives in a state table `st` owned by the caller (the arc's state, or the lab's), with

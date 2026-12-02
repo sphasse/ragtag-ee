@@ -8,7 +8,7 @@
 --   hook     a seed rumor at Independent ports; docked at Hob's Landing, the water office's
 --            [SPECIAL] reply.
 --   haul     the iceberg drifts round Kestrel (the engine's orbit component). The tow line is TOW
---            (ee/ragtag/tow.lua): within TOW.REACH Engineering attaches it, the berg trails TOW.LENGTH
+--            (ee/ragtag/world/shared/tow.lua): within TOW.REACH Engineering attaches it, the berg trails TOW.LENGTH
 --            behind, hauling costs energy, faster than half of warp 1 snaps it (the berg stays where it is).
 --            The berg within DELIVER_R of Hob's Landing: delivered (PAY, Independent +REP).
 --   lost     the Magpie lost while hauling (the berg is still out there; nothing to pay).
@@ -101,7 +101,7 @@ local function _spawnBerg(st)
     return b
 end
 
--- The berg goes on TOW's list for the arc ship (ee/ragtag/tow.lua: the line, the energy it costs,
+-- The berg goes on TOW's list for the arc ship (ee/ragtag/world/shared/tow.lua: the line, the energy it costs,
 -- the speed limit, Engineering's button). The state mirrors whether it is on the line.
 local function _st() return MISSIONS._state["icehaul"] end
 

@@ -1,7 +1,7 @@
 # The Ledger Arc — GM guide
 
 A Phase II story arc of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
-players. Module: `ee/ragtag/missions/ledger.lua` (the carry and the audit stop: `_audit.lua`). Back to
+players. Module: `ee/ragtag/missions/ledger.lua` (the carry and the audit stop: `missions/ledger/audit.lua`). Back to
 the [GM guide](GM_GUIDE.md).
 
 ## Premise
@@ -173,10 +173,10 @@ The ledger isn't broadcast in this arc on purpose: the finale's aftermath is whe
 Kael paragraph in the hand-over is a seed for the planned Concord storyline; the arc still ends on the
 delivery, with no extra hail.
 
-### Tuning (top of `_audit.lua`)
+### Tuning (top of `missions/ledger/audit.lua`)
 
 The carry (drain, the AI's hello, the eject button, the audit fleet and its stop) is `AUDIT` in
-`ee/ragtag/missions/_audit.lua`, shared with the Audit Lab (scenario 64, parked in
+`ee/ragtag/missions/ledger/audit.lua`, shared with the Audit Lab (scenario 64, parked in
 `scenarios/_battlelab`) so it can be replayed and tuned on its own. The arc keeps its endings and passes
 them to `AUDIT` as hooks.
 

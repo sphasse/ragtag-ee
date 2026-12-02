@@ -11,7 +11,7 @@
 --             (an escort lost is replaced at once from Blackwater; Reva hails with both names)
 --   return    dock at Blackwater: the haul's mines thicken Blackwater's mine ring (a few lanes
 --             left open); the attack fleet is detected; join the defense or decline (= failed)
---   battle    a set piece like the Battle Lab (ragtag/battle.lua): 7 Concord ships and 12
+--   battle    a set piece like the Battle Lab (ragtag/world/shared/battle.lua): 7 Concord ships and 12
 --             Corsairs in two lines west of Blackwater, frozen until the crew comes within 5U
 --             of the Corsair line, then fought over five combat points. All 7 Concord destroyed
 --             -> defended; the crew's ship destroyed -> failed (the Corsairs may all be lost).
@@ -55,7 +55,7 @@ local _BW_R        = 22 * U                         -- Blackwater Reach (region 
 local _BW_APPROACH_X, _BW_APPROACH_Y = _BW_X, _BW_Y - 12 * U
 local _DEPOT_X, _DEPOT_Y = -60 * U, 62 * U          -- Concord forward depot, between Cinder and Tamsin
 
--- The battle (ragtag/battle.lua, played like the Battle Lab): west of Blackwater, just outside its
+-- The battle (ragtag/world/shared/battle.lua, played like the Battle Lab): west of Blackwater, just outside its
 -- mine ring. Five combat points on a north-south line through (_BATTLE_X, _BATTLE_Y), 1.5U apart;
 -- the Corsair line _LINE_U east of them (x 40U, ~6U outside the ring), the Concord line _LINE_U west.
 local _BATTLE_X, _BATTLE_Y = 30 * U, _BW_Y

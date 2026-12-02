@@ -2,4 +2,3 @@
 -- Loads every universe extension in this folder, alphabetically.
 require("ragtag/verse/extensions/lastchance_defense.lua")
 require("ragtag/verse/extensions/the_pit.lua")
-require("ragtag/verse/extensions/witness_nebula.lua")

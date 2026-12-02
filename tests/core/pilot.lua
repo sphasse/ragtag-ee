@@ -3,7 +3,7 @@
 -- heading - 90), flies forward and backward on impulse_engine.request, boosts and strafes on the combat
 -- thrusters' requests, fires its beams by itself at weapons_target.entity, and loads and fires a tube on command.
 --
--- Then PILOT (ee/ragtag/pilot.lua) on top of them: the range each skill holds; a veteran with the longer beams
+-- Then PILOT (ee/ragtag/world/combat/pilot.lua) on top of them: the range each skill holds; a veteran with the longer beams
 -- backs off a closer enemy to just outside its reach and hits it; a missile dodged; an asteroid behind it not
 -- backed into; the arena's duel (spawned frozen, released by START, held by Freeze, logged with its skill and
 -- loadout) and its GM screen.
@@ -13,11 +13,11 @@
 
 T.suite("core")
 require("ragtag/ships_used.lua")
-require("ragtag/bout.lua")
-require("ragtag/match.lua")
-require("ragtag/trim.lua")
-require("ragtag/arena.lua")
-require("ragtag/sim.lua")
+require("ragtag/world/combat/bout.lua")
+require("ragtag/world/combat/match.lua")
+require("ragtag/world/combat/trim.lua")
+require("ragtag/experiments/arena/arena.lua")
+require("ragtag/experiments/arena/sim.lua")
 
 local X, Y = 300000, 300000
 local P, E
@@ -160,7 +160,7 @@ T.step("tidy up the controls", function()
 end)
 
 -- ── PILOT ────────────────────────────────────────────────────────────────────
-require("ragtag/pilot.lua")
+require("ragtag/world/combat/pilot.lua")
 local K = {}
 local X2, Y2 = 400000, 300000
 

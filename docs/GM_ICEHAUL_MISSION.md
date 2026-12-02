@@ -125,7 +125,7 @@ Achievement (hidden): **Water Bearer** (delivered).
 
 ### Engine notes
 
-- **The tow line** is `TOW` (`ee/ragtag/tow.lua`), shared with the tow job on the board: the arc offers the
+- **The tow line** is `TOW` (`ee/ragtag/world/shared/tow.lua`), shared with the tow job on the board: the arc offers the
   ice to the arc ship (`TOW.offer`) and follows the line through its callbacks. It is the engine's orbit component with period 0 (`setOrbit(ship, 0)`, here set as
   `components.orbit = {target, center, distance = TOW_LENGTH, time = 0}`). Every frame the engine puts
   the ice TOW_LENGTH from the ship along its current bearing, so it trails behind like a rope; it
@@ -149,7 +149,7 @@ Achievement (hidden): **Water Bearer** (delivered).
 `KESTREL`, `ORBIT_R` 16U, `ORBIT_START` 160°, `ORBIT_PERIOD` 3,600 s.
 
 The tow line's own numbers are `TOW.REACH` 2U, `TOW.LENGTH` 1.5U, `TOW.DRAIN` 3/s, `TOW.MAX_SPEED` 250
-(15U a minute; `TOW.LIMIT_TEXT` says it for the crew) and `TOW.SLACK` 1.02, at the top of `ee/ragtag/tow.lua`; they apply to the tow job too.
+(15U a minute; `TOW.LIMIT_TEXT` says it for the crew) and `TOW.SLACK` 1.02, at the top of `ee/ragtag/world/shared/tow.lua`; they apply to the tow job too.
 
 ### Open for playtest
 
@@ -165,7 +165,7 @@ The tow line's own numbers are `TOW.REACH` 2U, `TOW.LENGTH` 1.5U, `TOW.DRAIN` 3/
 - 2026-11-24: built as a short, unopposed job to try out the tow line.
 - 2026-11-24: the tow no longer slows the ship (impulse 75% was dropped); it drains energy instead
   (`TOW_DRAIN`, scaled by the throttle), like the Ledger AI's drain.
-- 2026-11-24: the tow line moved into `TOW` (`ee/ragtag/tow.lua`) for the new tow job; same behaviour.
+- 2026-11-24: the tow line moved into `TOW` (`ee/ragtag/world/shared/tow.lua`) for the new tow job; same behaviour.
 - 2026-11-24 playtest: the mechanics all worked, but the job was a bit slow. The line now holds at warp 1
   (up to 30U a minute, measured as speed so a boosted drive can't cheat it); only faster snaps it.
 - 2026-11-25: the limit is half of warp 1 (15U a minute), so Engineering turns the warp drive down to about

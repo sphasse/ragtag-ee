@@ -1,4 +1,4 @@
--- ee/ragtag/match.lua
+-- ee/ragtag/world/combat/match.lua
 -- MATCH: how hard a fight should be, as a race. Each side's effective hit points (hull plus shields)
 -- and damage a second give the time each needs to destroy the other:
 --   T_crews  = enemy EHP / (crew DPS x r)        r: the crews' skill rating (1 = plays as the numbers say)
@@ -9,7 +9,7 @@
 -- much faster than the crews (it closes before the reach tells). Missiles are not affected.
 -- MATCH.offer builds every group of 1-4 ships from a list of types and picks one near each target R:
 -- easy, a good match and hard. The targets and type factors are first guesses, to be fitted from the
--- fight log (BOUT, tools/fight_stats.py). Loaded by the scenarios that use it, not by core.
+-- fight log (BOUT, tools/fight_stats.py). Loaded by the Combat world plugin (world/combat.lua) and the Combat Arena, not by core.
 -- Test: tests/core/bout.lua.
 
 MATCH = MATCH or {}
@@ -35,7 +35,7 @@ MATCH.KITE        = 0.6     -- an out-reached enemy's beam DPS counts at this
 MATCH.KITE_FAST   = 0.85    -- ... or this, when it is MATCH.FAST_RATIO times the crews' speed or more
 MATCH.FAST_RATIO  = 1.3
 MATCH.KITE_MARGIN = 150     -- world units: the crews' reach must beat the enemy's by this much
--- A ship flown by PILOT (ee/ragtag/pilot.lua) fights above its numbers: its damage a second counts this many
+-- A ship flown by PILOT (ee/ragtag/world/combat/pilot.lua) fights above its numbers: its damage a second counts this many
 -- times. First guesses (2026-11-30): one solo crew's duels, rated 2 / 3 / 4, would put them at about 1.0 / 2.5 /
 -- 5.4 for R to land on the easy / match / hard targets; set lower as the pilots' missiles were reined in after.
 -- The engine's own AI is 1 (and fights below its numbers: the sim series). Fit from the log (duel_skill rows).

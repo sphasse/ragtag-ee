@@ -1,4 +1,4 @@
--- TRIM (ee/ragtag/trim.lua): how hard enemy ships fight without adding ships or changing what a scan shows.
+-- TRIM (ee/ragtag/world/combat/trim.lua): how hard enemy ships fight without adding ships or changing what a scan shows.
 -- Each lever on a real ship (from its own values: applying again never compounds; beam damage and range
 -- untouched), clamping, the mercy curve, the arena using it (the trim at spawn, mercy easing the enemies as
 -- the crew's hull goes, the fight log's trim fields), a real missile's agility, and the arena's Trim menu.
@@ -7,10 +7,10 @@
 
 T.suite("core")
 require("ragtag/ships_used.lua")
-require("ragtag/bout.lua")
-require("ragtag/match.lua")
-require("ragtag/trim.lua")
-require("ragtag/arena.lua")
+require("ragtag/world/combat/bout.lua")
+require("ragtag/world/combat/match.lua")
+require("ragtag/world/combat/trim.lua")
+require("ragtag/experiments/arena/arena.lua")
 BOUT.LOG_KEY = "ragtag.fightlog.test"
 BOUT._log = nil
 

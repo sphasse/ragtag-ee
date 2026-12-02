@@ -17,8 +17,8 @@
 --   The winner is paid the purse. Every bout is recorded in the fight log (BOUT, source "pit").
 -- Rumors point crews at it, roughly. Test: tests/world/pit.lua.
 
-require("ragtag/bout.lua")
-require("ragtag/match.lua")
+require("ragtag/world/combat/bout.lua")
+require("ragtag/world/combat/match.lua")
 
 PIT = PIT or {}
 local U = 1000

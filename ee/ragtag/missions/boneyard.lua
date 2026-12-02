@@ -157,7 +157,7 @@ local function _alertCrew(id, text)
     end)
 end
 
--- The Annex fight is BATTLE.annex (ragtag/battle.lua; the Battle Lab's Annex mode runs the same
+-- The Annex fight is BATTLE.annex (ragtag/world/shared/battle.lua; the Battle Lab's Annex mode runs the same
 -- code): when the crew first docks, a seven-ship Concord battle group jumps in on a line 15U
 -- north-west of the Annex (no warp, the Battle Lab's speeds) and heads for five combat points 3U
 -- north-west of it, engaging the crew there. The drone flip launches 24 small, fast Relic drones
@@ -466,7 +466,7 @@ local function _addSurvivorRecords()
 end
 
 -- The survivors hail the ship through an RT.voice (an Artifact with no position: never on radar,
--- see ee/ragtag/voice.lua). Falls back to the ship log if comms are busy. A statement, not a
+-- see ee/ragtag/world/shared/voice.lua). Falls back to the ship log if comms are busy. A statement, not a
 -- conversation: they ask the crew to come back for the Annex, and nothing needs an answer.
 local _SURVIVOR_MSG = '"Thank you. This is Mara Quill, senior researcher at the Ashgrave Annex. We saw a lot of strange activity in '
     .. 'the Boneyard while we were stranded, and we don\'t want those records to be lost, so we\'re uploading them to your database '

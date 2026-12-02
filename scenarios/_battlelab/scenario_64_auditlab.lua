@@ -2,7 +2,7 @@
 -- Description: A test bed for the Ledger arc's Concord Audit Service attack. Pick up the last AI fragment and carry it: the power drain, the AI's hello, the audit fleet a minute later, the warp jammers, the stop, the stalls and the fight run exactly as in the campaign. Reset and replay from the GM screen.
 ---
 --- Built on the ragtag framework (scripts/ragtag/). Install with tools/install.py.
---- The carry is AUDIT (ragtag/missions/_audit.lua), the same code the Ledger arc runs, so tuning
+--- The carry is AUDIT (ragtag/missions/ledger/audit.lua), the same code the Ledger arc runs, so tuning
 --- found here carries over. No universe is built: open space at fragment 3's real place, near
 --- Waypoint Galen.
 -- Type: The Drift Universe
@@ -14,7 +14,7 @@ require("ragtag/ship_templates.lua")       -- the Light Freighter
 require("ragtag/world/_engine.lua")        -- WORLD (proximity.lua registers with it; never ticked here)
 require("ragtag/world/proximity.lua")      -- PROX: the warp jammers
 require("ragtag/missions/_helpers.lua")    -- ARC
-require("ragtag/missions/_audit.lua")      -- AUDIT: the carry and the audit stop
+require("ragtag/missions/ledger/audit.lua") -- AUDIT: the carry and the audit stop
 
 local U = 1000
 

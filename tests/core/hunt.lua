@@ -1,4 +1,4 @@
--- HUNT (ee/ragtag/hunt.lua): Hollow that hunt by electromagnetic energy. One listener far from everything:
+-- HUNT (ee/ragtag/missions/maw/hunt.lua): Hollow that hunt by electromagnetic energy. One listener far from everything:
 -- a quiet ship out of earshot is not heard; louder, it is (an attack order on it, onHeard); gone quiet
 -- (out of earshot), the hunter patrols a loop round where it last heard it; a nebula muffles; a decoy probe is louder than the ship and
 -- draws the attack; a ship's loudness rises with its shields up and lands in its EM signature; a listener
@@ -8,7 +8,7 @@
 -- (the formula is checked with shields only; loudness is set directly elsewhere).
 
 T.suite("core")
-require("ragtag/hunt.lua")
+require("ragtag/missions/maw/hunt.lua")
 
 local U = 1000
 local X, Y = -600000, 600000

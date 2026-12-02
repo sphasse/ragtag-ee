@@ -27,8 +27,8 @@
 --              If the crew found the Kittiwake for Sauvola (list_arc_done), the next docking at
 --              Lastchance brings her thanks (or her grief, if the Kittiwake was destroyed).
 
-require("ragtag/cure.lua")   -- CURE: the broadcast, the heart, the wake
-require("ragtag/hunt.lua")   -- HUNT: Hollow that hunt by electromagnetic energy; the decoys
+require("ragtag/missions/maw/cure.lua")   -- CURE: the broadcast, the heart, the wake
+require("ragtag/missions/maw/hunt.lua")   -- HUNT: Hollow that hunt by electromagnetic energy; the decoys
 
 local M = {}
 M.id             = "maw"

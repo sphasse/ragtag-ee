@@ -1,4 +1,4 @@
--- ee/ragtag/cure.lua
+-- ee/ragtag/missions/maw/cure.lua
 -- CURE: the Lullaby broadcast spreading out from its beacon, and what the crews see of it. Built for
 -- the Maw finale (scenarios/sandbox/plan.md, Arc 5) and tried out in the Maw Lab (scenario 66). Not
 -- loaded by core: a scenario or arc requires it.

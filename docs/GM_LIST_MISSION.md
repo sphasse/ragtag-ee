@@ -59,7 +59,7 @@ have." The job closes; she has to earn the money again: the next job opens **15 
 "Sauvola has the money for another look at the Maw.") or at the next session, as **[SPECIAL] Sauvola's list** →
 **We'll do it.**
 
-The Maw is finite, so the list can't be farmed (`ee/ragtag/hollow.lua`): the verse's 9 Maw garrison ships, a pool of
+The Maw is finite, so the list can't be farmed (`ee/ragtag/world/shared/hollow.lua`): the verse's 9 Maw garrison ships, a pool of
 24 registries the Maw's patrols draw from (when all 24 are flying, the Maw sends no more), and the Kittiwake. During
 the Maw arc, its own 40-ship field registries count too.
 
@@ -117,7 +117,7 @@ Mission Briefings → Sauvola's list. Achievement: **Next of Kin** (hidden).
 - State: `st.open` (an offer open), `st.reopen_at`, `st.told` (registries already logged this job).
 - Tuning: `M.PAY_EACH` 50, `M.BUDGET` 200, `M.REOPEN_MIN`/`M.REOPEN_MAX` 900/1800 s, `M.SCAN_R` 30U (scanned ships
   looked for round the Magpie).
-- Registries are callsigns (`PSC-0213`), from `HOLLOW` (`ee/ragtag/hollow.lua`); a ship's full scan description
+- Registries are callsigns (`PSC-0213`), from `HOLLOW` (`ee/ragtag/world/shared/hollow.lua`); a ship's full scan description
   names it. Scans are recorded when they happen, so a ship destroyed before the crew gets home still counts.
 - Rumor category `LIST_HOOK` (three texts, `M.HOOK_TEXTS`, priority 4, the lead tier, the hook phase only: a
   priority-5 hook would replace every other rumor until acted on, too much for a side mission). It was one seed

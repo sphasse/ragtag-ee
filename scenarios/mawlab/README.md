@@ -62,14 +62,14 @@ nebulae in it. Nothing is saved.
 
 ## How it works
 
-`ee/ragtag/hunt.lua` (HUNT): listeners sit idle or fly their patrol blind (the engine AI attacks nothing while
+`ee/ragtag/missions/maw/hunt.lua` (HUNT): listeners sit idle or fly their patrol blind (the engine AI attacks nothing while
 idle or flying blind). Each second, each
 one hears the loudest thing within `hear_u x loudness` (x the nebula muffle) and gets an attack order on it: the
 engine's AI does the chase, and a probe (a 1-point hull, the launching ship's faction) dies to one hit. The
 ship's loudness is also written into its EM signature (`dynamic_radar_signature`, electrical), so another ship's
 Science raw scanner shows it. A Hollow ship the cure puts to sleep stops listening.
 
-`ee/ragtag/cure.lua` (CURE): the broadcast. The sky crossfades on the main screen as the front passes, Relay and
+`ee/ragtag/missions/maw/cure.lua` (CURE): the broadcast. The sky crossfades on the main screen as the front passes, Relay and
 Science get a filled area, every radar a swirl on the front, pulses at the beacon, and Hollow going to sleep as the Pale Sun (a faction of its own, `verse.lua`).
 
 ## Things to judge

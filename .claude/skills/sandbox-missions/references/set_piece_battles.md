@@ -1,7 +1,7 @@
 # Set-piece battles: large groups of NPC ships
 
 What the Corsair battle at Blackwater, the Boneyard's Annex fight and many Battle Lab sessions taught
-about fights between groups of 5–30 AI ships. Use the shared code (`ee/ragtag/battle.lua`, `BATTLE`)
+about fights between groups of 5–30 AI ships. Use the shared code (`ee/ragtag/world/shared/battle.lua`, `BATTLE`)
 instead of writing orders by hand, and tune in the Battle Lab (scenario 63) before touching the arc.
 
 ## Why the stock AI needs help
@@ -103,7 +103,7 @@ The labs are parked in `scenarios/_battlelab/` (not installed). Rename the folde
   buttons spawn each side separately, change counts and impulse multipliers, and report who targets
   which point. New battles should get a mode or buttons there.
 - The Audit Lab (scenario 64) replays the Ledger arc's audit stop from the last fragment (`AUDIT` in
-  `missions/_audit.lua`): the same pattern for a smaller encounter with a script (stop, hail, stalls).
+  `missions/ledger/audit.lua`): the same pattern for a smaller encounter with a script (stop, hail, stalls).
 - Balance by playtesting in the lab: headless runs are long and their outcomes vary from run to run.
 - The arc's test checks what is deterministic: who spawns where (line, angle, distance), speeds,
   beam damage, no warp, factions, replacement from the same gate, a station picking a target, the

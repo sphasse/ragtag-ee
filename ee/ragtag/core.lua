@@ -936,9 +936,10 @@ require("ragtag/core/transponder.lua")  -- the fake transponder code: sold at th
 require("ragtag/core/gm_tools.lua")     -- RT.addCampaignGMFunctions, campaign backup / restore
 
 -- Helpers that extend RT. Loaded last: they only use RT at call time.
-require("ragtag/voice.lua")
 require("ragtag/stats.lua")
-require("ragtag/battle.lua")   -- BATTLE: set-piece battles over combat points (Battle Lab, Corsair arc)
-require("ragtag/platforms.lua")   -- PLATFORMS: gun platforms (the universe places them; Kuri148, PR #1)
-require("ragtag/tow.lua")   -- TOW: the tow beam (Ice Haul, the tow job)
-require("ragtag/hollow.lua")   -- HOLLOW: Hollow ships' registries (the verse, the Maw's patrols, the Maw arc)
+-- Shared world pieces (ee/ragtag/world/shared/): used by several layers (the verse, jobs, arcs, world plugins).
+require("ragtag/world/shared/voice.lua")       -- RT.voice: invisible NPC voices
+require("ragtag/world/shared/battle.lua")      -- BATTLE: set-piece battles over combat points (Battle Lab, Corsair arc)
+require("ragtag/world/shared/platforms.lua")   -- PLATFORMS: gun platforms (the universe places them; Kuri148, PR #1)
+require("ragtag/world/shared/tow.lua")         -- TOW: the tow beam (Ice Haul, the tow job, the Maw's Lullaby)
+require("ragtag/world/shared/hollow.lua")      -- HOLLOW: Hollow ships' registries (the verse, the Maw's patrols, the Maw arc)

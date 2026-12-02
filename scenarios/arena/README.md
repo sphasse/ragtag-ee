@@ -1,7 +1,7 @@
 # Combat Arena (scenario 65)
 
 A balancing range for multiplayer sessions: what is a fair fight for one, two or more crews with a given set
-of upgrades? Open space, no universe, no jobs or arcs, nothing saved. The rules are in `ee/ragtag/arena.lua`
+of upgrades? Open space, no universe, no jobs or arcs, nothing saved. The rules are in `ee/ragtag/experiments/arena/arena.lua`
 (`ARENA`); its test is `tests/core/arena.lua`.
 
 ## Setting up
@@ -47,10 +47,10 @@ off (every lever but reach), from no easing at 10% of the hull lost to 15% (Gent
 smoothly. It never tightens again within a fight. So a fight can open hard (Overall 1.2) and still leave room to
 recover. The fight log records the trim (`trim_*`) and how far the mercy went (`trim_mercy_min`). R is reported
 both as the ship types are built (`predicted_r_built`) and as they spawned with the trim (`predicted_r`). The
-rules: `ee/ragtag/trim.lua` (`TRIM`).
+rules: `ee/ragtag/world/combat/trim.lua` (`TRIM`).
 
 ## Duel the pilot
-**Duel the pilot...** spawns one Light Freighter flown by `PILOT` (`ee/ragtag/pilot.lua`), a pilot written in
+**Duel the pilot...** spawns one Light Freighter flown by `PILOT` (`ee/ragtag/world/combat/pilot.lua`), a pilot written in
 Lua that fights more like a crew than the engine's AI does. Choose its **Pilot** skill and its **Loadout** (the same
 ones as the sim series), then **Spawn duelist (frozen)** and **START COMBAT** as usual: it is logged, reported,
 trimmed and rated like any arena fight (`slot` "duel", `duel_skill`, `duel_loadout`).
@@ -88,12 +88,12 @@ What it measures: the engine's AI closes to about 0.7 of its beam range and braw
 power or repair, so a stand-in with long beams fares far worse than a crew would (the first trial: decent loadout
 against an Adder MK5 and a Phobos T3, R 4.1, lost both). Read it as which enemies and groups are stronger
 than which, and whether R ranks them in the right order, not as how a crew would do.
-The rules: `ee/ragtag/sim.lua` (`SIM`).
+The rules: `ee/ragtag/experiments/arena/sim.lua` (`SIM`).
 
 ## Three opponents
 **Offer three opponents** builds every group of one to four ships from the arena's types and picks one near
 each target: **Easy** (R about 2.0), **Good match** (1.3) and **Hard** (0.9). R is a race: the time the enemies
-need to destroy the crews divided by the time the crews need to destroy them (`MATCH`, `ee/ragtag/match.lua`:
+need to destroy the crews divided by the time the crews need to destroy them (`MATCH`, `ee/ragtag/world/combat/match.lua`:
 effective hit points are hull + 1.2 x shields; damage a second is beams plus missiles; an enemy the crews
 out-reach with their beams lands fewer of its beam shots, 0.6, or 0.85 when it is much faster). **Take** one to make it
 the roster, then spawn as usual. Every spawn's R is reported and logged, whether it came from an offer or not.

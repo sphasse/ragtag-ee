@@ -1,8 +1,8 @@
 # Gun platforms
 
 Stationary weapon platforms that track enemy player ships and fire HVLI shells.
-Contributed by Kuri148 (PR #1). Lives in `ee/ragtag/platforms.lua` (`PLATFORMS`, loaded by `core.lua`;
-installed to `scripts/ragtag/platforms.lua`).
+Contributed by Kuri148 (PR #1). Lives in `ee/ragtag/world/shared/platforms.lua` (`PLATFORMS`, loaded by `core.lua`;
+installed to `scripts/ragtag/world/shared/platforms.lua`).
 Ported from the **Barrage** and **Lance** platforms in *Unstable 235*
 (`scenario_69_unstable235.lua`, EE-2024.12.08) to the EE-2026.09.22PR engine.
 
@@ -43,7 +43,7 @@ from the Ashgrave Annex. Being Relic, they fire on any crew in range; they answe
 ## Using it
 
 A scenario of its own (core.lua already loads `PLATFORMS`; a scenario without the ragtag core can
-`require("ragtag/platforms.lua")`):
+`require("ragtag/world/shared/platforms.lua")`):
 
 ```lua
 function init()

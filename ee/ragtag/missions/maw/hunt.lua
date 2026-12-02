@@ -1,4 +1,4 @@
--- ee/ragtag/hunt.lua
+-- ee/ragtag/missions/maw/hunt.lua
 -- HUNT: Hollow that hunt by electromagnetic energy. Built for the Maw finale (scenarios/sandbox/plan.md,
 -- Arc 5, 2026-12-01) and tried out in the Maw Lab (scenario 66). Not loaded by core.
 --

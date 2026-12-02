@@ -1,4 +1,4 @@
--- SIM (ee/ragtag/sim.lua): the arena's unattended series. The AI stand-in (a Light Freighter with a loadout's
+-- SIM (ee/ragtag/experiments/arena/sim.lua): the arena's unattended series. The AI stand-in (a Light Freighter with a loadout's
 -- upgrades and full racks), a roster series of two short fights run one after another far from the player
 -- ships, each logged by BOUT with source "sim", a fight that runs out of time logged as "timeout", the summary,
 -- the arena handed back (roster restored, the player ships its side again), the spread series' groups in R
@@ -8,11 +8,11 @@
 
 T.suite("core")
 require("ragtag/ships_used.lua")
-require("ragtag/bout.lua")
-require("ragtag/match.lua")
-require("ragtag/trim.lua")
-require("ragtag/arena.lua")
-require("ragtag/sim.lua")
+require("ragtag/world/combat/bout.lua")
+require("ragtag/world/combat/match.lua")
+require("ragtag/world/combat/trim.lua")
+require("ragtag/experiments/arena/arena.lua")
+require("ragtag/experiments/arena/sim.lua")
 BOUT.LOG_KEY = "ragtag.fightlog.test"
 BOUT._log = nil
 
@@ -89,7 +89,7 @@ end)
 
 -- Flown by PILOT instead of the engine's AI.
 T.step("a series flown by the pilot", function()
-    require("ragtag/pilot.lua")
+    require("ragtag/world/combat/pilot.lua")
     SIM.MAX_SECS, SIM.GAP_SECS = 6, 0.5
     SIM.state.repeats = 1
     T.eq("flown by: cycles to a pilot", SIM.cyclePilot(), PILOT.SKILLS[1].id)

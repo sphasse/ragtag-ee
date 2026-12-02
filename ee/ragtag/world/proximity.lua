@@ -61,7 +61,7 @@ local _PATROL_NAMES = {
         "Smoke Signal", "Lost Bearing",  "Static Bite",   "The Undertow",  "Pale Rider",
         "Wrong Turn",   "Cold Wake",     "Mist Walker",   "Silent Partner","Dead Reckoning",
     },
-    -- Hollow patrols carry colony registries instead (HOLLOW.poolPick, ee/ragtag/hollow.lua).
+    -- Hollow patrols carry colony registries instead (HOLLOW.poolPick, ee/ragtag/world/shared/hollow.lua).
 }
 
 local _RELIC_GROUPS = {

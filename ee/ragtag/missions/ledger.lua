@@ -22,6 +22,8 @@
 -- Reads: rezkov_ai_planted (crew planted the AI at Galen), SCIDB.known("rezkov_profile").
 -- Science DB: ledger_met_thresh / ledger_met_rezkov (profiles), ledger_findings (rule below).
 
+require("ragtag/missions/ledger/audit.lua")   -- AUDIT: the carry and the audit stop (also the Audit Lab)
+
 local M = {}
 M.id             = "ledger"
 M.name           = "Ledger Arc"
@@ -85,7 +87,7 @@ M.phase_order = {"init", "hook", "meet", "relay_run", "carry"}
 local U = 1000
 
 -- ── Tuning ──────────────────────────────────────────────────────────────────
--- The carry (the AI's power drain and the Concord Audit Service stop) is AUDIT, in _audit.lua,
+-- The carry (the AI's power drain and the Concord Audit Service stop) is AUDIT, in ledger/audit.lua,
 -- shared with the Audit Lab (scenario 64); its tuning is there. Aliases the tests read:
 M.AUDIT_TIMEOUT = AUDIT.TIMEOUT
 M.MAX_STALLS    = AUDIT.MAX_STALLS
@@ -273,7 +275,7 @@ local function _carrying()
     return MISSIONS._status["ledger"] == "active" and MISSIONS._cur_phase["ledger"] == "carry"
 end
 
--- How the carry ends, for AUDIT (_audit.lua).
+-- How the carry ends, for AUDIT (ledger/audit.lua).
 local _HOOKS = {
     active = _carrying,
     surrender = function()

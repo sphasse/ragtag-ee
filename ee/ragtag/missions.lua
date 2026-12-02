@@ -1,11 +1,11 @@
 -- ee/ragtag/missions.lua
 -- Loader for the modular story mission system.
--- Add one require() line per mission module below.
+-- Add one require() line per mission module below. A module's own extra files live in a folder named
+-- after it (missions/maw/cure.lua, missions/ledger/audit.lua) and are required by the module itself.
 
 require("ragtag/world/rumors.lua")
 require("ragtag/missions/_engine.lua")
 require("ragtag/missions/_helpers.lua")   -- ARC: helpers shared by the arcs below
-require("ragtag/missions/_audit.lua")     -- AUDIT: the Ledger carry (also the Audit Lab)
 require("ragtag/missions/_aftermath.lua") -- AFTERMATH: the rumors that follow the arcs' outcomes
 require("ragtag/missions/rezkov.lua")
 require("ragtag/missions/boneyard.lua")

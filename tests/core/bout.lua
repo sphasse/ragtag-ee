@@ -1,4 +1,4 @@
--- BOUT (ee/ragtag/bout.lua), the fight log, and MATCH (ee/ragtag/match.lua), the time-to-kill model and
+-- BOUT (ee/ragtag/world/combat/bout.lua), the fight log, and MATCH (ee/ragtag/world/combat/match.lua), the time-to-kill model and
 -- its three opponents. BOUT: crew numbers kept by callsign, cumulative damage counting (damage repaired
 -- in the middle of a fight still counts), one row per ship saved as JSON in script storage, the
 -- crews' rating buttons. MATCH: a ship's effective hit points and damage a second, R, every group of
@@ -7,8 +7,8 @@
 -- Not covered: a real fight (damage is applied by script, and samples are taken with made-up times).
 
 T.suite("core")
-require("ragtag/bout.lua")
-require("ragtag/match.lua")
+require("ragtag/world/combat/bout.lua")
+require("ragtag/world/combat/match.lua")
 
 BOUT.LOG_KEY = "ragtag.fightlog.test"   -- never the real log
 BOUT._log = nil

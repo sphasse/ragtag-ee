@@ -168,7 +168,7 @@ mines, then stands in the Corsair line when the fleet arrives. Linear: defend, o
    <grid> and is closing fast. … will you fly out and join our defense?" Join / Decline
    (-> `failed`: the defense started without them).
 6. `battle` — reworked 2026-11-18 after the Battle Lab: a set piece with its rules
-   (`ee/ragtag/battle.lua`). 7 Concord ships and 12 Corsairs in two lines 25U west of Blackwater,
+   (`ee/ragtag/world/shared/battle.lua`). 7 Concord ships and 12 Corsairs in two lines 25U west of Blackwater,
    frozen until any player ship comes within 5U of either line; then fought over five combat points.
    All 7 Concord destroyed -> `defended`; the crew's ship destroyed -> `failed` (the Corsairs may
    all be lost). Details: `docs/GM_CORSAIR_MISSION.md`, "The battle" and "The mine ring".
@@ -867,7 +867,7 @@ If an arc module is lost, rebuild against these rails:
 
 ## Decisions made (2026-12-01): the Maw finale, first pass (still being planned)
 
-- **The look of the cure is settled** (the Maw Lab, scenario 66, `ee/ragtag/cure.lua`): the broadcast spreads
+- **The look of the cure is settled** (the Maw Lab, scenario 66, `ee/ragtag/missions/maw/cure.lua`): the broadcast spreads
   from the beacon; the main screen's sky crossfades as the front passes (a Zone skybox), Relay/Science get a
   filled area, every radar a swirl on the front, pulses at the beacon, Hollow going Derelict with a flash.
 - **The beacon is towed in** by the Magpie (the tow beam), released where the crew chooses, then the crew
@@ -887,7 +887,7 @@ If an arc module is lost, rebuild against these rails:
     have a 1-point hull and the launching ship's faction), so the Hollow kill them with stock behaviour.
   - **Noise is the ship's energy draw** (decided after the first Maw Lab tries): Engineering's own figure, the
     power sliders plus shields up and warp, so shutting things down quiets the ship at the cost of
-    danger. Heard within 6U at 120/min (the Light Freighter at 100%; `ee/ragtag/hunt.lua`). The tow beam's drain
+    danger. Heard within 6U at 120/min (the Light Freighter at 100%; `ee/ragtag/missions/maw/hunt.lua`). The tow beam's drain
     is not counted (it made a tow too loud to sneak at any speed); the range shows as a ring round the ship.
   - **Herding** (decided after the second tries): a hunter that loses the ship (out of its ring) or its decoy
     patrols a loop round where it last heard it, for good. The crew moves the Hollow out of the way.
@@ -1000,7 +1000,7 @@ Flags (to add): `list_arc_done` (`"found"`), `list_paid` (the registries paid fo
   short unopposed tow of a comet fragment to Hob's Landing, to try the tow line before it becomes a job
   type. Ports stay put (scenarios place things at offsets from them).
 - **The tow job** is on the board (`jobs/tow.lua`): "We got a call...", a broken-down ship somewhere quiet,
-  towed home on the shared tow line (`TOW`, `ee/ragtag/tow.lua`, also used by Ice Haul); the acknowledge
+  towed home on the shared tow line (`TOW`, `ee/ragtag/world/shared/tow.lua`, also used by Ice Haul); the acknowledge
   button reads "We'll get 'em home". Basic work: weight 6 / 4 / 2 by tier. Achievements: We Got a Call,
   Recovery Crew. **Raiders** (2026-11-25): once the crew has upgraded, a tow may draw Shroud Raiders who want the
   salvage (none at tier 0, up to one at tier 1, up to two at tier 2; hazard pay, flagged on the board). They show up
