@@ -183,6 +183,24 @@ T.step("a locked entry", function()
     T.check("lock: unknown keys are ignored", true)
 end)
 
+-- A rewrite (a later chapter: the Maw after the Pale Sun wakes) wins over the lock while it is on, and
+-- undoing it puts back whatever the lock state shows.
+T.step("a rewritten entry", function()
+    local L = SCIDB._locked["maw_full"]
+    SCIDB.rewrite("maw_full", true, "AFTER", {["State"] = "changed"})
+    T.eq("rewrite: the new text", desc("region_maw"), "AFTER")
+    T.check("rewrite: announced", last() ~= nil and last():find("updated", 1, true) ~= nil, tostring(last()))
+    SCIDB.unlock("maw_full")
+    T.eq("rewrite: an unlock underneath doesn't show", desc("region_maw"), "AFTER")
+    SCIDB.rewrite("maw_full", false)
+    T.eq("rewrite undone: the unlocked text", desc("region_maw"), L.description)
+    SCIDB.rewrite("maw_full", true, "AFTER")
+    SCIDB.relock("maw_full")
+    T.eq("rewrite: a relock underneath doesn't show", desc("region_maw"), "AFTER")
+    SCIDB.rewrite("maw_full", false)
+    T.eq("rewrite undone: the placeholder", desc("region_maw"), locked_text)
+end)
+
 -- ── Entries added at run time ────────────────────────────────────────────────
 T.step("a mission adds an entry", function()
     local e = SCIDB.addEntry("records", "Test Finding", "What the crew found.", {["Source"] = "a test"})

@@ -919,8 +919,8 @@ If an arc module is lost, rebuild against these rails:
   needs a sampling of the sleepers: **5 deep scans** of sleeping ships (scans are cleared as they fall asleep).
   Then dock and "Wake them": the broadcast clears **from the inside out** (the fill and sky draw back from the
   beacon, a warm swirl spreads over the cleared area) and each sleeper wakes as the front reaches it, **scanned
-  for every faction** (friendly on every screen), with people answering hails again. Still open: whether waking
-  is a choice, and the endings at dawn now that the Ledger goes elsewhere (below).
+  for every faction** (friendly on every screen), with people answering hails again. As built (2026-12-01): waking
+  is always the goal; the endings are by kills only, Liberation (6 or fewer killed by the crew) or Mercy.
 - **The Ledger's transmission is its own shorter mission** after the Maw (decided): it sets up the Concord's
   collapse (the deferred "Concord's fracture", Arc 6). The Maw arc no longer transmits anything.
 - **The Lullaby pickup** (decided): once it is built, news from the Hob Works' staff (a hail, not a board job)
@@ -931,10 +931,10 @@ If an arc module is lost, rebuild against these rails:
   Lastchance to repair and restock probes (Lastchance restocks; the beacon does not), come back and pick it up
   where they left it. A Lullaby left behind is silent (folded: the Hollow do not hunt it) and stays on Relay's
   map from anywhere (never radar-blocked), so it can be found again. **If the Lullaby is lost, the Works build
-  another for 5,000 cr** and the run starts again from Hob's Landing. Proposed (confirm): it is lost when it is
-  destroyed (Hollow crossfire: it is not indestructible) or when the Magpie is destroyed with it on the tow beam.
-  The Hollow already asleep stay asleep only if the broadcast had finished; a lost beacon mid-broadcast lets
-  them wake up Hollow again.
+  another for 5,000 cr** and the run starts again from Hob's Landing. As built: it is lost when it is
+  destroyed (crossfire, mines: it is not indestructible until the broadcast is at full strength) or when the
+  Magpie is destroyed with it on the tow beam; lost mid-broadcast, the sleepers wake up Hollow again. The field
+  then stands down (back to its posts) for the rest of the session.
 
 ### The List: Marit Sauvola's side mission (decided 2026-12-01; BUILT: `ee/ragtag/missions/list.lua`, `docs/GM_LIST_MISSION.md`)
 

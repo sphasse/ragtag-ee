@@ -222,7 +222,7 @@ with `JOBS.build("delivery"|"salvage", opts)`; remove by category in `M.on_unloa
 - **Shroud / Halcyon Rest / Deep Shroud**: Shroud Raiders (Corsairs who never answered to Blackwater: hostile whatever
   the Corsair standing, no standing of their own; attack on sight)
 - **Boneyard**: Relic war drones (no comms, attack)
-- **Maw**: Hollow (no comms, attack)
+- **Maw**: Hollow (no comms, attack; named by colony registry from a pool of 24, `HOLLOW`: none left, no patrol; off for good once the Maw arc is done)
 
 **Spawn conditions** (checked every 8 s, for each player ship, in the zone that ship is deepest in; per-zone GM mode None/Low/Medium/High;
 a zone sends at most one patrol per check, after one ship picked at random, so ships flying together draw no more patrols than one):

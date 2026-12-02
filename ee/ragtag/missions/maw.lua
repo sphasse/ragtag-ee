@@ -67,6 +67,7 @@ function M.init_state()
     return {
         lullaby    = nil,    -- the beacon (a station)
         field      = {},     -- the arc's Hollow ships
+        posts      = {},     -- ship -> {x, y, route}: where each one listens from
         towing     = false,
         unfold_at  = nil,    -- the broadcast starts then (scenario time)
         hailed     = false,  -- the Works' hail got through (hook)
@@ -141,6 +142,14 @@ end
 -- A field ship the crew killed (any player ship's fire) counts against the ending and stays dead. One
 -- that something else killed is not the crew's doing: it is back next session.
 local function _onFieldKill(ship, instigator)
+    local by = "nothing"
+    if instigator then
+        local ok, cs = pcall(function() return instigator:getCallSign() end)
+        by = ok and tostring(cs) or tostring(instigator)
+    end
+    local x, y = ship:getPosition()
+    -- In the log for the GM (a mine or a stray rock shows as "nothing").
+    log(string.format("[MAW] field ship %s destroyed by %s at %.0f,%.0f", tostring(HOLLOW.registryOf(ship)), by, x, y))
     if not RT.isPlayer(instigator) then return end
     local reg = HOLLOW.registryOf(ship)
     if not reg or _isDead(reg) then return end
@@ -150,20 +159,85 @@ local function _onFieldKill(ship, instigator)
     if reg == HOLLOW.KITTIWAKE then RT.flag("maw_kittiwake_lost", true) end
 end
 
-local function _spawnOne(st, reg, x, y, tmpl, i)
+local function _spawnOne(st, reg, x, y, tmpl, route)
     local s = CpuShip():setTemplate(tmpl):setFaction("Hollow"):setPosition(x, y):setRotation(math.random(0, 359))
     HOLLOW.dress(s, reg)
     RT.onKill(s, _onFieldKill)
     st.field[#st.field + 1] = s
-    if HUNT then HUNT.add(s, x, y, _route(i, x, y)) end
+    st.posts = st.posts or {}
+    st.posts[s] = {x = x, y = y, route = route}
     return s
+end
+
+-- The Maw's mines (the verse's ring round the Maw station): every point of a patrol (post to each route
+-- point, and round the route) keeps MINE_CLEAR from all of them. Blind patrols that crossed the ring
+-- kept blowing themselves up.
+M.MINE_CLEAR = 1500
+-- And of anything armed that would shoot them: Lastchance's defense platforms reach into the Maw (one
+-- 9U from the heart; lastchance_defense.lua), and a test run lost field ships to them.
+M.GUN_CLEAR = 7000
+local function _hazards()
+    local out = {}
+    for _, o in ipairs(getObjectsInRadius(M.HEART.x, M.HEART.y, M.MAW_R + 15 * U)) do
+        local c = o.components
+        if c.delayed_explode_on_touch then
+            local x, y = o:getPosition()
+            out[#out + 1] = {x, y, M.MINE_CLEAR}
+        elseif c.beam_weapons and isObjectType(o, "CpuShip") and o:getFaction() ~= "Hollow" then
+            local x, y = o:getPosition()
+            out[#out + 1] = {x, y, M.GUN_CLEAR}
+        end
+    end
+    return out
+end
+
+local function _pathClear(hazards, x1, y1, x2, y2)
+    local d = ARC.dist(x1, y1, x2, y2)
+    local steps = math.max(1, math.ceil(d / 400))
+    for k = 0, steps do
+        local px, py = x1 + (x2 - x1) * k / steps, y1 + (y2 - y1) * k / steps
+        for _, h in ipairs(hazards) do
+            if (px - h[1]) ^ 2 + (py - h[2]) ^ 2 < h[3] ^ 2 then return false end
+        end
+    end
+    return true
+end
+
+local function _routeClear(mines, x, y, route)
+    for k, pt in ipairs(route) do
+        if not _pathClear(mines, x, y, pt[1], pt[2]) then return false end
+        local nx = route[k % #route + 1]
+        if not _pathClear(mines, pt[1], pt[2], nx[1], nx[2]) then return false end
+    end
+    return true
+end
+
+-- The field listens (HUNT): every awake field ship that is not listening already, from its own post.
+local function _listenField(st)
+    if not HUNT then return end
+    for _, s in ipairs(ARC.alive(st.field)) do
+        local post = (st.posts or {})[s]
+        if post and s:getFaction() == "Hollow" and not HUNT.listeners[s] then
+            HUNT.add(s, post.x, post.y, post.route)
+        end
+    end
+end
+
+-- The field stands down (Lullaby lost): nobody hunts; each ship flies back to its post, blind. They
+-- stay in the Maw for the rest of the session and listen again when the crew comes back.
+local function _standDownField(st)
+    if HUNT then HUNT.reset() end
+    for _, s in ipairs(ARC.alive(st.field)) do
+        local post = (st.posts or {})[s]
+        if post then pcall(function() s:orderFlyTowardsBlind(post.x, post.y) end) end
+    end
 end
 
 -- The field: FIELD ships dense near the heart and thinner out to the Maw's edge, and the Kittiwake on
 -- the far side. Ships the crew has killed (maw_dead) stay dead.
 local function _spawnField(st)
-    if #ARC.alive(st.field) > 0 then return end
-    st.field = {}
+    if #ARC.alive(st.field) > 0 then _listenField(st); return end
+    st.field, st.posts = {}, {}
     if HUNT then HUNT.reset() end
     local lc = RT.find(_LASTCHANCE)
     local lx, ly = 135 * U, 65 * U
@@ -181,33 +255,39 @@ local function _spawnField(st)
         for _, d in ipairs(VERSE.STATIONS or {}) do
             if ARC.dist(x, y, d.x * U, d.y * U) <= 4 * U then return false end
         end
-        -- The Maw's asteroid field: a ship spawned on a rock dies on touch.
+        -- The Maw's asteroid field: not on a rock (an asteroid, explosive or already defused below).
         for _, o in ipairs(getObjectsInRadius(x, y, 1000)) do
-            if isObjectType(o, "Asteroid") then return false end
+            local c = o.components
+            if c.spin and c.avoid_object and c.physics then return false end
         end
         return true
     end
+    local mines = _hazards()
     for i = 1, M.FIELD do
         local reg = HOLLOW.FIELD[i]
         if reg and not _isDead(reg) then
-            -- Anywhere in the Maw, dense near the heart, but clear of Lastchance's guns.
-            local x, y
-            for _ = 1, 50 do
+            -- Anywhere in the Maw, dense near the heart, clear of Lastchance's guns, and patrolling
+            -- clear of the mines. Should nothing fit (it never has), the last try stands.
+            local x, y, route
+            for _ = 1, 80 do
                 local a = math.random() * 2 * math.pi
                 local d = (M.FIELD_MIN_U + (M.MAW_R / U - 2 - M.FIELD_MIN_U) * math.random() ^ 1.5) * U
                 x, y = M.HEART.x + math.cos(a) * d, M.HEART.y + math.sin(a) * d
-                if clear(x, y) then break end
+                route = _route(i, x, y)
+                if clear(x, y) and _routeClear(mines, x, y, route) then break end
             end
-            _spawnOne(st, reg, x, y, _TYPES[(i - 1) % #_TYPES + 1], i)
+            _spawnOne(st, reg, x, y, _TYPES[(i - 1) % #_TYPES + 1], route)
         end
     end
     if not _isDead(HOLLOW.KITTIWAKE) then
-        _spawnOne(st, HOLLOW.KITTIWAKE, M.KITTIWAKE_AT.x, M.KITTIWAKE_AT.y, "Phobos T3", 1)
+        local kx, ky = M.KITTIWAKE_AT.x, M.KITTIWAKE_AT.y
+        _spawnOne(st, HOLLOW.KITTIWAKE, kx, ky, "Phobos T3", _route(1, kx, ky))
     end
+    _listenField(st)
 end
 
 local function _clearField(st)
-    ARC.kill(st.field); st.field = {}
+    ARC.kill(st.field); st.field, st.posts = {}, {}
     if HUNT then HUNT.reset() end
 end
 
@@ -242,12 +322,11 @@ local function _lose(why)
     local ph = _phase()
     if ph ~= "haul" and ph ~= "broadcast" then return end
     if ph == "broadcast" then _rewakeHollow(st) end
-    -- The Maw stands down until the crew comes back with a new Lullaby: the field goes (the dead stay
-    -- dead, the rest are back next time), the Maw's own patrols resume.
-    _clearField(st)
+    -- The Maw stands down until the crew comes back with a new Lullaby: the field breaks off and goes
+    -- back to its posts (the dead stay dead); it is still the Maw's population, so its patrols stay off.
+    _standDownField(st)
     if CURE then CURE.unmarkHeart() end
     if HUNT then HUNT.setShown(false); HUNT.decoys = false end
-    PROX.resumeZone("the Maw")
     RT.flag("maw_lost", true)
     RT.clearFlag("maw_started")
     RT.clearFlag("maw_lullaby_at")
@@ -294,7 +373,12 @@ local function _spawnLullaby(st, invulnerable)
         "Lullaby: the Hob Works' Phase II reversal transmitter. Tow it to the Maw's heart; dock to bring it up.")
     b:setCommsScript(""):setCommsFunction(ARC.comms(function(src, tgt) _lullabyComms(src, tgt) end,
         "Lullaby, Phase II reversal transmitter. Automated. It answers its own crew only."))
-    pcall(function() b.components.docking_bay.restock_probes = false end)   -- the decoys are the run's
+    -- A transmitter, not a port: docking powers it up, nothing more. No probes (the decoys are the run's),
+    -- no repairs, shields, energy or missiles: the crew retreats to Lastchance for those.
+    pcall(function()
+        local bay = b.components.docking_bay
+        bay.restock_probes, bay.repair, bay.charge_shields, bay.share_energy, bay.restock_missiles = false, false, false, false, false
+    end)
     pcall(function() b.components.never_radar_blocked = {} end)             -- Relay finds it from anywhere
     RT.onKill(b, function() _lose("destroyed") end)
     st.lullaby = b
@@ -504,12 +588,17 @@ end
 
 local function _watchThanks()
     RT.cancelTimer("maw_thanks")
-    -- Watches while the arc is done and the thanks not given (the List may finish later).
+    -- Watches while the arc is done and the thanks not given (the List may finish later). "The next
+    -- docking": the Magpie must be seen away from Lastchance first, so the thanks never lands in the
+    -- same visit as the List's own ending.
+    local armed = false
     local function tick()
         if not RT.flag("maw_arc_done") or RT.flag("maw_thanked") then return end
         local p = ARC.player()
         local lc = RT.find(_LASTCHANCE)
-        if _thanksDue() and p and RT.valid(lc) and p:isDocked(lc) then
+        local docked = p and RT.valid(lc) and p:isDocked(lc)
+        if _thanksDue() and not docked then armed = true end
+        if _thanksDue() and armed and docked then
             local text = _thanksText()
             if not ARC.hail(lc, text, "Marit Sauvola") then ARC.log("[Lastchance] " .. text, "#C0E0FF") end
             RT.flag("maw_thanked", true)
@@ -526,8 +615,11 @@ local function _awakeMaw()
     PROX.suspendZone("the Maw")
     for _, o in ipairs(getObjectsInRadius(M.HEART.x, M.HEART.y, M.MAW_R + 5 * U)) do
         if isObjectType(o, "CpuShip") and o:getFaction() == "Hollow" then
+            local reg = HOLLOW.registryOf(o)
             if o:getTypeName() == "Defense platform" then
                 o:destroy()   -- the Hollow's guns: the Pale Sun scrapped them
+            elseif reg and _isDead(reg) then
+                o:destroy()   -- killed in the run (the verse puts its garrisons back every session)
             else
                 CURE.awaken(o)
                 HOLLOW.wakeName(o)
@@ -618,7 +710,14 @@ local function _setupMaw(st)
     end
     PROX.suspendZone("the Maw")
     HUNT.decoys = true
+    -- The Maw's asteroids stop exploding on touch while the arc owns it: patrolling Hollow (blind flight)
+    -- kept flying into them, and each blast took the ships beside it (a test run lost eight in a minute).
+    -- They are still solid: ships bump off them. The verse rebuilds them as they were next session.
+    -- (After the field spawns: its spawn check finds asteroids by this component.)
     _spawnField(st)
+    for _, o in ipairs(getObjectsInRadius(M.HEART.x, M.HEART.y, M.MAW_R + 5 * U)) do
+        if o.components.explode_on_touch and isObjectType(o, "Asteroid") then o.components.explode_on_touch = nil end
+    end
     _clearVerseHollow(st)
     ARC.withPlayer(function(p)
         HUNT.armShip(p)
@@ -661,8 +760,8 @@ M.phases.hook = {
     enter = function(st)
         st.hailed = RT.flag("maw_lost") and true or false   -- after a loss the log line has told them
         st.next_hail = 0
-        _hookRumor()
-        RT.setObjective(RT.flag("maw_lost") and "Hob's: rebuild Lullaby" or "Hob's Landing", true, "maw")
+        if not RT.flag("maw_lost") then _hookRumor() end    -- "finished whatever they were building": news once
+        RT.setObjective(RT.flag("maw_lost") and "Rebuild Lullaby" or "Hob's Landing", true, "maw")
     end,
     update = function(st, delta, now)
         if st.hailed or now < st.next_hail then return end
@@ -916,7 +1015,41 @@ M.gm_actions = {
 }
 
 -- The Science DB follows the flags (SCIDB.sync at session start and after every GM jump): the
--- briefing above (ARC.briefing).
+-- briefing above (ARC.briefing), and once the Pale Sun is awake, the Maw's region entry and the Hollow's
+-- faction entry are rewritten (SCIDB.rewrite: as soon as it happens, announced; undone by a GM rewind).
+local function _awake() return RT.flag("maw_arc_done") ~= nil end
+local function _mercy() return RT.flag("maw_arc_done") == "mercy" end
+
+if SCIDB and SCIDB.rule then
+    SCIDB.rule("maw_awake_region", {live = true, want = _awake, rewrite = {"maw_full",
+        function()
+            return "The Pale Sun sector. For twenty years the Hollow held it and the Concord kept it sealed. "
+                .. "Then the Lullaby, the Hob Works' Phase II reversal transmitter, broadcast from the Maw's heart: "
+                .. "everything it reached fell asleep, and its wake brought them back as the Pale Sun colonists they "
+                .. "were.\n\nThe ships out here now carry their own names again. Their crews are weak and bewildered, "
+                .. "and learning to fly them home. The Maw station, the hub the Hollow built out of other things, is "
+                .. "being taken apart and put back together as something else. Its minefield still rings it."
+                .. (_mercy() and "\n\nThere are wrecks all through the Maw. Fewer woke than should have." or "")
+        end,
+        function()
+            return {["Star"] = "Pale Sun (blue-white)", ["Population"] = "The Pale Sun colonists, awake",
+                    ["Danger"] = "Low (mind the minefield)", ["Hollow"] = "None"}
+        end}})
+    SCIDB.rule("maw_awake_hollow", {live = true, want = _awake, rewrite = {"hollow_true_nature",
+        function()
+            return "There are no Hollow any more.\n\nThey were the Pale Sun colonists, changed twenty years ago by the "
+                .. "Concord's Project Ashgrave Synthesis: a neural cohesion compound in the colonies' water, given "
+                .. "without consent. The Concord sealed the sector and left them to it. The Phase II reversal it "
+                .. "abandoned was finished by the Hob Works as the Lullaby, and carried into the Maw. Its broadcast put "
+                .. "the Hollow to sleep; its wake brought each of them back as themselves.\n\nThey are the Pale Sun "
+                .. "again: people, and survivors."
+                .. (_mercy() and " Too many of them died before the wake reached them." or "")
+        end,
+        function()
+            return {["Origin"] = "Human: Concord test subjects", ["Status"] = "Reversed: the Pale Sun awake",
+                    ["Reversal"] = "Phase II, the Lullaby"}
+        end}})
+end
 
 if ACH and ACH.define then
     ACH.define{id = "lullaby", name = "Lullaby", category = "story", hidden = true,

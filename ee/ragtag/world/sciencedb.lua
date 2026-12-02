@@ -117,6 +117,7 @@ function SCIDB.unlock(key)
     local L = SCIDB._locked[key]
     if not L or L.unlocked then return end
     L.unlocked = true
+    if L.rewritten then return end   -- a rewrite shows instead (SCIDB.rewrite); restored when it ends
     if L.description then L.entry:setLongDescription(L.description) end
     if L.kv then
         for k, v in pairs(L.kv) do SCIDB.setKV(L.entry, k, v) end
@@ -367,9 +368,40 @@ function SCIDB.relock(key)
     local L = SCIDB._locked[key]
     if not L or not L.unlocked then return end
     L.unlocked = false
+    if L.rewritten then return end   -- a rewrite shows instead; restored when it ends
     L.entry:setLongDescription(L.locked_desc or "[ CLASSIFIED — access restricted ]")
     for k in pairs(L.kv or {}) do pcall(function() L.entry:removeKey(k) end) end
     log("[SCIDB] relocked: " .. key)
+end
+
+-- Replace a lockable entry's text and keys with a later chapter (the world has changed: the Maw after the
+-- Pale Sun wakes), or (on = false) put back what its lock state shows. desc and kv may be functions.
+-- Turning it on is announced like an unlock ("updated"), unless quiet (SCIDB.sync).
+function SCIDB.rewrite(lock_key, on, desc, kv)
+    local L = SCIDB._locked[lock_key]
+    if not L then return end
+    if on then
+        if L.rewritten then return end
+        local d = type(desc) == "function" and desc() or desc
+        local k = type(kv) == "function" and kv() or kv or {}
+        for name in pairs(L.kv or {}) do pcall(function() L.entry:removeKey(name) end) end
+        L.rewritten = {kv = k}
+        L.entry:setLongDescription(d)
+        for name, v in pairs(k) do SCIDB.setKV(L.entry, name, v) end
+        log("[SCIDB] rewritten: " .. lock_key)
+        _announce(L.entry, "updated")
+    else
+        if not L.rewritten then return end
+        for name in pairs(L.rewritten.kv or {}) do pcall(function() L.entry:removeKey(name) end) end
+        L.rewritten = nil
+        if L.unlocked then
+            if L.description then L.entry:setLongDescription(L.description) end
+            for name, v in pairs(L.kv or {}) do SCIDB.setKV(L.entry, name, v) end
+        else
+            L.entry:setLongDescription(L.locked_desc or "[ CLASSIFIED — access restricted ]")
+        end
+        log("[SCIDB] rewrite undone: " .. lock_key)
+    end
 end
 
 -- Tie an entry to campaign flags. Registered once by its owner (sciencedb or an arc module):
@@ -380,6 +412,7 @@ end
 -- live = true: also checked every couple of seconds during play (SCIDB.tickLive), so the entry
 -- appears, announced in the ship log, as soon as want() turns true, with no add() call at the
 -- moment it happens. Removal still waits for SCIDB.sync (a GM jump or the next session).
+-- rewrite = {lock_key, desc, kv}: SCIDB.rewrite of that lockable entry while want() is true (live too).
 function SCIDB.rule(key, spec)
     SCIDB._rules[key] = spec
 end
@@ -387,7 +420,16 @@ end
 function SCIDB.tickLive()
     if not (RT and RT.campaign) then return end
     for key, spec in pairs(SCIDB._rules) do
-        if spec.live and not spec.lock and not SCIDB._entries[key] and spec.add then
+        if spec.live and spec.rewrite then
+            local L = SCIDB._locked[spec.rewrite[1]]
+            if L and not L.rewritten then
+                local ok, want = pcall(spec.want)
+                if ok and want then
+                    local ok2, err = pcall(SCIDB.rewrite, spec.rewrite[1], true, spec.rewrite[2], spec.rewrite[3])
+                    if not ok2 then log("[SCIDB] " .. key .. " rewrite error: " .. tostring(err)) end
+                end
+            end
+        elseif spec.live and not spec.lock and not SCIDB._entries[key] and spec.add then
             local ok, want = pcall(spec.want)
             if ok and want then
                 local ok2, err = pcall(spec.add)
@@ -423,7 +465,9 @@ function SCIDB._sync()
     for key, spec in pairs(SCIDB._rules) do
         local ok, want = pcall(spec.want)
         want = ok and want
-        if spec.lock then
+        if spec.rewrite then
+            pcall(SCIDB.rewrite, spec.rewrite[1], want and true or false, spec.rewrite[2], spec.rewrite[3])
+        elseif spec.lock then
             if want then SCIDB.unlock(key) else SCIDB.relock(key) end
         elseif want then
             if not SCIDB._entries[key] and spec.add then pcall(spec.add) end

@@ -127,6 +127,9 @@ local function _poll(st, now)
     local x, y = p:getPosition()
     for _, o in ipairs(getObjectsInRadius(x, y, M.SCAN_R)) do
         local reg = HOLLOW.registryOf(o)
+        -- A ship the Lullaby woke is scanned for everyone and can answer for itself: not the list's
+        -- work (except the Kittiwake, which still ends it).
+        if reg and HOLLOW._woken[o] and reg ~= HOLLOW.KITTIWAKE then reg = nil end
         if reg and isObjectType(o, "CpuShip") then
             local ok, yes = pcall(function() return o:isFullyScannedBy(p) end)
             if ok and yes then M.record(reg) end
@@ -201,11 +204,18 @@ local function _report()
     if found then
         setCommsMessage(text)
         addCommsReply("There's one more.", function()
-            setCommsMessage('"PSC-0417." She reads it twice, then a third time. For a while she says nothing at all.\n\n'
-                .. '"Running. On the far side of the Maw. Twenty years." Her voice is very level. "Then they\'re out there. '
-                .. 'Whatever they are now, they\'re out there."\n\n'
-                .. 'She finally looks up at you. "The Hob Works are building something, aren\'t they. Everybody out here has heard. '
-                .. 'Can you bring them back?"')
+            if RT.flag("maw_arc_done") then
+                -- The Pale Sun is already awake: she doesn't need to ask.
+                setCommsMessage('"PSC-0417." She reads it twice, then a third time. "The Kittiwake. Awake. Out there, '
+                    .. 'with the rest of them, right now."\n\nShe\'s already pulling on her coat. "I\'m taking the station launch. '
+                    .. 'Don\'t touch anything." She stops at the hatch. "You did that. All of it. I won\'t forget."')
+            else
+                setCommsMessage('"PSC-0417." She reads it twice, then a third time. For a while she says nothing at all.\n\n'
+                    .. '"Running. On the far side of the Maw. Twenty years." Her voice is very level. "Then they\'re out there. '
+                    .. 'Whatever they are now, they\'re out there."\n\n'
+                    .. 'She finally looks up at you. "The Hob Works are building something, aren\'t they. Everybody out here has heard. '
+                    .. 'Can you bring them back?"')
+            end
             RT.flag("list_arc_done", "found")
             MISSIONS.phase("list", "done")
         end)
@@ -249,9 +259,11 @@ end
 
 local _HOOK_TEXT = "Lastchance's stationmaster is paying for scans of Hollow ships. Don't ask her why."
 
+-- Seed tier (3), not hook tier: a hook replaces every other rumor until it is acted on, and this is a
+-- skippable side mission that may wait for many sessions. A seed is mixed in, favoured over the pool.
 local function _hookRumor()
     RUMORS.removeCategory("LIST_HOOK")
-    RUMORS.add({text = _HOOK_TEXT, priority = 5, faction = "Independent", category = "LIST_HOOK",
+    RUMORS.add({text = _HOOK_TEXT, priority = 3, faction = "Independent", category = "LIST_HOOK",
         on_heard = function()
             if _active("hook") then RT.setObjective("Lastchance: Sauvola", false, "list") end
         end})
@@ -353,7 +365,7 @@ M.flags = {
     list_arc_done    = 'outcome: "found" (PSC-0417 reported; she asked "Can you bring them back?")',
     ["list_met_*"]   = "Science DB profile met in this arc (sauvola), set by ARC.meet",
 }
-M.reads = {"boneyard_arc_done"}
+M.reads = {"boneyard_arc_done", "maw_arc_done"}
 
 M.gm_state_fn = function()
     local st = MISSIONS._state["list"] or {}

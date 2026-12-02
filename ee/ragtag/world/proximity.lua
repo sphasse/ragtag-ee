@@ -61,12 +61,7 @@ local _PATROL_NAMES = {
         "Smoke Signal", "Lost Bearing",  "Static Bite",   "The Undertow",  "Pale Rider",
         "Wrong Turn",   "Cold Wake",     "Mist Walker",   "Silent Partner","Dead Reckoning",
     },
-    Hollow = {
-        "The Patience", "Null Signal",   "What Remains",  "Absent Light",  "The Quiet",
-        "Echo Null",    "No Return",     "The Hunger",    "Empty Passage", "Far Signal",
-        "Last Transmission", "Signal Ghost", "The Watching", "Deep Null",  "Void Thought",
-        "Absence",      "What Follows",  "No Memory",     "Still Hollow",  "Fragment Seven",
-    },
+    -- Hollow patrols carry colony registries instead (HOLLOW.poolPick, ee/ragtag/hollow.lua).
 }
 
 local _RELIC_GROUPS = {

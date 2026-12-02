@@ -104,6 +104,9 @@ to an end state, or `→ Inactive`) leaves the database matching the state it la
   cannot be read from Lua).
 - **Locked lore**: `SCIDB.rule("ashgrave_research", {lock = true, want = fn})` is unlocked while
   `want()` is true and goes back to its placeholder (description and revealed keys) otherwise.
+- **A later chapter of a lockable entry**: `SCIDB.rule("maw_awake_region", {live = true, want = fn, rewrite =
+  {"maw_full", desc, kv}})` replaces the entry's text and keys while `want()` holds (announced as "updated"),
+  whatever its lock state; when it stops holding, the lock state's text comes back (`SCIDB.rewrite`; the Maw arc).
 - **Runtime entries**: `SCIDB.rule("boneyard_survivors", {want = fn, add = fn})`. `add()` creates the
   entry (store it in `SCIDB._entries[key]`) while `want()` is true. Otherwise it is removed
   (`SCIDB.removeEntry`; entries are entities and `destroy()` removes them from the database).

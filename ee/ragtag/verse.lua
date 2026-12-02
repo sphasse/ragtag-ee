@@ -106,7 +106,7 @@ function VERSE.setupFactions()
     -- Pale Sun colonists they were. Enemy of nobody: they drift, and nothing fires on them unless a
     -- script orders it.
     make("Pale Sun", 170, 190, 230,
-        "Ships of the Pale Sun colonies, once Hollow, asleep under the Lullaby's broadcast. Engines idling, guns cold, crews asleep. Up close, they look less like warships than they did.")
+        "Ships of the Pale Sun colonies, the Hollow that were. The Lullaby's broadcast put them to sleep, and its wake brought their crews back as themselves: weak, bewildered, and human. Up close, they look less like warships than they did.")
 
     local concord_hostile = make("Concord Hostile", 80, 120, 220,
         "Concord enforcement operating off-manifest. Hostile to Independent traffic.")
@@ -488,7 +488,8 @@ local function buildGarrisons()
             -- Hollow colony ships carry their registry (HOLLOW: fixed by slot, or the garrison's own
             -- callsign, e.g. the Kittiwake); platforms carry none.
             if g.fac == "Hollow" and HOLLOW and tmpl ~= "Defense platform" then
-                HOLLOW.dress(s, cs or HOLLOW.nextGarrison() or HOLLOW.registry(100 + n))
+                -- (past the fixed list, an extension's extra ship: 1000+, never a payable registry)
+                HOLLOW.dress(s, cs or HOLLOW.nextGarrison() or HOLLOW.registry(1000 + n))
             end
             if group then group.ships[#group.ships + 1] = s end
             if g.idle then

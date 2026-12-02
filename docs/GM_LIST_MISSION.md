@@ -23,8 +23,8 @@ Where it sits in the campaign:
 ## Triggers
 
 - The Boneyard arc finished (`boneyard_arc_done`). Starts on its own.
-- A hook rumor at Independent ports: "Lastchance's stationmaster is paying for scans of Hollow ships. Don't ask her
-  why." Hearing it sets the objective "Lastchance: Sauvola".
+- A rumor at Independent ports (mixed in with the others, favoured): "Lastchance's stationmaster is paying for scans
+  of Hollow ships. Don't ask her why." Hearing it sets the objective "Lastchance: Sauvola".
 
 ## Phases
 
@@ -102,7 +102,10 @@ Mission Briefings → Sauvola's list. Achievement: **Next of Kin** (hidden).
   looked for round the Magpie).
 - Registries are callsigns (`PSC-0213`), from `HOLLOW` (`ee/ragtag/hollow.lua`); a ship's full scan description
   names it. Scans are recorded when they happen, so a ship destroyed before the crew gets home still counts.
-- Rumor category `LIST_HOOK` (priority 5, the hook phase only).
+- Rumor category `LIST_HOOK` (priority 3, the seed tier, the hook phase only: a priority-5 hook would replace every
+  other rumor until acted on, too much for a skippable side mission).
+- If the Maw is already done when the crew reports the Kittiwake, Sauvola doesn't ask; she takes the station launch out
+  to it. Ships the Lullaby has woken are not recorded (they are scanned for everyone), except the Kittiwake.
 - History: designed 2026-12-01 (`scenarios/sandbox/plan.md`, "The List"), replacing an earlier, longer Sauvola thread.
 
 ### Testing

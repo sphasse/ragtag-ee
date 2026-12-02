@@ -60,15 +60,22 @@ the ship is inside its ring and patrols round where it lost it (the crew herds t
 10U and burn out after 150 s.
 
 The heart is marked on every radar: a blue **Release point** at the Maw's centre (156, 109) U, with a dotted 5U
-circle. Hailed from anywhere, Lullaby gives its distance and the next step. Released within 5U and docked: **Start
+circle. It is inside the verse's **minefield**, a ring of 34 mines 12U round the Maw station (151, 114) with one 40°
+gap to the north-north-east: the crew has to bring Lullaby (trailing 1.5U on the beam) through the gap or between
+mines. Lastchance's defense platforms reach into the Maw too (one at (148, 105), 9U from the heart): Independent,
+so they shoot Hollow, not the crew. While the arc owns the Maw its asteroids don't explode on touch (they are still
+solid), and the field's posts and patrol routes keep 1.5U from every mine and 7U from the platforms; Hollow chasing the crew can still run into one (a death with no player
+instigator does not count against the ending, and that ship is back next session). Hailed from anywhere, Lullaby gives its distance and the next step. Released within 5U and docked: **Start
 the broadcast** → broadcast. Further out it explains and won't.
 
 The crew can release Lullaby anywhere, retreat, repair and restock probes (at Lastchance), and come back: its
-position is saved across sessions.
+position is saved across sessions. Docking at Lullaby repairs, recharges and restocks nothing: it is a transmitter,
+not a port.
 
 Fails: Lullaby destroyed (it is not indestructible: crossfire), or the Magpie lost with Lullaby on the tow beam →
-"The Hob Works can build another: 5,000 cr, at Hob's Landing." Back to the hook; the field stands down (the dead stay
-dead) and the Maw's patrols resume.
+"The Hob Works can build another: 5,000 cr, at Hob's Landing." Back to the hook; the field stands down: nobody hunts,
+each ship flies back to its post and they stay in the Maw for the session (the dead stay dead; the Maw's patrols stay
+off). With the new Lullaby they listen again.
 
 ### Broadcast
 
@@ -95,7 +102,9 @@ is this ship armed? We grew grain."). If the crew found the Kittiwake for Sauvol
 
 **Liberation** (6 or fewer Hollow killed by the crew) or **Mercy** (more). 1,000 cr and Independent +500, once.
 Every session afterwards: the Maw's patrols stay off, its garrisons are the Pale Sun (awake, named), its platforms
-gone, the Maw station Independent. If `list_arc_done = "found"`, the next time the Magpie is docked at Lastchance,
+gone (and any ship the crew killed in the run, the Kittiwake included), the Maw station Independent. If
+`list_arc_done = "found"`, the next time the Magpie docks at Lastchance (after being away from it: never in the same
+visit as the List's own ending),
 Sauvola thanks them ("The Kittiwake docked an hour ago. My mother walked off it on her own feet...") or, if the
 Kittiwake was destroyed, grieves without blame.
 
@@ -134,7 +143,9 @@ are not taken back; the reward pays once.
 | `maw_kittiwake_lost` | the Kittiwake was destroyed (Sauvola's line) |
 
 Rewards, once: 1,000 cr, Independent +500. Science DB: Mission Briefings → "Lullaby: into the Maw" (the Lullaby
-Records entry, from the Hob Works, has the same steps). Achievements: **Lullaby**, **Nobody Left Behind** (no Hollow
+Records entry, from the Hob Works, has the same steps). Once the Pale Sun is awake, **Regions → The Maw** and
+**Factions → Hollow** are rewritten ("There are no Hollow any more."; a sadder line for Mercy), announced at once and
+in every later session; a GM rewind puts the old text back (`SCIDB.rewrite`). Achievements: **Lullaby**, **Nobody Left Behind** (no Hollow
 killed), both hidden.
 
 ## Design notes
@@ -146,18 +157,24 @@ killed), both hidden.
 - Routing at session start: done → done; `maw_full` → sample (everything asleep again at once; samples are taken
   again); `maw_started` → broadcast (restarts it); briefed and not lost → haul; else hook.
 - Tuning: `M.HEART` (156, 109) U, `M.MAW_R` 39U, `M.BROADCAST_U` 45, `M.BROADCAST_SECS` 240, `M.FIELD` 36,
-  `M.FIELD_MIN_U` 3, `M.CLEAR_OF_LASTCHANCE` 22U, `M.PROBES` 8, `M.UNFOLD_SECS` 20, `M.REBUILD_COST` 5000,
+  `M.FIELD_MIN_U` 3, `M.CLEAR_OF_LASTCHANCE` 22U, `M.MINE_CLEAR` 1.5U, `M.GUN_CLEAR` 7U, `M.PROBES` 8, `M.UNFOLD_SECS` 20, `M.REBUILD_COST` 5000,
   `M.KILL_LIMIT` 6, `M.PAY` 1000, `M.REP` 500, `M.SHOW_U` 10. The hunt and the cure are `ee/ragtag/hunt.lua` and
   `ee/ragtag/cure.lua` (tuned in the Maw Lab, scenario 66); registries and names `ee/ragtag/hollow.lua`.
 - Only kills by a player ship count (and stay dead); a field ship something else kills is back next session.
-- The thanks: a 2 s timer (`maw_thanks`) while the arc is done and `maw_thanked` unset; it fires when the Magpie is
-  docked at Lastchance and `list_arc_done = "found"`.
+- The thanks: a 2 s timer (`maw_thanks`) while the arc is done and `maw_thanked` unset; with `list_arc_done = "found"`
+  it arms once the Magpie is seen away from Lastchance, then fires when it is docked there.
+- State also keeps `st.posts` (each field ship's post and patrol route), so a stood-down field can listen again.
 - Rumor categories `MAW_HOOK` (priority 5, the hook only), `MAW_DONE` (the aftermath news, `_aftermath.lua`: one
   line for Liberation, one for Mercy).
 - Decided in the Maw Lab and `scenarios/sandbox/plan.md` (2026-12-01): no Concord strike, no drones; waking is always
   the goal; endings by kills only (the Ledger is its own mission).
 - Open playtest questions: is 36 the right density? Is 6 kills the right line for Mercy? Is the tow from Hob's Landing
-  too long?
+  too long? Is the minefield round the heart a good puzzle or a trap for Lullaby?
+- History (2026-12-02, review before the first playtest): the field spawned on and patrolled through the Maw's
+  asteroids and minefield and lost several ships a minute to them (the Maw Lab has neither). Now the asteroids are
+  defused while the arc runs and patrols keep clear of the mines (`M.MINE_CLEAR`) and of Lastchance's defense
+platforms, which reach into the Maw (`M.GUN_CLEAR`). A lost Lullaby used to make the
+  whole field vanish; it now stands down. Field deaths are logged (`[MAW] field ship ... destroyed by ...`).
 
 ### Testing
 

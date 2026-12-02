@@ -151,7 +151,12 @@ local function _spawnBeacon()
     b:setDescriptions("A transmitter station, folded for transport.",
         "Lullaby: the Hob Works' Phase II reversal transmitter. Tow it into place, dock to bring it up.")
     b:setCommsScript(""):setCommsFunction(_beaconComms)
-    pcall(function() b.components.docking_bay.restock_probes = false end)   -- the 8 decoys are the run's
+    -- A transmitter, not a port (as in the Maw arc): no probes (the 8 decoys are the run's), repairs,
+    -- shields, energy or missiles.
+    pcall(function()
+        local bay = b.components.docking_bay
+        bay.restock_probes, bay.repair, bay.charge_shields, bay.share_energy, bay.restock_missiles = false, false, false, false, false
+    end)
     S.beacon = b
     TOW.offer(b, {name = "Lullaby"})
 end

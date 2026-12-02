@@ -73,7 +73,7 @@ RUMORS.pool = {
     "Old vet said the Settlement War peace treaty was a sham. Concord just won by attrition.",
     "Ashgrave is still radioactive. Somebody dropped a nuke during the war and nobody talks about it.",
     "Free Ship captains still hold grudges against Concord. War's been over twenty years but they remember.",
-    "Relic drones don't attack Hollow ships. Makes you wonder what the Hollow are.",
+    "Salvager watched Relic drones jump a Hollow ship. The Hollow ship never fired back. Makes you wonder what the Hollow are.",
     "Boneyard wreck yielded a war-era data chip. Concord confiscated it fast.",
     "Someone's mining the Boneyard for military tech. Concord turned a blind eye.",
     "Settlement War veteran drinks at Hob's Landing every night. Says the real story never got told.",
@@ -109,7 +109,7 @@ RUMORS.pool = {
     "Patrol stopped a freighter for a random inspection and tore the hold apart. Found nothing, left without apologizing.",
 
     -- Hollow & the Maw (8)
-    "Captain tried to scan a Hollow ship. His systems crashed and stayed offline for a week.",
+    "Captain got a full scan of a Hollow ship once. Swears there was a colony registry under all that plating. Nobody bought him a drink.",
     "Hollow don't hail, don't trade, don't explain. But they haven't attacked anyone in months. Why?",
     "Maw expeditions have a 90% loss rate. The ones who come back don't talk about it.",
     "Old deep-space probe sent back data from the Maw before it died. Concord classified it immediately.",
