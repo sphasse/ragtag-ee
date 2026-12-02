@@ -44,6 +44,11 @@ function M.init_state()
         reopen_at = nil,     -- when it opens again (scenario time)
         next_poll = 0,
         told      = {},      -- registries already logged this job (already on her list, or over budget)
+        -- After the wake (_tickThanks): the objective set, when the hail was first tried, what it paid.
+        told_dock = false,
+        thanks_since = nil,
+        thanks_pay = nil,
+        next_thanks = 0,
     }
 end
 
@@ -206,18 +211,12 @@ local function _report()
     if found then
         setCommsMessage(text)
         addCommsReply("There's one more.", function()
-            if RT.flag("maw_arc_done") then
-                -- The Pale Sun is already awake: she doesn't need to ask.
-                setCommsMessage('"PSC-0417." She reads it twice, then a third time. "The Kittiwake. Awake. Out there, '
-                    .. 'with the rest of them, right now."\n\nShe\'s already pulling on her coat. "I\'m taking the station launch. '
-                    .. 'Don\'t touch anything." She stops at the hatch. "You did that. All of it. I won\'t forget."')
-            else
-                setCommsMessage('"PSC-0417." She reads it twice, then a third time. For a while she says nothing at all.\n\n'
-                    .. '"Running. On the far side of the Maw. Twenty years." Her voice is very level. "Then they\'re out there. '
-                    .. 'Whatever they are now, they\'re out there."\n\n'
-                    .. 'She finally looks up at you. "The Hob Works are building something, aren\'t they. Everybody out here has heard. '
-                    .. 'Can you bring them back?"')
-            end
+            -- (Reported before the wake: after it, she hails the crew herself, _tickThanks.)
+            setCommsMessage('"PSC-0417." She reads it twice, then a third time. For a while she says nothing at all.\n\n'
+                .. '"Running. On the far side of the Maw. Twenty years." Her voice is very level. "Then they\'re out there. '
+                .. 'Whatever they are now, they\'re out there."\n\n'
+                .. 'She finally looks up at you. "The Hob Works are building something, aren\'t they. Everybody out here has heard. '
+                .. 'Can you bring them back?"')
             RT.flag("list_arc_done", "found")
             MISSIONS.phase("list", "done")
         end)
@@ -231,10 +230,65 @@ local function _report()
     setCommsMessage(text .. '\n\n"Come back in a while. I\'ll have scraped together more by then."')
 end
 
+-- ── After the wake: the List ends at the next docking at Lastchance ─────────
+-- The Maw arc woke the Pale Sun while the List was still open (a job in hand or not, the Kittiwake
+-- reported or not). Sauvola hails the crew as they dock: her parents are home (or the Kittiwake is
+-- gone, if it was destroyed in the run), and she pays for the registries of the job in hand.
+M.THANKS_RETRY = 30   -- s to keep trying the hail (comms busy) before it goes to the ship log
+
+function M.thanksText(pay)
+    local owed = pay > 0 and ('\n\n"And I owe you for the registries you brought in. ' .. pay .. ' credits. Don\'t argue."') or ""
+    if RT.flag("maw_kittiwake_lost") then
+        return '"Magpie. It\'s Sauvola." A long pause. "I read the registries from the wake. All of them. PSC-0417 isn\'t there."\n\n'
+            .. '"I know what you did out there. I know you didn\'t mean for it. Three hundred people woke up who were never going '
+            .. 'to, and I\'m going to go out and meet every one of them." Her voice holds. "Thank you. For looking."' .. owed
+    end
+    return '"Magpie. It\'s Sauvola." You can hear people behind her, a lot of them, and somebody laughing.\n\n'
+        .. '"The Kittiwake docked an hour ago. My mother walked off it on her own feet. My father needs a chair, he says '
+        .. 'temporarily." A pause she doesn\'t bother to hide. "Twenty years. Thank you, all of you, for everything you did '
+        .. 'to bring them home."' .. owed .. '\n\n"Lastchance is yours, whenever you want it."'
+end
+
+-- Pay for the job in hand (every registry on it, the Kittiwake too) and put them on her list.
+local function _settleJob()
+    local job = M.job() or {}
+    local paid = M.paid()
+    for _, r in ipairs(job) do if not _has(paid, r) then paid[#paid + 1] = r end end
+    local pay = #job * M.PAY_EACH
+    RT.flag("list_paid", table.concat(paid, ","))
+    RT.clearFlag("list_job")
+    if pay > 0 then RT.addCredits(pay, "The List: " .. #job .. " registries for Sauvola") end
+    return pay
+end
+
+local function _tickThanks(st, now)
+    if not RT.flag("maw_arc_done") then return end
+    if not st.told_dock then
+        st.told_dock = true
+        RT.setObjective("Lastchance: Sauvola", true, "list")
+    end
+    local p = ARC.player()
+    local lc = RT.find(_LASTCHANCE)
+    if not (p and RT.valid(lc) and p:isDocked(lc)) then return end
+    if now < (st.next_thanks or 0) then return end
+    st.next_thanks = now + 1
+    st.thanks_since = st.thanks_since or now
+    if not st.thanks_pay then st.thanks_pay = _settleJob() end   -- paid once, whether or not the hail gets through
+    local text = M.thanksText(st.thanks_pay)
+    local sent = ARC.hail(lc, text, "Marit Sauvola")
+    if not sent and now - st.thanks_since < M.THANKS_RETRY then return end
+    if not sent then ARC.log("[Lastchance] " .. text, "#C0E0FF") end
+    RT.clearObjective("list")
+    RT.flag("list_arc_done", "thanked")
+    MISSIONS.phase("list", "done")
+end
+
 local function _lastchanceHook(src, tgt, info)
     if not ARC.docked(src, tgt) then return end
     if _active("hook") then
         addCommsReply("[SPECIAL] The stationmaster's list", _firstJob)
+    elseif _active("listing") and RT.flag("maw_arc_done") then
+        return   -- the Pale Sun is awake: she hails the crew herself (_tickThanks)
     elseif _active("listing") then
         local job = M.job()
         if job and #job > 0 then
@@ -338,6 +392,8 @@ M.phases.listing = {
         end
     end,
     update = function(st, delta, now)
+        _tickThanks(st, now)
+        if MISSIONS._cur_phase["list"] ~= "listing" then return end
         _poll(st, now)
         if not M.job() and not st.open and st.reopen_at and now >= st.reopen_at then
             st.open, st.reopen_at = true, nil
@@ -364,10 +420,12 @@ M.flags = {
     list_met         = "Sauvola told the crew about the Kittiwake and gave them the first job (the list job Science DB entry)",
     list_job         = 'the job in hand: the registries recorded so far, comma-separated ("" = taken, none yet); unset = no job',
     list_paid        = "the registries Sauvola has paid for, comma-separated (across jobs and sessions: only new ones pay)",
-    list_arc_done    = 'outcome: "found" (PSC-0417 reported; she asked "Can you bring them back?")',
+    list_arc_done    = 'outcome: "found" (PSC-0417 reported; she asked "Can you bring them back?"; the Maw arc thanks the '
+        .. 'crew after the wake) or "thanked" (the List still open when the Pale Sun woke: she thanked and paid them at '
+        .. 'the next docking at Lastchance)',
     ["list_met_*"]   = "Science DB profile met in this arc (sauvola), set by ARC.meet",
 }
-M.reads = {"boneyard_arc_done", "maw_arc_done"}
+M.reads = {"boneyard_arc_done", "maw_arc_done", "maw_kittiwake_lost"}
 
 M.gm_state_fn = function()
     local st = MISSIONS._state["list"] or {}
@@ -404,6 +462,7 @@ M.gm_states = {
     {key = "hook",       label = "→ Hook",        fn = _jump("hook")},
     {key = "listing",    label = "→ Listing",     fn = _jump("listing")},
     {key = "done_found", label = "→ Done: Found", fn = _jump("done", function() RT.flag("list_arc_done", "found") end)},
+    {key = "done_thanked", label = "→ Done: Thanked", fn = _jump("done", function() RT.flag("list_arc_done", "thanked") end)},
 }
 
 M.gm_actions = {

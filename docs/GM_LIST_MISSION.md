@@ -29,7 +29,7 @@ Where it sits in the campaign:
 ## Phases
 
 ```
-hook ─► listing ─► done (found)
+hook ─► listing ─► done (found | thanked)
 ```
 
 ### Hook
@@ -62,6 +62,15 @@ the Maw arc, its own 40-ship field registries count too.
 
 The report with PSC-0417 in it: **There's one more.** → Sauvola reads it three times: "Then they're out there.
 Whatever they are now, they're out there... Can you bring them back?" `list_arc_done = "found"`. The jobs end.
+(The Maw arc thanks the crew after the wake.)
+
+**The Pale Sun woke while the List was still open** (a job in hand or not, the Kittiwake reported or not): the
+objective becomes "Lastchance: Sauvola", the report replies go, and at the next docking at Lastchance Sauvola hails
+the crew herself. Her parents are home ("The Kittiwake docked an hour ago. My mother walked off it on her own
+feet... Thank you, all of you, for everything you did to bring them home."), or, if the Kittiwake was destroyed in the
+run (`maw_kittiwake_lost`), "PSC-0417 isn't there... Thank you. For looking." Either way she pays for the job in hand
+(50 cr each registry recorded on it, the Kittiwake too: "And I owe you for the registries you brought in. N credits.
+Don't argue."). `list_arc_done = "thanked"`. The hail is tried for 30 s (comms busy) before it goes to the ship log.
 
 The Kittiwake is a single Hollow ship at about (170, 136) U, deep on the Maw's far side from Lastchance. It can be
 destroyed; the verse puts it back each session.
@@ -76,6 +85,7 @@ destroyed; the verse puts it back each session.
 | `→ Hook` | The rumor; nothing met |
 | `→ Listing` | Met Sauvola, a job in hand (empty) |
 | `→ Done: Found` | The Kittiwake reported |
+| `→ Done: Thanked` | Ended after the wake: thanked at Lastchance |
 
 Helpers, shown only in their phase:
 - **Ship → Lastchance** (hook, listing), **Ship → Kittiwake** (listing).
@@ -88,7 +98,7 @@ A jump clears the arc's flags, her list included. Credits paid are not taken bac
 
 | Flag | Values |
 |---|---|
-| `list_arc_done` | `"found"` (the Maw arc: Sauvola's thanks after the wake) |
+| `list_arc_done` | `"found"` (the Maw arc: Sauvola's thanks after the wake), `"thanked"` (the List thanked the crew itself after the wake) |
 
 Rewards: 50 cr a new registry, up to 200 cr a job (the Kittiwake on top). Science DB: People → Marit Sauvola;
 Mission Briefings → Sauvola's list. Achievement: **Next of Kin** (hidden).
@@ -105,9 +115,11 @@ Mission Briefings → Sauvola's list. Achievement: **Next of Kin** (hidden).
   names it. Scans are recorded when they happen, so a ship destroyed before the crew gets home still counts.
 - Rumor category `LIST_HOOK` (priority 3, the seed tier, the hook phase only: a priority-5 hook would replace every
   other rumor until acted on, too much for a skippable side mission).
-- If the Maw is already done when the crew reports the Kittiwake, Sauvola doesn't ask; she takes the station launch out
-  to it. Ships the Lullaby has woken are not recorded (they are scanned for everyone), except the Kittiwake.
+- Ships the Lullaby has woken are not recorded (they are scanned for everyone), except the Kittiwake.
 - History: designed 2026-12-01 (`scenarios/sandbox/plan.md`, "The List"), replacing an earlier, longer Sauvola thread.
+  Playtest 2026-12-02: with a List job open through the finale, Sauvola only read the list at the report (the thanks
+  hidden behind "There's one more", and nothing at all without a job in hand). Now the wake ends the List: she hails
+  at the next docking, thanks the crew (or grieves) and pays for the job in hand (`list_arc_done = "thanked"`).
 
 ### Testing
 

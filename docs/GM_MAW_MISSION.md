@@ -123,7 +123,14 @@ gone (and any ship the crew killed in the run, the Kittiwake included), the Maw 
 `list_arc_done = "found"`, the next time the Magpie docks at Lastchance (after being away from it: never in the same
 visit as the List's own ending),
 Sauvola thanks them ("The Kittiwake docked an hour ago. My mother walked off it on her own feet...") or, if the
-Kittiwake was destroyed, grieves without blame.
+Kittiwake was destroyed, grieves without blame. (If the List was still open at the wake, the List arc does this itself
+and pays for the job in hand: `docs/GM_LIST_MISSION.md`.)
+
+**The celebration.** As the last of them wakes the Works hail: "We saw it on the long-range. All of them, awake. We did
+it! ... Stop by Hob's Landing so we can celebrate." (objective "Hob's: celebrate", every session until it happens).
+Docked at Hob's Landing: **[SPECIAL] Celebrate with the Works**: the hangar party, Marchetti and Quill (Quill
+acknowledges the dead after Mercy). **Thank you. All of you.** → the parts came in cheaper than they thought: **2,000
+cr** left over, the crew's (`M.CELEBRATION_PAY`, once: `maw_celebrated`).
 
 ## GM console
 
@@ -169,7 +176,7 @@ killed), both hidden.
 
 - Flags: `maw_jobs_base` (kept: the job count's start), `maw_briefed`, `maw_lost`, `maw_rebuilt` (count),
   `maw_lullaby_at` (`"x,y"`), `maw_started`, `maw_full`, `maw_dead` (registries killed by player fire,
-  comma-separated: they stay dead), `maw_kittiwake_lost`, `maw_rewarded`, `maw_thanked`, `maw_arc_done`.
+  comma-separated: they stay dead), `maw_kittiwake_lost`, `maw_rewarded`, `maw_thanked`, `maw_celebrated`, `maw_arc_done`.
 - State: `st.lullaby`, `st.field`, `st.towing`, `st.unfold_at`, `st.hailed`.
 - Routing at session start: done → done; `maw_full` → sample (everything asleep again at once; samples are taken
   again); `maw_started` → broadcast (restarts it); briefed and not lost → haul; else hook.
@@ -198,7 +205,8 @@ moved to an arc just outside its edge (`verse/extensions/lastchance_defense.lua`
   awake to her (`HUNT.lure`). Marchetti's briefing was split, with Quill briefing on the Hollow. The spread left
   the crew nothing to do for minutes: the samples are now taken while it spreads (Lullaby hails as it starts).
   The wake's warm swirl hid the ships under it on Relay and Science: it is see-through now (`CURE.cfg.wake_color`
-  alpha 90).
+  alpha 90). The end had no payoff with the people who built Lullaby: the Works now hail and throw a party at
+  Hob's, with 2,000 cr left over from Lullaby's budget.
 
 ### Testing
 

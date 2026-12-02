@@ -576,8 +576,45 @@ local function _rebuild()
     end
 end
 
+-- ── The celebration at Hob's (after the wake) ───────────────────────────────
+-- When the last of them wakes, the Works hail: come and celebrate. Docked at Hob's Landing, Anton and
+-- Quill have a surprise: Lullaby's parts came in under budget, and the change is the crew's (once).
+M.CELEBRATION_PAY = 2000
+
+local _PARTY_HAIL = '"Magpie, this is the Hob Works. We saw it on the long-range. All of them, awake. We did it! '
+    .. 'Anton\'s opened something he says he\'s been saving since the war. Stop by Hob\'s Landing so we can celebrate."'
+
+local function _celebrate()
+    local mercy = RT.flag("maw_arc_done") == "mercy"
+    setCommsMessage('The Works\' hangar is full: mechanics, dockhands, half of Hob\'s Landing. Somebody has strung lights from '
+        .. 'the gantry. Anton Marchetti pushes through the crowd with a bottle in one hand and Mara Quill by the other.\n\n'
+        .. 'Marchetti: "There they are! The crew that flew my fist into the Maw and brought it back unfolded."\n\n'
+        .. 'Quill: "' .. (mercy and 'Not everyone woke up. I know. But thousands did, people with names again, '
+            .. 'asking for their families. That\'s yours.' or 'Every one of them, Magpie. People with names again, '
+            .. 'asking for their families. That\'s yours.') .. '"')
+    addCommsReply("Thank you. All of you.", function()
+        ARC.once("maw_celebrated", function()
+            RT.addCredits(M.CELEBRATION_PAY, "The Maw: Lullaby's parts came in under budget")
+        end)
+        RT.clearObjective("maw_party")
+        setCommsMessage('Marchetti grins. "Don\'t thank us yet. Funny thing: the parts for Lullaby came in cheaper than we '
+            .. 'thought. A lot cheaper. Once the Pale Sun heard what we were building, people started sending us things." '
+            .. 'He presses a credit chit into your hand. "' .. _cr(M.CELEBRATION_PAY) .. ' credits left over. It\'s yours. '
+            .. 'Don\'t argue with an engineer holding a bottle."\n\n'
+            .. 'Quill: "Now come and have a drink. That\'s not a request."')
+    end)
+end
+
+local function _celebrationDue()
+    return RT.flag("maw_arc_done") ~= nil and not RT.flag("maw_celebrated")
+end
+
 local function _hobHook(src, tgt, info)
     if not ARC.docked(src, tgt) then return end
+    if MISSIONS._status["maw"] == "done" and _celebrationDue() then
+        addCommsReply("[SPECIAL] Celebrate with the Works", _celebrate)
+        return
+    end
     if not _active("hook") then return end
     if RT.flag("maw_lost") then
         addCommsReply("[SPECIAL] Rebuild Lullaby", _rebuild)
@@ -668,6 +705,9 @@ end
 local function _finish()
     RT.flag("maw_arc_done", M.killed() <= M.KILL_LIMIT and "liberation" or "mercy")
     MISSIONS.phase("maw", "done")
+    -- The last of them awake: the Works call the crew in to celebrate.
+    local hob = RT.find(_HOB)
+    if not ARC.hail(hob, _PARTY_HAIL, "The Hob Works") then ARC.log("[The Hob Works] " .. _PARTY_HAIL, "#C0E0FF") end
 end
 
 -- ── Science database ────────────────────────────────────────────────────────
@@ -710,6 +750,7 @@ local function _clearWorld(st)
     RUMORS.removeCategory("MAW_HOOK")
     RUMORS.removeCategory("MAW_DONE")
     RT.clearObjective("maw")
+    RT.clearObjective("maw_party")
 end
 
 function M.resolve(st)
@@ -724,6 +765,7 @@ function M.resolve(st)
     end)
     _awakeMaw()
     _watchThanks()
+    if _celebrationDue() then RT.setObjective("Hob's: celebrate", false, "maw_party") end
     AFTERMATH.sync()
 end
 
@@ -962,6 +1004,7 @@ M.flags = {
     maw_kittiwake_lost = "the Kittiwake (PSC-0417) was destroyed",
     maw_rewarded       = "paid (once)",
     maw_thanked        = "Sauvola thanked the crew at Lastchance (after the List)",
+    maw_celebrated     = "the celebration at Hob's after the wake: the Works paid out what was left of Lullaby's budget",
     maw_arc_done       = 'outcome: "liberation" (KILL_LIMIT or fewer Hollow killed) | "mercy" (more)',
 }
 M.reads = {"hob_arc_done", "list_arc_done"}
