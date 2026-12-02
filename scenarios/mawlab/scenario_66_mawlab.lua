@@ -64,29 +64,36 @@ local function _startCountdown()
     RT.shipLog("[Lullaby] The broadcast will start in " .. LAB.unfold_secs .. " seconds.", "#80FFC0")
 end
 
+-- Hailed from anywhere, the Lullaby gives its status and the next step; the two actions (start the
+-- broadcast, wake them) need the ship docked.
 local function _beaconComms(source, target)
+    local docked = source:isDocked(target)
     if TOW.towedBy(target) then
-        setCommsMessage("Lullaby is on your tow beam. Release it where you want it, then dock to bring it up.")
-        return
-    end
-    if not source:isDocked(target) then
-        setCommsMessage("Lullaby, Phase II reversal transmitter. Dock to bring it up.")
+        setCommsMessage("Lullaby is on your tow beam, folded.\n\nNext: release it deep in the Maw, "
+            .. "then dock with it to bring it up and start the broadcast.")
         return
     end
     if CURE.awake() then
-        setCommsMessage("Lullaby: the broadcast is off. Every ship it reached is awake.")
+        setCommsMessage(string.format("Lullaby: the broadcast is off. Every ship it reached is awake (%d).",
+            CURE.state.woke or 0))
         return
     end
     if CURE.waking() then
-        setCommsMessage(string.format("Lullaby is waking them: %d%%. Give them room.", math.floor(CURE.wakeProgress() * 100)))
+        setCommsMessage(string.format("Lullaby is waking them: %d%%, %d awake. The broadcast is easing off from "
+            .. "the beacon outward. Give them room.", math.floor(CURE.wakeProgress() * 100), CURE.state.woke or 0))
         return
     end
     if CURE.state.beacon and CURE.progress() >= 1 then
         local n, need = CURE.samples(), CURE.cfg.samples
         if n < need then
-            setCommsMessage(string.format("Lullaby: at full strength. Everything in range is asleep.\n\n"
-                .. "To wake them safely it needs a sampling of the sleepers: deep scans of %d of them. "
-                .. "%d so far. Scan sleeping ships (they read as the Pale Sun now) and come back.", need, n))
+            setCommsMessage(string.format("Lullaby: at full strength. %d ships asleep.\n\n"
+                .. "Next: it cannot wake them blind. It needs deep scans of %d sleeping ships "
+                .. "(they read as the Pale Sun now) to tune the wake to them. %d so far.", CURE.state.slept or 0, need, n))
+            return
+        end
+        if not docked then
+            setCommsMessage(string.format("Lullaby: at full strength, and %d sleepers sampled.\n\n"
+                .. "Next: dock with it to start the wake.", n))
             return
         end
         setCommsMessage(string.format("Lullaby: at full strength, and %d sleepers sampled. "
@@ -98,8 +105,20 @@ local function _beaconComms(source, target)
         end)
         return
     end
-    if S.unfold_until or CURE.state.beacon then
-        setCommsMessage("Lullaby is already running. Get clear of it.")
+    if S.unfold_until then
+        setCommsMessage(string.format("Lullaby: unfolding. Broadcast in %d seconds.\n\nNext: get clear and watch. "
+            .. "It spreads on its own.", math.ceil(S.unfold_until - getScenarioTime())))
+        return
+    end
+    if CURE.state.beacon then
+        setCommsMessage(string.format("Lullaby: broadcasting, %d%% strength, %d ships asleep.\n\n"
+            .. "Next: once it is at full strength, deep scan %d sleeping ships so it can tune the wake to them.",
+            math.floor(CURE.progress() * 100), CURE.state.slept or 0, CURE.cfg.samples))
+        return
+    end
+    if not docked then
+        setCommsMessage("Lullaby, Phase II reversal transmitter, folded.\n\nNext: take it in on your tow beam "
+            .. "(Engineering, within 2U), release it deep in the Maw, then dock with it to start the broadcast.")
         return
     end
     setCommsMessage("Lullaby, Phase II reversal transmitter. Power is connected. Ready to unfold and broadcast.")

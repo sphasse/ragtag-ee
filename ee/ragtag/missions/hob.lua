@@ -669,7 +669,7 @@ end
 
 -- ── Science database ────────────────────────────────────────────────────────
 
-local function _lullabyText()
+function M.lullabyText()
     return table.concat({
         "LULLABY (PHASE II REVERSAL TRANSMITTER)",
         "The Hob Works' name for a broadcast station that reverses the Ashgrave Synthesis. Formally the Phase II reversal transmitter, after the reversal protocol in the Concord's own archive. They call it Lullaby because the first thing it does is put the Hollow to sleep.",
@@ -683,8 +683,12 @@ local function _lullabyText()
         "WHY THE CONCORD NEVER BUILT IT",
         "They were very close. The engineering did not stop them; the political fallout of building and deploying it would have been too great.",
         "",
-        "WHAT IT NEEDS",
-        "It has to be carried into the Maw, set running within range, and protected for some minutes while it takes hold.",
+        "HOW IT IS USED (Anton Marchetti's notes)",
+        "1. Tow it in. It travels folded, on a tow beam. The Hollow hunt by electromagnetic output: run the ship quiet (power down, shields off), use the nebulae, and throw decoy probes to pull them away. Release it deep in the Maw.",
+        "2. Start the broadcast. Dock and bring it up. It unfolds and starts broadcasting 20 seconds later, and spreads on its own. Get clear and watch: every Hollow ship the front reaches falls asleep.",
+        "3. Sample the sleepers. Once it is at full strength, it cannot wake them blind. It needs deep scans of five sleeping ships to tune the wake to them.",
+        "4. Wake them. Dock again and start the wake. The broadcast eases off from the beacon outward, and they wake as it does.",
+        "Hail it at any time for its status and the next step.",
         "",
         "THE PRICE",
         "Parts the Works cannot get on credit: " .. _cr(M.PRICE) .. " cr with the Ashgrave archive, " .. _cr(M.PRICE_NO_ARCHIVE) .. " cr working from the survivors' notes alone.",
@@ -715,7 +719,7 @@ end
 
 function M._addLullabyEntry()
     if not SCIDB or not SCIDB.addEntry or SCIDB._entries["hob_lullaby"] then return end
-    SCIDB._entries["hob_lullaby"] = SCIDB.addEntry("records", "Lullaby (Phase II reversal beacon)", _lullabyText(),
+    SCIDB._entries["hob_lullaby"] = SCIDB.addEntry("records", "Lullaby (Phase II reversal beacon)", M.lullabyText(),
         {["Builder"] = "The Hob Works", ["Effect"] = "Hollow dormancy, reversal", ["Status"] = "Stalled: parts"})
 end
 

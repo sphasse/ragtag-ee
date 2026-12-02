@@ -69,7 +69,9 @@ with **"Go on."**:
    it, but the parts cost **10,000 cr** (**15,000** without the archive) and the work has stalled.
 4. **The pitch:** "…Which brings us to you. We think we've got a creative way to get the cash. Your
    friend Rezkov is a supporter of our research…" The Science DB gets **"Lullaby (Phase II reversal
-   beacon)"**, which covers everything the briefing said.
+   beacon)"**, which covers everything the briefing said, plus Marchetti's notes on how it is used in the
+   Maw: tow it in quietly (decoy probes, nebulae), dock to start the broadcast, deep scan five sleepers once
+   it is at full strength, dock again to wake them. The beacon gives its status and next step when hailed.
 
 Variants: if the crew sold Rezkov out (Rezkov ending `concord_won`): "Rezkov hasn't forgotten the
 Meridian business, but he still says…". If the Ledger AI was lost: "…even after the Lumen business".

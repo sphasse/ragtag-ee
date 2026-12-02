@@ -32,6 +32,8 @@ nebulae in it. Nothing is saved.
    own and the Hollow it reaches go dormant: the Pale Sun faction (the colonists they were), enemy of nobody;
    hailed, next to nothing ("No response."). At 100% the EM readout and the ring go (nothing is listening);
    "Reset everything" brings them back.
+   Hail Lullaby at any time, docked or not, for its status and the next step (starting and waking need you
+   docked). The same steps are in the campaign's Science DB entry, Records → "Lullaby (Phase II reversal beacon)".
 6. **Sample the sleepers.** At full strength the Lullaby needs deep scans of 5 sleeping ships to wake them
    safely (their scans are cleared as they fall asleep). The info line counts them ("samples 2/5"); the ship log
    says when there are enough.

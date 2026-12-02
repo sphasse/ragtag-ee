@@ -137,6 +137,10 @@ T.step("page 4: the pitch", function()
     T.check("p4: the pitch", T.msg():find("Which brings us to you. We think we've got a creative way to get the cash. Your friend Rezkov", 1, true) ~= nil, T.msg())
     T.check("p4: met", T.flag("hob_met"))
     T.check("p4: the Lullaby entry", SCIDB._entries["hob_lullaby"] ~= nil)
+    local how = M_hob.lullabyText()
+    T.check("Lullaby entry: how it is used, step by step",
+        how:find("1. Tow it in.", 1, true) and how:find("3. Sample the sleepers.", 1, true)
+        and how:find("deep scans of five sleeping ships", 1, true) and how:find("4. Wake them.", 1, true), how)
     T.eq("p4: the message is delivered (no more news)", T.rumors("HOB_HOOK"), 0)
     for _, p in ipairs({T.msg()}) do T.check("pages fit: page 4 is short", #p < 520, #p) end
 end)
