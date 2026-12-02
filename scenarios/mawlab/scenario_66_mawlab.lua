@@ -7,7 +7,7 @@
 
 require("utils.lua")
 require("ragtag/core.lua")
-require("ragtag/verse.lua")           -- the factions (Hollow, Derelict)
+require("ragtag/verse.lua")           -- the factions (Hollow, Sleeping Hollow)
 require("ragtag/ship_templates.lua")  -- custom playership templates; must load before init
 require("ragtag/cure.lua")
 require("ragtag/hunt.lua")
@@ -296,6 +296,8 @@ function update(delta)
         showGM()
     end
     CURE.tick(now)
+    -- Once the Lullaby is at 100%, nothing is listening: the EM readout and its ring go.
+    HUNT.setShown(not (CURE.state.beacon and CURE.progress() >= 1))
     HUNT.tick(now)
     if now >= _next_info then
         _next_info = now + 1

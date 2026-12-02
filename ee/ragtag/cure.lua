@@ -11,7 +11,7 @@
 --   ring     every radar, Helm's too: an invisible marker whose radar icon is sized to the front
 --   pulses   main screen and radar: an electric flash at the beacon every cfg.pulse_every seconds
 --   wisps    main screen: nebula clouds (render only: they block no radar) left along the front
---   dormant  Hollow ships the front reaches go Derelict and idle, each with a small flash
+--   dormant  Hollow ships the front reaches go Sleeping Hollow (enemy of nobody) and idle, each with a small flash
 -- Nothing here is saved.
 --
 --   CURE.start(beacon)       begin (or restart) the broadcast from this entity
@@ -46,7 +46,7 @@ CURE.cfg = CURE.cfg or {
     segments    = 48,                   -- the zone's outline
     redraw      = 0.5,                  -- seconds between outline redraws
     hollow      = "Hollow",             -- the faction that goes dormant
-    dormant     = "Derelict",           -- and what it becomes
+    dormant     = "Sleeping Hollow",    -- and what it becomes (verse.lua: enemy of nobody)
 }
 CURE.effects = CURE.effects or {sky = true, fill = true, ring = true, pulses = true, wisps = false, dormant = true}
 CURE.EFFECT_ORDER = {"sky", "fill", "ring", "pulses", "wisps", "dormant"}

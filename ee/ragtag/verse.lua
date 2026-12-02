@@ -102,6 +102,10 @@ function VERSE.setupFactions()
         "No transponder. No registry. No voice. Seen only deep in the Shroud.")
     local derelict = make("Derelict", 120, 120, 120,
         "Dead hulls. Nobody aboard, nothing powered.")
+    -- Sleeping Hollow: Hollow ships the Lullaby has reached (the Maw finale, ee/ragtag/cure.lua). Enemy
+    -- of nobody: they drift, and nothing fires on them unless a script orders it.
+    make("Sleeping Hollow", 170, 190, 230,
+        "Hollow ships the Lullaby has reached. Engines idling, guns cold, crews asleep. Up close, they look less like warships than they did.")
 
     local concord_hostile = make("Concord Hostile", 80, 120, 220,
         "Concord enforcement operating off-manifest. Hostile to Independent traffic.")

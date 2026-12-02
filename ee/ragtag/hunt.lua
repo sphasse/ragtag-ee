@@ -289,8 +289,27 @@ local function _listen(now)
     end
 end
 
+-- The EM readout and the ring on or off (off once the Lullaby has done its work: nothing is listening).
+HUNT.shown = HUNT.shown ~= false
+function HUNT.setShown(on)
+    on = on and true or false
+    if on == HUNT.shown then return end
+    HUNT.shown = on
+    if on then return end
+    for p in pairs(HUNT._rings) do _dropRing(p) end
+    for p in pairs(HUNT._shown) do
+        if _valid(p) then
+            for _, pos in ipairs(_INFO_POS) do
+                pcall(function() p:removeCustom("hunt_em_" .. pos); p:removeCustom("hunt_r_" .. pos) end)
+            end
+        end
+    end
+    HUNT._shown, HUNT._within = {}, {}
+end
+
 -- Each player ship's loudness: into its EM signature, and on its screens.
 local function _show()
+    if not HUNT.shown then return end
     for _, p in ipairs(RT.players or {}) do
         if _valid(p) then
             local L = HUNT.loudness(p)
@@ -343,9 +362,9 @@ end
 
 function HUNT.drawRings()
     for p in pairs(HUNT._rings) do
-        if not _valid(p) or not HUNT.cfg.ring then _dropRing(p) end
+        if not _valid(p) or not HUNT.cfg.ring or not HUNT.shown then _dropRing(p) end
     end
-    if not HUNT.cfg.ring then return end
+    if not HUNT.cfg.ring or not HUNT.shown then return end
     for _, p in ipairs(RT.players or {}) do
         local r = HUNT._within[p]
         if _valid(p) and r then

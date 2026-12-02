@@ -1,6 +1,6 @@
 -- CURE (ee/ragtag/cure.lua): the Lullaby broadcast spreading from its beacon. A short broadcast far from
 -- everything: the zone (sky and radar fill) grows with it, the radar ring follows the front, wisps are
--- clouds that block no radar, Hollow ships inside the front go Derelict and idle (one outside does
+-- clouds that block no radar, Hollow ships inside the front go Sleeping Hollow (enemy of nobody) and idle (one outside does
 -- not), the switches restyle the zone, pause holds the front, and stop removes what it drew.
 --
 -- Not covered: how any of it looks (the Maw Lab, scenario 66, is for eyes on the main screen and radars).
@@ -54,7 +54,8 @@ T.step("half way", function()
     -- The icon is drawn larger by 1/ring_reach, so its visible swirl ends at the front.
     local swirl = CURE.state.ring.components.radar_trace.radius * CURE.cfg.ring_reach
     T.check("ring: the swirl's edge on the front", math.abs(swirl - r) < 1 * U, swirl .. " vs " .. r)
-    T.eq("near: asleep", near:getFaction(), "Derelict")
+    T.eq("near: asleep", near:getFaction(), "Sleeping Hollow")
+    T.check("asleep: enemy of nobody", not near:isEnemy(T.P()))
     T.eq("far: still Hollow", far:getFaction(), "Hollow")
     local w = CURE.state.wisps[1]
     T.check("wisps: clouds out", w ~= nil and w.e:isValid())
@@ -77,7 +78,7 @@ end)
 tickFor("the rest", 3)
 T.step("full", function()
     T.check("full radius", math.abs(CURE.radius() - 6 * U) < 1, CURE.radius())
-    T.eq("mid: asleep", mid:getFaction(), "Derelict")
+    T.eq("mid: asleep", mid:getFaction(), "Sleeping Hollow")
     T.eq("far: outside, still Hollow", far:getFaction(), "Hollow")
     T.eq("asleep: two", CURE.state.slept, 2)
     T.eq("sky off: no skybox", CURE.state.zone.components.zone.skybox, "")
@@ -93,7 +94,7 @@ T.step("stop", function()
     local left = 0
     for _, w in ipairs(saved.wisps) do if w.e:isValid() then left = left + 1 end end
     T.eq("stop: the wisps gone", left, 0)
-    T.eq("stop: the dormant stay dormant", near:getFaction(), "Derelict")
+    T.eq("stop: the dormant stay dormant", near:getFaction(), "Sleeping Hollow")
     for k, v in pairs(saved.cfg) do CURE.cfg[k] = v end
     CURE.effects = {sky = true, fill = true, ring = true, pulses = true, wisps = false, dormant = true}
     for _, e in ipairs({beacon, near, mid, far}) do if e:isValid() then e:destroy() end end

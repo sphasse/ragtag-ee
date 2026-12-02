@@ -173,6 +173,18 @@ T.step("loudness and the EM signature", function()
     HUNT.drawRings()
     T.check("ring: off removes it", HUNT.ringOf(A) == nil and not dots[1]:isValid())
     HUNT.cfg.ring = true
+    -- Hidden (the Lullaby done): no ring, no readout; shown again on demand.
+    HUNT.drawRings()
+    HUNT.setShown(false)
+    HUNT.drawRings()
+    T.check("hidden: no ring", HUNT.ringOf(A) == nil)
+    T.check("hidden: no readout", HUNT._shown[A] == nil and HUNT._within[A] == nil)
+    listen()
+    T.check("hidden: stays hidden", HUNT._shown[A] == nil)
+    HUNT.setShown(true)
+    listen()
+    HUNT.drawRings()
+    T.check("shown again: the ring back", HUNT.ringOf(A) ~= nil)
 end)
 
 T.step("the cure puts it to sleep", function()
