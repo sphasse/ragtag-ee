@@ -965,7 +965,21 @@ wake reaches a ship and it is scanned, its callsign changes to a friendlier name
 "Seventh Harvest"...), from a registry-to-name table. Registries are stable across sessions: the verse's Hollow
 garrisons get fixed registries by slot, PSC-0417 is a fixed placement of its own, and patrols (PROX) draw from a
 fixed pool, so the same ship keeps its number and the saved list stays meaningful. In the Maw arc, PSC-0417 is
-among the arc's Hollow; destroying it costs the thank-you (and a sadder line from Sauvola instead: to write).
+among the arc's Hollow and **can be caught in the crossfire** (decided: no protection); destroying it costs the
+thank-you (and a sadder line from Sauvola instead: to write).
+
+**A finite Maw (decided): the list can't be farmed.** Every payable Hollow ship comes from one fixed set of
+registries, so the most The List can ever pay is that set x 50 cr:
+- the Maw garrisons' 9 ships (fixed registries by slot; the two defense platforms carry none and don't pay:
+  something the Hollow built, not a colony ship),
+- **a pool of 24 registries for the Maw's proximity patrols**: each spawned patrol ship takes a registry from
+  the pool that is not alive at the moment (paid or not, at random), and when every one is out the zone sends
+  no more until one dies or despawns,
+- PSC-0417 on its own (never in the pool).
+That is 34 ships, at most **1,700 cr** over the whole campaign, and fewer every time the crew comes back. The
+pool and the paid list are both by registry, so destroying a ship doesn't free a new payable one: its
+registry comes back in a later patrol, already paid. (The pool size is a tuning knob; the patrol cap per mode
+already limits how many fly at once.)
 
 Flags (to add): `list_arc_done` (`"found"`), `list_paid` (the registries paid for, a saved set),
 `list_thanked` (the thank-you given).
