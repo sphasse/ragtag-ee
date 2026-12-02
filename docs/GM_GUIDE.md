@@ -112,6 +112,19 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 | 500–999 cr | Tier 1 | Hacking, tailing |
 | 1000 cr+ | Tier 2 | Boarding, destroy |
 
+### World Plugins: Rumors and the Pit
+
+- **Rumors...**: **Rumors: ON/OFF**; **Rumor status** pops up every rumor an "any news?" can turn up now,
+  by priority: its category, where it is told (any station, or one faction's stations), and its chance per
+  ask (hooks, priority 4+, are told on every ask and crowd out everything below them; seeds and the
+  background share a 5-minute cooldown per ship). The background pool is one `<random>` line at priority 1.
+  **Clear injected** drops every arc and plugin rumor for the session.
+- **The Pit...**: **The Pit: OPEN/CLOSED** removes the Pit altogether for this session (the pit boss's
+  station, the asteroid ring, the yachts, its rumors and any bout) and puts it all back. **Pit status** pops
+  up whether it is open and, for each ship, its upgrades against the 1,000 cr (tier 2) the pit boss
+  books at, and what else stands in the way (a bout running, a cooldown, too far from the ring). While it is
+  open, the station and the ring are on the map whatever the ships' upgrades; only booking a fight waits for tier 2.
+
 ---
 
 ## If Something Breaks

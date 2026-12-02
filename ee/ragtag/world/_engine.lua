@@ -26,6 +26,12 @@ WORLD._order    = {}   -- insertion order for deterministic iteration
 function WORLD.register(P)
     assert(P.id,   "world plugin missing .id")
     assert(P.name, "world plugin missing .name")
+    -- A file required twice (rumors.lua is required by world.lua and missions.lua) registers once: the
+    -- second load only replaces the module, so the GM's World Plugins list shows it once.
+    if WORLD._registry[P.id] then
+        WORLD._registry[P.id] = P
+        return
+    end
     WORLD._registry[P.id]             = P
     WORLD._state[P.id]                = {}
     WORLD._enabled[P.id]              = (P.default_enabled ~= false)

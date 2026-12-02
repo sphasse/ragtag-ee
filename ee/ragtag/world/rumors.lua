@@ -341,6 +341,143 @@ function RUMORS.get(callsign, source_faction)
     return _nextBackground()
 end
 
+-- ─── What the GM sees: who could hear what, and how likely ────────────────────
+
+-- The chance of each rumor on one "any news?" at a station (or freighter) of `faction`, once the asker's
+-- cooldown is up. Returns {id -> chance}, the background pool's chance, and whether hooks are in play
+-- there (a hook is told on every ask, cooldown or not, and keeps seeds and the pool from being told).
+function RUMORS.chances(faction)
+    local out = {}
+    local best, tier = nil, {}
+    for _, r in ipairs(RUMORS._injected) do
+        if r.priority > RUMORS.SEED_MAX_PRIORITY and (r.faction == nil or r.faction == faction) then
+            if not best or r.priority > best then best, tier = r.priority, {r}
+            elseif r.priority == best then tier[#tier + 1] = r end
+        end
+    end
+    if best then
+        for _, r in ipairs(tier) do out[r.id] = 1 / #tier end
+        return out, 0, true
+    end
+    local pool, fresh = {}, {}
+    for _, r in ipairs(RUMORS._injected) do
+        if r.priority >= 2 and r.priority <= RUMORS.SEED_MAX_PRIORITY and (r.faction == nil or r.faction == faction) then
+            pool[#pool + 1] = r
+            if not RUMORS._heard[r.id] then fresh[#fresh + 1] = r end
+        end
+    end
+    if #fresh == 0 then fresh = pool end   -- all heard: they start over
+    local total = #fresh * RUMORS.SEED_WEIGHT + #RUMORS.pool
+    for _, r in ipairs(fresh) do out[r.id] = total > 0 and RUMORS.SEED_WEIGHT / total or 0 end
+    return out, total > 0 and #RUMORS.pool / total or 0, false
+end
+
+local function _pct(p)
+    if p <= 0 then return "0%" end
+    if p >= 0.995 then return "100%" end
+    if p < 0.01 then return "<1%" end
+    return string.format("%d%%", math.floor(p * 100 + 0.5))
+end
+
+-- How many stations of a faction there are (where a faction-only rumor can be heard).
+local function _stationsOf(faction)
+    local names = {}
+    for cs, info in pairs(RT and RT.stations or {}) do
+        if RT.valid(info.entity) and info.entity:getFaction() == faction then names[#names + 1] = cs end
+    end
+    table.sort(names)
+    return names
+end
+
+-- The GM's "Rumor status": every rumor that can be told now, by priority, with where it is told and its
+-- chance per ask. The background pool shows as one <random> line.
+function RUMORS.statusText()
+    if WORLD and not WORLD.isEnabled("rumors") then return "Rumors are OFF: stations and freighters have no news." end
+    -- Where the chances differ: every faction a rumor is limited to, and "other" (any other faction).
+    local contexts = {}
+    local seen = {}
+    for _, r in ipairs(RUMORS._injected) do
+        if r.faction and not seen[r.faction] then seen[r.faction] = true; contexts[#contexts + 1] = r.faction end
+    end
+    table.sort(contexts)
+    contexts[#contexts + 1] = false   -- any other faction
+    local chance, pool_chance = {}, {}
+    for _, f in ipairs(contexts) do
+        local key = f or "other"
+        chance[key], pool_chance[key] = RUMORS.chances(f or "\0other")
+    end
+    local function ctxName(f) return f and (f .. " stations") or (#contexts > 1 and "other stations" or "every station") end
+    -- "Independent stations 25% · other stations 33%", or one figure when it is the same everywhere it is told.
+    local function chanceLine(get)
+        local parts, values = {}, {}
+        for _, f in ipairs(contexts) do
+            local p = get(f or "other")
+            if p then
+                parts[#parts + 1] = ctxName(f) .. " " .. _pct(p)
+                values[_pct(p)] = true
+            end
+        end
+        local n = 0
+        for _ in pairs(values) do n = n + 1 end
+        if n == 1 then return next(values) .. " per ask" end
+        return table.concat(parts, " · ")
+    end
+
+    local by_pri, pris = {}, {}
+    for _, r in ipairs(RUMORS._injected) do
+        if not by_pri[r.priority] then by_pri[r.priority] = {}; pris[#pris + 1] = r.priority end
+        table.insert(by_pri[r.priority], r)
+    end
+    if not by_pri[1] then by_pri[1] = {}; pris[#pris + 1] = 1 end
+    table.sort(pris, function(a, b) return a > b end)
+
+    local lines = {"RUMORS: what an \"any news?\" can turn up now (stations and freighters).",
+        "Hooks (priority 4+) are told on every ask, top priority first. Seeds and the background share a "
+        .. RUMORS.COOLDOWN_SECONDS .. " s cooldown per ship; the chance is per ask once it is up."}
+    for _, pri in ipairs(pris) do
+        local kind = pri > RUMORS.SEED_MAX_PRIORITY and "hooks" or (pri >= 2 and "seeds" or "background")
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = string.format("Priority %d (%s)", pri, kind)
+        for _, r in ipairs(by_pri[pri]) do
+            local where
+            if r.faction then
+                local st = _stationsOf(r.faction)
+                where = r.faction .. " stations only"
+                if #st > 0 and #st <= 4 then where = where .. " (" .. table.concat(st, ", ") .. ")"
+                elseif #st > 4 then where = where .. " (" .. #st .. ")" end
+            else
+                where = "any station"
+            end
+            local text = r.text or ""
+            if #text > 90 then text = text:sub(1, 87) .. "..." end
+            local tags = {}
+            if r.once then tags[#tags + 1] = "told once" end
+            if pri >= 2 and pri <= RUMORS.SEED_MAX_PRIORITY and RUMORS._heard[r.id] then tags[#tags + 1] = "heard" end
+            local odds
+            if pri <= 1 then
+                odds = "only as background (priority 1 is not drawn)"
+            else
+                odds = chanceLine(function(k)
+                    if r.faction and k ~= r.faction then return nil end
+                    return chance[k][r.id] or 0
+                end)
+                if odds:find("^0%% per ask") then
+                    odds = pri > RUMORS.SEED_MAX_PRIORITY and "0%: a higher-priority hook is told instead"
+                        or "0%: hooks are told instead, or heard and waiting for the rest"
+                end
+            end
+            lines[#lines + 1] = string.format("  [%s] %s. %s%s", r.category or "-", where, odds,
+                #tags > 0 and (" (" .. table.concat(tags, ", ") .. ")") or "")
+            lines[#lines + 1] = "     \"" .. text .. "\""
+        end
+        if pri == 1 then
+            lines[#lines + 1] = string.format("  <random> %d background rumors, any station. %s", #RUMORS.pool,
+                chanceLine(function(k) return pool_chance[k] end))
+        end
+    end
+    return table.concat(lines, "\n")
+end
+
 -- ─── WORLD plugin ─────────────────────────────────────────────────────────────
 
 local _P = {}
@@ -353,6 +490,9 @@ function _P.gmMenu(addButton, showSelf)
     addButton("Rumors: " .. (on and "ON" or "OFF"), function()
         if on then WORLD.disable("rumors") else WORLD.enable("rumors") end
         showSelf()
+    end)
+    addButton("Rumor status", function()
+        addGMMessage(RUMORS.statusText())
     end)
     addButton("Clear injected", function()
         RUMORS._injected = {}

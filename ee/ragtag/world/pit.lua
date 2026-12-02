@@ -611,15 +611,105 @@ function PIT.hook(source, target)
     end)
 end
 
+-- ── Open or closed (the GM's switch) ─────────────────────────────────────────
+-- The plugin on is the Pit open. Off, it is gone altogether: the pit boss's station, the ring, the yachts,
+-- the rumors and any bout (WORLD.disable runs P.cleanup). On again, it is all put back (P.init). For this
+-- session only, like every World Plugins switch. The region's name stays on the map and in the Science DB.
+function PIT.isOpen() return WORLD.isEnabled("pit") end
+
+function PIT.setOpen(on)
+    if on then WORLD.enable("pit") else WORLD.disable("pit") end
+    log("[PIT] " .. (on and "opened" or "closed") .. " by the GM")
+end
+
+-- The pit boss's station, built again from the universe data after a close (its comms hooks kept).
+function PIT.restoreStation()
+    if RT.valid(RT.find(PIT.STATION)) then return RT.find(PIT.STATION) end
+    for _, d in ipairs(VERSE.STATIONS or {}) do
+        if d.cs == PIT.STATION then
+            local old = RT.stations[d.cs]
+            local s = RT.station({template = d.tmpl, faction = d.fac, callsign = d.cs, x = d.x * U, y = d.y * U,
+                shop = d.shop or false, flavor = d.flavor, description = d.desc})
+            RT.stations[d.cs].concord = d.concord or false
+            if old then RT.stations[d.cs].hooks = old.hooks end
+            s:setCanBeDestroyed(false)
+            return s
+        end
+    end
+end
+
+local function _clearWorld(st)
+    for _, a in ipairs(st.rocks or {}) do if RT.valid(a) then a:destroy() end end
+    for _, s in pairs(st.spectators or {}) do if RT.valid(s) then s:destroy() end end
+    for _, b in ipairs(st.leaving or {}) do
+        for _, s in ipairs(b.enemies) do if RT.valid(s) then s:destroy() end end
+    end
+    st.rocks, st.spectators, st.leaving = {}, {}, {}
+    local stn = RT.find(PIT.STATION)
+    if RT.valid(stn) then stn:destroy() end   -- a scripted destroy: no "station destroyed" report
+end
+
+-- The GM's "Pit status": open or closed, and for each ship whether the pit boss will book it, and why not.
+function PIT.statusText()
+    local lines = {}
+    if not PIT.isOpen() then
+        lines[1] = "THE PIT: CLOSED by the GM. The station, the ring, the yachts and its rumors are gone; "
+            .. "\"The Pit: CLOSED\" in this menu opens it again."
+        return table.concat(lines, "\n")
+    end
+    local st = WORLD._state["pit"] or {}
+    local need = JOBS and JOBS.TIER_SPEND and JOBS.TIER_SPEND[PIT.MIN_TIER] or 1000
+    lines[#lines + 1] = "THE PIT: OPEN. The station, the ring and the yachts are always there while it is open; "
+        .. string.format("the pit boss books a ship once it has %d cr of upgrades (job tier %d).", need, PIT.MIN_TIER)
+    lines[#lines + 1] = ""
+    RT.forEachPlayer(function(p)
+        local spend = RT.upgradeSpend(p)
+        local tier = JOBS and JOBS.maxTier(p) or 0
+        local why
+        if tier < PIT.MIN_TIER then
+            why = string.format("not yet: %d more cr of upgrades", need - spend)
+        elseif st.bout and st.bout.ship == p then
+            why = "fighting now (" .. st.bout.phase .. ")"
+        elseif st.bout then
+            why = "can sign up once the ring is free (another ship's bout)"
+        elseif (st.cooldown or {})[p] and getScenarioTime() < st.cooldown[p] then
+            why = string.format("can sign up in %d s (cooldown after a bout)", math.ceil(st.cooldown[p] - getScenarioTime()))
+        elseif _distU(p) > PIT.SIGNUP_U then
+            why = string.format("can sign up: fly within %dU of the ring and talk to the pit boss (now %.0fU)",
+                PIT.SIGNUP_U, _distU(p))
+        else
+            why = "can sign up now: talk to the pit boss"
+        end
+        lines[#lines + 1] = string.format("%s: %d cr of upgrades (tier %d, needs %d). %s.", p:getCallSign(), spend,
+            tier, need, why:sub(1, 1):upper() .. why:sub(2))
+    end)
+    local b = st.bout
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = b and string.format("Bout: %s vs %s (%s), purse %d cr.", RT.valid(b.ship) and b.ship:getCallSign()
+        or "?", MATCH.groupText(b.group), b.phase, b.purse) or "No bout running."
+    lines[#lines + 1] = string.format("Rumors pointing at it: %d (seeds, any station).",
+        RUMORS and RUMORS._injected and (function()
+            local n = 0
+            for _, r in ipairs(RUMORS._injected) do if r.category == "PIT" then n = n + 1 end end
+            return n
+        end)() or 0)
+    return table.concat(lines, "\n")
+end
+
 -- ── The plugin ───────────────────────────────────────────────────────────────
 function P.init(st)
     _faction()
+    PIT.restoreStation()   -- after a close
     st.offers, st.cooldown, st.leaving = {}, {}, {}
     PIT.fillRing(st)
     PIT.placeSpectators(st)
     st.next_fill = getScenarioTime() + 60
-    RT.addStationHook(PIT.STATION, PIT.hook)
+    if not PIT._hooked then   -- the station's hooks outlive a close (restoreStation keeps them)
+        PIT._hooked = true
+        RT.addStationHook(PIT.STATION, PIT.hook)
+    end
     if RUMORS and RUMORS.add then
+        RUMORS.removeCategory("PIT")
         for i, text in ipairs(PIT.RUMORS) do
             RUMORS.add({id = "pit_rumor_" .. i, text = text, priority = 3, category = "PIT"})
         end
@@ -645,9 +735,18 @@ end
 function P.cleanup(st)
     if st.bout then PIT.finish(st, "lost", "The Pit closed.", "closed") end
     if RUMORS and RUMORS.removeCategory then RUMORS.removeCategory("PIT") end
+    PIT._hails = {}
+    _clearWorld(st)
 end
 
 function P.gmMenu(add, showSelf)
+    local open = PIT.isOpen()
+    add(open and "The Pit: OPEN" or "The Pit: CLOSED", function()
+        PIT.setOpen(not open)
+        showSelf()
+    end)
+    add("Pit status", function() addGMMessage(PIT.statusText()) end)
+    if not open then return end
     local st = WORLD._state["pit"] or {}
     local b = st.bout
     add(b and string.format("Bout: %s vs %s (%s)", RT.valid(b.ship) and b.ship:getCallSign() or "?",

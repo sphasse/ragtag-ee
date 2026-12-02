@@ -481,8 +481,7 @@ end
 -- ── The Works' hail and Marchetti's briefing ────────────────────────────────
 
 local _HAIL = '"Magpie, this is the Hob Works. Lullaby is built. Anton says she\'s the best thing he\'s ever made '
-    .. 'and he wants to show you how to fly her. Come to Hob\'s Landing when you can. And Magpie: Quill says thank you. '
-    .. 'Again."'
+    .. 'and he wants to show you how to fly her. Come to Hob\'s Landing when you can."'
 
 local _HOOK_RUMOR = "The Hob Works have finished whatever they were building for the Maw. They're asking for the Magpie by name."
 

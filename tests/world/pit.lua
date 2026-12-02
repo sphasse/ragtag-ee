@@ -123,6 +123,11 @@ end)
 
 T.step("too small a ship", function()
     T.eq("gate: a stock freighter is tier 0", JOBS.maxTier(A), 0)
+    local s = PIT.statusText()
+    T.check("status: open", s:find("THE PIT: OPEN", 1, true) ~= nil, s)
+    T.check("status: the threshold", s:find(JOBS.TIER_SPEND[PIT.MIN_TIER] .. " cr of upgrades", 1, true) ~= nil, s)
+    T.check("status: the ship, its upgrades and what it still needs", s:find(A:getCallSign() .. ": " .. RT.upgradeSpend(A)
+        .. " cr of upgrades", 1, true) ~= nil and s:find("Not yet", 1, true) ~= nil, s)
     nearStation()
 end)
 T.talk(PIT.STATION, {"Talk to the pit boss"})
@@ -361,5 +366,65 @@ T.step("the GM's menu", function()
     T.check("gm: refill", all:find("Refill the ring", 1, true) ~= nil, all)
     T.check("gm: crew numbers", all:find(A:getCallSign() .. ": crew", 1, true) ~= nil, all)
     T.check("gm: the ship's skill, and a 1-5 rating for its last fight", all:find(A:getCallSign() .. ": skill", 1, true) ~= nil, all)
+    T.check("gm: open / closed switch", all:find("The Pit: OPEN", 1, true) ~= nil, all)
+    T.check("gm: status", all:find("Pit status", 1, true) ~= nil, all)
+    local s = PIT.statusText()
+    T.check("status: a tier-2 ship can sign up", s:find("Can sign up", 1, true) ~= nil, s)
+end)
+
+-- ── The GM closes the Pit: gone altogether; opened again: all back ──────────
+local pos, closed_opp
+T.step("close the Pit mid-bout", function()
+    local stn = T.find(PIT.STATION)
+    pos = {stn:getPosition()}
+    T.check("close: booked", book("easy"))
+    closed_opp = st.bout.enemies
+    local rocks, yachts = st.rocks, st.spectators
+    PIT.setOpen(false)
+    T.check("closed: off", not PIT.isOpen())
+    T.check("closed: the station is gone", not RT.valid(RT.find(PIT.STATION)))
+    local left = 0
+    for _, a in ipairs(rocks) do if RT.valid(a) then left = left + 1 end end
+    T.eq("closed: the ring is gone", left, 0)
+    left = 0
+    for _, y in pairs(yachts) do if RT.valid(y) then left = left + 1 end end
+    T.eq("closed: the yachts are gone", left, 0)
+    left = 0
+    for _, s in ipairs(closed_opp) do if RT.valid(s) then left = left + 1 end end
+    T.eq("closed: the opponents are gone", left, 0)
+    T.eq("closed: no rumors point at it", T.rumors("PIT"), 0)
+    T.check("closed: status says so", PIT.statusText():find("CLOSED", 1, true) ~= nil, PIT.statusText())
+    local labels = {}
+    WORLD._registry.pit.gmMenu(function(label) labels[#labels + 1] = label end, function() end)
+    T.eq("closed: the menu is the switch and the status", table.concat(labels, " | "), "The Pit: CLOSED | Pit status")
+end)
+T.wait(1)
+T.step("closed: nothing comes back by itself", function()
+    T.check("closed: still no station", not RT.valid(RT.find(PIT.STATION)))
+    PIT.setOpen(true)
+end)
+T.wait(1)
+T.step("open again: all back", function()
+    st = T.world("pit")
+    local stn = T.find(PIT.STATION)
+    T.check("open: the station is back", RT.valid(stn))
+    if RT.valid(stn) then
+        local x, y = stn:getPosition()
+        T.check("open: where it was", math.abs(x - pos[1]) < 1 and math.abs(y - pos[2]) < 1)
+        T.check("open: not shown on Relay", stn.components.share_short_range_radar == nil)
+        T.check("open: can't be destroyed", not stn:getCanBeDestroyed())
+    end
+    T.eq("open: the ring", #st.rocks, PIT.ASTEROIDS)
+    T.eq("open: the yachts", #st.spectators, #PIT.SPECTATORS)
+    T.eq("open: the rumors", T.rumors("PIT"), 4)
+    local hooks = 0
+    for _, h in ipairs(RT.stations[PIT.STATION].hooks) do if h == PIT.hook then hooks = hooks + 1 end end
+    T.eq("open: the pit boss answers once (one hook)", hooks, 1)
+    nearStation()
+end)
+T.talk(PIT.STATION, {"Talk to the pit boss"})
+T.step("open again: the pit boss books fights", function()
+    T.check("open: three offers", T.hasReply("Easy:") and T.hasReply("Hard:"), table.concat(T.replies(), " | "))
     BOUT.clearLog()
 end)
+T.closeComms()

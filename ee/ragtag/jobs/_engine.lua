@@ -344,10 +344,12 @@ end
 
 -- ── Tier ──────────────────────────────────────────────────────────────────────
 -- A ship's job tier follows what that ship has put into upgrades (default: the primary ship).
+-- JOBS.TIER_SPEND[n]: the credits of upgrades tier n needs.
+JOBS.TIER_SPEND = {[1] = 500, [2] = 1000}
 function JOBS.maxTier(ship)
     if not RT.campaign then return 0 end
     local total = RT.upgradeSpend(ship)
-    if total >= 1000 then return 2 elseif total >= 500 then return 1 else return 0 end
+    if total >= JOBS.TIER_SPEND[2] then return 2 elseif total >= JOBS.TIER_SPEND[1] then return 1 else return 0 end
 end
 
 -- ── Type selection ────────────────────────────────────────────────────────────

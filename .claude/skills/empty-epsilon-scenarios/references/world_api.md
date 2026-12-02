@@ -66,7 +66,7 @@ WORLD.register(_P)
 ## Engine API
 
 ```lua
-WORLD.register(P)              -- called by each plugin at load time
+WORLD.register(P)              -- called by each plugin at load time (a second load of the same id only replaces the module)
 WORLD.get(id, key, fallback)   -- read config (runtime override > defaults > fallback)
 WORLD.set(id, key, value)      -- write a runtime config override
 WORLD.enable(id)               -- enable plugin (re-inits state)

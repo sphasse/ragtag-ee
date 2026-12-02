@@ -17,6 +17,9 @@ T.step("setup", function()
     T.check("setup: the plugin is running", WORLD.isEnabled("rumors"))
     T.check("setup: a pool of background rumors", #RUMORS.pool >= 100, #RUMORS.pool)
     -- The Pit's seeds (world/pit.lua) are always on: set them aside, so only the test's own rumors are told.
+    local listed = 0
+    for _, id in ipairs(WORLD._order) do if id == "rumors" then listed = listed + 1 end end
+    T.eq("setup: one Rumors entry in World Plugins (the file is required twice)", listed, 1)
     T.eq("setup: the Pit's four seeds", T.rumors("PIT"), 4)
     RUMORS.removeCategory("PIT")
     T.eq("setup: nothing else injected (every arc is off)", #RUMORS._injected, 0)
@@ -101,6 +104,35 @@ T.step("seeds", function()
     T.check("seed: with no weight only chatter is told", is_pool(RUMORS.get(fresh_source(), "Independent")))
     RUMORS.SEED_WEIGHT = weight
     RUMORS.removeCategory("TEST_SEED")
+end)
+
+-- ── The GM's Rumor status ────────────────────────────────────────────────────
+T.step("rumor status", function()
+    local s = RUMORS.statusText()
+    T.check("status: the background pool as <random> at priority 1", s:find("Priority 1", 1, true) ~= nil
+        and s:find("<random> " .. #RUMORS.pool .. " background rumors", 1, true) ~= nil, s)
+    T.check("status: all background when nothing is injected", s:find("100% per ask", 1, true) ~= nil, s)
+    RUMORS.add({text = "HOOK: A.", priority = 5, category = "TEST_STATUS"})
+    RUMORS.add({text = "HOOK: B.", priority = 5, category = "TEST_STATUS"})
+    RUMORS.add({text = "HOOK: Independent only.", priority = 5, faction = "Independent", category = "TEST_STATUS"})
+    RUMORS.add({text = "SEED: low.", priority = 3, category = "TEST_STATUS"})
+    s = RUMORS.statusText()
+    T.check("status: hooks listed at their priority", s:find("Priority 5 (hooks)", 1, true) ~= nil, s)
+    T.check("status: a faction rumor names where it is told", s:find("Independent stations only", 1, true) ~= nil, s)
+    T.check("status: an any-station hook: 1 in 3 at Independent stations, 1 in 2 elsewhere",
+        s:find("Independent stations 33% · other stations 50%", 1, true) ~= nil, s)
+    T.check("status: the faction hook: 1 in 3 there", s:find("Independent stations only (", 1, true) ~= nil
+        and s:find("33% per ask", 1, true) ~= nil, s)
+    T.check("status: the seed is crowded out by the hooks", s:find("0%: hooks are told instead", 1, true) ~= nil, s)
+    local c, pool = RUMORS.chances("Concord")
+    T.eq("chances: no seed or pool while a hook is in play", pool, 0)
+    RUMORS.removeCategory("TEST_STATUS")
+    RUMORS.add({id = "status_seed", text = "SEED: alone.", priority = 3, category = "TEST_STATUS"})
+    c, pool = RUMORS.chances("Concord")
+    local want = RUMORS.SEED_WEIGHT / (RUMORS.SEED_WEIGHT + #RUMORS.pool)
+    T.check("chances: a seed weighs SEED_WEIGHT against the pool", math.abs(c.status_seed - want) < 1e-9, c.status_seed)
+    T.check("chances: the pool takes the rest", math.abs(pool - (1 - want)) < 1e-9, pool)
+    RUMORS.removeCategory("TEST_STATUS")
 end)
 
 -- ── Through real comms ───────────────────────────────────────────────────────
