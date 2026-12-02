@@ -58,7 +58,7 @@ The background pool (priority 0) cycles through all entries before repeating.
 Priority 5+ rumors (hooks) bypass the cooldown and are told on every ask, so
 quest hooks always reach the player. Priorities 0-4 are tiers drawn by a fixed
 weight per tier (`RUMORS.TIER_WEIGHTS`: 4 lead 21, 3 news 13, 2 seed 8,
-1 flavor 5, 0 background 8) under the cooldown; see `missions_api.md`,
+1 flavor 2, 0 background 8) under the cooldown; see `missions_api.md`,
 "Rumor tiers". One-shot rumors (`once=true`) are discarded after delivery;
 recycled rumors stay in the pool until explicitly removed.
 

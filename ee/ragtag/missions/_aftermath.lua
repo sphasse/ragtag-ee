@@ -7,9 +7,9 @@
 -- no longer holds (a GM rewind). It runs every second from MISSIONS.update, at session start and
 -- whenever an arc resolves, so the rumors come back every session.
 --
--- News is told once: when a ship hears an aftermath rumor it is marked in the campaign save
--- (`campaign.rumors_heard`). It stays in rotation for the rest of that session and is not put back
--- in a later one. A rumor whose condition stops holding loses its mark, so a GM replay of an arc
+-- News is told once: when a ship hears an aftermath rumor it leaves the rumor pool at once (`once`)
+-- and is marked in the campaign save (`campaign.rumors_heard`), so it is not put back this session or
+-- any later one. A rumor whose condition stops holding loses its mark, so a GM replay of an arc
 -- brings its news back.
 --
 -- Rumors that need two arcs go here too: give the entry a condition on both arcs' flags.
@@ -174,11 +174,11 @@ function AFTERMATH.sync()
         local ok, holds = pcall(e.when)
         holds = ok and holds and true or false
         if holds then
-            -- Told in an earlier session: retired. Heard this session: keep it in rotation.
-            local retired = saved[e.id] and not AFTERMATH._session_heard[e.id]
+            -- Told once (this session or an earlier one, saved or not): retired.
+            local retired = saved[e.id] or AFTERMATH._session_heard[e.id]
             if not retired and not _onPool(e.id) then
                 RUMORS.add({id = e.id, text = e.text, priority = AFTERMATH.PRIORITY, category = e.category,
-                            on_heard = function() _heard(e) end})
+                            once = true, on_heard = function() _heard(e) end})
             elseif retired and _onPool(e.id) then
                 RUMORS.remove(e.id)
             end

@@ -132,7 +132,8 @@ T.step("tier weights", function()
     RUMORS.removeCategory("TEST_TIER")
     RUMORS.add({id = "tw_flavor", text = "FLAVOR.", priority = 1, category = "TEST_TIER"})
     c = RUMORS.chances("Independent")
-    T.check("weights: flavor is a bit less likely than the background: 5 / 13", near(c.tw_flavor, 5 / 13), c.tw_flavor)
+    T.check("weights: flavor is about 1 ask in 5 against the background", near(c.tw_flavor, W[1] / (W[1] + W[0]))
+        and c.tw_flavor > 0.15 and c.tw_flavor < 0.25, c.tw_flavor)
     RUMORS.add({id = "tw_news", text = "NEWS.", priority = 3, category = "TEST_TIER"})
     RUMORS.add({id = "tw_lead", text = "LEAD.", priority = 4, faction = "Independent", category = "TEST_TIER"})
     c, pool, _, tiers = RUMORS.chances("Independent")
@@ -142,7 +143,7 @@ T.step("tier weights", function()
     c = RUMORS.chances("Concord")
     T.check("weights: a tier with nothing to tell at that port is left out", c.tw_lead == nil
         and near(c.tw_news, W[3] / (W[3] + W[1] + W[0])), c.tw_news)
-    -- The draw follows the odds: news 13, flavor 5, background 8 at a Concord port.
+    -- The draw follows the odds: news 13, flavor 2, background 8 at a Concord port (57%, 9%, 35%).
     local told = {news = 0, flavor = 0, bg = 0}
     for _ = 1, 400 do
         RUMORS._heard.tw_news, RUMORS._heard.tw_flavor = nil, nil
@@ -151,9 +152,9 @@ T.step("tier weights", function()
         elseif t == "FLAVOR." then told.flavor = told.flavor + 1
         elseif is_pool(t) then told.bg = told.bg + 1 end
     end
-    T.check("draw: news about half the asks", told.news > 140 and told.news < 260, told.news)
-    T.check("draw: flavor about a fifth", told.flavor > 40 and told.flavor < 120, told.flavor)
-    T.check("draw: background about a third", told.bg > 80 and told.bg < 180, told.bg)
+    T.check("draw: news over half the asks", told.news > 180 and told.news < 270, told.news)
+    T.check("draw: flavor about 1 in 11", told.flavor > 15 and told.flavor < 65, told.flavor)
+    T.check("draw: background about a third", told.bg > 100 and told.bg < 180, told.bg)
     RUMORS.removeCategory("TEST_TIER")
 end)
 
@@ -261,15 +262,20 @@ T.step("aftermath entries", function()
     AFTERMATH.sync()
 end)
 T.step("aftermath: hearing one marks it in the save", function()
-    local told = nil
+    local text = aftermath_on_pool("aftermath_ledger_resignations").text
+    T.check("aftermath: told once", aftermath_on_pool("aftermath_ledger_resignations").once == true)
+    local told, again = nil, 0
     for _ = 1, 2000 do
         local t = RUMORS.get(fresh_source(), "Independent")
-        if t == aftermath_on_pool("aftermath_ledger_resignations").text then told = t; break end
+        if t == text then
+            if told then again = again + 1 else told = t end
+        end
+        if told then AFTERMATH.sync() end   -- what MISSIONS.update does every second
     end
     T.check("aftermath: the line is told", told ~= nil)
     T.eq("aftermath: marked heard in the campaign", RT.campaign.rumors_heard.aftermath_ledger_resignations, true)
-    AFTERMATH.sync()
-    T.check("aftermath: still in rotation this session", aftermath_on_pool("aftermath_ledger_resignations") ~= nil)
+    T.check("aftermath: gone from the pool once told", aftermath_on_pool("aftermath_ledger_resignations") == nil)
+    T.eq("aftermath: never told again this session, syncs or not", again, 0)
 end)
 T.step("aftermath: a new session does not repeat it", function()
     -- What a restart does: the rumor pool is rebuilt and nothing is heard yet this session.

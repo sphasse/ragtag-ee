@@ -16,9 +16,9 @@
 --   first: each is heard once before any repeats). The weight is the tier's, not its rumors': how
 --   many rumors a tier holds (or how big the background pool is) does not change the odds.
 --     4  LEAD        21  a side mission's way in that should be heard soon (The List)
---     3  NEWS        13  what follows an arc's outcome (AFTERMATH)
+--     3  NEWS        13  what follows an arc's outcome (AFTERMATH; each line told once, then gone)
 --     2  SEED         8  an arc's foreshadowing while it waits for its trigger
---     1  FLAVOR       5  always-on color, a little less likely than the background (the Pit)
+--     1  FLAVOR       2  always-on color, about 1 ask in 5 against the background (the Pit)
 --     0  BACKGROUND   8  the pool (and any rumor added at priority 0)
 --   e.g. seeds and the background only: a seed 8/16 = 50% of asks; a lead and the background: 21/29.
 --
@@ -150,7 +150,7 @@ RUMORS.SEED_PRIORITY     = 2
 RUMORS.FLAVOR_PRIORITY   = 1
 RUMORS.BACKGROUND_PRIORITY = 0
 -- A tier's pick weight (not per rumor): 0 is the background pool.
-RUMORS.TIER_WEIGHTS = {[0] = 8, [1] = 5, [2] = 8, [3] = 13, [4] = 21}
+RUMORS.TIER_WEIGHTS = {[0] = 8, [1] = 2, [2] = 8, [3] = 13, [4] = 21}
 
 -- A priority as stored: a whole number, below 0 is 0, a hook (5+) is kept as given.
 function RUMORS.tierOf(priority)

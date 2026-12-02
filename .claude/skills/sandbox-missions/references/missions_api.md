@@ -692,7 +692,8 @@ The news that follows an arc's ending is not added by the arc. It lives in one l
 condition on saved flags. `AFTERMATH.sync()` (every second from `MISSIONS.update`, and called by the arc's
 `M.resolve`) puts on the pool every entry whose condition holds and takes off the rest, so the news is back every
 session and follows a GM rewind. News is told once: a heard entry is marked in the campaign save
-(`campaign.rumors_heard`), stays in rotation that session and is not put back in a later one; a rewind (the
+(`campaign.rumors_heard`) and leaves the pool at once (`once`): it is not told again that session or any later
+one; a rewind (the
 condition false) clears the mark.
 
 - To add news for an arc: an entry with a condition on its saved outcome flag (save one at resolve if the outcome
@@ -713,9 +714,9 @@ adding texts to a tier, or to the background pool, does not change how often the
 |---|---|---|---|---|
 | 5+ | hook | (always) | an arc's actionable lead, set in the hook phase | 100% |
 | 4 | lead | 21 | a side mission's way in that should turn up soon (The List) | 72% |
-| 3 | news | 13 | what follows an arc's outcome (`AFTERMATH`) | 62% |
+| 3 | news | 13 | what follows an arc's outcome (`AFTERMATH`, each line told once, then gone) | 62% |
 | 2 | seed | 8 | foreshadowing loaded from `M.on_load` while the arc waits; harmless if never heard | 50% |
-| 1 | flavor | 5 | always-on color, a bit less likely than the background (the Pit) | 38% |
+| 1 | flavor | 2 | always-on color, well below the background (the Pit) | 20% |
 | 0 | background | 8 | the pool (100+ lines, `RUMORS.pool`), and anything added at priority 0 | - |
 
 With several tiers in play each gets its weight over the sum: seeds, news and the background give 8/29, 13/29 and
