@@ -894,10 +894,19 @@ If an arc module is lost, rebuild against these rails:
 - **No Concord strike group** (decided after the Maw Lab tries): the sneak in is the mission's challenge.
 - **Sleeping Hollow are the Pale Sun** (a faction, `verse.lua`, enemy of nobody), not Derelict; hailed, next to
   nothing ("No response.": `CURE.SLEEP_HAILS`).
-- **Where to release it** (decided): within **5U of the Maw's heart** (the Maw station stays where it is). The
-  heart shows on every radar as a named marker ("Release point", never radar-blocked, so Relay's map shows it
-  from anywhere) with a dotted 5U circle; an info line gives the beacon's distance; further out the Lullaby
-  won't start and says why. No waypoint (`CURE.markHeart`, `CURE.canRelease`).
+- **Where to release it** (decided): within **5U of the Maw's heart**. The heart shows on every radar as a named
+  marker ("Release point", never radar-blocked, so Relay's map shows it from anywhere) with a dotted 5U circle; an
+  info line gives the beacon's distance; further out the Lullaby won't start and says why. No waypoint
+  (`CURE.markHeart`, `CURE.canRelease`).
+  - **The heart is the Maw region's centre, (156, 109)**, not the Maw station (151, 114: about 7U off-centre,
+    left where it is; it is a landmark inside the broadcast like everything else).
+  - **The broadcast covers the whole Maw from anywhere in the release circle**: `CURE.cfg.max_u` = the region's
+    radius + the release radius (39 + 5 = **44U**, so 45U), over about **240 s** (`CURE.cfg.secs`) so the front
+    stays watchable. So the arc places its Hollow anywhere in the Maw (dense near the heart, thinner at the
+    edges) with no coverage limit, and herding or decoys can't move one out of reach while it stays in the Maw.
+    (The Maw Lab does the same at its scale: field 25U + 5U = a 30U broadcast.)
+  - **Stragglers stay hostile** (decided): a Hollow chasing the crew outside the broadcast's reach (out of the
+    Maw) is not put to sleep and stays Hollow. No sweep at 100%.
 - **Waking them: a second phase at the Lullaby** (built in the Maw Lab, `CURE.wake`). At full strength the beacon
   needs a sampling of the sleepers: **5 deep scans** of sleeping ships (scans are cleared as they fall asleep).
   Then dock and "Wake them": the broadcast clears **from the inside out** (the fill and sky draw back from the
