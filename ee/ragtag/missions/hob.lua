@@ -14,7 +14,7 @@
 --   deliver  the cash counts only at Hob's Landing (DELIVER_TIME s); then the crew pays the Works.
 --            Late: Independent standing to -100, shaming port news for PESTER_TIME s, late delivery
 --            still taken; then the arc ends "abandoned". Paying the Works ends the arc "funded":
---            Lullaby takes time to build, and a later mission picks it up.
+--            Lullaby takes time to build; the Maw arc (missions/maw.lua) picks it up.
 
 local M = {}
 M.id             = "hob"
@@ -991,7 +991,7 @@ M.flags = {
     hob_delivered    = "the cash was handed over at Hob's Landing",
     hob_late         = "the delivery deadline passed (Independent standing set to -100; the Works pester the crew)",
     hob_paid         = "the crew paid the Works for Lullaby's parts",
-    hob_arc_done     = 'outcome: "funded" (paid; Lullaby is picked up in a later mission) | "abandoned" (the cash never reached the Works)',
+    hob_arc_done     = 'outcome: "funded" (paid; the Maw arc picks Lullaby up) | "abandoned" (the cash never reached the Works)',
     ["hob_met_*"]    = "Science DB profile met in this arc (quill, marchetti), set by ARC.meet",
 }
 M.reads = {"rezkov_arc_done", "rezkov_declined", "ledger_arc_done", "boneyard_arc_done", "boneyard_buoy_found",

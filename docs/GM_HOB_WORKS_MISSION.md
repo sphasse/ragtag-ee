@@ -16,7 +16,8 @@ Where it sits in the campaign:
 
 - **It turns the science thread into the cure.** The Boneyard's archive (or the survivors' own notes)
   becomes a funded project. The arc ends when the crew pays the Works (`hob_arc_done = "funded"`);
-  Lullaby takes time to build, and a later mission picks it up before the Maw finale.
+  Lullaby takes time to build: three board jobs later the Works hail the crew back to Hob's Landing to pick it up,
+  which starts the Maw finale ([GM_MAW_MISSION.md](GM_MAW_MISSION.md)).
 - **It introduces Anton Marchetti**, the Works' young chief engineer (about thirty): his father, a Free
   Ship engineer, was killed in the last year of the Settlement War, and he grew up in the Works' test
   bays. He has never worked for the Concord. Quill speaks for the Works; Marchetti speaks once, after
@@ -172,7 +173,7 @@ transponder says, it is coming for you now."). This is the patrols' rule everywh
 ### Done
 
 - **Funded:** "The Works have what they need for Lullaby. Quill will be in touch when they have
-  results." Lullaby is picked up in a later mission.
+  results." Lullaby is picked up at the start of the Maw finale.
 - **Abandoned:** "The Works have given up on the Magpie."
 - Either way the convoy's leftovers are removed 2 minutes later, and the news rumors of the robbery
   start (see Exports).

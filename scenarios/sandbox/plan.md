@@ -543,7 +543,10 @@ Built since: the tow job on the board, and the raiders.
 
 ---
 
-## Arc 5 — Maw Arc (finale) — PLANNED (revised 2026-11-21: a broadcast station, not a warhead)
+## Arc 5 — Maw Arc (finale) — BUILT 2026-12-01 (`ee/ragtag/missions/maw.lua`, GM guide `docs/GM_MAW_MISSION.md`)
+
+What was built follows "Decisions made (2026-12-01)" below; the original plan is kept for its history.
+(Revised 2026-11-21: a broadcast station, not a warhead.)
 
 **Premise.** The Hollow are the Pale Sun colonists, changed by the Concord's Ashgrave Synthesis
 compound. The archive's Phase II reversal is a broadcast at a documented frequency that induces
@@ -933,7 +936,7 @@ If an arc module is lost, rebuild against these rails:
   The Hollow already asleep stay asleep only if the broadcast had finished; a lost beacon mid-broadcast lets
   them wake up Hollow again.
 
-### The List: Marit Sauvola's side mission (decided 2026-12-01)
+### The List: Marit Sauvola's side mission (decided 2026-12-01; BUILT: `ee/ragtag/missions/list.lua`, `docs/GM_LIST_MISSION.md`)
 
 A small, skippable side mission. Sauvola runs Lastchance. Twenty years ago she was sixteen, sent out on the last
 shuttle before the Pale Sun went quiet; her parents, **Ilse and Tomas Sauvola**, stayed aboard the colony tender

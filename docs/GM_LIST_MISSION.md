@@ -1,0 +1,113 @@
+# The List — GM guide
+
+A small side mission of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from players.
+Module: `ee/ragtag/missions/list.lua`. Back to the [GM guide](GM_GUIDE.md).
+
+## Premise
+
+Marit Sauvola runs Lastchance Outpost, the last station before the Maw. Twenty years ago she was sixteen, on the
+last shuttle out of the Pale Sun; her parents, Ilse and Tomas, stayed aboard the colony tender **Kittiwake**
+(registry **PSC-0417**) to get the last families out. She thinks they are still out there. Every Hollow ship still
+carries its Pale Sun colony registry, and she pays crews for full scans of them, matching them one by one. The crew
+works her list until they find the Kittiwake on the far side of the Maw.
+
+Where it sits in the campaign:
+
+- **It is skippable.** Nothing else needs it. Done, it adds depth to the finale.
+- **It introduces Marit Sauvola** (a People profile), who thanks the crew after the Maw (the Maw arc reads
+  `list_arc_done`).
+- **It teaches that the Hollow were people** before the finale says so outright: ships with registries, and Sauvola's
+  line for each one ("That one was a grain hauler. Forty families.").
+- **It rehearses the Maw's scans**: the finale asks for deep scans of five sleepers.
+
+## Triggers
+
+- The Boneyard arc finished (`boneyard_arc_done`). Starts on its own.
+- A hook rumor at Independent ports: "Lastchance's stationmaster is paying for scans of Hollow ships. Don't ask her
+  why." Hearing it sets the objective "Lastchance: Sauvola".
+
+## Phases
+
+```
+hook ─► listing ─► done (found)
+```
+
+### Hook
+
+Docked at Lastchance: **[SPECIAL] The stationmaster's list**. Two pages: the Kittiwake and PSC-0417, then the terms:
+"Fifty credits for every Maw ship you fully scan that isn't on my list yet. But I only have 200 credits right now, so
+that's the most I can pay." **We'll do it.** → listing (the profile and the "Sauvola's list" Mission Briefing are
+added). **Not right now.** → stays in the hook.
+
+### Listing
+
+A job in hand (objective "Scan Hollow ships"). Every Hollow ship the Magpie **fully scans** (Science) is checked once a
+second; the ship log says what happened:
+- a Maw registry not on her list: "Registry PSC-0213 recorded for Sauvola's list (1 of 4)." Up to **4** (200 cr) a
+  job; past that, "Sauvola can't pay for more than 4 this time: report at Lastchance." (objective "Report to Sauvola");
+- one she already has: "already on Sauvola's list." (pays nothing);
+- **PSC-0417**: "The Kittiwake. That's Sauvola's ship." (always recorded, objective "Tell Sauvola").
+
+Docked at Lastchance: **[SPECIAL] Report to Sauvola**: 50 cr each, a line for each ship, "N credits. It's all I
+have." The job closes; she has to earn the money again: the next job opens **15 to 30 minutes** later (the ship log:
+"Sauvola has the money for another look at the Maw.") or at the next session, as **[SPECIAL] Sauvola's list** →
+**We'll do it.**
+
+The Maw is finite, so the list can't be farmed (`ee/ragtag/hollow.lua`): the verse's 9 Maw garrison ships, a pool of
+24 registries the Maw's patrols draw from (when all 24 are flying, the Maw sends no more), and the Kittiwake. During
+the Maw arc, its own 40-ship field registries count too.
+
+### Done
+
+The report with PSC-0417 in it: **There's one more.** → Sauvola reads it three times: "Then they're out there.
+Whatever they are now, they're out there... Can you bring them back?" `list_arc_done = "found"`. The jobs end.
+
+The Kittiwake is a single Hollow ship at about (170, 136) U, deep on the Maw's far side from Lastchance. It can be
+destroyed; the verse puts it back each session.
+
+## GM console
+
+**Missions… → The List**:
+
+| Button | Effect |
+|---|---|
+| `→ Inactive` | Back to waiting (engine button) |
+| `→ Hook` | The rumor; nothing met |
+| `→ Listing` | Met Sauvola, a job in hand (empty) |
+| `→ Done: Found` | The Kittiwake reported |
+
+Helpers, shown only in their phase:
+- **Ship → Lastchance** (hook, listing), **Ship → Kittiwake** (listing).
+- **Record Kittiwake** (listing): records PSC-0417 in the job (starting one if needed).
+- **Reopen the list** (listing): she has the money again now.
+
+A jump clears the arc's flags, her list included. Credits paid are not taken back.
+
+## Exports
+
+| Flag | Values |
+|---|---|
+| `list_arc_done` | `"found"` (the Maw arc: Sauvola's thanks after the wake) |
+
+Rewards: 50 cr a new registry, up to 200 cr a job (the Kittiwake on top). Science DB: People → Marit Sauvola;
+Mission Briefings → Sauvola's list. Achievement: **Next of Kin** (hidden).
+
+## Design notes
+
+- Flags: `list_met` (first job taken), `list_job` (the job in hand: registries recorded, comma-separated; `""` taken,
+  none yet; unset: no job; kept across sessions), `list_paid` (every registry she has paid for, comma-separated),
+  `list_arc_done`, `list_met_sauvola` (profile).
+- State: `st.open` (an offer open), `st.reopen_at`, `st.told` (registries already logged this job).
+- Tuning: `M.PAY_EACH` 50, `M.BUDGET` 200, `M.REOPEN_MIN`/`M.REOPEN_MAX` 900/1800 s, `M.SCAN_R` 30U (scanned ships
+  looked for round the Magpie).
+- Registries are callsigns (`PSC-0213`), from `HOLLOW` (`ee/ragtag/hollow.lua`); a ship's full scan description
+  names it. Scans are recorded when they happen, so a ship destroyed before the crew gets home still counts.
+- Rumor category `LIST_HOOK` (priority 5, the hook phase only).
+- History: designed 2026-12-01 (`scenarios/sandbox/plan.md`, "The List"), replacing an earlier, longer Sauvola thread.
+
+### Testing
+
+`tools/game_tests.py --ee <EE dir> arcs/list` (`tests/arcs/list.lua`): the gate, the hook, both pages, the budget,
+only new ships, a stranger's registry, the report and reopen, a job kept across sessions, the Kittiwake ending,
+every GM state and "→ Inactive". Not covered: flying to the Maw and scanning by hand (scan states are set
+directly). The registries themselves: `tests/core/hollow.lua`.

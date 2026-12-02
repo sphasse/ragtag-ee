@@ -1,0 +1,169 @@
+# The Maw — GM guide
+
+The finale of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from players. Module:
+`ee/ragtag/missions/maw.lua`. Back to the [GM guide](GM_GUIDE.md).
+
+## Premise
+
+The Hob Works have built Lullaby, the Phase II reversal transmitter. The crew picks it up at Hob's Landing and tows it
+into the Maw, past Hollow that hunt by electromagnetic energy, to the Maw's heart. Docked, they start the broadcast
+and get clear: everything it reaches falls asleep. They deep scan five sleepers so Lullaby can tune the wake, dock
+again, and wake them: the Hollow wake up as the Pale Sun colonists they were. It is problem solving, not a fight:
+every Hollow the crew kills is someone who does not wake up.
+
+Where it sits in the campaign:
+
+- **It is the finale** of the cure thread: the Boneyard's archive and survivors, the Hob Works' design and heist.
+- **It needs the Hob Works funded** (`hob_arc_done = "funded"`).
+- **It pays off the List**: if the crew found the Kittiwake for Marit Sauvola (`list_arc_done = "found"`), she thanks
+  them after the wake, or grieves if they destroyed it.
+- **It changes the Maw for good**: no more Hollow patrols; the garrisons wake as the Pale Sun; the Maw station turns
+  Independent.
+- **The Ledger's transmission is not here**: a shorter mission afterwards sets up the Concord's collapse.
+
+## Triggers
+
+- The Hob Works funded, then **3 board jobs** by the primary ship (Lullaby takes time to build). Starts on its own.
+- The Works hail the crew ("Lullaby is built... Come to Hob's Landing when you can."; the ship log if the hail can't
+  get through), and a hook rumor at Independent ports. Objective "Hob's Landing".
+
+## Phases
+
+```
+hook ─► haul ─► broadcast ─► sample ─► wake ─► done (liberation | mercy)
+  ▲       │         │
+  └───────┴─────────┘  Lullaby lost: rebuild for 5,000 cr
+```
+
+### Hook
+
+Docked at Hob's Landing: **[SPECIAL] Lullaby is ready**. Marchetti, three pages: the Hollow hunt by EM noise (the EM
+readout and the ring); **8 decoy probes** fitted ("Lullaby can't restock them. Lastchance can."); release within
+**5U of the Maw's heart**; deep scan five sleepers, dock again, wake them; "every Hollow you kill is somebody who
+doesn't wake up." **We'll take her.** → haul (probes fitted, the Mission Briefing "Lullaby: into the Maw" added).
+
+After a loss: **[SPECIAL] Rebuild Lullaby**: 5,000 cr (**Build her again**), only offered when the crew has it.
+
+### Haul
+
+Lullaby (a station, callsign "Lullaby") sits on the pad by Hob's Landing; Relay sees it from anywhere. Engineering's
+tow beam (within 2U) takes it; the tow is limited to half of warp 1 (15U a minute). Hob's Landing to Lastchance is
+about 53U, Lastchance to the heart about 49U.
+
+The arc owns the Maw from now on: its own field of **36 Hollow plus the Kittiwake**, dense near the heart and thinner
+to the edge, none within 22U of Lastchance, 7U of the Pale Sun or Bleak (their patrols stay clear), 4U of a station or 1U of
+one of the Maw's asteroids; the verse's Maw Hollow (and platforms) removed; the Maw's patrols off.
+The field patrols and listens (HUNT): a ship is heard within a radius that grows with its energy draw (6U at 120
+energy a minute), shown inside the Maw (and 10U outside) as two lines on Engineering, Helm, Science and Single Pilot
+("EM output", "Detected within") and an amber ring of dots round the ship. Nebulae muffle it. A hunter chases while
+the ship is inside its ring and patrols round where it lost it (the crew herds them). Decoy probes are heard within
+10U and burn out after 150 s.
+
+The heart is marked on every radar: a blue **Release point** at the Maw's centre (156, 109) U, with a dotted 5U
+circle. Hailed from anywhere, Lullaby gives its distance and the next step. Released within 5U and docked: **Start
+the broadcast** → broadcast. Further out it explains and won't.
+
+The crew can release Lullaby anywhere, retreat, repair and restock probes (at Lastchance), and come back: its
+position is saved across sessions.
+
+Fails: Lullaby destroyed (it is not indestructible: crossfire), or the Magpie lost with Lullaby on the tow beam →
+"The Hob Works can build another: 5,000 cr, at Hob's Landing." Back to the hook; the field stands down (the dead stay
+dead) and the Maw's patrols resume.
+
+### Broadcast
+
+"The broadcast will start in 20 seconds." Then it spreads on its own (45U over 4 minutes: the whole Maw from anywhere
+in the release circle): the sky turns, Relay and Science get a green fill, a swirl on the front; every Hollow it
+reaches falls asleep (the **Pale Sun** faction, enemy of nobody; hailed: "No response."). Hollow chasing the crew
+outside its reach (out of the Maw) stay Hollow. Lost here: the sleepers wake up Hollow again, back to the hook.
+
+### Sample
+
+Full strength: the EM readout and ring go; Lullaby can no longer be hurt. "To wake them it needs deep scans of 5
+sleeping ships." (objective "Deep scan 5 sleepers"; hailing Lullaby gives the count; only scans made since they fell
+asleep count). Then "Enough
+samples. Dock with Lullaby to wake them." (objective "Dock: wake them"); docked: **Wake them** → wake.
+
+### Wake
+
+The broadcast clears from the inside out (2 minutes): the fill and green sky draw back from Lullaby, a warm swirl
+spreads, and each sleeper the front reaches wakes with a flash: scanned for every faction, a new description, its own
+name instead of its registry ("Long Furrow", "Seventh Harvest", the **Kittiwake**), and people answering hails ("Why
+is this ship armed? We grew grain."). If the crew found the Kittiwake for Sauvola: "The Kittiwake is awake."
+
+### Done
+
+**Liberation** (6 or fewer Hollow killed by the crew) or **Mercy** (more). 1,000 cr and Independent +500, once.
+Every session afterwards: the Maw's patrols stay off, its garrisons are the Pale Sun (awake, named), its platforms
+gone, the Maw station Independent. If `list_arc_done = "found"`, the next time the Magpie is docked at Lastchance,
+Sauvola thanks them ("The Kittiwake docked an hour ago. My mother walked off it on her own feet...") or, if the
+Kittiwake was destroyed, grieves without blame.
+
+## GM console
+
+**Missions… → The Maw**:
+
+| Button | Effect |
+|---|---|
+| `→ Inactive` | Back to waiting (engine button) |
+| `→ Hook` | The hail and rumor; nothing taken |
+| `→ Haul` | Briefed, probes fitted, Lullaby on the pad, the field out |
+| `→ Broadcast` | Lullaby at the heart, the countdown running |
+| `→ Sample` | Full strength, everything asleep |
+| `→ Wake` | The wake spreading |
+| `→ Done: Liberation` / `→ Done: Mercy` | End the arc |
+
+Helpers, shown only in their phase:
+- **Satisfy done jobs** (waiting): the 3 board jobs counted as done.
+- **Ship → Hob's** (hook), **Ship → Lullaby** (haul to wake).
+- **Lullaby → heart** (haul): Lullaby 2U from the heart, off the tow, the ship beside it.
+- **Start broadcast** (haul): skips the 5U rule and the dock.
+- **Full strength** (broadcast): the broadcast at 100% now.
+- **Take 5 samples** (sample): five sleepers scanned.
+- **Wake all now** (wake): the wake done now.
+- **Lose Lullaby** (haul, broadcast): as if it were destroyed.
+
+A jump clears the arc's flags (the kill count included) and rebuilds the world for the phase. Credits and reputation
+are not taken back; the reward pays once.
+
+## Exports
+
+| Flag | Values |
+|---|---|
+| `maw_arc_done` | `"liberation"` / `"mercy"` |
+| `maw_kittiwake_lost` | the Kittiwake was destroyed (Sauvola's line) |
+
+Rewards, once: 1,000 cr, Independent +500. Science DB: Mission Briefings → "Lullaby: into the Maw" (the Lullaby
+Records entry, from the Hob Works, has the same steps). Achievements: **Lullaby**, **Nobody Left Behind** (no Hollow
+killed), both hidden.
+
+## Design notes
+
+- Flags: `maw_jobs_base` (kept: the job count's start), `maw_briefed`, `maw_lost`, `maw_rebuilt` (count),
+  `maw_lullaby_at` (`"x,y"`), `maw_started`, `maw_full`, `maw_dead` (registries killed by player fire,
+  comma-separated: they stay dead), `maw_kittiwake_lost`, `maw_rewarded`, `maw_thanked`, `maw_arc_done`.
+- State: `st.lullaby`, `st.field`, `st.towing`, `st.unfold_at`, `st.hailed`.
+- Routing at session start: done → done; `maw_full` → sample (everything asleep again at once; samples are taken
+  again); `maw_started` → broadcast (restarts it); briefed and not lost → haul; else hook.
+- Tuning: `M.HEART` (156, 109) U, `M.MAW_R` 39U, `M.BROADCAST_U` 45, `M.BROADCAST_SECS` 240, `M.FIELD` 36,
+  `M.FIELD_MIN_U` 3, `M.CLEAR_OF_LASTCHANCE` 22U, `M.PROBES` 8, `M.UNFOLD_SECS` 20, `M.REBUILD_COST` 5000,
+  `M.KILL_LIMIT` 6, `M.PAY` 1000, `M.REP` 500, `M.SHOW_U` 10. The hunt and the cure are `ee/ragtag/hunt.lua` and
+  `ee/ragtag/cure.lua` (tuned in the Maw Lab, scenario 66); registries and names `ee/ragtag/hollow.lua`.
+- Only kills by a player ship count (and stay dead); a field ship something else kills is back next session.
+- The thanks: a 2 s timer (`maw_thanks`) while the arc is done and `maw_thanked` unset; it fires when the Magpie is
+  docked at Lastchance and `list_arc_done = "found"`.
+- Rumor categories `MAW_HOOK` (priority 5, the hook only), `MAW_DONE` (the aftermath news, `_aftermath.lua`: one
+  line for Liberation, one for Mercy).
+- Decided in the Maw Lab and `scenarios/sandbox/plan.md` (2026-12-01): no Concord strike, no drones; waking is always
+  the goal; endings by kills only (the Ledger is its own mission).
+- Open playtest questions: is 36 the right density? Is 6 kills the right line for Mercy? Is the tow from Hob's Landing
+  too long?
+
+### Testing
+
+`tools/game_tests.py --ee <EE dir> arcs/maw` (`tests/arcs/maw.lua`): the gate, the hail, Marchetti's pages, the haul's
+world (field, registries, the Kittiwake, no other Hollow, patrols off), Lullaby's status from afar, the tow and
+release, a kill counting and staying dead, the broadcast, sleep, samples, the wake, names and scans, the pay, Mercy,
+the thanks, the three ways to lose Lullaby and the rebuild, new sessions, every GM state and "→ Inactive". The
+Hollow are made deaf in the test. Not covered: sneaking by hand (`tests/core/hunt.lua`), how the broadcast and wake
+look (the Maw Lab; `tests/core/cure.lua`), towing at speed (`tests/arcs/icehaul.lua`).

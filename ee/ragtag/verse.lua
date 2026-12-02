@@ -476,6 +476,7 @@ end
 local function buildGarrisons()
     local n = 0
     VERSE.PICKETS = {}
+    if HOLLOW then HOLLOW.resetGarrisons() end
     for _, g in ipairs(VERSE.GARRISONS) do
         local group = g.beat_u and {ships = {}, x = g.x * U, y = g.y * U, r = g.beat_u * U} or nil
         if group then VERSE.PICKETS[#VERSE.PICKETS + 1] = group end
@@ -484,6 +485,11 @@ local function buildGarrisons()
             local s = CpuShip():setTemplate(tmpl):setFaction(g.fac):setPosition(g.x * U + dx, g.y * U + dy)
             local cs = (g.callsigns and g.callsigns[i]) or (i == 1 and g.callsign) or nil
             if cs then s:setCallSign(cs) end
+            -- Hollow colony ships carry their registry (HOLLOW: fixed by slot, or the garrison's own
+            -- callsign, e.g. the Kittiwake); platforms carry none.
+            if g.fac == "Hollow" and HOLLOW and tmpl ~= "Defense platform" then
+                HOLLOW.dress(s, cs or HOLLOW.nextGarrison() or HOLLOW.registry(100 + n))
+            end
             if group then group.ships[#group.ships + 1] = s end
             if g.idle then
                 s:orderIdle()

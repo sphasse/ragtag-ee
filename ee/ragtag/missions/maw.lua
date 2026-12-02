@@ -1,0 +1,930 @@
+-- ee/ragtag/missions/maw.lua
+-- The Maw: the finale. The Hob Works have built Lullaby, the Phase II reversal transmitter. The crew
+-- picks it up at Hob's Landing, tows it into the Maw past Hollow that hunt by electromagnetic energy,
+-- releases it at the Maw's heart and starts the broadcast. Everything in range falls asleep; the crew
+-- samples five sleepers with deep scans, docks again and wakes them: the Hollow wake up as the Pale Sun
+-- colonists they were. Problem solving, not a fight: every Hollow killed on the way counts against the
+-- ending. Designed in the Maw Lab (scenario 66). GM guide: docs/GM_MAW_MISSION.md
+--
+-- Structure: init -> hook -> haul -> broadcast -> sample -> wake -> done ("liberation" | "mercy")
+--   hook       the Hob Works hail the crew back to Hob's Landing (and a hook rumor). Docked, Marchetti's
+--              [SPECIAL] reply: the how-to, the decoy probes fitted, Lullaby on the pad. After a loss,
+--              the same reply rebuilds it for REBUILD_COST cr.
+--   haul       tow Lullaby (TOW) to within CURE.cfg.release_u of the heart (CURE.markHeart: a named
+--              radar marker). The arc owns the Maw: its own field of Hollow (HUNT listeners, registries
+--              HOLLOW.FIELD; the Kittiwake, PSC-0417, among them), the Maw's patrols suspended. The crew
+--              can release it anywhere, retreat, restock and come back for it (its position is saved).
+--              Lost (destroyed, or with the Magpie on the tow beam): back to the hook, a rebuild.
+--   broadcast  docked and started: a countdown, then CURE spreads (BROADCAST_U over BROADCAST_SECS):
+--              every Hollow it reaches goes to sleep (the Pale Sun faction). Lost: the sleepers wake up
+--              Hollow again, back to the hook.
+--   sample     full strength: deep scans of CURE.cfg.samples sleepers (scanned since they fell asleep).
+--              Lullaby can no longer be hurt (nothing is awake to hurt it).
+--   wake       docked: "Wake them". CURE clears from the inside out; each sleeper wakes, scanned, and
+--              takes its own name (HOLLOW.wakeName).
+--   done       "liberation" (KILL_LIMIT or fewer Hollow killed) or "mercy". From then on the Maw is
+--              awake: its patrols stay off, its garrisons are the Pale Sun, the Maw station Independent.
+--              If the crew found the Kittiwake for Sauvola (list_arc_done), the next docking at
+--              Lastchance brings her thanks (or her grief, if the Kittiwake was destroyed).
+
+require("ragtag/cure.lua")   -- CURE: the broadcast, the heart, the wake
+require("ragtag/hunt.lua")   -- HUNT: Hollow that hunt by electromagnetic energy; the decoys
+
+local M = {}
+M.id             = "maw"
+M.name           = "The Maw"
+M.repeatable     = false
+M.locks_jobs     = false
+M.auto_start     = true
+M.start_phase    = "init"
+M.no_auto_cancel = true
+
+local U = 1000
+
+-- ── Tuning ──────────────────────────────────────────────────────────────────
+M.JOBS_AFTER_FUNDED = 3       -- board jobs by the primary ship after the Hob Works was funded
+M.HEART          = {x = 156 * U, y = 109 * U}   -- the Maw region's centre (not the Maw station)
+M.MAW_R          = 39 * U     -- the Maw region's radius
+M.BROADCAST_U    = 45         -- reaches the whole Maw from anywhere in the release circle (39 + 5, rounded)
+M.BROADCAST_SECS = 240
+M.FIELD          = 36         -- the arc's Hollow, besides the Kittiwake (registries HOLLOW.FIELD)
+M.FIELD_MIN_U    = 3          -- from the heart
+M.CLEAR_OF_LASTCHANCE = 22 * U   -- no field ship (or its patrol) within reach of Lastchance's guns
+M.KITTIWAKE_AT   = {x = 170 * U, y = 136 * U}   -- the far side, as in drift.lua
+M.PROBES         = 8          -- decoy probes Marchetti fits
+M.UNFOLD_SECS    = 20         -- the countdown once the crew starts it
+M.REBUILD_COST   = 5000
+M.KILL_LIMIT     = 6          -- Hollow killed for "liberation"; more is "mercy"
+M.PAY            = 1000
+M.REP            = 500        -- Independent
+M.SHOW_U         = 10         -- the EM readout and ring show within the Maw and this far outside it
+
+local _HOB = "Hob's Landing"
+local _LASTCHANCE = "Lastchance Outpost"
+local _TYPES = {"Phobos T3", "Stalker R7", "Nirvana R5", "Atlantis X23", "Fiend G4"}
+
+function M.init_state()
+    return {
+        lullaby    = nil,    -- the beacon (a station)
+        field      = {},     -- the arc's Hollow ships
+        towing     = false,
+        unfold_at  = nil,    -- the broadcast starts then (scenario time)
+        hailed     = false,  -- the Works' hail got through (hook)
+        next_hail  = 0,
+        next_save  = 0,
+        told_full  = false,
+        told_samples = false,
+    }
+end
+
+-- ── Small helpers ───────────────────────────────────────────────────────────
+
+local function _active(phase)
+    return MISSIONS._status["maw"] == "active" and (phase == nil or MISSIONS._cur_phase["maw"] == phase)
+end
+local function _st() return MISSIONS._state["maw"] end
+local function _phase() return MISSIONS._cur_phase["maw"] end
+
+local function _cr(n)
+    local s = tostring(math.floor(n))
+    while true do
+        local r, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2")
+        s = r
+        if k == 0 then break end
+    end
+    return s
+end
+
+local function _split(s)
+    local out = {}
+    for r in tostring(s or ""):gmatch("[^,]+") do out[#out + 1] = r end
+    return out
+end
+
+-- Hollow the crew's run has killed (saved: they stay dead across sessions).
+function M.dead() return _split(RT.flag("maw_dead")) end
+function M.killed() return #M.dead() end
+local function _isDead(reg) for _, r in ipairs(M.dead()) do if r == reg then return true end end return false end
+
+local function _inMaw(e, extra)
+    return ARC.near(e, M.HEART.x, M.HEART.y, M.MAW_R + (extra or 0))
+end
+
+-- ── The field: the arc's Hollow ─────────────────────────────────────────────
+
+-- A patrol for one ship (as in the Maw Lab): every other ship a loop round its post, the rest a lane.
+local function _route(i, x, y)
+    local a0 = math.random() * 2 * math.pi
+    if i % 2 == 1 then
+        local r = (1.5 + math.random() * 1.5) * U
+        local pts = {}
+        for k = 0, 3 do
+            local a = a0 + k * math.pi / 2
+            pts[#pts + 1] = {x + math.cos(a) * r, y + math.sin(a) * r}
+        end
+        return pts
+    end
+    local half = (4 + math.random() * 2) * U
+    return {{x + math.cos(a0) * half, y + math.sin(a0) * half}, {x - math.cos(a0) * half, y - math.sin(a0) * half}}
+end
+
+-- Every Hollow ship in the Maw that the arc did not spawn (the verse's garrisons and platforms, the
+-- patrols) goes: the arc owns the Maw while it runs. Scripted removal: no penalty, no kill count.
+local function _clearVerseHollow(st)
+    local mine = {}
+    for _, s in ipairs(st.field or {}) do mine[s] = true end
+    for _, o in ipairs(getObjectsInRadius(M.HEART.x, M.HEART.y, M.MAW_R + 5 * U)) do
+        if not mine[o] and isObjectType(o, "CpuShip") and o:getFaction() == "Hollow" then o:destroy() end
+    end
+end
+
+-- A field ship the crew killed (any player ship's fire) counts against the ending and stays dead. One
+-- that something else killed is not the crew's doing: it is back next session.
+local function _onFieldKill(ship, instigator)
+    if not RT.isPlayer(instigator) then return end
+    local reg = HOLLOW.registryOf(ship)
+    if not reg or _isDead(reg) then return end
+    local dead = M.dead()
+    dead[#dead + 1] = reg
+    RT.flag("maw_dead", table.concat(dead, ","))
+    if reg == HOLLOW.KITTIWAKE then RT.flag("maw_kittiwake_lost", true) end
+end
+
+local function _spawnOne(st, reg, x, y, tmpl, i)
+    local s = CpuShip():setTemplate(tmpl):setFaction("Hollow"):setPosition(x, y):setRotation(math.random(0, 359))
+    HOLLOW.dress(s, reg)
+    RT.onKill(s, _onFieldKill)
+    st.field[#st.field + 1] = s
+    if HUNT then HUNT.add(s, x, y, _route(i, x, y)) end
+    return s
+end
+
+-- The field: FIELD ships dense near the heart and thinner out to the Maw's edge, and the Kittiwake on
+-- the far side. Ships the crew has killed (maw_dead) stay dead.
+local function _spawnField(st)
+    if #ARC.alive(st.field) > 0 then return end
+    st.field = {}
+    if HUNT then HUNT.reset() end
+    local lc = RT.find(_LASTCHANCE)
+    local lx, ly = 135 * U, 65 * U
+    if RT.valid(lc) then lx, ly = lc:getPosition() end
+    -- Clear of the Pale Sun, Bleak and any other planet, star or station (in units, as the verse's
+    -- asteroid keep-out zones), and of Lastchance's guns.
+    local function clear(x, y)
+        if ARC.dist(x, y, lx, ly) <= M.CLEAR_OF_LASTCHANCE then return false end
+        for _, set in ipairs({VERSE.PLANETS or {}, VERSE.STARS or {}}) do
+            for _, d in ipairs(set) do
+                -- + 7U: a patrol lane runs up to 6U either side of its post
+                if ARC.dist(x, y, d.x * U, d.y * U) <= (d.r + 7) * U then return false end
+            end
+        end
+        for _, d in ipairs(VERSE.STATIONS or {}) do
+            if ARC.dist(x, y, d.x * U, d.y * U) <= 4 * U then return false end
+        end
+        -- The Maw's asteroid field: a ship spawned on a rock dies on touch.
+        for _, o in ipairs(getObjectsInRadius(x, y, 1000)) do
+            if isObjectType(o, "Asteroid") then return false end
+        end
+        return true
+    end
+    for i = 1, M.FIELD do
+        local reg = HOLLOW.FIELD[i]
+        if reg and not _isDead(reg) then
+            -- Anywhere in the Maw, dense near the heart, but clear of Lastchance's guns.
+            local x, y
+            for _ = 1, 50 do
+                local a = math.random() * 2 * math.pi
+                local d = (M.FIELD_MIN_U + (M.MAW_R / U - 2 - M.FIELD_MIN_U) * math.random() ^ 1.5) * U
+                x, y = M.HEART.x + math.cos(a) * d, M.HEART.y + math.sin(a) * d
+                if clear(x, y) then break end
+            end
+            _spawnOne(st, reg, x, y, _TYPES[(i - 1) % #_TYPES + 1], i)
+        end
+    end
+    if not _isDead(HOLLOW.KITTIWAKE) then
+        _spawnOne(st, HOLLOW.KITTIWAKE, M.KITTIWAKE_AT.x, M.KITTIWAKE_AT.y, "Phobos T3", 1)
+    end
+end
+
+local function _clearField(st)
+    ARC.kill(st.field); st.field = {}
+    if HUNT then HUNT.reset() end
+end
+
+-- The sleepers wake up Hollow again (a broadcast cut short): hunting as before.
+local function _rewakeHollow(st)
+    if CURE then CURE.stop() end
+    for _, s in ipairs(ARC.alive(st.field)) do
+        if s:getFaction() ~= "Hollow" then
+            s:setFaction("Hollow")
+            HOLLOW.dress(s, HOLLOW.registryOf(s))
+            pcall(function() s:setCommsScript("") end)
+        end
+    end
+end
+
+-- ── Lullaby ─────────────────────────────────────────────────────────────────
+
+local _lullabyComms   -- defined below
+
+local function _savePos(st, now)
+    if not RT.valid(st.lullaby) then return end
+    if now and now < (st.next_save or 0) then return end
+    st.next_save = (now or getScenarioTime()) + 15
+    local x, y = st.lullaby:getPosition()
+    local s = string.format("%d,%d", math.floor(x), math.floor(y))
+    if RT.flag("maw_lullaby_at") ~= s then RT.flag("maw_lullaby_at", s) end
+end
+
+local function _lose(why)
+    local st = _st()
+    if not st or not RT.flag("maw_briefed") then return end
+    local ph = _phase()
+    if ph ~= "haul" and ph ~= "broadcast" then return end
+    if ph == "broadcast" then _rewakeHollow(st) end
+    -- The Maw stands down until the crew comes back with a new Lullaby: the field goes (the dead stay
+    -- dead, the rest are back next time), the Maw's own patrols resume.
+    _clearField(st)
+    if CURE then CURE.unmarkHeart() end
+    if HUNT then HUNT.setShown(false); HUNT.decoys = false end
+    PROX.resumeZone("the Maw")
+    RT.flag("maw_lost", true)
+    RT.clearFlag("maw_started")
+    RT.clearFlag("maw_lullaby_at")
+    local msg = why == "ship" and "Lullaby went down with the Magpie." or "Lullaby is destroyed."
+    ARC.log("[Lullaby] " .. msg .. (ph == "broadcast" and " The broadcast is gone, and the sleepers are waking up Hollow." or "")
+        .. " The Hob Works can build another: " .. _cr(M.REBUILD_COST) .. " cr, at Hob's Landing.", "#FF8080")
+    MISSIONS.phase("maw", "hook")
+end
+
+local function _offerTow(st)
+    if not RT.valid(st.lullaby) then return end
+    TOW.offer(st.lullaby, {ship = ARC.player(), name = "Lullaby",
+        on_attach = function(ship, obj)
+            local s = _st()
+            if s then s.towing = true end
+            if _active("haul") then RT.setObjective("Tow to the heart", true, "maw") end
+        end,
+        on_release = function(ship, obj, why)
+            local s = _st()
+            if s then s.towing = false; _savePos(s) end
+            if _active("haul") then
+                RT.setObjective(CURE.canRelease(obj) and "Dock with Lullaby" or "Tow to the heart", true, "maw")
+            end
+        end})
+end
+
+-- Lullaby where it was left (maw_lullaby_at) or on the pad at Hob's Landing.
+local function _spawnLullaby(st, invulnerable)
+    if RT.valid(st.lullaby) then return st.lullaby end
+    local x, y
+    local at = _split(RT.flag("maw_lullaby_at"))
+    if #at == 2 then
+        x, y = tonumber(at[1]), tonumber(at[2])
+    else
+        local h = RT.find(_HOB)
+        local hx, hy = 86 * U, 44 * U
+        if RT.valid(h) then hx, hy = h:getPosition() end
+        x, y = hx + 2500, hy + 1500
+    end
+    local b = SpaceStation():setTemplate("Small Station"):setFaction("Independent"):setCallSign("Lullaby")
+    b:setPosition(x, y)
+    b:setCanBeDestroyed(not invulnerable)
+    b:setDescriptions("A transmitter station, folded for transport.",
+        "Lullaby: the Hob Works' Phase II reversal transmitter. Tow it to the Maw's heart; dock to bring it up.")
+    b:setCommsScript(""):setCommsFunction(ARC.comms(function(src, tgt) _lullabyComms(src, tgt) end,
+        "Lullaby, Phase II reversal transmitter. Automated. It answers its own crew only."))
+    pcall(function() b.components.docking_bay.restock_probes = false end)   -- the decoys are the run's
+    pcall(function() b.components.never_radar_blocked = {} end)             -- Relay finds it from anywhere
+    RT.onKill(b, function() _lose("destroyed") end)
+    st.lullaby = b
+    return b
+end
+
+-- ── Showing the hunt only where it matters ──────────────────────────────────
+
+local function _showHunt(st)
+    if not HUNT then return end
+    local p = ARC.player()
+    local ph = _phase()
+    local on = p ~= nil and (ph == "haul" or ph == "broadcast") and _inMaw(p, M.SHOW_U * U)
+    HUNT.setShown(on)
+end
+
+-- ── Lullaby's comms: status and the next step from anywhere; starting and waking docked ──
+
+local function _farText(st)
+    local d = (CURE.heartDistance(st.lullaby) or 0) / U
+    return string.format("%.1fU from the heart", d)
+end
+
+_lullabyComms = function(src, tgt)
+    local st = _st()
+    if not st then return end
+    local docked = src:isDocked(tgt)
+    local ph = _phase()
+    local release_u = CURE.cfg.release_u
+    if MISSIONS._status["maw"] == "done" then
+        setCommsMessage("Lullaby: the broadcast is off. Every ship it reached is awake.")
+        return
+    end
+    if ph == "wake" then
+        setCommsMessage(string.format("Lullaby is waking them: %d%%, %d awake. The broadcast is easing off from the beacon outward. Give them room.",
+            math.floor(CURE.wakeProgress() * 100), CURE.state.woke or 0))
+        return
+    end
+    if ph == "sample" then
+        local n, need = CURE.samples(), CURE.cfg.samples
+        if n < need then
+            setCommsMessage(string.format("Lullaby: at full strength. %d ships asleep.\n\nNext: it cannot wake them blind. "
+                .. "It needs deep scans of %d sleeping ships (they read as the Pale Sun now) to tune the wake to them. %d so far.",
+                CURE.state.slept or 0, need, n))
+            return
+        end
+        if not docked then
+            setCommsMessage(string.format("Lullaby: at full strength, and %d sleepers sampled.\n\nNext: dock with it to start the wake.", n))
+            return
+        end
+        setCommsMessage(string.format("Lullaby: at full strength, and %d sleepers sampled. The wake can be tuned to them. Ready to bring them back.", n))
+        addCommsReply("Wake them", function()
+            MISSIONS.phase("maw", "wake")
+            setCommsMessage("The broadcast is changing. It will ease off from here outward, and they will wake as it does. Watch the sky.")
+        end)
+        return
+    end
+    if ph == "broadcast" then
+        if st.unfold_at then
+            setCommsMessage(string.format("Lullaby: unfolding. Broadcast in %d seconds.\n\nNext: get clear and watch. It spreads on its own.",
+                math.max(0, math.ceil(st.unfold_at - getScenarioTime()))))
+        else
+            setCommsMessage(string.format("Lullaby: broadcasting, %d%% strength, %d ships asleep.\n\n"
+                .. "Next: once it is at full strength, deep scan %d sleeping ships so it can tune the wake to them.",
+                math.floor(CURE.progress() * 100), CURE.state.slept or 0, CURE.cfg.samples))
+        end
+        return
+    end
+    -- haul
+    if TOW.towedBy(tgt) then
+        setCommsMessage(string.format("Lullaby is on your tow beam, folded. %s.\n\nNext: release it within %dU of the heart "
+            .. "(the release point on your radar), then dock with it to bring it up and start the broadcast.", _farText(st), release_u))
+        return
+    end
+    if not CURE.canRelease(tgt) then
+        setCommsMessage(string.format("Lullaby, Phase II reversal transmitter, folded. %s.\n\nFrom here the broadcast won't reach all of them. "
+            .. "Next: take it in on your tow beam (Engineering, within %dU) and release it within %dU of the heart "
+            .. "(the release point on your radar), then dock with it to start the broadcast.",
+            _farText(st), math.floor(TOW.REACH / U), release_u))
+        return
+    end
+    if not docked then
+        setCommsMessage(string.format("Lullaby, Phase II reversal transmitter, folded. %s: close enough.\n\nNext: dock with it to start the broadcast.", _farText(st)))
+        return
+    end
+    setCommsMessage("Lullaby, Phase II reversal transmitter. Power is connected. Ready to unfold and broadcast.")
+    addCommsReply("Start the broadcast", function()
+        M.startBroadcast()
+        setCommsMessage("The broadcast will start in " .. M.UNFOLD_SECS .. " seconds. It runs on its own from here: "
+            .. "you can head out, and you should be able to see the effect as it spreads.")
+    end)
+end
+
+function M.startBroadcast()
+    if not _active("haul") then return end
+    RT.flag("maw_started", true)
+    MISSIONS.phase("maw", "broadcast")
+end
+
+-- ── The Works' hail and Marchetti's briefing ────────────────────────────────
+
+local _HAIL = '"Magpie, this is the Hob Works. Lullaby is built. Anton says she\'s the best thing he\'s ever made '
+    .. 'and he wants to show you how to fly her. Come to Hob\'s Landing when you can. And Magpie: Quill says thank you. '
+    .. 'Again."'
+
+local _HOOK_RUMOR = "The Hob Works have finished whatever they were building for the Maw. They're asking for the Magpie by name."
+
+local function _hookRumor()
+    RUMORS.removeCategory("MAW_HOOK")
+    RUMORS.add({text = _HOOK_RUMOR, priority = 5, faction = "Independent", category = "MAW_HOOK"})
+end
+
+local function _fitProbes()
+    ARC.withPlayer(function(p)
+        pcall(function()
+            p:setMaxScanProbeCount(M.PROBES)
+            p:setScanProbeCount(M.PROBES)
+        end)
+        if HUNT then HUNT.armShip(p) end
+    end)
+end
+
+local function _takeIt()
+    RT.flag("maw_briefed", true)
+    RT.clearFlag("maw_lost")
+    _fitProbes()
+    MISSIONS.phase("maw", "haul")
+end
+
+local function _briefing()
+    setCommsMessage('Anton Marchetti meets you on the pad, grinning, with grease to the elbows. Behind him, folded up like a '
+        .. 'fist, is Lullaby.\n\n"Here\'s how she works. You tow her in. The Hollow hunt by electromagnetic noise: everything '
+        .. 'your ship runs, they hear. Engineering shows your EM output and how far it carries; your radar shows the ring. '
+        .. 'Power down, drop shields, use the nebulae."')
+    addCommsReply("Go on.", function()
+        setCommsMessage('"I\'ve fitted your probes to read like a ship: ' .. M.PROBES .. ' decoys. Relay throws one and every Hollow '
+            .. 'that hears it goes after it. They don\'t last long, and Lullaby can\'t restock them. Lastchance can."\n\n'
+            .. '"Release her within ' .. CURE.cfg.release_u .. 'U of the Maw\'s heart: it\'s on your radar as the release point. '
+            .. 'From there the broadcast reaches all of it. Dock, start it, and get clear: it puts them to sleep as it spreads."')
+        addCommsReply("Go on.", function()
+            setCommsMessage('"Then the hard part. She can\'t wake them blind. Deep scan five of the sleepers so she can tune '
+                .. 'the wake to them, dock again, and bring them back."\n\n'
+                .. '"If it goes wrong, drop her, run, come back for her. She keeps. And Magpie: every Hollow you kill is somebody '
+                .. 'who doesn\'t wake up."')
+            addCommsReply("We'll take her.", function()
+                _takeIt()
+                setCommsMessage('"She\'s on the pad. Engineering locks the tow beam on within ' .. math.floor(TOW.REACH / U)
+                    .. 'U. Hail her any time: she\'ll tell you what\'s next."')
+            end)
+            addCommsReply("Not right now.", function() setCommsMessage('"She\'ll be here."') end)
+        end)
+    end)
+end
+
+local function _rebuild()
+    local have = RT.credits()
+    setCommsMessage('Marchetti doesn\'t ask what happened. "I can build her again. The parts are ' .. _cr(M.REBUILD_COST)
+        .. ' credits, and it takes us no time at all: we kept the jigs."'
+        .. (have < M.REBUILD_COST and ('\n\n"You\'re ' .. _cr(M.REBUILD_COST - have) .. ' short. Take some work and come back."') or ""))
+    if have >= M.REBUILD_COST then
+        addCommsReply("Build her again (" .. _cr(M.REBUILD_COST) .. " cr)", function()
+            RT.addCredits(-M.REBUILD_COST, "The Maw: Lullaby rebuilt")
+            RT.flag("maw_rebuilt", (RT.flag("maw_rebuilt") or 0) + 1)
+            _takeIt()
+            setCommsMessage('"She\'s on the pad, probes refitted. Try not to make a habit of it."')
+        end)
+    end
+end
+
+local function _hobHook(src, tgt, info)
+    if not ARC.docked(src, tgt) then return end
+    if not _active("hook") then return end
+    if RT.flag("maw_lost") then
+        addCommsReply("[SPECIAL] Rebuild Lullaby", _rebuild)
+    else
+        addCommsReply("[SPECIAL] Lullaby is ready", _briefing)
+    end
+end
+
+-- The Magpie lost: Lullaby goes down with it if it was on the tow beam.
+RT.on(function(ev)
+    if ev.type ~= "ship_lost" or not ev.data.primary then return end
+    local st = _st()
+    if st and st.towing and _active("haul") then
+        ARC.kill(st.lullaby); st.lullaby = nil
+        _lose("ship")
+    end
+end)
+
+-- ── Sauvola's thanks (after the wake, if the crew found the Kittiwake for her) ──
+
+local function _thanksDue()
+    return RT.flag("list_arc_done") == "found" and RT.flag("maw_arc_done") and not RT.flag("maw_thanked")
+end
+
+local function _thanksText()
+    if RT.flag("maw_kittiwake_lost") then
+        return '"Magpie. It\'s Sauvola." A long pause. "I read the registries from the wake. All of them. PSC-0417 isn\'t there."\n\n'
+            .. '"I know what you did out there. I know you didn\'t mean for it. Three hundred people woke up who were never going '
+            .. 'to, and I\'m going to go out and meet every one of them." Her voice holds. "Thank you. For looking."'
+    end
+    return '"Magpie. It\'s Sauvola." You can hear people behind her, a lot of them, and somebody laughing.\n\n'
+        .. '"The Kittiwake docked an hour ago. My mother walked off it on her own feet. My father needs a chair, he says '
+        .. 'temporarily." A pause she doesn\'t bother to hide. "Twenty years. Thank you, all of you, for everything you did '
+        .. 'to bring them home. Lastchance is yours, whenever you want it."'
+end
+
+local function _watchThanks()
+    RT.cancelTimer("maw_thanks")
+    -- Watches while the arc is done and the thanks not given (the List may finish later).
+    local function tick()
+        if not RT.flag("maw_arc_done") or RT.flag("maw_thanked") then return end
+        local p = ARC.player()
+        local lc = RT.find(_LASTCHANCE)
+        if _thanksDue() and p and RT.valid(lc) and p:isDocked(lc) then
+            local text = _thanksText()
+            if not ARC.hail(lc, text, "Marit Sauvola") then ARC.log("[Lastchance] " .. text, "#C0E0FF") end
+            RT.flag("maw_thanked", true)
+            return
+        end
+        RT.after(2, tick, "maw_thanks")
+    end
+    RT.after(2, tick, "maw_thanks")
+end
+
+-- ── The Maw afterwards (every session once done) ────────────────────────────
+
+local function _awakeMaw()
+    PROX.suspendZone("the Maw")
+    for _, o in ipairs(getObjectsInRadius(M.HEART.x, M.HEART.y, M.MAW_R + 5 * U)) do
+        if isObjectType(o, "CpuShip") and o:getFaction() == "Hollow" then
+            if o:getTypeName() == "Defense platform" then
+                o:destroy()   -- the Hollow's guns: the Pale Sun scrapped them
+            else
+                CURE.awaken(o)
+                HOLLOW.wakeName(o)
+            end
+        end
+    end
+    local station = RT.find("The Maw")
+    if RT.valid(station) then
+        pcall(function()
+            station:setFaction("Independent")
+            station:setDescriptions("The Maw.", "The Pale Sun's hub, built out of other things while they were the Hollow. They are taking it apart and putting it back together as something else.")
+        end)
+    end
+end
+
+-- ── The endings ─────────────────────────────────────────────────────────────
+
+local function _finish()
+    RT.flag("maw_arc_done", M.killed() <= M.KILL_LIMIT and "liberation" or "mercy")
+    MISSIONS.phase("maw", "done")
+end
+
+-- ── Science database ────────────────────────────────────────────────────────
+
+ARC.briefing("maw_job", {
+    want = function() return RT.flag("maw_briefed") end,
+    title = "Lullaby: into the Maw",
+    text = function()
+        return table.concat({
+            "THE JOB",
+            "Take Lullaby, the Hob Works' Phase II reversal transmitter, into the Maw and bring the Hollow back.",
+            "",
+            "THE STEPS (Anton Marchetti)",
+            "1. Tow it in. The Hollow hunt by electromagnetic output: Engineering shows the ship's EM output and how far it carries, and the radar a ring. Power down, drop shields, use the nebulae. " .. M.PROBES .. " decoy probes (Relay): every Hollow that hears one goes after it. Lullaby does not restock them; Lastchance does.",
+            "2. Release it within " .. CURE.cfg.release_u .. "U of the Maw's heart (the release point on your radar), dock, and start the broadcast. It unfolds in " .. M.UNFOLD_SECS .. " seconds and spreads on its own; everything it reaches falls asleep.",
+            "3. At full strength, deep scan " .. CURE.cfg.samples .. " sleeping ships.",
+            "4. Dock again and wake them.",
+            "",
+            "IF IT GOES WRONG",
+            "Release Lullaby anywhere, retreat, restock, and come back for it: it stays where you left it. If it is lost, the Works build another for " .. _cr(M.REBUILD_COST) .. " cr.",
+            "",
+            "EVERY HOLLOW KILLED",
+            "is somebody who does not wake up.",
+        }, "\n")
+    end,
+    kv = {["From"] = "The Hob Works", ["Where"] = "The Maw's heart", ["Decoys"] = M.PROBES .. " probes"},
+})
+
+-- ── Cleanup / resolve ───────────────────────────────────────────────────────
+
+local function _clearWorld(st)
+    RT.cancelTimer("maw_thanks")
+    if st.lullaby then TOW.withdraw(st.lullaby) end
+    ARC.kill(st.lullaby); st.lullaby = nil
+    st.towing = false
+    _clearField(st)
+    if CURE then CURE.stop(); CURE.unmarkHeart(); CURE.onWake = nil end
+    if HUNT then HUNT.setShown(false); HUNT.decoys = false end
+    PROX.resumeZone("the Maw")
+    RUMORS.removeCategory("MAW_HOOK")
+    RUMORS.removeCategory("MAW_DONE")
+    RT.clearObjective("maw")
+end
+
+function M.resolve(st)
+    RUMORS.removeCategory("MAW_HOOK")
+    RT.clearObjective("maw")
+    if HUNT then HUNT.setShown(false); HUNT.decoys = false end
+    if CURE then CURE.unmarkHeart() end
+    if RT.valid(st.lullaby) then TOW.withdraw(st.lullaby); st.lullaby:setCanBeDestroyed(false) end
+    ARC.once("maw_rewarded", function()
+        RT.addCredits(M.PAY, "The Maw: the Pale Sun awake")
+        RT.addReputation("Independent", M.REP, "The Maw: the Pale Sun awake")
+    end)
+    _awakeMaw()
+    _watchThanks()
+    AFTERMATH.sync()
+end
+
+function M.on_cancel(st) _clearWorld(st) end
+
+-- ── Phase setup shared by the GM jumps and the routing ──────────────────────
+
+local function _setupMaw(st)
+    if CURE then
+        CURE.cfg.max_u, CURE.cfg.secs = M.BROADCAST_U, M.BROADCAST_SECS
+        CURE.markHeart(M.HEART.x, M.HEART.y, "Release point")
+    end
+    PROX.suspendZone("the Maw")
+    HUNT.decoys = true
+    _spawnField(st)
+    _clearVerseHollow(st)
+    ARC.withPlayer(function(p)
+        HUNT.armShip(p)
+        -- The capacity Marchetti fitted (a new session starts from the ship's template); not a refill:
+        -- Lastchance restocks them.
+        pcall(function()
+            if RT.flag("maw_briefed") and p:getMaxScanProbeCount() < M.PROBES then p:setMaxScanProbeCount(M.PROBES) end
+        end)
+    end)
+end
+
+-- Full strength at once (a new session after it got there, or a GM jump): every Hollow in range asleep.
+local function _fullAtOnce(st)
+    _setupMaw(st)
+    _spawnLullaby(st, true)
+    CURE.start(st.lullaby)
+    CURE.state.elapsed = CURE.cfg.secs
+    CURE.state.next_draw = 0
+    CURE.tick(getScenarioTime())
+end
+
+-- ── Phases ──────────────────────────────────────────────────────────────────
+
+M.phases = {}
+
+M.phases.init = {
+    no_skip = true,
+    enter = function(st)
+        ARC.stationHook(_HOB, _hobHook)
+        ARC.route("maw", {
+            {"maw_arc_done", "done"},
+            {"maw_full", "sample"},
+            {"maw_started", "broadcast"},
+            {function() return RT.flag("maw_briefed") and not RT.flag("maw_lost") end, "haul"},
+        }, "hook")
+    end,
+}
+
+M.phases.hook = {
+    enter = function(st)
+        st.hailed = RT.flag("maw_lost") and true or false   -- after a loss the log line has told them
+        st.next_hail = 0
+        _hookRumor()
+        RT.setObjective(RT.flag("maw_lost") and "Hob's: rebuild Lullaby" or "Hob's Landing", true, "maw")
+    end,
+    update = function(st, delta, now)
+        if st.hailed or now < st.next_hail then return end
+        st.next_hail = now + 20
+        local h = RT.find(_HOB)
+        if not ARC.hail(h, _HAIL, "The Hob Works") then ARC.log("[Hob Works] " .. _HAIL, "#C0C0FF") end
+        st.hailed = true
+    end,
+    exit = function(st) RUMORS.removeCategory("MAW_HOOK") end,
+}
+
+M.phases.haul = {
+    enter = function(st)
+        _setupMaw(st)
+        _spawnLullaby(st, false)
+        _offerTow(st)
+        st.towing = false
+        RT.setObjective(CURE.canRelease(st.lullaby) and "Dock with Lullaby" or "Tow to the heart", true, "maw")
+    end,
+    update = function(st, delta, now)
+        if not RT.valid(st.lullaby) then return end
+        _savePos(st, now)
+        _showHunt(st)
+        HUNT.tick(now)
+    end,
+}
+
+M.phases.broadcast = {
+    enter = function(st)
+        _setupMaw(st)
+        _spawnLullaby(st, false)
+        TOW.withdraw(st.lullaby)
+        st.towing = false
+        st.unfold_at = getScenarioTime() + M.UNFOLD_SECS
+        ARC.log("[Lullaby] The broadcast will start in " .. M.UNFOLD_SECS .. " seconds.", "#80FFC0")
+        RT.setObjective("Get clear of Lullaby", true, "maw")
+    end,
+    update = function(st, delta, now)
+        _showHunt(st)
+        HUNT.tick(now)
+        if st.unfold_at then
+            if now >= st.unfold_at then
+                st.unfold_at = nil
+                CURE.start(st.lullaby)
+                ARC.log("[Lullaby] Broadcasting. Watch the sky.", "#80FFC0")
+                RT.setObjective("Let it spread", true, "maw")
+            end
+            return
+        end
+        CURE.tick(now)
+        if CURE.progress() >= 1 then
+            RT.flag("maw_full", true)
+            MISSIONS.phase("maw", "sample")
+        end
+    end,
+}
+
+M.phases.sample = {
+    enter = function(st)
+        if not (CURE.state.beacon and CURE.progress() >= 1) then
+            _fullAtOnce(st)
+        end
+        if RT.valid(st.lullaby) then st.lullaby:setCanBeDestroyed(false) end
+        HUNT.setShown(false)
+        st.told_samples = false
+        ARC.log("[Lullaby] Full strength. To wake them it needs deep scans of " .. CURE.cfg.samples .. " sleeping ships.", "#80FFC0")
+        RT.setObjective("Deep scan " .. CURE.cfg.samples .. " sleepers", true, "maw")
+    end,
+    update = function(st, delta, now)
+        CURE.tick(now)
+        if not st.told_samples and CURE.samples() >= CURE.cfg.samples then
+            st.told_samples = true
+            ARC.log("[Lullaby] Enough samples. Dock with Lullaby to wake them.", "#80FFC0")
+            RT.setObjective("Dock: wake them", true, "maw")
+        end
+    end,
+}
+
+M.phases.wake = {
+    enter = function(st)
+        if not (CURE.state.beacon and CURE.progress() >= 1) then _fullAtOnce(st) end
+        CURE.onWake = function(ship)
+            local reg = HOLLOW.registryOf(ship)
+            HOLLOW.wakeName(ship)
+            if reg == HOLLOW.KITTIWAKE and RT.flag("list_arc_done") == "found" then
+                ARC.log("[Science] The Kittiwake is awake. PSC-0417. Sauvola's ship.", "#FFE080")
+            end
+        end
+        CURE.wake()
+        RT.setObjective("They are waking", true, "maw")
+    end,
+    update = function(st, delta, now)
+        CURE.tick(now)
+        if CURE.awake() then _finish() end
+    end,
+}
+
+-- ── Trigger: the Hob Works funded, then a few board jobs ────────────────────
+
+local function _jobsDone()
+    local rec = RT.shipRecord()
+    return rec and rec.jobs_done or 0
+end
+
+-- Lullaby is being built (the Hob Works funded). Keeps the job count's start (maw_jobs_base): noted the
+-- first time this holds, forgotten if the GM rewinds it.
+local function _available()
+    local ok = RT.flag("hob_arc_done") == "funded"
+    if not RT.campaign then return ok end
+    local base = RT.flag("maw_jobs_base")
+    if ok and base == nil then
+        RT.flag("maw_jobs_base", _jobsDone())
+    elseif not ok and base ~= nil then
+        RT.clearFlag("maw_jobs_base")
+    end
+    return ok
+end
+
+M.triggers = {
+    not_flagged    = {"maw_arc_done"},
+    requires       = _available,
+    requires_label = "The Hob Works funded (Lullaby being built)",
+    custom = function()
+        if not _available() then return false end
+        return _jobsDone() - (RT.flag("maw_jobs_base") or _jobsDone()) >= M.JOBS_AFTER_FUNDED
+    end,
+    custom_label = function()
+        local base = RT.flag("maw_jobs_base")
+        local n = base ~= nil and math.max(0, _jobsDone() - base) or 0
+        local now = n >= M.JOBS_AFTER_FUNDED and (M.JOBS_AFTER_FUNDED .. "+") or tostring(n)
+        return M.JOBS_AFTER_FUNDED .. " board jobs done by the primary ship since then  (now: " .. now .. ")"
+    end,
+}
+
+M.phase_order = {"init", "hook", "haul", "broadcast", "sample", "wake"}
+
+-- ── GM console ──────────────────────────────────────────────────────────────
+
+M.gm_flag_prefixes = {"maw_"}
+
+M.flags = {
+    maw_jobs_base      = "board jobs the primary ship had done when the Hob Works was funded (the hook waits for M.JOBS_AFTER_FUNDED more)",
+    maw_briefed        = "Marchetti's briefing heard and Lullaby taken (the Lullaby job Science DB entry)",
+    maw_lost           = "Lullaby was lost; the Works rebuild it at Hob's Landing (REBUILD_COST cr)",
+    maw_rebuilt        = "how many times Lullaby was rebuilt",
+    maw_lullaby_at     = 'where Lullaby was left: "x,y" in world units (unset: on the pad at Hob\'s Landing)',
+    maw_started        = "the broadcast was started (a new session restarts it)",
+    maw_full           = "the broadcast reached full strength: everything in range asleep",
+    maw_dead           = "registries of the Hollow killed during the run, comma-separated (they stay dead)",
+    maw_kittiwake_lost = "the Kittiwake (PSC-0417) was destroyed",
+    maw_rewarded       = "paid (once)",
+    maw_thanked        = "Sauvola thanked the crew at Lastchance (after the List)",
+    maw_arc_done       = 'outcome: "liberation" (KILL_LIMIT or fewer Hollow killed) | "mercy" (more)',
+}
+M.reads = {"hob_arc_done", "list_arc_done"}
+M.keep_flags = {"maw_jobs_base"}
+
+M.gm_state_fn = function()
+    local st = MISSIONS._state["maw"] or {}
+    local ph = MISSIONS._cur_phase["maw"]
+    if MISSIONS._status["maw"] == "done" then
+        return "Complete (" .. tostring(RT.flag("maw_arc_done")) .. ", " .. M.killed() .. " killed)"
+    end
+    if ph == "haul" then
+        local d = RT.valid(st.lullaby) and string.format("%.1fU", (CURE.heartDistance(st.lullaby) or 0) / U) or "?"
+        return (st.towing and "Towing, " or "Adrift, ") .. d .. " from heart, " .. M.killed() .. " killed"
+    end
+    if ph == "broadcast" then
+        if st.unfold_at then return "Unfolding" end
+        return string.format("Broadcast %d%%, %d asleep", math.floor(CURE.progress() * 100), CURE.state.slept or 0)
+    end
+    if ph == "sample" then return string.format("Samples %d/%d", CURE.samples(), CURE.cfg.samples) end
+    if ph == "wake" then return string.format("Waking %d%%, %d awake", math.floor(CURE.wakeProgress() * 100), CURE.state.woke or 0) end
+    return ph or MISSIONS._status["maw"]
+end
+
+M.gm_reset = function(st, target)
+    _clearWorld(st)
+    ARC.resetState(M, st)
+    MISSIONS.gmClearFlags("maw", function(name) return false end)
+end
+
+M.completed = {
+    hook = function(st)
+        RT.flag("maw_briefed", true)
+        _fitProbes()
+    end,
+    haul = function(st)
+        -- Lullaby at the heart.
+        RT.flag("maw_lullaby_at", string.format("%d,%d", M.HEART.x + 2000, M.HEART.y))
+        RT.flag("maw_started", true)
+    end,
+    broadcast = function(st) RT.flag("maw_full", true) end,
+}
+
+local _jump = ARC.jumper("maw")
+
+M.gm_states = {
+    {key = "hook",      label = "→ Hook",      fn = _jump("hook")},
+    {key = "haul",      label = "→ Haul",      fn = _jump("haul")},
+    {key = "broadcast", label = "→ Broadcast", fn = _jump("broadcast")},
+    {key = "sample",    label = "→ Sample",    fn = _jump("sample")},
+    {key = "wake",      label = "→ Wake",      fn = _jump("wake")},
+    {key = "done_liberation", label = "→ Done: Liberation", fn = _jump("done", function() RT.flag("maw_arc_done", "liberation") end)},
+    {key = "done_mercy",      label = "→ Done: Mercy",      fn = _jump("done", function() RT.flag("maw_arc_done", "mercy") end)},
+}
+
+M.gm_actions = {
+    ARC.travel("Hob's", {"hook"}, _HOB),
+    ARC.travel("Lullaby", {"haul", "broadcast", "sample", "wake"}, function(st) return st.lullaby end),
+    {label = "Satisfy done jobs", phases = {"inactive"}, fn = function(st)
+        if not _available() then
+            addGMMessage("The Maw waits for the Hob Works to be funded: the job count starts then.")
+            return
+        end
+        RT.flag("maw_jobs_base", _jobsDone() - M.JOBS_AFTER_FUNDED)
+    end},
+    {label = "Lullaby → heart", phases = {"haul"}, fn = function(st)
+        if not RT.valid(st.lullaby) then return end
+        TOW.withdraw(st.lullaby)
+        st.lullaby:setPosition(M.HEART.x + 2000, M.HEART.y)
+        _offerTow(st)
+        _savePos(st)
+        ARC.shipTo(st.lullaby, 1500)
+    end},
+    {label = "Start broadcast", phases = {"haul"}, fn = function(st) M.startBroadcast() end},
+    {label = "Full strength", phases = {"broadcast"}, fn = function(st)
+        st.unfold_at = nil
+        if not CURE.state.beacon then CURE.start(st.lullaby) end
+        CURE.state.elapsed = CURE.cfg.secs
+        CURE.state.next_draw = 0
+    end},
+    {label = "Take 5 samples", phases = {"sample"}, fn = function(st)
+        local p = ARC.player()
+        if not p then return end
+        local n = 0
+        for _, s in ipairs(CURE.state.sleepers or {}) do
+            if n >= CURE.cfg.samples then break end
+            if RT.valid(s) then
+                pcall(function() s:setScanStateByFaction(p:getFaction(), "fullscan") end)
+                n = n + 1
+            end
+        end
+    end},
+    {label = "Wake all now", phases = {"wake"}, fn = function(st) CURE.state.wake_elapsed = CURE.cfg.wake_secs end},
+    {label = "Lose Lullaby", phases = {"haul", "broadcast"}, fn = function(st)
+        if RT.valid(st.lullaby) then TOW.withdraw(st.lullaby) end
+        ARC.kill(st.lullaby); st.lullaby = nil
+        _lose("destroyed")
+    end},
+}
+
+-- The Science DB follows the flags (SCIDB.sync at session start and after every GM jump): the
+-- briefing above (ARC.briefing).
+
+if ACH and ACH.define then
+    ACH.define{id = "lullaby", name = "Lullaby", category = "story", hidden = true,
+        desc = "Wake the Pale Sun.",
+        check = function(s) return RT.flag("maw_arc_done") ~= nil end}
+    ACH.define{id = "nobody_left_behind", name = "Nobody Left Behind", category = "story", hidden = true,
+        desc = "Wake the Pale Sun without killing a single Hollow ship.",
+        check = function(s) return RT.flag("maw_arc_done") ~= nil and RT.flag("maw_dead") == nil end}
+end
+
+MISSIONS.register(M)

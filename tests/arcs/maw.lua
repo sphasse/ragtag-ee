@@ -1,0 +1,325 @@
+-- The Maw: the gate (the Hob Works funded, then board jobs), the Works' hail and hook rumor, Marchetti's
+-- three pages at Hob's Landing (the decoy probes fitted), the haul (Lullaby on the pad, the heart marked,
+-- the arc's own field with its registries and the Kittiwake, the verse's Hollow and the Maw's patrols gone,
+-- Lullaby's status from a distance), the tow and the release at the heart, the broadcast (docked start, the
+-- countdown, every Hollow asleep at full strength), the samples, the wake (names, scanned for everyone), the
+-- ending and its pay; a Hollow killed counting (and staying dead), "mercy" past the limit; Lullaby lost
+-- (destroyed, or with the Magpie on the tow beam) and rebuilt for 5,000 cr; Sauvola's thanks after the List;
+-- a new session in each phase; every GM state and "-> Inactive".
+-- Not covered: sneaking by hand (the Hollow are made deaf: hunting is tests/core/hunt.lua), what the broadcast
+-- and wake look like (the Maw Lab, scenario 66; tests/core/cure.lua), towing at speed (tests/arcs/icehaul.lua).
+
+T.arc("maw")
+
+local M_m = MISSIONS._registry.maw
+local HX, HY = M_m.HEART.x, M_m.HEART.y
+local c0, ind0, hear0
+
+local function lull() return T.st().lullaby end
+local function fieldCount() return T.alive(T.st().field) end
+local function hollowInMaw()
+    local mine, n = {}, 0
+    for _, s in ipairs(T.st().field or {}) do mine[s] = true end
+    for _, o in ipairs(getObjectsInRadius(HX, HY, M_m.MAW_R)) do
+        if isObjectType(o, "CpuShip") and o:getFaction() == "Hollow" and not mine[o] then n = n + 1 end
+    end
+    return n
+end
+local function regOf(list, reg)
+    for _, s in ipairs(list or {}) do if RT.valid(s) and HOLLOW.registryOf(s) == reg then return s end end
+end
+
+T.step("deaf Hollow for this test", function()
+    hear0 = HUNT.cfg.hear_u
+    HUNT.cfg.hear_u = 0.001
+end)
+
+-- ── The gate ─────────────────────────────────────────────────────────────────
+T.step("the gate", function()
+    RT.clearFlag("hob_arc_done")
+    T.check("gate: closed before the Hob Works", not M_m.triggers.requires())
+    RT.flag("hob_arc_done", "funded")
+    T.check("gate: funded opens the prerequisite", M_m.triggers.requires())
+    T.check("gate: the job count starts", T.flag("maw_jobs_base") ~= nil)
+    T.check("gate: not before the jobs", not M_m.triggers.custom())
+    local rec = RT.shipRecord()
+    RT.flag("maw_jobs_base", (rec and rec.jobs_done or 0) - M_m.JOBS_AFTER_FUNDED)
+end)
+T.waitFor("gate: the arc starts on its own", function() return T.status() == "active" end, 3)
+
+-- ── Hook ─────────────────────────────────────────────────────────────────────
+T.step("hook", function()
+    T.jump("hook")
+    T.eq("hook: phase", T.phase(), "hook")
+    T.eq("hook: the rumor", T.rumors("MAW_HOOK"), 1)
+    T.eq("hook: objective", RT.objectives.maw, "Hob's Landing")
+end)
+T.waitFor("hook: the Works' hail", function() return T.st().hailed end, 5)
+T.dock("Hob's Landing")
+T.talk("Hob's Landing", {"[SPECIAL] Lullaby is ready"})
+T.step("page 1: the hunt", function()
+    T.check("p1: EM noise", T.msg():find("electromagnetic", 1, true) ~= nil, T.msg())
+end)
+T.reply({"Go on."})
+T.step("page 2: decoys and the heart", function()
+    T.check("p2: eight decoys", T.msg():find("8 decoys", 1, true) ~= nil, T.msg())
+    T.check("p2: the release point", T.msg():find("within 5U of the Maw's heart", 1, true) ~= nil, T.msg())
+end)
+T.reply({"Go on."})
+T.step("page 3: the samples", function()
+    T.check("p3: five sleepers", T.msg():find("Deep scan five of the sleepers", 1, true) ~= nil, T.msg())
+end)
+T.reply({"We'll take her."})
+T.step("haul", function()
+    T.eq("haul: phase", T.phase(), "haul")
+    T.check("haul: briefed", T.flag("maw_briefed"))
+    T.eq("haul: eight probes", T.P():getMaxScanProbeCount(), 8)
+    T.check("haul: decoys armed", HUNT.decoys)
+    T.check("haul: Lullaby", RT.valid(lull()))
+    T.check("haul: on the pad", RT.dist(lull(), T.find("Hob's Landing")) < 5000)
+    T.check("haul: Relay finds it anywhere", lull().components.never_radar_blocked ~= nil)
+    T.eq("haul: objective", RT.objectives.maw, "Tow to the heart")
+    T.check("haul: the heart marked", CURE.heart.marker and CURE.heart.marker:isValid())
+    T.check("haul: at the Maw's centre", math.abs(CURE.heart.x - HX) < 1 and math.abs(CURE.heart.y - HY) < 1)
+    T.eq("haul: the field", fieldCount(), M_m.FIELD + 1)
+    local k = regOf(T.st().field, "PSC-0417")
+    T.check("haul: the Kittiwake among them", k ~= nil)
+    T.eq("haul: every field ship has a registry", HOLLOW.registryOf(T.st().field[1]), HOLLOW.FIELD[1])
+    T.eq("haul: no other Hollow in the Maw", hollowInMaw(), 0)
+    T.check("haul: the Maw's patrols off", PROX._suspended_zones["the Maw"])
+    T.check("haul: listening", next(HUNT.listeners) ~= nil)
+    T.eq("haul: the broadcast reaches the Maw", CURE.cfg.max_u, M_m.BROADCAST_U)
+end)
+T.closeComms()
+T.waitFor("haul: the briefing entry", function() return SCIDB._entries["maw_job"] ~= nil end, 4)
+T.talk(lull, {})
+T.step("Lullaby from a distance", function()
+    T.check("far: its distance", T.msg():find("from the heart", 1, true) ~= nil, T.msg())
+    T.check("far: the 5U rule", T.msg():find("within 5U of the heart", 1, true) ~= nil, T.msg())
+    T.check("far: no start", not T.hasReply("Start the broadcast"))
+end)
+T.closeComms()
+
+-- ── The tow ──────────────────────────────────────────────────────────────────
+T.step("take it in tow", function()
+    T.action("Ship → Lullaby")
+    T.moveNear(lull, 1200)
+    TOW.press(T.P())
+    T.check("tow: on the beam", T.st().towing)
+    T.moveTo(HX + 2500, HY)
+end)
+T.wait(1)
+T.step("release at the heart", function()
+    T.check("tow: followed", RT.dist(lull(), T.P()) < 2000)
+    TOW.press(T.P())
+    T.check("release: off the beam", not T.st().towing)
+    T.check("release: close enough", CURE.canRelease(lull()), CURE.heartDistance(lull()))
+    T.eq("release: objective", RT.objectives.maw, "Dock with Lullaby")
+    T.check("release: where it was left", T.flag("maw_lullaby_at") ~= nil)
+end)
+T.step("a Hollow killed", function()
+    local s = T.st().field[2]
+    local x, y = s:getPosition()
+    applyDamageToEntity(s, 100000, {type = "kinetic", x = x, y = y, instigator = T.P()})
+end)
+T.wait(1)
+T.step("it counts, and stays dead", function()
+    T.eq("killed: one", M_m.killed(), 1)
+    T.check("killed: its registry", T.flag("maw_dead") == HOLLOW.FIELD[2], tostring(T.flag("maw_dead")))
+    T.restart()
+    T.eq("next session: hauling", T.phase(), "haul")
+    T.eq("next session: the field, less the dead", fieldCount(), M_m.FIELD)
+    T.check("next session: Lullaby where it was left", CURE.canRelease(lull()))
+    T.P():setMaxScanProbeCount(4)   -- as a new session's template would
+    T.restart()
+    T.eq("next session: the decoy capacity back", T.P():getMaxScanProbeCount(), 8)
+end)
+T.dock(lull)
+T.talk(lull, {"Start the broadcast"})
+T.step("broadcast", function()
+    T.eq("broadcast: phase", T.phase(), "broadcast")
+    T.check("broadcast: started", T.flag("maw_started"))
+    T.check("broadcast: counting down", T.st().unfold_at ~= nil)
+    T.st().unfold_at = T.now()
+end)
+T.closeComms()
+T.waitFor("broadcast: spreading", function() return CURE.state.beacon ~= nil end, 3)
+T.step("full strength", function() T.action("Full strength") end)
+T.waitFor("sample", function() return T.phase() == "sample" end, 5)
+T.step("everything asleep", function()
+    T.check("sample: full", T.flag("maw_full"))
+    local awake = 0
+    for _, s in ipairs(ARC.alive(T.st().field)) do if s:getFaction() == "Hollow" then awake = awake + 1 end end
+    T.eq("sample: none awake", awake, 0)
+    T.check("sample: Lullaby can't be hurt now", not lull():getCanBeDestroyed())
+    T.check("sample: the EM readout gone", not HUNT.shown)
+    T.eq("sample: objective", RT.objectives.maw, "Deep scan 5 sleepers")
+end)
+T.dock(lull)
+T.talk(lull, {})
+T.step("not yet", function()
+    T.check("samples: asks for five", T.msg():find("deep scans of 5 sleeping ships", 1, true) ~= nil, T.msg())
+    T.check("samples: no wake yet", not T.hasReply("Wake them"))
+    T.action("Take 5 samples")
+end)
+T.closeComms()
+T.waitFor("samples taken", function() return RT.objectives.maw == "Dock: wake them" end, 3)
+T.step("a new session at full strength", function()
+    T.restart()
+    T.eq("next session: sampling", T.phase(), "sample")
+    T.check("next session: asleep again", CURE.progress() >= 1)
+    T.action("Take 5 samples")
+    T.eq("next session: five samples", CURE.samples(), 5)
+end)
+T.wait(1)
+T.step("samples hold", function()
+    T.eq("samples: still five a second later", CURE.samples(), 5)
+    T.check("samples: Lullaby", RT.valid(lull()))
+end)
+T.dock(lull)
+T.talk(lull, {"Wake them"})
+T.step("wake", function()
+    T.eq("wake: phase", T.phase(), "wake")
+    c0, ind0 = T.credits(), T.rep("Independent")
+    T.action("Wake all now")
+end)
+T.closeComms()
+T.waitFor("done", function() return T.status() == "done" end, 5)
+T.step("the Pale Sun awake", function()
+    T.eq("done: liberation", T.flag("maw_arc_done"), "liberation")
+    T.eq("done: +1,000", T.credits() - c0, 1000)
+    T.eq("done: Independent +500", T.rep("Independent") - ind0, 500)
+    local k = regOf(T.st().field, "PSC-0417")
+    T.check("done: the Kittiwake", k ~= nil)
+    if k then
+        T.eq("done: its name", k:getCallSign(), "Kittiwake")
+        T.eq("done: Pale Sun", k:getFaction(), "Pale Sun")
+        T.check("done: scanned for everyone", k:isFullyScannedByFaction("Concord"))
+    end
+    local named = 0
+    for _, s in ipairs(ARC.alive(T.st().field)) do if not s:getCallSign():match("^PSC") then named = named + 1 end end
+    T.eq("done: every one named", named, fieldCount())
+    T.check("done: the Maw's patrols stay off", PROX._suspended_zones["the Maw"])
+    T.check("done: no heart marker", CURE.heart.marker == nil)
+    T.check("done: Lullaby stays", RT.valid(lull()))
+    T.eq("done: the news", T.rumors("MAW_DONE"), 1)
+end)
+T.waitFor("achievement: Lullaby", function() return ACH.has("lullaby") end, 7)
+
+-- ── Sauvola's thanks ─────────────────────────────────────────────────────────
+T.step("the List found the Kittiwake", function() RT.flag("list_arc_done", "found") end)
+T.dock("Lastchance Outpost")
+T.waitFor("Sauvola's thanks on docking", function() return T.flag("maw_thanked") end, 6)
+T.step("tidy the List", function() RT.clearFlag("list_arc_done") end)
+
+-- ── Mercy ────────────────────────────────────────────────────────────────────
+T.step("mercy: too many killed", function()
+    T.jump("wake")
+    local dead = {}
+    for i = 1, M_m.KILL_LIMIT + 1 do dead[i] = HOLLOW.FIELD[i] end
+    RT.flag("maw_dead", table.concat(dead, ","))
+    T.action("Wake all now")
+end)
+T.waitFor("mercy", function() return T.status() == "done" end, 5)
+T.step("mercy outcome", function() T.eq("mercy: outcome", T.flag("maw_arc_done"), "mercy") end)
+
+-- ── Lullaby lost ─────────────────────────────────────────────────────────────
+T.step("lost: destroyed", function()
+    T.jump("haul")
+    T.action("Lose Lullaby")
+    T.eq("lost: back to the hook", T.phase(), "hook")
+    T.check("lost: flagged", T.flag("maw_lost"))
+    T.eq("lost: objective", RT.objectives.maw, "Hob's: rebuild Lullaby")
+    T.eq("lost: the field stands down", fieldCount(), 0)
+    T.check("lost: the Maw's patrols back", not PROX._suspended_zones["the Maw"])
+    T.check("lost: no saved position", T.flag("maw_lullaby_at") == nil)
+    RT.addCredits(-RT.credits(), "test: broke")
+end)
+T.dock("Hob's Landing")
+T.talk("Hob's Landing", {"[SPECIAL] Rebuild Lullaby"})
+T.step("rebuild: too poor", function()
+    T.check("rebuild: the price", T.msg():find("5,000 credits", 1, true) ~= nil, T.msg())
+    T.check("rebuild: no build when short", not T.hasReply("Build her again"))
+    RT.addCredits(6000, "test: funds")
+    c0 = T.credits()
+end)
+T.talk("Hob's Landing", {"[SPECIAL] Rebuild Lullaby", "Build her again"})
+T.step("rebuilt", function()
+    T.eq("rebuilt: -5,000", T.credits() - c0, -5000)
+    T.eq("rebuilt: hauling", T.phase(), "haul")
+    T.check("rebuilt: on the pad", RT.dist(lull(), T.find("Hob's Landing")) < 5000)
+    T.check("rebuilt: counted", (T.flag("maw_rebuilt") or 0) >= 1)
+    T.check("rebuilt: not lost", not T.flag("maw_lost"))
+end)
+T.closeComms()
+T.step("lost with the Magpie", function()
+    T.undock()
+    T.action("Ship → Lullaby")
+    T.moveNear(lull, 1200)
+    TOW.press(T.P())
+    T.check("towing", T.st().towing)
+    RT.emit("ship_lost", {ship = T.P():getCallSign(), primary = true, credits_lost = 0, credits = 0}, "high")
+end)
+T.wait(1)
+T.step("gone with the ship", function()
+    T.eq("ship lost: back to the hook", T.phase(), "hook")
+    T.check("ship lost: flagged", T.flag("maw_lost"))
+    T.check("ship lost: Lullaby gone", not RT.valid(lull()))
+end)
+T.step("lost mid-broadcast", function()
+    T.jump("broadcast")
+    T.st().unfold_at = T.now()
+end)
+T.waitFor("spreading", function() return CURE.state.beacon ~= nil end, 3)
+T.step("lose it", function()
+    T.action("Lose Lullaby")
+    T.eq("mid-broadcast: back to the hook", T.phase(), "hook")
+    T.check("mid-broadcast: the broadcast gone", CURE.state.beacon == nil)
+    T.check("mid-broadcast: not started any more", not T.flag("maw_started"))
+end)
+
+-- ── GM states ────────────────────────────────────────────────────────────────
+T.gmWalk({
+    {key = "hook", phase = "hook", check = function()
+        T.eq("GM hook: the rumor", T.rumors("MAW_HOOK"), 1)
+        T.check("GM hook: no Lullaby", lull() == nil)
+        T.eq("GM hook: no field", fieldCount(), 0)
+    end},
+    {key = "haul", phase = "haul", check = function()
+        T.check("GM haul: Lullaby", RT.valid(lull()))
+        T.eq("GM haul: the field", fieldCount(), M_m.FIELD + 1)
+        T.action("Lullaby → heart")
+        T.check("GM haul: Lullaby → heart", CURE.canRelease(lull()))
+    end},
+    {key = "broadcast", phase = "broadcast", check = function()
+        T.check("GM broadcast: at the heart", CURE.canRelease(lull()))
+        T.check("GM broadcast: counting down", T.st().unfold_at ~= nil)
+    end},
+    {key = "sample", phase = "sample", check = function()
+        T.check("GM sample: full", CURE.progress() >= 1)
+        T.check("GM sample: asleep", (CURE.state.slept or 0) >= M_m.FIELD)
+    end},
+    {key = "wake", phase = "wake", check = function()
+        T.check("GM wake: waking", CURE.waking())
+    end},
+    {key = "done_liberation", done = true, check = function()
+        T.eq("GM liberation: outcome", T.flag("maw_arc_done"), "liberation")
+    end},
+    {key = "done_mercy", done = true, check = function()
+        T.eq("GM mercy: outcome", T.flag("maw_arc_done"), "mercy")
+        T.restart()
+        T.eq("next session: done", T.status(), "done")
+        T.check("next session: the Maw stays quiet", PROX._suspended_zones["the Maw"])
+    end},
+})
+
+T.deactivate({
+    check = function()
+        T.check("inactive: no Lullaby", lull() == nil)
+        T.eq("inactive: no field", fieldCount(), 0)
+        T.check("inactive: no heart marker", CURE.heart.marker == nil)
+        T.check("inactive: the Maw's patrols back", not PROX._suspended_zones["the Maw"])
+        T.check("inactive: no briefing", SCIDB._entries["maw_job"] == nil)
+        HUNT.cfg.hear_u = hear0
+    end,
+})

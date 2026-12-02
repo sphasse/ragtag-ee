@@ -241,6 +241,9 @@ VERSE.extend({
         {fac = "Hollow", x = 166, y = 120, ships = {"Starhammer II", "Fiend G4", "Ranus U"}},
         {fac = "Hollow", x = 143, y = 117, ships = {"Defense platform"}},
         {fac = "Hollow", x = 159, y = 101, ships = {"Defense platform"}},
+        -- The Kittiwake (PSC-0417): the Pale Sun colony tender Marit Sauvola's parents stayed aboard,
+        -- deep on the Maw's far side from Lastchance (the List arc ends when the crew scans it).
+        {fac = "Hollow", x = 170, y = 136, ships = {"Phobos T3"}, callsign = "PSC-0417"},
         -- Concord lane pickets (neutral to the crew unless a session says otherwise): not tied to
         -- a port. beat_u: they walk a slow beat of this radius round their post, pausing at each
         -- corner (world/defenders.lua); callsigns name every ship of the group in order.

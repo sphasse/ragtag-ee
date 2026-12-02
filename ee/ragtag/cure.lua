@@ -361,15 +361,25 @@ function CURE.wake()
     return true
 end
 
--- A sleeper the wake reaches: awake, and scanned for everyone (the crew can read what it is: friendlier).
+-- A ship awake again: the Pale Sun faction, scanned for everyone (the crew can read what it is:
+-- friendlier), a new description, hails answered by people. No effect, no count: also for ships that
+-- were never part of a broadcast (the Maw after the arc, in later sessions).
+function CURE.awaken(ship)
+    if not _valid(ship) then return false end
+    pcall(function() ship:setFaction(CURE.cfg.dormant); ship:orderIdle() end)
+    pcall(function() ship:setScanned(true) end)
+    pcall(function() ship:setDescription(CURE.WAKE_DESCRIPTION) end)
+    pcall(function() ship:setCommsScript(""):setCommsFunction(_wakeComms) end)
+    return true
+end
+
+-- A sleeper the wake reaches: awake (CURE.awaken), with a flash, counted.
 function CURE.wakeShip(ship)
     local s = CURE.state
     if not _valid(ship) or (s.awake_ships and s.awake_ships[ship]) then return false end
     s.awake_ships = s.awake_ships or {}
     s.awake_ships[ship] = true
-    pcall(function() ship:setScanned(true) end)
-    pcall(function() ship:setDescription(CURE.WAKE_DESCRIPTION) end)
-    pcall(function() ship:setCommsScript(""):setCommsFunction(_wakeComms) end)
+    CURE.awaken(ship)
     local x, y = ship:getPosition()
     _flash(x, y, 250)
     s.woke = (s.woke or 0) + 1

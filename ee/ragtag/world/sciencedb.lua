@@ -286,6 +286,20 @@ SCIDB.PROFILES = {
               ["Father"] = "Killed in the war",
               ["Manner"] = "Fast, blunt, warm", ["Known for"] = "Building the impossible"},
     },
+    -- Met in the List arc (missions/list.lua: she offers the first job at Lastchance).
+    sauvola_profile = {
+        who  = "sauvola",
+        name = "Marit Sauvola",
+        desc = "Stationmaster of Lastchance Outpost, the last inhabited station before the Maw.\n\n" ..
+               "Twenty years ago she was sixteen, on the last shuttle out of the Pale Sun before it went " ..
+               "quiet. Her parents, Ilse and Tomas, stayed aboard the colony tender Kittiwake (registry " ..
+               "PSC-0417) to get the last families out. The Kittiwake is in no wreck report.\n\n" ..
+               "She runs the outpost like a frontier fort, tells every crew to turn back, and keeps a list: " ..
+               "the registry of every Hollow ship anyone has ever brought her, matched one by one against " ..
+               "the Pale Sun's colony rolls.",
+        kv = {["Role"] = "Stationmaster, Lastchance", ["From"] = "The Pale Sun colonies",
+              ["Looking for"] = "The Kittiwake, PSC-0417", ["Manner"] = "Dry, guarded, relentless"},
+    },
     -- Met at the Pit (world/pit.lua: the first time a crew talks to the pit boss; flag pit_met_pitboss).
     pitboss_profile = {
         who  = "pitboss",

@@ -1,0 +1,413 @@
+-- ee/ragtag/missions/list.lua
+-- The List: Marit Sauvola's side mission. A small, skippable arc after the Boneyard. Sauvola runs
+-- Lastchance; twenty years ago her parents stayed aboard the colony tender Kittiwake (PSC-0417) when
+-- the Pale Sun went quiet, and she thinks they are still out there. Every Hollow ship still carries
+-- its colony registry (HOLLOW, ee/ragtag/hollow.lua), and she pays for full scans of them, matching
+-- them one by one. GM guide: docs/GM_LIST_MISSION.md
+--
+-- Structure: init -> hook -> listing -> done ("found")
+--   hook     a hook rumor (Independent ports); docked at Lastchance, Sauvola's [SPECIAL] reply: the
+--            Kittiwake, and the first job.
+--   listing  a job in hand: every Maw ship the Magpie fully scans that is not on her list yet is
+--            recorded (PAY_EACH cr each, up to BUDGET cr a job; the Kittiwake always). Reported at
+--            Lastchance: paid, saved to her list (list_paid, across jobs and sessions). Then she has
+--            to earn the money again: the next job opens after a while (REOPEN_MIN-REOPEN_MAX s, or at
+--            the next session). The Maw is finite (HOLLOW: garrisons, a patrol pool, the Kittiwake),
+--            so the list cannot be farmed.
+--   done     PSC-0417 reported: "Can you bring them back?" (list_arc_done = "found"). The Maw arc
+--            reads it for Sauvola's thanks after the wake.
+
+local M = {}
+M.id             = "list"
+M.name           = "The List"
+M.repeatable     = false
+M.locks_jobs     = false
+M.auto_start     = true
+M.start_phase    = "init"
+M.no_auto_cancel = true
+
+local U = 1000
+
+-- ── Tuning ──────────────────────────────────────────────────────────────────
+M.PAY_EACH   = 50      -- cr for each new registry
+M.BUDGET     = 200     -- the most she can pay for one job ("I only have 200 credits right now")
+M.REOPEN_MIN = 900     -- s before she can hire the crew again (random between the two)
+M.REOPEN_MAX = 1800
+M.SCAN_R     = 30000   -- scanned ships are looked for within this of the Magpie, once a second
+
+local _LASTCHANCE = "Lastchance Outpost"
+M.KITTIWAKE_AT = {x = 170 * U, y = 136 * U}   -- drift.lua's placement
+
+function M.init_state()
+    return {
+        open      = false,   -- a new job is on offer (she has the money again)
+        reopen_at = nil,     -- when it opens again (scenario time)
+        next_poll = 0,
+        told      = {},      -- registries already logged this job (already on her list, or over budget)
+    }
+end
+
+-- ── Small helpers ───────────────────────────────────────────────────────────
+
+local function _active(phase)
+    return MISSIONS._status["list"] == "active" and (phase == nil or MISSIONS._cur_phase["list"] == phase)
+end
+
+local function _st() return MISSIONS._state["list"] end
+
+-- Saved registry sets as comma-separated strings (flags are plain values).
+local function _split(s)
+    local out = {}
+    for r in tostring(s or ""):gmatch("[^,]+") do out[#out + 1] = r end
+    return out
+end
+local function _has(list, x) for _, v in ipairs(list) do if v == x then return true end end return false end
+
+function M.paid() return _split(RT.flag("list_paid")) end
+function M.job() local j = RT.flag("list_job"); if j == nil then return nil end return _split(j) end
+local function _setJob(list) RT.flag("list_job", table.concat(list, ",")) end
+
+-- How many of the job's registries she pays for (the Kittiwake always, the rest up to the budget).
+local function _payable(job)
+    local n = 0
+    for _, r in ipairs(job) do if r ~= HOLLOW.KITTIWAKE then n = n + 1 end end
+    return n
+end
+function M.maxShips() return math.floor(M.BUDGET / M.PAY_EACH) end
+
+-- The Kittiwake as it is in the world now (for the GM travel button), found by its registry.
+local function _kittiwake()
+    for _, o in ipairs(getObjectsInRadius(M.KITTIWAKE_AT.x, M.KITTIWAKE_AT.y, 15000)) do
+        if HOLLOW.registryOf(o) == HOLLOW.KITTIWAKE then return o end
+    end
+end
+
+-- ── Recording scans ─────────────────────────────────────────────────────────
+
+-- One registry scanned by the Magpie: recorded for the job when it is new and within the budget.
+function M.record(reg)
+    local job = M.job()
+    if not job or not HOLLOW.payable(reg) or _has(job, reg) then return false end
+    local st = _st() or {}
+    st.told = st.told or {}
+    if _has(M.paid(), reg) then
+        if not st.told[reg] then
+            st.told[reg] = true
+            ARC.log("[Science] Registry " .. reg .. ": already on Sauvola's list.", "#A0C0E0")
+        end
+        return false
+    end
+    if reg == HOLLOW.KITTIWAKE then
+        job[#job + 1] = reg
+        _setJob(job)
+        ARC.log("[Science] Registry " .. reg .. ". The Kittiwake. That's Sauvola's ship.", "#FFE080")
+        RT.setObjective("Tell Sauvola", true, "list")
+        return true
+    end
+    if _payable(job) >= M.maxShips() then
+        if not st.told[reg] then
+            st.told[reg] = true
+            ARC.log("[Science] Registry " .. reg .. " read. Sauvola can't pay for more than "
+                .. M.maxShips() .. " this time: report at Lastchance.", "#A0C0E0")
+        end
+        return false
+    end
+    job[#job + 1] = reg
+    _setJob(job)
+    ARC.log(string.format("[Science] Registry %s recorded for Sauvola's list (%d of %d).", reg, _payable(job), M.maxShips()), "#80FF80")
+    if _payable(job) >= M.maxShips() then RT.setObjective("Report to Sauvola", true, "list") end
+    return true
+end
+
+local function _poll(st, now)
+    if now < (st.next_poll or 0) then return end
+    st.next_poll = now + 1
+    local p = ARC.player()
+    if not p or not M.job() then return end
+    local x, y = p:getPosition()
+    for _, o in ipairs(getObjectsInRadius(x, y, M.SCAN_R)) do
+        local reg = HOLLOW.registryOf(o)
+        if reg and isObjectType(o, "CpuShip") then
+            local ok, yes = pcall(function() return o:isFullyScannedBy(p) end)
+            if ok and yes then M.record(reg) end
+        end
+    end
+end
+
+-- ── Sauvola's dialogs ───────────────────────────────────────────────────────
+
+local _LINES = {
+    "Not her.",
+    "That one was a grain hauler. Forty families.",
+    "A medical runner. I knew the pilot's brother.",
+    "Ore tug. Six crew. They used to bring us ice.",
+    "A school ship. I'm not going to think about that one.",
+    "Survey cutter. Two people. Married, I think.",
+    "Not her. A water carrier.",
+    "That one never even left the yards before. Brand new, back then.",
+}
+
+local function _startJob()
+    _setJob({})
+    local st = _st()
+    if st then st.open, st.reopen_at, st.told = false, nil, {} end
+    RT.setObjective("Scan Hollow ships", true, "list")
+end
+
+local function _jobTerms()
+    return "Fifty credits for every Maw ship you fully scan that isn't on my list yet. But I only have "
+        .. M.BUDGET .. " credits right now, so that's the most I can pay."
+end
+
+local function _firstJob()
+    setCommsMessage('Sauvola doesn\'t look up from her console. "You heard I pay for scans. I do."\n\n'
+        .. '"Twenty years ago I was sixteen, on the last shuttle out of the Pale Sun. My parents stayed aboard '
+        .. 'the Kittiwake, a colony tender, to get the last families off. Registry PSC-0417. She\'s in no wreck '
+        .. 'report. I think they\'re still out there."')
+    addCommsReply("Go on.", function()
+        setCommsMessage('"Every Hollow ship still carries its colony registry, under whatever they did to the hulls. '
+            .. 'A full scan reads it. I\'ve been matching them against the colony rolls, one by one, for twenty years."\n\n'
+            .. '"' .. _jobTerms() .. ' Bring me the registries."')
+        addCommsReply("We'll do it.", function()
+            RT.flag("list_met", true)
+            ARC.meet("list", "sauvola_profile", "Marit Sauvola")
+            _startJob()
+            MISSIONS.phase("list", "listing")
+            setCommsMessage('"Get close enough to scan them and they\'ll know you\'re there. Don\'t die for my list."')
+        end)
+        addCommsReply("Not right now.", function()
+            setCommsMessage('"The list isn\'t going anywhere. Neither am I."')
+        end)
+    end)
+end
+
+local function _report()
+    local job = M.job() or {}
+    local paid = M.paid()
+    local lines, found = {}, false
+    for _, r in ipairs(job) do
+        paid[#paid + 1] = r
+        if r == HOLLOW.KITTIWAKE then found = true
+        else lines[#lines + 1] = r .. ': "' .. _LINES[math.random(#_LINES)] .. '"' end
+    end
+    local pay = #job * M.PAY_EACH
+    RT.flag("list_paid", table.concat(paid, ","))
+    RT.clearFlag("list_job")
+    if pay > 0 then RT.addCredits(pay, "The List: " .. #job .. " registries for Sauvola") end
+    RT.clearObjective("list")
+    local text = 'Sauvola reads the registries off your scan one by one, checking each against a list on her screen.\n\n'
+        .. table.concat(lines, "\n") .. (#lines > 0 and "\n\n" or "")
+        .. '"' .. pay .. ' credits. It\'s all I have."'
+    if found then
+        setCommsMessage(text)
+        addCommsReply("There's one more.", function()
+            setCommsMessage('"PSC-0417." She reads it twice, then a third time. For a while she says nothing at all.\n\n'
+                .. '"Running. On the far side of the Maw. Twenty years." Her voice is very level. "Then they\'re out there. '
+                .. 'Whatever they are now, they\'re out there."\n\n'
+                .. 'She finally looks up at you. "The Hob Works are building something, aren\'t they. Everybody out here has heard. '
+                .. 'Can you bring them back?"')
+            RT.flag("list_arc_done", "found")
+            MISSIONS.phase("list", "done")
+        end)
+        return
+    end
+    local st = _st()
+    if st then
+        st.open = false
+        st.reopen_at = getScenarioTime() + math.random(M.REOPEN_MIN, M.REOPEN_MAX)
+    end
+    setCommsMessage(text .. '\n\n"Come back in a while. I\'ll have scraped together more by then."')
+end
+
+local function _lastchanceHook(src, tgt, info)
+    if not ARC.docked(src, tgt) then return end
+    if _active("hook") then
+        addCommsReply("[SPECIAL] The stationmaster's list", _firstJob)
+    elseif _active("listing") then
+        local job = M.job()
+        if job and #job > 0 then
+            addCommsReply("[SPECIAL] Report to Sauvola", _report)
+        elseif job then
+            addCommsReply("[SPECIAL] Sauvola's list", function()
+                setCommsMessage('"Nothing yet? The Maw\'s that way. Full scans: the registry is under the hull plating."')
+            end)
+        elseif (_st() or {}).open then
+            addCommsReply("[SPECIAL] Sauvola's list", function()
+                setCommsMessage('"I\'ve scraped together another ' .. M.BUDGET .. '. Same terms: ' .. M.PAY_EACH
+                    .. ' a ship I haven\'t got."')
+                addCommsReply("We'll do it.", function()
+                    _startJob()
+                    setCommsMessage('"Same as before. Don\'t die for my list."')
+                end)
+                addCommsReply("Not right now.", function() setCommsMessage('"It\'ll keep."') end)
+            end)
+        end
+    end
+end
+
+-- ── Rumors ──────────────────────────────────────────────────────────────────
+
+local _HOOK_TEXT = "Lastchance's stationmaster is paying for scans of Hollow ships. Don't ask her why."
+
+local function _hookRumor()
+    RUMORS.removeCategory("LIST_HOOK")
+    RUMORS.add({text = _HOOK_TEXT, priority = 5, faction = "Independent", category = "LIST_HOOK",
+        on_heard = function()
+            if _active("hook") then RT.setObjective("Lastchance: Sauvola", false, "list") end
+        end})
+end
+
+-- ── Science database ────────────────────────────────────────────────────────
+
+ARC.briefing("list_job", {
+    want = function() return RT.flag("list_met") end,
+    title = "Sauvola's list",
+    text = function()
+        return table.concat({
+            "THE JOB",
+            "Marit Sauvola, stationmaster of Lastchance, pays for full scans of Hollow ships in the Maw: " .. M.PAY_EACH
+                .. " cr for each registry not already on her list, up to " .. M.BUDGET .. " cr a job (all she has). "
+                .. "Report at Lastchance. She hires again when she has the money.",
+            "",
+            "WHY",
+            "Every Hollow ship still carries its Pale Sun colony registry. Twenty years ago her parents stayed aboard the colony tender Kittiwake, PSC-0417. She thinks they are still out there.",
+            "",
+            "HOW",
+            "A full scan (Science) of a Hollow ship reads its registry; the ship log notes each one recorded.",
+        }, "\n")
+    end,
+    kv = {["Pay"] = M.PAY_EACH .. " cr a ship, " .. M.BUDGET .. " cr a job", ["Where"] = "The Maw", ["Report to"] = _LASTCHANCE},
+})
+
+-- ── Cleanup / resolve ───────────────────────────────────────────────────────
+
+local function _clearWorld(st)
+    RUMORS.removeCategory("LIST_HOOK")
+    RT.clearObjective("list")
+end
+
+function M.resolve(st)
+    _clearWorld(st)
+end
+
+function M.on_cancel(st) _clearWorld(st) end
+
+-- ── Phases ──────────────────────────────────────────────────────────────────
+
+M.phases = {}
+
+M.phases.init = {
+    no_skip = true,
+    enter = function(st)
+        ARC.stationHook(_LASTCHANCE, _lastchanceHook)
+        ARC.route("list", {
+            {"list_arc_done", "done"},
+            {"list_met", "listing"},
+        }, "hook")
+    end,
+}
+
+M.phases.hook = {
+    enter = function(st) _hookRumor() end,
+    exit = function(st) RUMORS.removeCategory("LIST_HOOK") end,
+}
+
+M.phases.listing = {
+    enter = function(st)
+        st.told = {}
+        if M.job() then
+            local job = M.job()
+            RT.setObjective(_has(job, HOLLOW.KITTIWAKE) and "Tell Sauvola"
+                or (_payable(job) >= M.maxShips() and "Report to Sauvola" or "Scan Hollow ships"), true, "list")
+        else
+            st.open = true   -- a new session: she has had time to earn it
+        end
+    end,
+    update = function(st, delta, now)
+        _poll(st, now)
+        if not M.job() and not st.open and st.reopen_at and now >= st.reopen_at then
+            st.open, st.reopen_at = true, nil
+            ARC.log("[Lastchance] Sauvola has the money for another look at the Maw.", "#C0E0FF")
+        end
+    end,
+}
+
+-- ── Trigger: after the Boneyard ─────────────────────────────────────────────
+
+M.triggers = {
+    not_flagged    = {"list_arc_done"},
+    requires       = function() return RT.flag("boneyard_arc_done") and true or false end,
+    requires_label = "The Boneyard arc finished",
+}
+
+M.phase_order = {"init", "hook", "listing"}
+
+-- ── GM console ──────────────────────────────────────────────────────────────
+
+M.gm_flag_prefixes = {"list_"}
+
+M.flags = {
+    list_met         = "Sauvola told the crew about the Kittiwake and gave them the first job (the list job Science DB entry)",
+    list_job         = 'the job in hand: the registries recorded so far, comma-separated ("" = taken, none yet); unset = no job',
+    list_paid        = "the registries Sauvola has paid for, comma-separated (across jobs and sessions: only new ones pay)",
+    list_arc_done    = 'outcome: "found" (PSC-0417 reported; she asked "Can you bring them back?")',
+    ["list_met_*"]   = "Science DB profile met in this arc (sauvola), set by ARC.meet",
+}
+M.reads = {"boneyard_arc_done"}
+
+M.gm_state_fn = function()
+    local st = MISSIONS._state["list"] or {}
+    local ph = MISSIONS._cur_phase["list"]
+    if MISSIONS._status["list"] == "done" then return "Complete (" .. tostring(RT.flag("list_arc_done")) .. ")" end
+    if ph == "listing" then
+        local job = M.job()
+        local paid = #M.paid()
+        if job then return string.format("Job: %d recorded, %d paid", #job, paid) end
+        if st.open then return string.format("Offer open, %d paid", paid) end
+        local left = st.reopen_at and math.max(0, st.reopen_at - getScenarioTime()) or 0
+        return string.format("Reopens %ds, %d paid", math.floor(left), paid)
+    end
+    return ph or MISSIONS._status["list"]
+end
+
+M.gm_reset = function(st, target)
+    _clearWorld(st)
+    ARC.resetState(M, st)
+    MISSIONS.gmClearFlags("list", function(name) return false end)
+end
+
+M.completed = {
+    hook = function(st)
+        RT.flag("list_met", true)
+        ARC.meet("list", "sauvola_profile", "Marit Sauvola")
+        _setJob({})
+    end,
+}
+
+local _jump = ARC.jumper("list")
+
+M.gm_states = {
+    {key = "hook",       label = "→ Hook",        fn = _jump("hook")},
+    {key = "listing",    label = "→ Listing",     fn = _jump("listing")},
+    {key = "done_found", label = "→ Done: Found", fn = _jump("done", function() RT.flag("list_arc_done", "found") end)},
+}
+
+M.gm_actions = {
+    ARC.travel("Lastchance", {"hook", "listing"}, _LASTCHANCE),
+    ARC.travel("Kittiwake", {"listing"}, function(st) return _kittiwake() end),
+    {label = "Record Kittiwake", phases = {"listing"}, fn = function(st)
+        if not M.job() then _startJob() end
+        M.record(HOLLOW.KITTIWAKE)
+    end},
+    {label = "Reopen the list", phases = {"listing"}, fn = function(st)
+        if not M.job() then st.open, st.reopen_at = true, nil end
+    end},
+}
+
+if ACH and ACH.define then
+    ACH.define{id = "next_of_kin", name = "Next of Kin", category = "story", hidden = true,
+        desc = "Find the Kittiwake for Marit Sauvola.",
+        check = function(s) return RT.flag("list_arc_done") == "found" end}
+end
+
+MISSIONS.register(M)

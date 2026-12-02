@@ -131,6 +131,12 @@ AFTERMATH.ENTRIES = {
     {id = "aftermath_icehaul_water", category = "ICEHAUL_DONE",
      when = function() return F("icehaul_arc_done") == "delivered" end,
      text = "Hob's Landing lifted the water rationing. Somebody towed in a whole chunk of the Kestrel comet, and the Landing's drinking it."},
+    {id = "aftermath_maw_liberation", category = "MAW_DONE",
+     when = function() return F("maw_arc_done") == "liberation" end,
+     text = "Ships are coming out of the Maw with their running lights on, asking the way to Lastchance. They say they're from the Pale Sun. They say they've been asleep."},
+    {id = "aftermath_maw_mercy", category = "MAW_DONE",
+     when = function() return F("maw_arc_done") == "mercy" end,
+     text = "The Hollow are gone. Woke up as people, the ones that were left. There are wrecks all through the Maw, and Lastchance is reading every registry."},
 }
 
 AFTERMATH.PRIORITY      = 3

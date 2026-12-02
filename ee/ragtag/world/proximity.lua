@@ -663,11 +663,28 @@ local function _spawnGroup(st, region_name, player, px, py)
     local ships = {}   -- the entities of this group
     local _name_pool  = _PATROL_NAMES[zone.faction]
     local _used_names = {}
-    for _, tmpl in ipairs(templates) do
+    -- Hollow patrols are colony ships with registries from a fixed pool (HOLLOW): when every one is
+    -- out, the Maw sends no more until one dies or despawns (the List can't be farmed).
+    local hollow_regs
+    if zone.faction == "Hollow" and HOLLOW then
+        hollow_regs = {}
+        for i = 1, #templates do
+            local r = HOLLOW.poolPick()
+            if not r then break end
+            HOLLOW.take(r, true)   -- held while picking (replaced by the ship below)
+            hollow_regs[i] = r
+        end
+        if #hollow_regs == 0 then return end
+    end
+    for ti, tmpl in ipairs(templates) do
+        if hollow_regs and not hollow_regs[ti] then break end
         local s = CpuShip():setTemplate(tmpl):setFaction(spawn_faction)
         s:setPosition(sx + (math.random() * 2 - 1) * 500,
                       sy + (math.random() * 2 - 1) * 500)
-        if _name_pool then
+        if hollow_regs then
+            HOLLOW.dress(s, hollow_regs[ti])
+            HOLLOW.take(hollow_regs[ti], s)
+        elseif _name_pool then
             local avail = {}
             for _, n in ipairs(_name_pool) do
                 if not _used_names[n] then avail[#avail+1] = n end
