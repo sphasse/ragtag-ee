@@ -29,7 +29,7 @@ local S = {}   -- beacon, hollow = {}, nebulae = {}, unfold_until
 local INFO_POS = {"helms", "relay", "science", "engineering", "singlepilot"}
 local SKIES = {"green", "purple", "void", "simulation", "default"}
 local TIMES = {60, 120, 180, 300}
-local RADII = {10, 15, 25, 35}
+local RADII = {10, 15, 25, 30, 35, 45}
 local HEARS = {3, 4, 6, 8, 10}
 local MUFFLES = {0.2, 0.4, 0.6, 1.0}
 local DECOY_LIFE = {60, 90, 150, 300}
@@ -355,6 +355,8 @@ function init()
         _refillProbes()
     end)
     HUNT.decoys = true
+    -- The broadcast reaches the whole field from anywhere inside the release circle.
+    CURE.cfg.max_u = LAB.field_r + CURE.cfg.release_u
     _reset()
     showGM()
 end
