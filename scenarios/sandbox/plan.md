@@ -878,8 +878,11 @@ If an arc module is lost, rebuild against these rails:
     power going into the decoy signal). It still scans as normal. Probes are targetable by the engine's AI (they
     have a 1-point hull and the launching ship's faction), so the Hollow kill them with stock behaviour.
   - **Noise is the ship's energy draw** (decided after the first Maw Lab tries): Engineering's own figure, the
-    power sliders plus shields up, warp and the tow beam, so shutting things down quiets the ship at the cost of
-    danger. Heard within 6U at 120/min (the Light Freighter at 100%; `ee/ragtag/hunt.lua`).
+    power sliders plus shields up and warp, so shutting things down quiets the ship at the cost of
+    danger. Heard within 6U at 120/min (the Light Freighter at 100%; `ee/ragtag/hunt.lua`). The tow beam's drain
+    is not counted (it made a tow too loud to sneak at any speed); the range shows as a ring round the ship.
+  - **Herding** (decided after the second tries): a hunter that loses the ship (out of its ring) or its decoy
+    patrols a loop round where it last heard it, for good. The crew moves the Hollow out of the way.
   - **Noise is the EM signature.** The Hollow sit idle and listen: each second, anything loud within a hearing
     radius that scales with its loudness (nebulae muffle it) draws an attack order; the engine AI does the chase.
     The arc writes each ship's loudness into its `dynamic_radar_signature` (electrical), which this engine version

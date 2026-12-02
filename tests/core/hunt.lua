@@ -1,6 +1,6 @@
 -- HUNT (ee/ragtag/hunt.lua): Hollow that hunt by electromagnetic energy. One listener far from everything:
 -- a quiet ship out of earshot is not heard; louder, it is (an attack order on it, onHeard); gone quiet
--- for give_up seconds, the hunter flies home; a nebula muffles; a decoy probe is louder than the ship and
+-- (out of earshot), the hunter patrols a loop round where it last heard it; a nebula muffles; a decoy probe is louder than the ship and
 -- draws the attack; a ship's loudness rises with its shields up and lands in its EM signature; a listener
 -- the cure puts to sleep is dropped.
 --
@@ -49,20 +49,23 @@ T.step("heard", function()
     listen()
 end)
 T.wait(1.5)
-T.step("gone quiet: it goes home", function()
+-- Out of earshot: it searches round where it last heard the ship (herding).
+T.step("gone quiet: it searches where it lost us", function()
     listen()
-    T.eq("give up: returning", rec().state, "returning")
-    T.check("give up: not attacking", hollow:getOrder() ~= "Attack", hollow:getOrder())
+    T.eq("lost: patrolling", rec().state, "patrolling")
+    T.check("lost: not attacking", hollow:getOrder() ~= "Attack", hollow:getOrder())
+    local p = rec().post
+    T.check("lost: its new beat is where it last heard us",
+        math.abs(p[1] - (X + 5 * U)) < 100 and math.abs(p[2] - Y) < 100, p[1] .. "," .. p[2])
+    T.eq("lost: a loop round it", #rec().route, 4)
     hollow:setPosition(X, Y)
-    listen()
-    T.eq("home: idle again", rec().state, "idle")
 end)
 
 T.step("a nebula muffles", function()
     saved.neb = Nebula():setPosition(X + 5 * U, Y)
     HUNT.override[A] = 1.0          -- 6U, x0.4 in the nebula: 2.4U
     listen()
-    T.eq("nebula: not heard at 5U", rec().state, "idle")
+    T.check("nebula: not heard at 5U", rec().state ~= "hunting", rec().state)
     saved.neb:destroy()
 end)
 
@@ -115,8 +118,9 @@ T.wait(1.5)
 T.step("the patrol resumes", function()
     listen()
     local r = HUNT.listeners[saved.pat]
-    T.eq("patrol: back on the route", r.state, "patrolling")
+    T.eq("patrol: patrolling again", r.state, "patrolling")
     T.check("patrol: not attacking", saved.pat:getOrder() ~= "Attack", saved.pat:getOrder())
+    T.check("patrol: a new loop where it lost us", math.abs(r.post[1] - (X + 6 * U)) < 100, r.post[1])
     saved.pat:destroy()
 end)
 

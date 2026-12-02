@@ -16,16 +16,18 @@ nebulae in it. Nothing is saved.
 
    EM output is the ship's energy draw, a minute, as Engineering counts it: each system's power level (the
    engine charges 0.08 x the system's power factor x its power level a second), plus the shields while they are
-   up, plus warp (by level; more with shields up), plus the tow beam's drain (3 a second at full throttle, less
-   slower). Beam shots are left out. Throttle on its own costs nothing: the impulse power slider does. Detected
-   within = 6U x draw / 120 (x 0.4 in a nebula). The Light Freighter: every system at 100%, 120/min, 6U; shields
-   up, 210/min, 10.5U; everything at 30%, 36/min, 1.8U; plus a crawling tow, about 4.5U; a full-throttle tow, 15U.
+   up, plus warp (by level; more with shields up). The tow beam's drain still costs energy but is not counted
+   (`HUNT.cfg.count_tow`). Beam shots are left out. Throttle on its own costs nothing: the impulse power slider
+   does. Detected within = 6U x draw / 120 (x 0.4 in a nebula, which hides the ship but leaves the draw as it
+   is). The Light Freighter: every system at 100%, 120/min, 6U; shields up, 210/min, 10.5U; everything at 30%,
+   36/min, 1.8U.
 3. **Decoys.** Relay's probes are decoys (8, and the beacon does not restock them): heard within 10U (less in a
    nebula) from the moment they launch, and they burn out after 150 s. A Hollow ship a decoy flies past within
    10U turns and follows it to where it stops, and kills it there. They still scan as usual.
-4. **Heard?** The ship log says "[Science] Hollow 12 has turned toward us. It heard us." A hunter chases while it
-   can still hear you (1.5 x the radius) and gives up 20 s after it last did, flying back to its post. Release
-   the beacon, lead them off or go quiet, and come back for it.
+4. **Heard?** The ship log says "[Science] Hollow 12 has turned toward us. It heard us." A hunter chases while
+   you are inside your ring. Once you are out of it (a second's listen), it loses you and patrols a 2U loop round
+   where it last heard you, from then on: so you can herd the Hollow, with the ship or a decoy, away from your
+   path. Release the beacon, lead them off or go quiet, and come back for it.
 5. **Deploy.** Release the beacon, dock and hail it: "Start the broadcast". 20 seconds later it spreads on its
    own and the Hollow it reaches go dormant.
 

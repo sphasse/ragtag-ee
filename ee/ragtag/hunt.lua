@@ -6,9 +6,9 @@
 -- one checks every loud thing: player ships and decoy probes. A thing of loudness L can be heard within
 -- cfg.hear_u * L (in U), less if either end is inside a nebula (cfg.nebula_mult). The loudest one heard
 -- (loudness over distance) gets an attack order, and the engine's AI does the chase (a probe has a 1-point
--- hull: one hit). A listener that has not heard its quarry for cfg.give_up seconds, or whose quarry is
--- gone, flies back to its post (blind: it attacks nothing on the way) and idles there, or rejoins its
--- patrol at the nearest point. A decoy that leads a patroller off pulls it out of its loop for a while.
+-- hull: one hit). A listener whose quarry leaves its earshot (the ring round the ship), or is gone, takes
+-- where it last heard it as its new beat and patrols a loop (cfg.search_u) round it, blind (it attacks
+-- nothing it has not heard): the crew can herd the Hollow, with the ship or a decoy.
 --
 -- A player ship's loudness is its energy draw (HUNT.energyRate, energy a minute, as Engineering's screen
 -- counts it), over cfg.ref_per_min: what the engine charges every second for each system's power level
@@ -34,8 +34,11 @@ local U = 1000
 HUNT.cfg = HUNT.cfg or {
     hear_u      = 6,       -- U heard at loudness 1.0
     nebula_mult = 0.4,     -- hearing radius when either end is inside a nebula
-    give_up     = 20,      -- seconds unheard before a hunter goes back to its post
-    chase_mult  = 1.5,     -- a hunter keeps hearing its quarry out to this times the hearing radius
+    give_up     = 0,       -- seconds unheard before a hunter loses its quarry (0: the first listen it is
+                           -- out of earshot) and searches round where it last heard it
+    chase_mult  = 1.0,     -- a hunter keeps hearing its quarry out to this times the hearing radius
+    search_u    = 2,       -- a hunter that lost its quarry patrols a loop this far round where it last heard it
+    count_tow   = false,   -- whether the tow beam's energy drain counts in the ship's EM output
     decoy_u     = 10,      -- a decoy probe is heard within this (U), from launch: one that flies past a
                            -- listener in range turns it, and it follows the probe to where it stops
     decoy_secs  = 150,     -- a decoy's life (a stock probe lasts 600 s)
@@ -131,7 +134,7 @@ function HUNT.energyRate(p)
         if wd and (wd.current or 0) > 0 then
             parts.warp = (wd.energy_warp_per_second or 0) * _power(p, "warp") * (wd.current ^ 1.3) * (up and 1.7 or 1)
         end
-        if TOW and TOW._lines and TOW._lines[p] and TOW.drain then parts.tow = TOW.drain(p) end
+        if HUNT.cfg.count_tow and TOW and TOW._lines and TOW._lines[p] and TOW.drain then parts.tow = TOW.drain(p) end
     end)
     local total = 0
     for k, v in pairs(parts) do parts[k] = v * 60; total = total + parts[k] end
@@ -214,8 +217,21 @@ local function _hear(ship, sources)
     return best
 end
 
+-- A loop of four points round (x, y), search_u out.
+local function _loopAround(x, y)
+    local r = HUNT.cfg.search_u * U
+    return {{x + r, y}, {x, y + r}, {x - r, y}, {x, y - r}}
+end
+
+-- Lost its quarry: it makes where it last heard it its new beat and patrols a loop round it, so the crew
+-- can herd the Hollow (with the ship or a decoy) away from where they want to go.
 local function _goHome(ship, rec)
     rec.quarry = nil
+    if rec.last then
+        rec.post = {rec.last[1], rec.last[2]}
+        rec.route = _loopAround(rec.last[1], rec.last[2])
+        rec.last = nil
+    end
     if rec.route and #rec.route > 0 then
         rec.state, rec.leg = "patrolling", _nearestLeg(ship, rec.route)
         local pt = rec.route[rec.leg]
@@ -247,13 +263,17 @@ local function _listen(now)
             if not _valid(q) then
                 _goHome(ship, rec)
             else
-                if _dist(ship, q) <= HUNT.heardWithin(ship, q) * HUNT.cfg.chase_mult then rec.heard_at = now end
+                if _dist(ship, q) <= HUNT.heardWithin(ship, q) * HUNT.cfg.chase_mult then
+                    rec.heard_at = now
+                    rec.last = {q:getPosition()}
+                end
                 if now - (rec.heard_at or now) > HUNT.cfg.give_up then _goHome(ship, rec) end
             end
         else
             local q = _hear(ship, sources)
             if q then
                 rec.state, rec.quarry, rec.heard_at = "hunting", q, now
+                rec.last = {q:getPosition()}
                 pcall(function() ship:orderAttack(q) end)
                 if HUNT.onHeard then pcall(HUNT.onHeard, ship, q) end
             elseif rec.state == "patrolling" then
