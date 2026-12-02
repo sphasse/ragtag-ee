@@ -6,9 +6,10 @@
 -- one checks every loud thing: player ships and decoy probes. A thing of loudness L can be heard within
 -- cfg.hear_u * L (in U), less if either end is inside a nebula (cfg.nebula_mult). The loudest one heard
 -- (loudness over distance) gets an attack order, and the engine's AI does the chase (a probe has a 1-point
--- hull: one hit). A listener whose quarry leaves its earshot (the ring round the ship), or is gone, takes
--- where it last heard it as its new beat and patrols a loop (cfg.search_u) round it, blind (it attacks
--- nothing it has not heard): the crew can herd the Hollow, with the ship or a decoy.
+-- hull: one hit). A listener whose quarry leaves its earshot (the ring round the ship) breaks off where it
+-- is and searches a loop (cfg.search_u) on the far side of itself from the quarry, never coming closer than
+-- where it lost it; one whose quarry is gone (a decoy burned out) searches round where it last heard it.
+-- Blind either way (it attacks nothing it has not heard): the crew can herd the Hollow, with the ship or a decoy.
 --
 -- A player ship's loudness is its energy draw (HUNT.energyRate, energy a minute, as Engineering's screen
 -- counts it), over cfg.ref_per_min: what the engine charges every second for each system's power level
@@ -38,9 +39,9 @@ HUNT.cfg = HUNT.cfg or {
     hear_u      = 6,       -- U heard at loudness 1.0
     nebula_mult = 0.4,     -- hearing radius when either end is inside a nebula
     give_up     = 0,       -- seconds unheard before a hunter loses its quarry (0: the first listen it is
-                           -- out of earshot) and searches round where it last heard it
+                           -- out of earshot) and searches where it lost it (_lostAt)
     chase_mult  = 1.0,     -- a hunter keeps hearing its quarry out to this times the hearing radius
-    search_u    = 2,       -- a hunter that lost its quarry patrols a loop this far round where it last heard it
+    search_u    = 2,       -- a hunter that lost its quarry patrols a loop this far across, beyond where it lost it
     count_tow   = false,   -- whether the tow beam's energy drain counts in the ship's EM output
     decoy_u     = 10,      -- a decoy probe is heard within this (U), from launch: one that flies past a
                            -- listener in range turns it, and it follows the probe to where it stops
@@ -226,8 +227,23 @@ local function _loopAround(x, y)
     return {{x + r, y}, {x, y + r}, {x - r, y}, {x, y - r}}
 end
 
--- Lost its quarry: it makes where it last heard it its new beat and patrols a loop round it, so the crew
--- can herd the Hollow (with the ship or a decoy) away from where they want to go.
+-- Out of earshot: where its search loop goes. Centred search_u beyond the hunter, straight away from the
+-- quarry, so the whole loop (the disc it draws) is at least as far from the quarry as the hunter was when it
+-- lost it: a crew that slips out of the ring, by flying off or by powering down where it sits, is not
+-- found again by the search (playtest 2026-12-02: the loop used to be round the ship's last heard position,
+-- so a crew gone quiet in place had the hunter fly straight back into earshot).
+local function _lostAt(ship, q)
+    local x, y = ship:getPosition()
+    local qx, qy = q:getPosition()
+    local dx, dy = x - qx, y - qy
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d < 1 then return {x, y} end
+    local r = HUNT.cfg.search_u * U
+    return {x + dx / d * r, y + dy / d * r}
+end
+
+-- Lost its quarry: it makes rec.last its new beat and patrols a loop round it, so the crew can herd the
+-- Hollow (with the ship or a decoy) away from where they want to go.
 local function _goHome(ship, rec)
     rec.quarry = nil
     if rec.last then
@@ -270,9 +286,12 @@ local function _listen(now)
             else
                 if _dist(ship, q) <= HUNT.heardWithin(ship, q) * HUNT.cfg.chase_mult then
                     rec.heard_at = now
-                    rec.last = {q:getPosition()}
+                    rec.last = {q:getPosition()}   -- (where a decoy that burns out was last heard)
                 end
-                if now - (rec.heard_at or now) > HUNT.cfg.give_up then _goHome(ship, rec) end
+                if now - (rec.heard_at or now) > HUNT.cfg.give_up then
+                    rec.last = _lostAt(ship, q)
+                    _goHome(ship, rec)
+                end
             end
         else
             local q = _hear(ship, sources)

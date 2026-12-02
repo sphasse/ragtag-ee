@@ -54,10 +54,17 @@ T.step("gone quiet: it searches where it lost us", function()
     listen()
     T.eq("lost: patrolling", rec().state, "patrolling")
     T.check("lost: not attacking", hollow:getOrder() ~= "Attack", hollow:getOrder())
+    T.eq("lost: a loop", #rec().route, 4)
+    -- It searches where IT lost us, on the far side: never closer to the ship than it was.
+    local hx, hy = hollow:getPosition()
+    local ax, ay = A:getPosition()
+    local lost_d = math.sqrt((hx - ax) ^ 2 + (hy - ay) ^ 2)
     local p = rec().post
-    T.check("lost: its new beat is where it last heard us",
-        math.abs(p[1] - (X + 5 * U)) < 100 and math.abs(p[2] - Y) < 100, p[1] .. "," .. p[2])
-    T.eq("lost: a loop round it", #rec().route, 4)
+    T.check("lost: its beat is beyond it, away from the ship", p[1] < hx, p[1] .. " vs " .. hx)
+    for i, pt in ipairs(rec().route) do
+        local d = math.sqrt((pt[1] - ax) ^ 2 + (pt[2] - ay) ^ 2)
+        T.check("lost: loop point " .. i .. " no closer than it was", d >= lost_d - 50, d .. " vs " .. lost_d)
+    end
     hollow:setPosition(X, Y)
 end)
 
@@ -120,7 +127,11 @@ T.step("the patrol resumes", function()
     local r = HUNT.listeners[saved.pat]
     T.eq("patrol: patrolling again", r.state, "patrolling")
     T.check("patrol: not attacking", saved.pat:getOrder() ~= "Attack", saved.pat:getOrder())
-    T.check("patrol: a new loop where it lost us", math.abs(r.post[1] - (X + 6 * U)) < 100, r.post[1])
+    local hx, hy = saved.pat:getPosition()
+    local ax, ay = A:getPosition()
+    local dh = math.sqrt((hx - ax) ^ 2 + (hy - ay) ^ 2)
+    local dp = math.sqrt((r.post[1] - ax) ^ 2 + (r.post[2] - ay) ^ 2)
+    T.check("patrol: a new loop where it lost us, on the far side", dp > dh + HUNT.cfg.search_u * U - 300, dp .. " vs " .. dh)
     saved.pat:destroy()
 end)
 

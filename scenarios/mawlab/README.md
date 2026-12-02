@@ -25,9 +25,10 @@ nebulae in it. Nothing is saved.
    nebula) from the moment they launch, and they burn out after 150 s. A Hollow ship a decoy flies past within
    10U turns and follows it to where it stops, and kills it there. They still scan as usual.
 4. **Heard?** The ship log says "[Science] Hollow 12 has turned toward us. It heard us." A hunter chases while
-   you are inside your ring. Once you are out of it (a second's listen), it loses you and patrols a 2U loop round
-   where it last heard you, from then on: so you can herd the Hollow, with the ship or a decoy, away from your
-   path. Release the beacon, lead them off or go quiet, and come back for it.
+   you are inside your ring. Once you are out of it (a second's listen), it loses you, breaks off where it is and
+   patrols a 2U loop on its far side from you, never coming closer than where it lost you, from then on (a decoy
+   that burns out: round where it last heard it): so you can herd the Hollow, with the ship or a decoy, away from
+   your path. Release the beacon, lead them off or go quiet, and come back for it.
 5. **Deploy.** The heart is marked on every radar ("Release point", the field's centre) with a dotted 5U circle
    round it, and the info line gives the beacon's distance to it ("Lullaby: 14.2U from the heart (need 5)").
    Release the beacon within 5U, dock and hail it: "Start the broadcast" (further out, it explains and won't). 20 seconds later it spreads on its

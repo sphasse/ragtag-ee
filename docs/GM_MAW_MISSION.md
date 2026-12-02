@@ -62,7 +62,9 @@ one of the Maw's asteroids; the verse's Maw Hollow (and platforms) removed; the 
 The field patrols and listens (HUNT): a ship is heard within a radius that grows with its energy draw (6U at 120
 energy a minute), shown inside the Maw (and 10U outside) as two lines on Engineering, Helm, Science and Single Pilot
 ("EM output", "Detected within") and an amber ring of dots round the ship. Nebulae muffle it. A hunter chases while
-the ship is inside its ring and patrols round where it lost it (the crew herds them). Decoy probes are heard within
+the ship is inside its ring; the first listen (once a second) it is outside, the hunter breaks off where it is and
+patrols a 2U loop on its far side from the ship, never closer than where it lost it (the crew herds them; a decoy
+that burns out: round where it was last heard). Missiles already fired still fly home. Decoy probes are heard within
 10U and burn out after 150 s.
 
 The heart is marked on every radar: a blue **Release point** at the Maw's centre (156, 109) U, with a dotted 5U
@@ -207,7 +209,9 @@ moved to an arc just outside its edge (`verse/extensions/lastchance_defense.lua`
   the crew nothing to do for minutes: the samples are now taken while it spreads (Lullaby hails as it starts).
   The wake's warm swirl hid the ships under it on Relay and Science: it is see-through now (`CURE.cfg.wake_color`
   alpha 90). The end had no payoff with the people who built Lullaby: the Works now hail and throw a party at
-  Hob's, with 2,000 cr left over from Lullaby's budget.
+  Hob's, with 2,000 cr left over from Lullaby's budget. Hollow didn't strictly drop off outside the ring: a hunter
+  that lost the ship searched round the ship's last heard position, so a crew that went quiet in place had it fly
+  straight back into earshot. It now searches beyond where it lost the ship (`HUNT`'s `_lostAt`).
 
 ### Testing
 
