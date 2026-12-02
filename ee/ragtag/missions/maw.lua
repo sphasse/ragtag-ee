@@ -87,6 +87,9 @@ end
 local function _st() return MISSIONS._state["maw"] end
 local function _phase() return MISSIONS._cur_phase["maw"] end
 
+local _WORDS = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
+local function _word(n) return _WORDS[n] or tostring(n) end
+
 local function _cr(n)
     local s = tostring(math.floor(n))
     while true do
@@ -443,9 +446,12 @@ _lullabyComms = function(src, tgt)
                 .. "for it.\n\nNext: get clear and watch. It spreads on its own.",
                 math.max(0, math.ceil(st.unfold_at - getScenarioTime()))))
         else
-            setCommsMessage(string.format("Lullaby: broadcasting, %d%% strength, %d ships asleep.\n\n"
-                .. "Next: once it is at full strength, deep scan %d sleeping ships so it can tune the wake to them.",
-                math.floor(CURE.progress() * 100), CURE.state.slept or 0, CURE.cfg.samples))
+            local n, need = CURE.samples(), CURE.cfg.samples
+            setCommsMessage(string.format("Lullaby: broadcasting, %d%% strength, %d ships asleep.\n\n", math.floor(CURE.progress() * 100),
+                CURE.state.slept or 0) .. (n < need
+                and string.format("Next: fully scan %s sleeping Hollow (they read as the Pale Sun now) to prepare for the next "
+                    .. "step: tuning the wake to them. %d so far.", _word(need), n)
+                or string.format("%d sleepers sampled: enough. Next: once it is at full strength, dock with it to wake them.", n)))
         end
         return
     end
@@ -677,8 +683,8 @@ ARC.briefing("maw_job", {
             "THE STEPS (Anton Marchetti)",
             "1. Tow it in. The Hollow hunt by electromagnetic output: Engineering shows the ship's EM output and how far it carries, and the radar a ring. Power down, drop shields, use the nebulae. " .. M.PROBES .. " decoy probes (Relay): every Hollow that hears one goes after it. Lullaby does not restock them; Lastchance does.",
             "2. Release it within " .. CURE.cfg.release_u .. "U of the Maw's heart (the release point on your radar), dock, and start the broadcast. It unfolds in " .. M.UNFOLD_SECS .. " seconds and spreads on its own; everything it reaches falls asleep.",
-            "3. At full strength, deep scan " .. CURE.cfg.samples .. " sleeping ships.",
-            "4. Dock again and wake them.",
+            "3. While it spreads, deep scan " .. CURE.cfg.samples .. " sleeping ships (open comms with Lullaby for updates).",
+            "4. At full strength, dock again and wake them.",
             "",
             "IF IT GOES WRONG",
             "Release Lullaby anywhere, retreat, restock, and come back for it: it stays where you left it. If it is lost, the Works build another for " .. _cr(M.REBUILD_COST) .. " cr.",
@@ -833,12 +839,21 @@ M.phases.broadcast = {
             if now >= st.unfold_at then
                 st.unfold_at = nil
                 CURE.start(st.lullaby)
-                ARC.log("[Lullaby] Broadcasting. Watch the sky.", "#80FFC0")
-                RT.setObjective("Let it spread", true, "maw")
+                -- The spread takes minutes: the crew samples the sleepers meanwhile (scans count from when a ship
+                -- fell asleep, so the ones it reaches first can be scanned at once).
+                local text = "Lullaby: broadcasting. Open comms with me for updates.\n\nFully scan " .. _word(CURE.cfg.samples)
+                    .. " sleeping Hollow to prepare for the next step."
+                if not ARC.hail(st.lullaby, text) then ARC.log("[Lullaby] " .. text, "#80FFC0") end
+                RT.setObjective("Deep scan " .. CURE.cfg.samples .. " sleepers", true, "maw")
             end
             return
         end
         CURE.tick(now)
+        if not st.told_samples and CURE.samples() >= CURE.cfg.samples then
+            st.told_samples = true
+            ARC.log("[Lullaby] Enough samples. Once the broadcast is at full strength, dock with Lullaby to wake them.", "#80FFC0")
+            RT.setObjective("Let it spread", true, "maw")
+        end
         if CURE.progress() >= 1 then
             RT.flag("maw_full", true)
             MISSIONS.phase("maw", "sample")
@@ -854,6 +869,12 @@ M.phases.sample = {
         if RT.valid(st.lullaby) then st.lullaby:setCanBeDestroyed(false) end
         HUNT.setShown(false)
         st.told_samples = false
+        if CURE.samples() >= CURE.cfg.samples then   -- sampled while it spread
+            st.told_samples = true
+            ARC.log("[Lullaby] Full strength, and enough samples. Dock with Lullaby to wake them.", "#80FFC0")
+            RT.setObjective("Dock: wake them", true, "maw")
+            return
+        end
         ARC.log("[Lullaby] Full strength. To wake them it needs deep scans of " .. CURE.cfg.samples .. " sleeping ships.", "#80FFC0")
         RT.setObjective("Deep scan " .. CURE.cfg.samples .. " sleepers", true, "maw")
     end,
@@ -1021,7 +1042,7 @@ M.gm_actions = {
         CURE.state.elapsed = CURE.cfg.secs
         CURE.state.next_draw = 0
     end},
-    {label = "Take samples", phases = {"sample"}, fn = function(st)
+    {label = "Take samples", phases = {"broadcast", "sample"}, fn = function(st)
         local p = ARC.player()
         if not p then return end
         local n = 0

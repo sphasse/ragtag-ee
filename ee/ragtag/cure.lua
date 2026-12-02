@@ -63,7 +63,8 @@ CURE.cfg = CURE.cfg or {
     dormant     = "Pale Sun",           -- and what it becomes (verse.lua: enemy of nobody)
     samples     = 3,                    -- sleepers fully scanned (after they fell asleep) before the wake
     wake_secs   = 120,                  -- seconds for the wake to clear the broadcast, inside out
-    wake_color  = {255, 200, 120, 255}, -- the swirl over the cleared area while the wake spreads
+    wake_color  = {255, 200, 120, 90},  -- the swirl over the cleared area while the wake spreads: drawn plain
+                                        -- (tinted), so it is see-through (alpha) or it hides the ships under it
     release_u   = 5,                    -- the beacon must be released within this of the heart to start
     heart_color = {140, 200, 255, 255}, -- the heart's marker and its release circle
     heart_dots  = 24,

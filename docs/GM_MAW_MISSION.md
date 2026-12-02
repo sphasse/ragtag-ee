@@ -95,12 +95,18 @@ in the release circle): the sky turns, Relay and Science get a green fill, a swi
 reaches falls asleep (the **Pale Sun** faction, enemy of nobody; hailed: "No response."). Hollow chasing the crew
 outside its reach (out of the Maw) stay Hollow. Lost here: the sleepers wake up Hollow again, back to the hook.
 
+The spread takes minutes, so the crew samples while it goes. As it starts Lullaby hails: "Lullaby: broadcasting.
+Open comms with me for updates. Fully scan three sleeping Hollow to prepare for the next step." (objective "Deep
+scan 3 sleepers"; hailing Lullaby gives its strength, the sleepers and the scans so far; a ship counts once it is
+asleep). With three: "Enough samples. Once the broadcast is at full strength, dock with Lullaby to wake them."
+(objective "Let it spread").
+
 ### Sample
 
-Full strength: the EM readout and ring go; Lullaby can no longer be hurt. "To wake them it needs deep scans of 3
-sleeping ships." (objective "Deep scan 3 sleepers"; hailing Lullaby gives the count; only scans made since they fell
-asleep count). Then "Enough
-samples. Dock with Lullaby to wake them." (objective "Dock: wake them"); docked: **Wake them** → wake.
+Full strength: the EM readout and ring go; Lullaby can no longer be hurt. With the scans already taken: "Full
+strength, and enough samples. Dock with Lullaby to wake them." Otherwise "To wake them it needs deep scans of 3
+sleeping ships." (objective "Deep scan 3 sleepers"), then "Enough samples. Dock with Lullaby to wake them."
+(objective "Dock: wake them"); docked: **Wake them** → wake.
 
 ### Wake
 
@@ -139,7 +145,7 @@ Helpers, shown only in their phase:
 - **Lullaby → heart** (haul): Lullaby 2U from the heart, off the tow, the ship beside it.
 - **Start broadcast** (haul): skips the 5U rule and the dock.
 - **Full strength** (broadcast): the broadcast at 100% now.
-- **Take samples** (sample): three sleepers scanned.
+- **Take samples** (broadcast, sample): three sleepers scanned.
 - **Wake all now** (wake): the wake done now.
 - **Lose Lullaby** (haul, broadcast): as if it were destroyed.
 
@@ -189,7 +195,10 @@ moved to an arc just outside its edge (`verse/extensions/lastchance_defense.lua`
   whole field vanish; it now stands down. Field deaths are logged (`[MAW] field ship ... destroyed by ...`).
 - History (2026-12-02, playtest): the sample asked for five deep scans of sleepers; with everything asleep it is
   no challenge, just a task, so it is three (`CURE.cfg.samples`). Lullaby unfolding now draws every Hollow still
-  awake to her (`HUNT.lure`). Marchetti's briefing was split, with Quill briefing on the Hollow.
+  awake to her (`HUNT.lure`). Marchetti's briefing was split, with Quill briefing on the Hollow. The spread left
+  the crew nothing to do for minutes: the samples are now taken while it spreads (Lullaby hails as it starts).
+  The wake's warm swirl hid the ships under it on Relay and Science: it is see-through now (`CURE.cfg.wake_color`
+  alpha 90).
 
 ### Testing
 
