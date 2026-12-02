@@ -711,7 +711,7 @@ function P.init(st)
     if RUMORS and RUMORS.add then
         RUMORS.removeCategory("PIT")
         for i, text in ipairs(PIT.RUMORS) do
-            RUMORS.add({id = "pit_rumor_" .. i, text = text, priority = 3, category = "PIT"})
+            RUMORS.add({id = "pit_rumor_" .. i, text = text, priority = 1, category = "PIT"})
         end
     end
 end

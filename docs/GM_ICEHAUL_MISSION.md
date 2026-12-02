@@ -30,7 +30,7 @@ hook ─► haul ─► done (delivered | lost)
 
 ### Hook
 
-**Seed rumor** at Independent ports (priority 3): "Hob's Landing is paying for ice. A comet broke up
+**Seed rumor** at Independent ports (priority 2, the seed tier): "Hob's Landing is paying for ice. A comet broke up
 passing Kestrel, and the Landing's reclaimers are failing. Nobody out here owns a tow rig, but they'll
 fit you one." Hearing it sets the objective **"Hob's Landing"**.
 

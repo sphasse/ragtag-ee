@@ -625,7 +625,7 @@ M.phases.broadcast = {
 MISSIONS.register(M)
 
 -- Inject background lore rumors about Concord accounting irregularities.
--- These cycle through the normal rumor pool (priority 1, recycled) as long as
+-- These cycle through the background tier (priority 0, recycled) as long as
 -- the witness arc hasn't been completed. Removed in M.resolve when arc is done.
 local _BACKGROUND_RUMORS = {
     "Heard Concord supply shipments to the Border don't match the manifests. Auditors found a discrepancy but nobody's saying how big.",
@@ -640,5 +640,5 @@ local _BACKGROUND_RUMORS = {
     "Someone leaked partial Concord budget files to the independent net. Numbers don't match official reports by 40 million credits. Files disappeared an hour later.",
 }
 for _, text in ipairs(_BACKGROUND_RUMORS) do
-    RUMORS.add({ text = text, priority = 1, category = "WITNESS_BACKGROUND" })
+    RUMORS.add({ text = text, priority = 0, category = "WITNESS_BACKGROUND" })
 end

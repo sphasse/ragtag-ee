@@ -35,7 +35,7 @@ hook ─► approach ─► run ─► done (delivered | spoiled | lost)
 
 ### Hook
 
-**Seed rumors** at Independent ports, from the moment it starts (priority 3, mixed into the normal
+**Seed rumors** at Independent ports, from the moment it starts (priority 2, the seed tier, mixed into the normal
 news):
 - "Tamsin Hollow's turning ships away. Some fever in the farm crews, and it's spreading."
 - "The Concord makes the cure for that Tamsin fever. Keeps it in the medical depot at Ostia, they

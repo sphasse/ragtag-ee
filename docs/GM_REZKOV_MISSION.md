@@ -208,7 +208,7 @@ same threshold).
 
 ### Rumors
 
-- `REZKOV_SEED` (priority 3): loaded while the arc waits (`M.on_load` / `M.on_unload`).
+- `REZKOV_SEED` (priority 2, the seed tier): loaded while the arc waits (`M.on_load` / `M.on_unload`).
 - `REZKOV_HOOK` (priority 5): added in the hook phase, removed on its exit. They are the only way to
   find Thresh; no job or objective replaces them.
 

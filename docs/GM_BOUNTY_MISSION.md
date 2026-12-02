@@ -34,7 +34,7 @@ hook ─► hunt ─► deliver ─► done (bounty | released | lost)
 
 ### Hook
 
-**Seed rumors** at Independent ports, from the moment it starts (priority 3, mixed into the news):
+**Seed rumors** at Independent ports, from the moment it starts (priority 2, the seed tier, mixed into the news):
 - "There's a guild bounty posted at Dustmote Salvage. Some bookkeeper ran off with a payroll. Alive
   only, they say." Hearing this one sets the objective **"Bounty at Dustmote"**.
 - "A ship went into the Deep Shroud last week with two gunships riding along. Nobody takes an escort

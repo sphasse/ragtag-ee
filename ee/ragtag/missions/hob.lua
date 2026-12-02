@@ -751,7 +751,7 @@ function M.on_load(st)
     RUMORS.removeCategory("HOB_SEED")
     if RT.flag("hob_arc_done") then return end
     for _, text in ipairs(_SEED_RUMORS) do
-        RUMORS.add({text = text, priority = 3, category = "HOB_SEED"})
+        RUMORS.add({text = text, priority = 2, category = "HOB_SEED"})
     end
 end
 

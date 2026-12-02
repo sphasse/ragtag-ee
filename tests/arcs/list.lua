@@ -57,7 +57,7 @@ T.step("hook", function()
     local c = RUMORS.chances("Independent")
     local p = 0
     for _, x in ipairs(RUMORS._injected) do if x.category == "LIST_HOOK" then p = p + (c[x.id] or 0) end end
-    T.check("hook: about one ask in three at an Independent port", p > 0.2 and p < 0.5, p)
+    T.check("hook: most asks at an Independent port (the lead tier weighs 21), not every one", p > 0.35 and p < 0.8, p)
     r.on_heard()
     T.eq("hook: hearing it sets the objective", RT.objectives.list, "Lastchance: Sauvola")
 end)

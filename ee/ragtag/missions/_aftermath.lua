@@ -13,8 +13,8 @@
 -- brings its news back.
 --
 -- Rumors that need two arcs go here too: give the entry a condition on both arcs' flags.
--- All entries are priority 3 (seed tier): they share the rumor cooldown and rotate with the
--- background pool; never use a hook priority (>= 4) for news, it drowns out everything else.
+-- All entries are priority 3 (news tier, weight 13: above arc seeds): they share the rumor cooldown with
+-- the other weighted tiers; never use a hook priority (>= 5) for news, it drowns out everything else.
 
 AFTERMATH = AFTERMATH or {}
 

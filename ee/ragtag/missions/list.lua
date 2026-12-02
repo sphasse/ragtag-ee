@@ -321,10 +321,10 @@ M.HOOK_TEXTS = {
         .. "Been doing it for twenty years, they say.",
 }
 
--- Lead tier (4, RUMORS): mixed in with the chatter under the same cooldown, not told on every ask like a hook
--- (a hook would crowd out every other rumor until acted on), but weighted well above the pool: with three,
--- about one ask in three at an Independent port turns one up. (A seed, 3, was about 1 in 80: a playtest
--- found the List too easy to miss once the Maw waited on it.)
+-- Lead tier (4, RUMORS, weight 21): drawn with the other tiers under the same cooldown, not told on every
+-- ask like a hook (a hook would crowd out every other rumor until acted on), but the heaviest tier: against
+-- the background alone 21/29, about 72% of asks at an Independent port; less while seeds or news are loaded.
+-- (As a seed it was about 1 in 80: a playtest found the List too easy to miss once the Maw waited on it.)
 local function _hookRumor()
     RUMORS.removeCategory("LIST_HOOK")
     for _, text in ipairs(M.HOOK_TEXTS) do

@@ -25,8 +25,9 @@ Where it sits in the campaign:
 ## Triggers
 
 - The Boneyard arc finished (`boneyard_arc_done`). Starts on its own.
-- Three rumors at Independent ports, at the **lead** tier (priority 4: mixed in with the others under the same
-  cooldown, but weighted well above them: about one ask in three turns one up), e.g. "Lastchance's stationmaster is
+- Three rumors at Independent ports, at the **lead** tier (priority 4: drawn with the others under the same
+  cooldown, but the heaviest tier, weight 21: about 72% of asks against the background alone, less while
+  seeds or news are loaded), e.g. "Lastchance's stationmaster is
   paying for scans of Hollow ships. Don't ask her why." Hearing one sets the objective "Lastchance: Sauvola". A hook
   being told at that port (another arc's lead) still crowds them out.
 - Docked at Lastchance, the List is offered whether or not a rumor was heard.
@@ -121,7 +122,8 @@ Mission Briefings → Sauvola's list. Achievement: **Next of Kin** (hidden).
   names it. Scans are recorded when they happen, so a ship destroyed before the crew gets home still counts.
 - Rumor category `LIST_HOOK` (three texts, `M.HOOK_TEXTS`, priority 4, the lead tier, the hook phase only: a
   priority-5 hook would replace every other rumor until acted on, too much for a side mission). It was one seed
-  (priority 3, about 1 ask in 80) until the Maw started waiting on a List report (2026-12-02).
+  (priority 3, about 1 ask in 80) until the Maw started waiting on a List report (2026-12-02). Rumors are drawn
+  by tier weight since 2026-12-02 (`RUMORS.TIER_WEIGHTS`).
 - Ships the Lullaby has woken are not recorded (they are scanned for everyone), except the Kittiwake.
 - History: designed 2026-12-01 (`scenarios/sandbox/plan.md`, "The List"), replacing an earlier, longer Sauvola thread.
   Playtest 2026-12-02: with a List job open through the finale, Sauvola only read the list at the report (the thanks

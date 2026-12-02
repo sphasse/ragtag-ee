@@ -214,9 +214,9 @@ local function _seedRumors()
     RUMORS.removeCategory("BOUNTY_SEED")
     if RT.flag("bounty_briefed") then return end
     for _, text in ipairs(_SEEDS) do
-        RUMORS.add({text = text, priority = 3, faction = "Independent", category = "BOUNTY_SEED"})
+        RUMORS.add({text = text, priority = 2, faction = "Independent", category = "BOUNTY_SEED"})
     end
-    RUMORS.add({text = _NOTICE_RUMOR, priority = 3, faction = "Independent", category = "BOUNTY_SEED",
+    RUMORS.add({text = _NOTICE_RUMOR, priority = 2, faction = "Independent", category = "BOUNTY_SEED",
         on_heard = function()
             if _active("hook") then RT.setObjective("Bounty at Dustmote", false, "bounty") end
         end})

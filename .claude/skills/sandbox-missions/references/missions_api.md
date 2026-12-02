@@ -604,7 +604,7 @@ don't, and the hook silently disappears.
 hook = {
     enter = function(st)
         RUMORS.removeCategory("MYARC_HOOK")  -- idempotent for GM re-entry
-        RUMORS.add({text = "...", priority = 5, category = "MYARC_HOOK"})  -- 5 = actionable hook; 3 = background seed (see Rumor tiers)
+        RUMORS.add({text = "...", priority = 5, category = "MYARC_HOOK"})  -- 5 = actionable hook; 2 = seed (see Rumor tiers)
     end,
     exit = function(st)
         RUMORS.removeCategory("MYARC_HOOK")  -- phase transitions always run exit
@@ -699,11 +699,25 @@ condition false) clears the mark.
   only lives in `st`, as the Boneyard does with `boneyard_fleet_beaten`), and `AFTERMATH.sync()` in `M.resolve`.
 - News that needs two arcs: one entry whose condition reads both arcs' flags. Don't check other arcs' flags inside
   an arc.
-- News is priority 3 (seed tier). Never a hook priority: a hook replaces every other rumor.
+- News is priority 3 (the news tier). Never a hook priority: a hook replaces every other rumor.
 - The arc's `M.gm_reset` still removes its `<ARC>_DONE` category; clearing its flags keeps it off.
 
 ## Rumor tiers (RUMORS.add priority)
 
-- **3 seed**: background foreshadowing, loaded from `M.on_load` while the arc waits for its trigger. Mixed into the normal "Any news?" rotation: each unheard seed is picked slightly more readily than each pool rumor (`RUMORS.SEED_WEIGHT` = 1.5 vs 1), subject to the 5-minute cooldown, each heard once before repeating. Harmless if never heard. (Priority 2 is treated the same.)
-- **4 lead**: a side mission's way in that should turn up soon but must not take over the news (The List). Drawn like a seed (the same cooldown, heard once before repeating, hidden while any hook is told at that port) but weighing `RUMORS.LEAD_WEIGHT` = 15 instead of 1.5: with the pool's 100+ rumors one lead is about 1 ask in 8, three about 1 in 3. Use several texts rather than a higher weight.
-- **5 hook** (anything >= 5): actionable lead, set in the hook phase. Bypasses the cooldown and replaces the background pool entirely; hooks of equal priority from different arcs are mixed, so give Phase II arcs the same priority and the crew hears every lead. Higher priority hides lower (a 6 would hide Rezkov's 5).
+Hooks (5+) are told on every ask. Below that, once the ship's 5-minute cooldown is up, a **tier** is drawn by its
+weight (`RUMORS.TIER_WEIGHTS`) among the tiers that have something to tell at that port, then a rumor in it
+(unheard ones first: each is heard once before any repeats). The weight belongs to the tier, not to each rumor:
+adding texts to a tier, or to the background pool, does not change how often the tier comes up.
+
+| Priority | Tier | Weight | Use | Against the background alone |
+|---|---|---|---|---|
+| 5+ | hook | (always) | an arc's actionable lead, set in the hook phase | 100% |
+| 4 | lead | 21 | a side mission's way in that should turn up soon (The List) | 72% |
+| 3 | news | 13 | what follows an arc's outcome (`AFTERMATH`) | 62% |
+| 2 | seed | 8 | foreshadowing loaded from `M.on_load` while the arc waits; harmless if never heard | 50% |
+| 1 | flavor | 5 | always-on color, a bit less likely than the background (the Pit) | 38% |
+| 0 | background | 8 | the pool (100+ lines, `RUMORS.pool`), and anything added at priority 0 | - |
+
+With several tiers in play each gets its weight over the sum: seeds, news and the background give 8/29, 13/29 and
+8/29. **Hooks**: equal-priority hooks from different arcs are mixed, so give Phase II arcs the same priority and the
+crew hears every lead; a higher priority hides a lower (a 6 would hide Rezkov's 5).

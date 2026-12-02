@@ -733,7 +733,7 @@ function M.on_load(st)
     RUMORS.removeCategory("CORSAIR_SEED")
     if RT.flag("corsair_ally") then _befriend() end   -- allied for good (re-applied each session)
     if RT.flag("corsair_arc_done") then return end
-    for _, t in ipairs(_SEED_RUMORS) do RUMORS.add({text = t, priority = 3, category = "CORSAIR_SEED"}) end
+    for _, t in ipairs(_SEED_RUMORS) do RUMORS.add({text = t, priority = 2, category = "CORSAIR_SEED"}) end
 end
 
 function M.on_unload(st)

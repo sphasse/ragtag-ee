@@ -172,7 +172,7 @@ local _SEED = "Hob's Landing is paying for ice. A comet broke up passing Kestrel
 local function _seedRumors()
     RUMORS.removeCategory("ICEHAUL_SEED")
     if RT.flag("icehaul_briefed") then return end
-    RUMORS.add({text = _SEED, priority = 3, faction = "Independent", category = "ICEHAUL_SEED",
+    RUMORS.add({text = _SEED, priority = 2, faction = "Independent", category = "ICEHAUL_SEED",
         on_heard = function()
             if _active("hook") then RT.setObjective("Hob's Landing", false, "icehaul") end
         end})

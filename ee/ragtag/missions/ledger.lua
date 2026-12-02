@@ -417,7 +417,7 @@ function M.on_load(st)
     RUMORS.removeCategory("LEDGER_SEED")
     if RT.flag("ledger_arc_done") then return end
     for _, text in ipairs(_SEED_RUMORS) do
-        RUMORS.add({text = text, priority = 3, category = "LEDGER_SEED"})
+        RUMORS.add({text = text, priority = 2, category = "LEDGER_SEED"})
     end
 end
 

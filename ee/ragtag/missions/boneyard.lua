@@ -388,8 +388,8 @@ end
 
 -- ── Lifecycle (waiting-for-trigger) ───────────────────────────────────────────
 -- Seed rumors: vague foreshadowing loaded as soon as the arc is enabled, before
--- its trigger is met. Priority 3 = seed tier (mixed into the normal rumor rotation,
--- slightly favoured over the pool; harmless if never heard). The actionable hooks
+-- its trigger is met. Priority 2 = seed tier (weight 8, even with the background pool:
+-- harmless if never heard). The actionable hooks
 -- (priority 5) live in the hook phase.
 
 local _SEED_RUMORS = {
@@ -585,7 +585,7 @@ end
 function M.on_load(st)
     RUMORS.removeCategory("BONEYARD_SEED")   -- idempotent
     for _, text in ipairs(_SEED_RUMORS) do
-        RUMORS.add({text = text, priority = 3, category = "BONEYARD_SEED"})
+        RUMORS.add({text = text, priority = 2, category = "BONEYARD_SEED"})
     end
     _injectSeedJobs()
 end

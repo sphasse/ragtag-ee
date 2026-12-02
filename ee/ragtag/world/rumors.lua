@@ -1,24 +1,26 @@
 -- ee/ragtag/world/rumors.lua
 -- Unified rumors system: background lore pool + injectable high-priority rumors.
 --
--- Background pool (priority 1): 100 strings, cycle through all before repeating.
+-- Background pool (priority 0): 100+ strings, cycle through all before repeating.
 --   Subject to per-source cooldown (RUMORS.COOLDOWN_SECONDS).
 --
 -- Injected rumors: added by missions/plugins via RUMORS.add().
 --   Persist until explicitly removed with RUMORS.remove() or RUMORS.removeCategory().
---   Two tiers:
---     priority 3    SEED   background foreshadowing, loaded while an arc waits for its
---                          trigger. Each unheard seed is picked slightly more readily than
---                          each pool rumor (RUMORS.SEED_WEIGHT, default 1.5 vs 1), subject to
---                          the normal cooldown, each heard once before any repeats. Safe to
---                          load early and never be heard. (Priority 2 behaves the same.)
---     priority 4    LEAD   a side mission's way in that should be heard soon, but not on every ask:
---                          drawn like a seed (the same cooldown, heard once before any repeats) but
---                          weighing RUMORS.LEAD_WEIGHT (15) instead of 1.5: with the pool's 100+ rumors,
---                          one lead is about 1 ask in 8, three about 1 in 3.
---     priority >= 5 HOOK   actionable quest leads (use 5). Bypass the cooldown and replace
---                          the pool entirely; equal-priority hooks from different arcs
---                          are mixed so the crew hears all of them and can choose.
+--
+-- How one "any news?" is answered:
+--   priority >= 5 HOOK   actionable quest leads (use 5). Told on every ask, cooldown or not, and
+--                        nothing below is told; the highest priority wins, equal-priority hooks
+--                        from different arcs are mixed so the crew hears all of them.
+--   otherwise, once the asker's cooldown is up, a TIER is drawn by its weight (RUMORS.TIER_WEIGHTS)
+--   among the tiers that have something to tell at that port, then a rumor in it (unheard ones
+--   first: each is heard once before any repeats). The weight is the tier's, not its rumors': how
+--   many rumors a tier holds (or how big the background pool is) does not change the odds.
+--     4  LEAD        21  a side mission's way in that should be heard soon (The List)
+--     3  NEWS        13  what follows an arc's outcome (AFTERMATH)
+--     2  SEED         8  an arc's foreshadowing while it waits for its trigger
+--     1  FLAVOR       5  always-on color, a little less likely than the background (the Pit)
+--     0  BACKGROUND   8  the pool (and any rumor added at priority 0)
+--   e.g. seeds and the background only: a seed 8/16 = 50% of asks; a lead and the background: 21/29.
 --
 -- API:
 --   RUMORS.add({id, text, priority, faction, category, once, on_heard})  -- returns the id
@@ -138,6 +140,25 @@ RUMORS.pool = {
 
 }
 
+-- ─── Tiers ────────────────────────────────────────────────────────────────────
+
+RUMORS.HOOK_PRIORITY     = 5   -- priority >= this is a hook (told on every ask)
+RUMORS.SEED_MAX_PRIORITY = 4   -- priority <= this is drawn by tier weight
+RUMORS.LEAD_PRIORITY     = 4
+RUMORS.NEWS_PRIORITY     = 3
+RUMORS.SEED_PRIORITY     = 2
+RUMORS.FLAVOR_PRIORITY   = 1
+RUMORS.BACKGROUND_PRIORITY = 0
+-- A tier's pick weight (not per rumor): 0 is the background pool.
+RUMORS.TIER_WEIGHTS = {[0] = 8, [1] = 5, [2] = 8, [3] = 13, [4] = 21}
+
+-- A priority as stored: a whole number, below 0 is 0, a hook (5+) is kept as given.
+function RUMORS.tierOf(priority)
+    local p = math.floor(tonumber(priority) or 0)
+    if p < 0 then return 0 end
+    return p
+end
+
 -- ─── Injected rumors ──────────────────────────────────────────────────────────
 
 RUMORS._injected = RUMORS._injected or {}
@@ -149,7 +170,7 @@ function RUMORS.add(r)
     RUMORS._injected[#RUMORS._injected + 1] = {
         id       = id,
         text     = r.text,
-        priority = r.priority or 1,
+        priority = RUMORS.tierOf(r.priority),
         faction  = r.faction,   -- nil = any source faction
         category = r.category,  -- nil = uncategorized; use e.g. "START_WITNESS_MISSION"
         once     = r.once,      -- true = removed after it has been told once
@@ -267,34 +288,56 @@ RUMORS.no_news = {
 --   callsign     : player ship callsign (used for cooldown tracking)
 --   source_faction: faction of the NPC being hailed (nil = any)
 --
--- Hooks (priority >= 5) bypass the cooldown; seeds (2-3), leads (4) and the background pool share it.
-RUMORS.SEED_MAX_PRIORITY = 4   -- priority <= this is drawn with the pool (seed or lead); above it is a hook
-RUMORS.LEAD_PRIORITY     = 4
-RUMORS.SEED_WEIGHT       = 1.5 -- pick weight of each unheard seed; each pool rumor weighs 1
-RUMORS.LEAD_WEIGHT       = 15  -- pick weight of each unheard lead
+-- Hooks (priority >= 5) bypass the cooldown; every weighted tier (0-4) shares it.
+RUMORS._heard = RUMORS._heard or {}  -- id -> true: a weighted rumor already told (tiers 1-4)
 
--- A seed's or lead's pick weight.
-function RUMORS.weight(r)
-    return r.priority == RUMORS.LEAD_PRIORITY and RUMORS.LEAD_WEIGHT or RUMORS.SEED_WEIGHT
-end
-RUMORS._heard            = RUMORS._heard or {}  -- id -> true (seed already delivered)
+local function _hears(r, faction) return r.faction == nil or r.faction == faction end
 
--- Pick a seed this source faction can hear, preferring ones not yet heard.
--- Returns nil when there are none.
-local function _freshSeeds(source_faction)
-    local pool, fresh = {}, {}
+-- The hooks told at a port of `faction`: the highest priority's, or nil when there are none.
+local function _hooks(faction)
+    local best, tier = nil, {}
     for _, r in ipairs(RUMORS._injected) do
-        if r.priority >= 2 and r.priority <= RUMORS.SEED_MAX_PRIORITY
-           and (r.faction == nil or r.faction == source_faction) then
-            pool[#pool + 1] = r
-            if not RUMORS._heard[r.id] then fresh[#fresh + 1] = r end
+        if r.priority >= RUMORS.HOOK_PRIORITY and _hears(r, faction) then
+            if not best or r.priority > best then best, tier = r.priority, {r}
+            elseif r.priority == best then tier[#tier + 1] = r end
         end
     end
-    if #fresh == 0 and #pool > 0 then
-        for _, r in ipairs(pool) do RUMORS._heard[r.id] = nil end  -- all heard: start over
-        fresh = pool
+    return best and tier or nil
+end
+
+-- What each weighted tier can tell at a port of `faction`: {tier -> rumors to draw from}, the unheard
+-- ones, or all of them once all are heard (`reset[tier]`: they come round again). Tier 0 lists only
+-- rumors injected at priority 0; the background pool is drawn with them (it cycles on its own).
+local function _tiers(faction)
+    local all, fresh, reset = {}, {}, {}
+    for _, r in ipairs(RUMORS._injected) do
+        local t = r.priority
+        if t <= RUMORS.SEED_MAX_PRIORITY and _hears(r, faction) then
+            all[t] = all[t] or {}
+            table.insert(all[t], r)
+            if t == 0 or not RUMORS._heard[r.id] then
+                fresh[t] = fresh[t] or {}
+                table.insert(fresh[t], r)
+            end
+        end
     end
-    return fresh
+    for t, list in pairs(all) do
+        if not fresh[t] then fresh[t], reset[t] = list, true end
+    end
+    return fresh, reset
+end
+
+-- The weight of every tier in play (one with something to tell): {tier -> weight}, and their total.
+local function _weights(fresh)
+    local w, total = {}, 0
+    for t = 0, RUMORS.SEED_MAX_PRIORITY do
+        local n = #(fresh[t] or {}) + (t == 0 and #RUMORS.pool or 0)
+        if n > 0 then
+            w[t] = RUMORS.TIER_WEIGHTS[t] or 0
+            total = total + w[t]
+        end
+    end
+    return w, total
 end
 
 local function _told(r)
@@ -304,90 +347,76 @@ local function _told(r)
     end
 end
 
+local function _tell(r)
+    if r.once then RUMORS.remove(r.id) end
+    _told(r)
+    return r.text
+end
+
 function RUMORS.get(callsign, source_faction)
     if WORLD and not WORLD.isEnabled("rumors") then return nil end
-    -- Hooks (priority > SEED_MAX_PRIORITY) matching the source faction
-    local high = {}
-    for _, r in ipairs(RUMORS._injected) do
-        if r.priority > RUMORS.SEED_MAX_PRIORITY then
-            if r.faction == nil or r.faction == source_faction then
-                high[#high + 1] = r
-            end
-        end
-    end
+    local hooks = _hooks(source_faction)
+    if hooks then return _tell(hooks[math.random(#hooks)]) end
 
-    if #high > 0 then
-        -- Pick from the highest priority tier available
-        local best = 0
-        for _, r in ipairs(high) do
-            if r.priority > best then best = r.priority end
-        end
-        local tier = {}
-        for _, r in ipairs(high) do
-            if r.priority == best then tier[#tier + 1] = r end
-        end
-        local chosen = tier[math.random(#tier)]
-        if chosen.once then RUMORS.remove(chosen.id) end
-        _told(chosen)
-        return chosen.text
-    end
-
-    -- Seeds and the background pool share the cooldown
+    -- Every weighted tier shares the cooldown
     local now  = getScenarioTime and getScenarioTime() or 0
     local last = RUMORS._cooldowns[callsign]
     if last and (now - last) < RUMORS.COOLDOWN_SECONDS then
         return RUMORS.no_news[math.random(#RUMORS.no_news)]
     end
     RUMORS._cooldowns[callsign] = now
-    -- Weighted draw: every unheard seed and lead (by its weight) vs every background rumor.
-    local fresh = _freshSeeds(source_faction)
-    local seed_w = 0
-    for _, r in ipairs(fresh) do seed_w = seed_w + RUMORS.weight(r) end
-    local roll = math.random() * (seed_w + #RUMORS.pool)
-    if seed_w > 0 and roll < seed_w then
-        local chosen = fresh[#fresh]
-        for _, r in ipairs(fresh) do
-            roll = roll - RUMORS.weight(r)
-            if roll < 0 then chosen = r; break end
+
+    -- A tier by its weight, then a rumor in it.
+    local fresh, reset = _tiers(source_faction)
+    local w, total = _weights(fresh)
+    if total <= 0 then return RUMORS.no_news[math.random(#RUMORS.no_news)] end
+    local roll, tier = math.random() * total, nil
+    for t = RUMORS.SEED_MAX_PRIORITY, 0, -1 do
+        if w[t] and w[t] > 0 then
+            tier = t
+            roll = roll - w[t]
+            if roll < 0 then break end
         end
-        RUMORS._heard[chosen.id] = true
-        if chosen.once then RUMORS.remove(chosen.id) end
-        _told(chosen)
-        return chosen.text
     end
-    return _nextBackground()
+    if tier == 0 then
+        local injected = fresh[0] or {}
+        local i = math.random(#injected + #RUMORS.pool)
+        if i > #injected then return _nextBackground() end
+        return _tell(injected[i])
+    end
+    local list = fresh[tier]
+    if reset[tier] then for _, r in ipairs(list) do RUMORS._heard[r.id] = nil end end
+    local chosen = list[math.random(#list)]
+    RUMORS._heard[chosen.id] = true
+    return _tell(chosen)
 end
 
 -- ─── What the GM sees: who could hear what, and how likely ────────────────────
 
 -- The chance of each rumor on one "any news?" at a station (or freighter) of `faction`, once the asker's
--- cooldown is up. Returns {id -> chance}, the background pool's chance, and whether hooks are in play
--- there (a hook is told on every ask, cooldown or not, and keeps seeds and the pool from being told).
+-- cooldown is up. Returns {id -> chance}, the background pool's chance, whether hooks are in play there
+-- (a hook is told on every ask, cooldown or not, and keeps every tier below from being told), and
+-- {tier -> chance} for the weighted tiers in play.
 function RUMORS.chances(faction)
-    local out = {}
-    local best, tier = nil, {}
-    for _, r in ipairs(RUMORS._injected) do
-        if r.priority > RUMORS.SEED_MAX_PRIORITY and (r.faction == nil or r.faction == faction) then
-            if not best or r.priority > best then best, tier = r.priority, {r}
-            elseif r.priority == best then tier[#tier + 1] = r end
-        end
+    local out, by_tier = {}, {}
+    local hooks = _hooks(faction)
+    if hooks then
+        for _, r in ipairs(hooks) do out[r.id] = 1 / #hooks end
+        return out, 0, true, by_tier
     end
-    if best then
-        for _, r in ipairs(tier) do out[r.id] = 1 / #tier end
-        return out, 0, true
+    local fresh = _tiers(faction)
+    local w, total = _weights(fresh)
+    if total <= 0 then return out, 0, false, by_tier end
+    local pool = 0
+    for t, wt in pairs(w) do
+        local p = wt / total
+        by_tier[t] = p
+        local list = fresh[t] or {}
+        local n = #list + (t == 0 and #RUMORS.pool or 0)
+        for _, r in ipairs(list) do out[r.id] = p / n end
+        if t == 0 then pool = p * #RUMORS.pool / n end
     end
-    local pool, fresh = {}, {}
-    for _, r in ipairs(RUMORS._injected) do
-        if r.priority >= 2 and r.priority <= RUMORS.SEED_MAX_PRIORITY and (r.faction == nil or r.faction == faction) then
-            pool[#pool + 1] = r
-            if not RUMORS._heard[r.id] then fresh[#fresh + 1] = r end
-        end
-    end
-    if #fresh == 0 then fresh = pool end   -- all heard: they start over
-    local total = #RUMORS.pool
-    for _, r in ipairs(fresh) do total = total + RUMORS.weight(r) end
-    for _, r in ipairs(fresh) do out[r.id] = total > 0 and RUMORS.weight(r) / total or 0 end
-    return out, total > 0 and #RUMORS.pool / total or 0, false
+    return out, pool, false, by_tier
 end
 
 local function _pct(p)
@@ -419,10 +448,11 @@ function RUMORS.statusText()
     end
     table.sort(contexts)
     contexts[#contexts + 1] = false   -- any other faction
-    local chance, pool_chance = {}, {}
+    local chance, pool_chance, tier_chance = {}, {}, {}
     for _, f in ipairs(contexts) do
         local key = f or "other"
-        chance[key], pool_chance[key] = RUMORS.chances(f or "\0other")
+        local c, p, _, t = RUMORS.chances(f or "\0other")
+        chance[key], pool_chance[key], tier_chance[key] = c, p, t
     end
     local function ctxName(f) return f and (f .. " stations") or (#contexts > 1 and "other stations" or "every station") end
     -- "Independent stations 25% · other stations 33%", or one figure when it is the same everywhere it is told.
@@ -446,17 +476,24 @@ function RUMORS.statusText()
         if not by_pri[r.priority] then by_pri[r.priority] = {}; pris[#pris + 1] = r.priority end
         table.insert(by_pri[r.priority], r)
     end
-    if not by_pri[1] then by_pri[1] = {}; pris[#pris + 1] = 1 end
+    if not by_pri[0] then by_pri[0] = {}; pris[#pris + 1] = 0 end
     table.sort(pris, function(a, b) return a > b end)
 
+    local W = RUMORS.TIER_WEIGHTS
     local lines = {"RUMORS: what an \"any news?\" can turn up now (stations and freighters).",
-        "Hooks (priority 5+) are told on every ask, top priority first. Leads (4), seeds (2-3) and the background share a "
-        .. RUMORS.COOLDOWN_SECONDS .. " s cooldown per ship; the chance is per ask once it is up."}
+        "Hooks (priority 5+) are told on every ask, top priority first. Otherwise, once the ship's "
+        .. RUMORS.COOLDOWN_SECONDS .. " s cooldown is up, a tier is drawn by its weight among those with something "
+        .. "to tell there (4: " .. W[4] .. ", 3: " .. W[3] .. ", 2: " .. W[2] .. ", 1: " .. W[1] .. ", background 0: "
+        .. W[0] .. "), then a rumor in it, unheard ones first. Chances are per ask."}
+    local KIND = {[4] = "leads", [3] = "news", [2] = "seeds", [1] = "flavor", [0] = "background"}
     for _, pri in ipairs(pris) do
-        local kind = pri > RUMORS.SEED_MAX_PRIORITY and "hooks"
-            or (pri == RUMORS.LEAD_PRIORITY and "leads" or (pri >= 2 and "seeds" or "background"))
         lines[#lines + 1] = ""
-        lines[#lines + 1] = string.format("Priority %d (%s)", pri, kind)
+        if pri >= RUMORS.HOOK_PRIORITY then
+            lines[#lines + 1] = string.format("Priority %d (hooks)", pri)
+        else
+            lines[#lines + 1] = string.format("Priority %d (%s, weight %d): %s", pri, KIND[pri], W[pri] or 0,
+                chanceLine(function(k) return tier_chance[k][pri] or 0 end))
+        end
         for _, r in ipairs(by_pri[pri]) do
             local where
             if r.faction then
@@ -471,25 +508,20 @@ function RUMORS.statusText()
             if #text > 90 then text = text:sub(1, 87) .. "..." end
             local tags = {}
             if r.once then tags[#tags + 1] = "told once" end
-            if pri >= 2 and pri <= RUMORS.SEED_MAX_PRIORITY and RUMORS._heard[r.id] then tags[#tags + 1] = "heard" end
-            local odds
-            if pri <= 1 then
-                odds = "only as background (priority 1 is not drawn)"
-            else
-                odds = chanceLine(function(k)
-                    if r.faction and k ~= r.faction then return nil end
-                    return chance[k][r.id] or 0
-                end)
-                if odds:find("^0%% per ask") then
-                    odds = pri > RUMORS.SEED_MAX_PRIORITY and "0%: a higher-priority hook is told instead"
-                        or "0%: hooks are told instead, or heard and waiting for the rest"
-                end
+            if pri >= 1 and pri <= RUMORS.SEED_MAX_PRIORITY and RUMORS._heard[r.id] then tags[#tags + 1] = "heard" end
+            local odds = chanceLine(function(k)
+                if r.faction and k ~= r.faction then return nil end
+                return chance[k][r.id] or 0
+            end)
+            if odds:find("^0%% per ask") then
+                odds = pri > RUMORS.SEED_MAX_PRIORITY and "0%: a higher-priority hook is told instead"
+                    or "0%: hooks are told instead, or heard and waiting for the rest"
             end
             lines[#lines + 1] = string.format("  [%s] %s. %s%s", r.category or "-", where, odds,
                 #tags > 0 and (" (" .. table.concat(tags, ", ") .. ")") or "")
             lines[#lines + 1] = "     \"" .. text .. "\""
         end
-        if pri == 1 then
+        if pri == 0 then
             lines[#lines + 1] = string.format("  <random> %d background rumors, any station. %s", #RUMORS.pool,
                 chanceLine(function(k) return pool_chance[k] end))
         end

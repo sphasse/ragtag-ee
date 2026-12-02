@@ -222,9 +222,9 @@ local function _seedRumors()
     RUMORS.removeCategory("HOLDOUT_SEED")
     if RT.flag("holdout_briefed") then return end
     for _, text in ipairs(_SEEDS) do
-        RUMORS.add({text = text, priority = 3, faction = "Independent", category = "HOLDOUT_SEED"})
+        RUMORS.add({text = text, priority = 2, faction = "Independent", category = "HOLDOUT_SEED"})
     end
-    RUMORS.add({text = _HIRING, priority = 3, faction = "Independent", category = "HOLDOUT_SEED",
+    RUMORS.add({text = _HIRING, priority = 2, faction = "Independent", category = "HOLDOUT_SEED",
         on_heard = function()
             if _active("hook") then RT.setObjective("Breaker's Claim", false, "holdout") end
         end})

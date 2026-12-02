@@ -87,10 +87,11 @@ end)
 
 -- ── Seeds: foreshadowing mixed into the chatter ──────────────────────────────
 T.step("seeds", function()
-    local weight = RUMORS.SEED_WEIGHT
-    RUMORS.SEED_WEIGHT = 1e9          -- a seed is always drawn when one is unheard
-    RUMORS.add({text = "SEED: one.", priority = 3, category = "TEST_SEED"})
-    RUMORS.add({text = "SEED: two.", priority = 3, category = "TEST_SEED"})
+    local W = RUMORS.TIER_WEIGHTS
+    local bg = W[0]
+    W[0] = 0                          -- no background: a seed is always drawn
+    RUMORS.add({text = "SEED: one.", priority = 2, category = "TEST_SEED"})
+    RUMORS.add({text = "SEED: two.", priority = 2, category = "TEST_SEED"})
     local a = RUMORS.get(fresh_source(), "Independent")
     local b = RUMORS.get(fresh_source(), "Independent")
     T.check("seed: both are heard before either repeats",
@@ -100,42 +101,92 @@ T.step("seeds", function()
     local src = fresh_source()
     RUMORS.get(src, "Independent")
     T.check("seed: seeds respect the cooldown (hooks do not)", is_no_news(RUMORS.get(src, "Independent")))
-    RUMORS.SEED_WEIGHT = 0
-    T.check("seed: with no weight only chatter is told", is_pool(RUMORS.get(fresh_source(), "Independent")))
-    RUMORS.SEED_WEIGHT = weight
+    W[0] = bg
+    local seed = W[2]
+    W[2] = 0
+    T.check("seed: with no tier weight only chatter is told", is_pool(RUMORS.get(fresh_source(), "Independent")))
+    W[2] = seed
     RUMORS.removeCategory("TEST_SEED")
 end)
 
--- ── Leads: a side mission's way in, likelier than a seed, never on every ask ──
+-- ── Tier weights: a tier's odds come from its weight, not from how many rumors it holds ──
+local function near(a, b) return math.abs(a - b) < 1e-9 end
+T.step("tier weights", function()
+    local W = RUMORS.TIER_WEIGHTS
+    T.check("weights: 4 > 3 > 2 = background > 1", W[4] > W[3] and W[3] > W[2] and W[2] == W[0] and W[1] < W[0])
+    local _, pool, hooks, tiers = RUMORS.chances("Independent")
+    T.check("weights: nothing injected, the background is every ask", near(pool, 1) and near(tiers[0], 1) and not hooks, pool)
+    RUMORS.add({id = "tw_seed", text = "SEED: tier two.", priority = 2, category = "TEST_TIER"})
+    local c
+    c, pool, _, tiers = RUMORS.chances("Independent")
+    T.check("weights: a seed and the background: 8 / (8 + 8)", near(tiers[2], 0.5) and near(c.tw_seed, 0.5), tiers[2])
+    for i = 1, 4 do RUMORS.add({text = "SEED: more " .. i, priority = 2, category = "TEST_TIER"}) end
+    c, pool, _, tiers = RUMORS.chances("Independent")
+    T.check("weights: five seeds are still half the asks", near(tiers[2], 0.5), tiers[2])
+    T.check("weights: shared within the tier", near(c.tw_seed, 0.1), c.tw_seed)
+    RUMORS.add({id = "tw_bg", text = "BACKGROUND: injected.", priority = 0, category = "TEST_TIER"})
+    c, pool, _, tiers = RUMORS.chances("Independent")
+    T.check("weights: a bigger background is no likelier", near(tiers[0], 0.5), tiers[0])
+    T.check("weights: an injected background line is one among the pool",
+        near(c.tw_bg, 0.5 / (#RUMORS.pool + 1)) and near(pool + c.tw_bg, 0.5), c.tw_bg)
+    RUMORS.removeCategory("TEST_TIER")
+    RUMORS.add({id = "tw_flavor", text = "FLAVOR.", priority = 1, category = "TEST_TIER"})
+    c = RUMORS.chances("Independent")
+    T.check("weights: flavor is a bit less likely than the background: 5 / 13", near(c.tw_flavor, 5 / 13), c.tw_flavor)
+    RUMORS.add({id = "tw_news", text = "NEWS.", priority = 3, category = "TEST_TIER"})
+    RUMORS.add({id = "tw_lead", text = "LEAD.", priority = 4, faction = "Independent", category = "TEST_TIER"})
+    c, pool, _, tiers = RUMORS.chances("Independent")
+    local sum = W[4] + W[3] + W[1] + W[0]
+    T.check("weights: every tier in play over the sum", near(c.tw_lead, W[4] / sum) and near(c.tw_news, W[3] / sum)
+        and near(c.tw_flavor, W[1] / sum) and near(pool, W[0] / sum), c.tw_lead)
+    c = RUMORS.chances("Concord")
+    T.check("weights: a tier with nothing to tell at that port is left out", c.tw_lead == nil
+        and near(c.tw_news, W[3] / (W[3] + W[1] + W[0])), c.tw_news)
+    -- The draw follows the odds: news 13, flavor 5, background 8 at a Concord port.
+    local told = {news = 0, flavor = 0, bg = 0}
+    for _ = 1, 400 do
+        RUMORS._heard.tw_news, RUMORS._heard.tw_flavor = nil, nil
+        local t = RUMORS.get(fresh_source(), "Concord")
+        if t == "NEWS." then told.news = told.news + 1
+        elseif t == "FLAVOR." then told.flavor = told.flavor + 1
+        elseif is_pool(t) then told.bg = told.bg + 1 end
+    end
+    T.check("draw: news about half the asks", told.news > 140 and told.news < 260, told.news)
+    T.check("draw: flavor about a fifth", told.flavor > 40 and told.flavor < 120, told.flavor)
+    T.check("draw: background about a third", told.bg > 80 and told.bg < 180, told.bg)
+    RUMORS.removeCategory("TEST_TIER")
+end)
+
+-- ── Leads: a side mission's way in, the heaviest tier, never on every ask ──
 T.step("leads", function()
     local id = RUMORS.add({text = "LEAD: the stationmaster pays.", priority = 4, category = "TEST_LEAD"})
     local src = fresh_source()
     RUMORS.get(src, "Independent")
     T.check("lead: under the cooldown (not a hook)", is_no_news(RUMORS.get(src, "Independent")))
     local c, pool = RUMORS.chances("Independent")
-    T.check("lead: weighs LEAD_WEIGHT against the pool",
-        math.abs(c[id] - RUMORS.LEAD_WEIGHT / (RUMORS.LEAD_WEIGHT + #RUMORS.pool)) < 1e-9, c[id])
-    T.check("lead: well above a seed, not certain", c[id] > 0.1 and c[id] < 0.5, c[id])
+    local W = RUMORS.TIER_WEIGHTS
+    T.check("lead: the lead tier's weight against the background's", near(c[id], W[4] / (W[4] + W[0])), c[id])
+    T.check("lead: likely, not certain", c[id] > 0.5 and c[id] < 0.9, c[id])
     local told = 0
     for _ = 1, 200 do
         RUMORS._heard[id] = nil
         if RUMORS.get(fresh_source(), "Independent") == "LEAD: the stationmaster pays." then told = told + 1 end
     end
-    T.check("lead: drawn about as often as its chance", told > 200 * c[id] * 0.5 and told < 200 * c[id] * 1.6, told)
-    T.check("status: leads named", RUMORS.statusText():find("Priority 4 (leads)", 1, true) ~= nil)
+    T.check("lead: drawn about as often as its chance", told > 200 * c[id] * 0.75 and told < 200 * c[id] * 1.25, told)
+    T.check("status: leads named", RUMORS.statusText():find("Priority 4 (leads, weight 21)", 1, true) ~= nil)
     RUMORS.removeCategory("TEST_LEAD")
 end)
 
 -- ── The GM's Rumor status ────────────────────────────────────────────────────
 T.step("rumor status", function()
     local s = RUMORS.statusText()
-    T.check("status: the background pool as <random> at priority 1", s:find("Priority 1", 1, true) ~= nil
+    T.check("status: the background pool as <random> at priority 0", s:find("Priority 0 (background, weight 8)", 1, true) ~= nil
         and s:find("<random> " .. #RUMORS.pool .. " background rumors", 1, true) ~= nil, s)
     T.check("status: all background when nothing is injected", s:find("100% per ask", 1, true) ~= nil, s)
     RUMORS.add({text = "HOOK: A.", priority = 5, category = "TEST_STATUS"})
     RUMORS.add({text = "HOOK: B.", priority = 5, category = "TEST_STATUS"})
     RUMORS.add({text = "HOOK: Independent only.", priority = 5, faction = "Independent", category = "TEST_STATUS"})
-    RUMORS.add({text = "SEED: low.", priority = 3, category = "TEST_STATUS"})
+    RUMORS.add({text = "SEED: low.", priority = 2, category = "TEST_STATUS"})
     s = RUMORS.statusText()
     T.check("status: hooks listed at their priority", s:find("Priority 5 (hooks)", 1, true) ~= nil, s)
     T.check("status: a faction rumor names where it is told", s:find("Independent stations only", 1, true) ~= nil, s)
@@ -147,11 +198,12 @@ T.step("rumor status", function()
     local c, pool = RUMORS.chances("Concord")
     T.eq("chances: no seed or pool while a hook is in play", pool, 0)
     RUMORS.removeCategory("TEST_STATUS")
-    RUMORS.add({id = "status_seed", text = "SEED: alone.", priority = 3, category = "TEST_STATUS"})
+    RUMORS.add({id = "status_seed", text = "SEED: alone.", priority = 2, category = "TEST_STATUS"})
     c, pool = RUMORS.chances("Concord")
-    local want = RUMORS.SEED_WEIGHT / (RUMORS.SEED_WEIGHT + #RUMORS.pool)
-    T.check("chances: a seed weighs SEED_WEIGHT against the pool", math.abs(c.status_seed - want) < 1e-9, c.status_seed)
-    T.check("chances: the pool takes the rest", math.abs(pool - (1 - want)) < 1e-9, pool)
+    T.check("chances: a seed is half the asks", near(c.status_seed, 0.5), c.status_seed)
+    T.check("chances: the pool takes the rest", near(pool, 0.5), pool)
+    s = RUMORS.statusText()
+    T.check("status: the seed tier's chance on its line", s:find("Priority 2 (seeds, weight 8): 50% per ask", 1, true) ~= nil, s)
     RUMORS.removeCategory("TEST_STATUS")
 end)
 
@@ -192,7 +244,7 @@ T.step("aftermath entries", function()
         T.check("aftermath: unique text " .. e.id, not texts[e.text]); texts[e.text] = true
         T.check("aftermath: fits a comms line " .. e.id, #e.text <= 220, #e.text)
     end
-    T.eq("aftermath: news is seed tier, never a hook", AFTERMATH.PRIORITY, 3)
+    T.eq("aftermath: news is the news tier, never a hook", AFTERMATH.PRIORITY, RUMORS.NEWS_PRIORITY)
     RT.campaign.rumors_heard = {}
     AFTERMATH._session_heard = {}
     RT.flag("ledger_arc_done", "full")

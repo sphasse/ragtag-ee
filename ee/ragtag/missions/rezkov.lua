@@ -635,7 +635,7 @@ M.phases.init = {
     end,
 }
 
--- Lifecycle seeds (loaded while the arc waits for its trigger). Priority 3: vague,
+-- Lifecycle seeds (loaded while the arc waits for its trigger). Priority 2 (seed tier): vague,
 -- never naming Rezkov or the contact. Mixed into the normal rumor rotation.
 local _SEED_RUMORS = {
     "I heard there's a station that appears and disappears somewhere around Dustmote. Sensors catch it for a minute, then nothing.",
@@ -651,7 +651,7 @@ local _SEED_RUMORS = {
 function M.on_load(st)
     RUMORS.removeCategory("REZKOV_SEED")   -- idempotent
     for _, text in ipairs(_SEED_RUMORS) do
-        RUMORS.add({text = text, priority = 3, category = "REZKOV_SEED"})
+        RUMORS.add({text = text, priority = 2, category = "REZKOV_SEED"})
     end
 end
 

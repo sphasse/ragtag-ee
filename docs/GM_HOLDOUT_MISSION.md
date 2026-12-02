@@ -36,7 +36,7 @@ hook ─► defend ─► done (defended | fallen | lost)
 
 ### Hook
 
-**Seed rumors** at Independent ports, from the moment it starts (priority 3, mixed into the news):
+**Seed rumors** at Independent ports, from the moment it starts (priority 2, the seed tier, mixed into the news):
 - "Breaker's Claim is hiring guns. The Shroud Raiders have hit them twice this year, and this time they
   mean to stay." Hearing this one sets the objective **"Breaker's Claim"**.
 - "The raiders in the Shroud never did take Blackwater's terms. They take whatever they like, and lately
