@@ -29,8 +29,8 @@ nebulae in it. Nothing is saved.
    patrols a 2U loop on its far side from you, never coming closer than where it lost you, from then on (a decoy
    that burns out: round where it last heard it): so you can herd the Hollow, with the ship or a decoy, away from
    your path. Release the beacon, lead them off or go quiet, and come back for it.
-5. **Deploy.** The heart is marked on every radar ("Release point", the field's centre) with a dotted 5U circle
-   round it, and the info line gives the beacon's distance to it ("Lullaby: 14.2U from the heart (need 5)").
+5. **Deploy.** The release zone is marked on every radar: a dotted 5U circle round the field's centre, named "Release
+   zone: anywhere inside" (no dot at the centre), and the info line gives the beacon's distance to the centre ("Lullaby: 14.2U from the heart (need 5)").
    Release the beacon within 5U, dock and hail it: "Start the broadcast" (further out, it explains and won't). 20 seconds later it spreads on its
    own and the Hollow it reaches go dormant: the Pale Sun faction (the colonists they were), enemy of nobody;
    hailed, next to nothing ("No response."). At 100% the EM readout and the ring go (nothing is listening);

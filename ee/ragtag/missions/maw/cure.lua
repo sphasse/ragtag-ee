@@ -277,17 +277,20 @@ local function _dormant()
 end
 
 -- ── The heart: where the beacon must be released ─────────────────────────────
--- A named marker on every radar (its callsign shows on the crews' radars), with a dotted circle of
--- cfg.release_u round it. Never radar-blocked, so Relay's map shows it from anywhere. Bare traces: no hull,
--- no scan state, so nobody can select it. Kept apart from CURE.state: a restart of the broadcast keeps it.
+-- The release zone: a dotted circle of cfg.release_u on every radar, anywhere inside it will do, and its
+-- name at the centre. The name is a marker's callsign (it shows on the crews' radars) whose own blip is
+-- drawn see-through and 1px: EE draws a callsign above its trace whatever the trace's colour, so the name
+-- shows with no dot under it (a dot read as "bring it to this exact point"). Never radar-blocked, so
+-- Relay's map shows it from anywhere. Bare traces: no hull, no scan state, so nobody can select them. Kept
+-- apart from CURE.state: a restart of the broadcast keeps it.
 CURE.heart = CURE.heart or {}
 
-local function _mark(x, y, icon, px, name)
+local function _mark(x, y, icon, px, name, color)
     local e = createEntity()
     e.components = {
         transform = {},
         never_radar_blocked = {},
-        radar_trace = {icon = icon, radius = 10, min_size = px, max_size = px, color = CURE.cfg.heart_color},
+        radar_trace = {icon = icon, radius = 10, min_size = px, max_size = px, color = color or CURE.cfg.heart_color},
     }
     if name then e.components.callsign = {callsign = name} end
     e:setPosition(x, y)
@@ -304,7 +307,8 @@ end
 function CURE.markHeart(x, y, name)
     CURE.unmarkHeart()
     local h = {x = x, y = y, dots = {}}
-    h.marker = _mark(x, y, "radar/blip.png", 14, name or "Release point")
+    local c = CURE.cfg.heart_color
+    h.marker = _mark(x, y, "radar/blip.png", 1, name or "Release zone", {c[1], c[2], c[3], 0})   -- the name only
     local n, r = CURE.cfg.heart_dots, CURE.cfg.release_u * U
     for i = 1, n do
         local a = (i - 1) / n * 2 * math.pi

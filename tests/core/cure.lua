@@ -125,12 +125,18 @@ T.step("dawn", function()
     T.eq("woken: still the Pale Sun", mid:getFaction(), "Pale Sun")
 end)
 
--- The heart: a named marker and a dotted release circle; the beacon may start only within release_u.
+-- The heart: the release zone's name and a dotted release circle; the beacon may start anywhere within release_u.
 T.step("the heart", function()
     T.check("no heart: release anywhere", CURE.canRelease(beacon))
-    local h = CURE.markHeart(BX + 10 * U, BY, "Release point")
+    local h = CURE.markHeart(BX + 10 * U, BY, "Release zone: anywhere inside")
     T.check("heart: a marker", h.marker and h.marker:isValid())
-    T.eq("heart: named on the radars", h.marker.components.callsign.callsign, "Release point")
+    T.eq("heart: named on the radars", h.marker.components.callsign.callsign, "Release zone: anywhere inside")
+    -- The name only: no dot at the centre (it read as "this exact point"); the ring's dots stay.
+    local tr, dot_tr = h.marker.components.radar_trace, h.dots[1].components.radar_trace
+    local function alpha(c) return type(c) == "table" and (c[4] or c.a) or nil end
+    T.eq("heart: no dot at the centre (see-through)", alpha(tr.color), 0)
+    T.check("heart: and 1px, so the name sits on the centre", tr.max_size <= 1, tr.max_size)
+    T.check("heart: the ring's dots are seen", (alpha(dot_tr.color) or 0) > 0, alpha(dot_tr.color))
     T.check("heart: shown from anywhere", h.marker.components.never_radar_blocked ~= nil)
     T.check("heart: not selectable", h.marker.components.hull == nil and h.marker.components.scan_state == nil)
     T.eq("heart: the release circle", #h.dots, CURE.cfg.heart_dots)

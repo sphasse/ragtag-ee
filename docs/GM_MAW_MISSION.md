@@ -41,7 +41,8 @@ hook ─► haul ─► broadcast ─► sample ─► wake ─► done (liberat
 ### Hook
 
 Docked at Hob's Landing: **[SPECIAL] Lullaby is ready**. Marchetti, with Lullaby "folded up like a giant fist" behind
-him: tow her to the heart of the Maw and release her within **5U of it** (the release point on radar); dock and start
+him: tow her into the middle of the Maw and release her **anywhere inside the release zone** (a dotted ring 5U out on
+radar; "Dead centre buys you nothing"); dock and start
 the broadcast to put the Hollow to sleep; deep scan three sleepers for the data, dock again and start the reversal;
 drop her and come back if it goes wrong ("folded up she should be invisible to the Hollow. But when you activate
 her, they will definitely see it."). Then "Quill has continued her research..." (**Let's hear it.**): Quill, two
@@ -70,8 +71,10 @@ patrols a 2U loop on its far side from the ship, never closer than where it lost
 that burns out: round where it was last heard). Missiles already fired still fly home. Decoy probes are heard within
 10U and burn out after 150 s.
 
-The heart is marked on every radar: a blue **Release point** at the Maw's centre (156, 109) U, with a dotted 5U
-circle. It is inside the verse's **minefield**, a ring of 34 mines 12U round the Maw station (151, 114) with one 40°
+The release zone is marked on every radar: a dotted blue ring 5U round the Maw's centre (156, 109) U, with the
+name **Release zone: anywhere inside** at its centre and no dot there (it used to be a "Release point" dot, which read
+as the exact spot to reach). The objective is "Tow into the release zone", and Lullaby's comms say how far short of
+the ring it is ("6.2U short of the release zone") or "Inside the release zone". It is inside the verse's **minefield**, a ring of 34 mines 12U round the Maw station (151, 114) with one 40°
 gap to the north-north-east: the crew has to bring Lullaby (trailing 1.5U on the beam) through the gap or between
 mines. Lastchance's three defense platforms stand just outside the Maw's edge on the Lastchance side (Independent:
 they shoot Hollow that chase the crew out, not the crew). While the arc owns the Maw its asteroids don't explode on

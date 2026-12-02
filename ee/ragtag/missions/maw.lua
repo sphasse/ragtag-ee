@@ -44,6 +44,10 @@ local U = 1000
 -- ── Tuning ──────────────────────────────────────────────────────────────────
 M.JOBS_AFTER_FUNDED = 3       -- board jobs by the primary ship after the Hob Works was funded
 M.HEART          = {x = 156 * U, y = 109 * U}   -- the Maw region's centre (not the Maw station)
+-- What the crew sees: the release zone, anywhere inside its dotted ring (CURE.cfg.release_u round the
+-- heart). The radar shows the name with no dot at the centre, so the centre does not look like the target.
+M.ZONE_NAME      = "Release zone: anywhere inside"
+M.TOW_OBJECTIVE  = "Tow into the release zone"
 M.MAW_R          = 39 * U     -- the Maw region's radius
 M.BROADCAST_U    = 45         -- reaches the whole Maw from anywhere in the release circle (39 + 5, rounded)
 M.BROADCAST_SECS = 240
@@ -348,13 +352,13 @@ local function _offerTow(st)
         on_attach = function(ship, obj)
             local s = _st()
             if s then s.towing = true end
-            if _active("haul") then RT.setObjective("Tow to the heart", true, "maw") end
+            if _active("haul") then RT.setObjective(M.TOW_OBJECTIVE, true, "maw") end
         end,
         on_release = function(ship, obj, why)
             local s = _st()
             if s then s.towing = false; _savePos(s) end
             if _active("haul") then
-                RT.setObjective(CURE.canRelease(obj) and "Dock with Lullaby" or "Tow to the heart", true, "maw")
+                RT.setObjective(CURE.canRelease(obj) and "Dock with Lullaby" or M.TOW_OBJECTIVE, true, "maw")
             end
         end})
 end
@@ -376,7 +380,7 @@ local function _spawnLullaby(st, invulnerable)
     b:setPosition(x, y)
     b:setCanBeDestroyed(not invulnerable)
     b:setDescriptions("A transmitter station, folded for transport.",
-        "Lullaby: the Hob Works' Phase II reversal transmitter. Tow it to the Maw's heart; dock to bring it up.")
+        "Lullaby: the Hob Works' Phase II reversal transmitter. Tow it anywhere inside the release zone in the Maw; dock to bring it up.")
     b:setCommsScript(""):setCommsFunction(ARC.comms(function(src, tgt) _lullabyComms(src, tgt) end,
         "Lullaby, Phase II reversal transmitter. Automated. It answers its own crew only."))
     -- A transmitter, not a port: docking powers it up, nothing more. No probes (the decoys are the run's),
@@ -403,9 +407,11 @@ end
 
 -- ── Lullaby's comms: status and the next step from anywhere; starting and waking docked ──
 
+-- Where Lullaby is against the release zone: how far short of its ring, or inside it.
 local function _farText(st)
-    local d = (CURE.heartDistance(st.lullaby) or 0) / U
-    return string.format("%.1fU from the heart", d)
+    local d = (CURE.heartDistance(st.lullaby) or 0) / U - CURE.cfg.release_u
+    if d <= 0 then return "Inside the release zone" end
+    return string.format("%.1fU short of the release zone", d)
 end
 
 _lullabyComms = function(src, tgt)
@@ -459,14 +465,14 @@ _lullabyComms = function(src, tgt)
     end
     -- haul
     if TOW.towedBy(tgt) then
-        setCommsMessage(string.format("Lullaby is on your tow beam, folded. %s.\n\nNext: release it within %dU of the heart "
-            .. "(the release point on your radar), then dock with it to bring it up and start the broadcast.", _farText(st), release_u))
+        setCommsMessage(string.format("Lullaby is on your tow beam, folded. %s.\n\nNext: release it anywhere inside the release "
+            .. "zone (the dotted %dU ring on your radar), then dock with it to bring it up and start the broadcast.", _farText(st), release_u))
         return
     end
     if not CURE.canRelease(tgt) then
         setCommsMessage(string.format("Lullaby, Phase II reversal transmitter, folded. %s.\n\nFrom here the broadcast won't reach all of them. "
-            .. "Next: take it in on your tow beam (Engineering, within %dU) and release it within %dU of the heart "
-            .. "(the release point on your radar), then dock with it to start the broadcast.",
+            .. "Next: take it in on your tow beam (Engineering, within %dU) and release it anywhere inside the release "
+            .. "zone (the dotted %dU ring on your radar), then dock with it to start the broadcast.",
             _farText(st), math.floor(TOW.REACH / U), release_u))
         return
     end
@@ -546,8 +552,8 @@ local function _briefing()
     setCommsMessage('Anton Marchetti meets you on the pad, grinning, with grease to the elbows. Behind him, folded up like a '
         .. 'giant fist, is Lullaby.\n\n"Here\'s the job. Lullaby is a broadcast beacon: one signal, tuned to what the Maw put '
         .. 'in the Hollow, strong enough to cover the whole Maw from its heart. She has no engines worth the name, so you tow '
-        .. 'her in on your tow beam, all the way to the heart of the Maw. It\'s on your radar as the release point. Let her go '
-        .. 'within ' .. CURE.cfg.release_u .. 'U of it."')
+        .. 'her in on your tow beam, into the middle of the Maw. It\'s on your radar as the release zone: a dotted ring, '
+        .. CURE.cfg.release_u .. 'U out from the middle. Let her go anywhere inside the ring. Dead centre buys you nothing."')
     addCommsReply("Go on.", function()
         setCommsMessage('"Then dock with her and start the broadcast, and get clear while it spreads. If we\'ve got this right, '
             .. 'it puts the Hollow to sleep. The whole Maw."\n\n'
@@ -724,7 +730,7 @@ ARC.briefing("maw_job", {
             "",
             "THE STEPS (Anton Marchetti)",
             "1. Tow it in. The Hollow hunt by electromagnetic output: Engineering shows the ship's EM output and how far it carries, and the radar a ring. Power down, drop shields, use the nebulae. " .. M.PROBES .. " decoy probes (Relay): every Hollow that hears one goes after it. Lullaby does not restock them; Lastchance does.",
-            "2. Release it within " .. CURE.cfg.release_u .. "U of the Maw's heart (the release point on your radar), dock, and start the broadcast. It unfolds in " .. M.UNFOLD_SECS .. " seconds and spreads on its own; everything it reaches falls asleep.",
+            "2. Release it anywhere inside the release zone (the dotted ring on your radar, " .. CURE.cfg.release_u .. "U round the middle of the Maw), dock, and start the broadcast. It unfolds in " .. M.UNFOLD_SECS .. " seconds and spreads on its own; everything it reaches falls asleep.",
             "3. While it spreads, deep scan " .. CURE.cfg.samples .. " sleeping ships (open comms with Lullaby for updates).",
             "4. At full strength, dock again and wake them.",
             "",
@@ -735,7 +741,7 @@ ARC.briefing("maw_job", {
             "is somebody who does not wake up.",
         }, "\n")
     end,
-    kv = {["From"] = "The Hob Works", ["Where"] = "The Maw's heart", ["Decoys"] = M.PROBES .. " probes"},
+    kv = {["From"] = "The Hob Works", ["Where"] = "The Maw's release zone", ["Decoys"] = M.PROBES .. " probes"},
 })
 
 -- ── Cleanup / resolve ───────────────────────────────────────────────────────
@@ -778,7 +784,7 @@ function M.on_cancel(st) _clearWorld(st) end
 local function _setupMaw(st)
     if CURE then
         CURE.cfg.max_u, CURE.cfg.secs = M.BROADCAST_U, M.BROADCAST_SECS
-        CURE.markHeart(M.HEART.x, M.HEART.y, "Release point")
+        CURE.markHeart(M.HEART.x, M.HEART.y, M.ZONE_NAME)
     end
     PROX.suspendZone("the Maw")
     HUNT.decoys = true
@@ -851,7 +857,7 @@ M.phases.haul = {
         _spawnLullaby(st, false)
         _offerTow(st)
         st.towing = false
-        RT.setObjective(CURE.canRelease(st.lullaby) and "Dock with Lullaby" or "Tow to the heart", true, "maw")
+        RT.setObjective(CURE.canRelease(st.lullaby) and "Dock with Lullaby" or M.TOW_OBJECTIVE, true, "maw")
     end,
     update = function(st, delta, now)
         if not RT.valid(st.lullaby) then return end

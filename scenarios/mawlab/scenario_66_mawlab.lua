@@ -72,11 +72,13 @@ end
 local function _beaconComms(source, target)
     local docked = source:isDocked(target)
     local release_u = CURE.cfg.release_u
-    local far_u = (CURE.heartDistance(target) or 0) / U
+    -- How far short of the release zone's ring (as the Maw arc says it), or inside it.
+    local short_u = (CURE.heartDistance(target) or 0) / U - release_u
+    local where = short_u <= 0 and "Inside the release zone" or string.format("%.1fU short of the release zone", short_u)
     if TOW.towedBy(target) then
-        setCommsMessage(string.format("Lullaby is on your tow beam, folded. %.1fU from the heart.\n\n"
-            .. "Next: release it within %dU of the heart (the release point on your radar), "
-            .. "then dock with it to bring it up and start the broadcast.", far_u, release_u))
+        setCommsMessage(string.format("Lullaby is on your tow beam, folded. %s.\n\n"
+            .. "Next: release it anywhere inside the release zone (the dotted %dU ring on your radar), "
+            .. "then dock with it to bring it up and start the broadcast.", where, release_u))
         return
     end
     if CURE.awake() then
@@ -123,15 +125,15 @@ local function _beaconComms(source, target)
         return
     end
     if not CURE.canRelease(target) then
-        setCommsMessage(string.format("Lullaby, Phase II reversal transmitter, folded. %.1fU from the heart.\n\n"
+        setCommsMessage(string.format("Lullaby, Phase II reversal transmitter, folded. %s.\n\n"
             .. "From here the broadcast won't reach all of them. Next: take it in on your tow beam (Engineering, "
-            .. "within 2U) and release it within %dU of the heart (the release point on your radar), then dock "
-            .. "with it to start the broadcast.", far_u, release_u))
+            .. "within 2U) and release it anywhere inside the release zone (the dotted %dU ring on your radar), "
+            .. "then dock with it to start the broadcast.", where, release_u))
         return
     end
     if not docked then
-        setCommsMessage(string.format("Lullaby, Phase II reversal transmitter, folded. %.1fU from the heart: "
-            .. "close enough.\n\nNext: dock with it to start the broadcast.", far_u))
+        setCommsMessage(string.format("Lullaby, Phase II reversal transmitter, folded. %s: "
+            .. "close enough.\n\nNext: dock with it to start the broadcast.", where))
         return
     end
     setCommsMessage("Lullaby, Phase II reversal transmitter. Power is connected. Ready to unfold and broadcast.")
@@ -235,7 +237,7 @@ local function _reset()
     CURE.stop()
     S.unfold_until, S.told_full, S.told_samples = nil, nil, nil
     _info(nil)
-    CURE.markHeart(LAB.heart[1], LAB.heart[2], "Release point")
+    CURE.markHeart(LAB.heart[1], LAB.heart[2], "Release zone: anywhere inside")
     _spawnBeacon()
     _spawnField()
     local p = _ship()
