@@ -23,7 +23,7 @@ Status at last update (2026-12-03):
 | 5 | Maw Arc: tow Lullaby in, put the Hollow to sleep, wake them | **BUILT** (2026-12-01) | `ee/ragtag/missions/maw.lua` + `docs/GM_MAW_MISSION.md` |
 | — | The List (Sauvola's side mission) | **BUILT** (2026-12-02) | `ee/ragtag/missions/list.lua` + `docs/GM_LIST_MISSION.md` |
 | — | The Collection (Concord one-off 1, Calder's Reach) | **BUILT** (2026-12-03) | `ee/ragtag/missions/collection.lua` + `docs/GM_COLLECTION_MISSION.md` |
-| — | Concord one-off 2 | **PLANNED** (2026-12-03, "The finale" below) | — |
+| — | Repo (Concord one-off 2, Halcyon Rest; planned as "Customs Cutter") | **BUILT** (2026-12-03) | `ee/ragtag/missions/repo.lua` + `docs/GM_REPO_MISSION.md` |
 | 6a | The Broadcast (Rezkov, Kael or her deputy) | **PLANNED** (2026-12-03, "The finale" below) | — |
 | 6b | Kael to the capital | **PLANNED** (2026-12-03, "The finale" below; reshapes Arc 6) | — |
 
@@ -657,8 +657,11 @@ first design).
 - **Gate**: early (around Rezkov over and job tier 2). (Rezkov only sends a cover delivery to the Reach:
   no clash.)
 
-**One-off 2**: to pick when built, also "fight, don't run":
-- **Customs Cutter**: a Concord customs cruiser has seized an Independent freighter and is towing it to
+**One-off 2**: also "fight, don't run":
+- **Customs Cutter** — **CHOSEN and BUILT 2026-12-03**, named **Repo** by the user (`repo`, `docs/GM_REPO_MISSION.md`): sprung by
+  docking at Halcyon Rest (a mayday, a call for immediate help); the cutter tows the Grey Heron to Concord
+  Station Arbiter with her crew aboard; disable its engines (surrender ends it; no boarding).
+  The first idea: a Concord customs cruiser has seized an Independent freighter and is towing it to
   the Arbiter Line. Disable the cruiser (not destroy: the freighter's crew is aboard it) and free the freighter.
 - **Picket Breaker**: a heavy and two escorts close a lane the Rim needs; a convoy waits. Clear it.
 - **The Tax Run**: a Treasury courier, heavily escorted, carries a payroll the Rim says is stolen.
