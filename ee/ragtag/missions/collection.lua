@@ -86,11 +86,13 @@ local function _jam(st)
     local r = _reach()
     if not r then return end
     local x, y = r:getPosition()
-    -- Beside the station (not inside it), covering JAM_U all round.
-    st.jammer = PROX.makeJammer(x, y + 1500, M.JAM_U,
-        "Concord area warp suppression, anchored over Calder's Reach. Hardened: nothing the crew carries will knock it out.")
-    pcall(function() st.jammer:setCanBeDestroyed(false) end)
-    pcall(function() st.jammer:setCallSign("Concord jammer") end)
+    -- Over the Reach, covering JAM_U all round. Nothing to see or shoot (the user, 2026-12-03): no blip, no
+    -- model, no collision, no hull, no name. Only the jamming stays (warp_jammer), and with it the faint
+    -- range circle the engine draws for any jammer, which shows the crew where the jammed area ends.
+    st.jammer = PROX.makeJammer(x, y, M.JAM_U)
+    for _, c in ipairs({"radar_trace", "mesh_render", "physics", "hull", "callsign", "science_description"}) do
+        pcall(function() st.jammer.components[c] = nil end)
+    end
 end
 
 local function _unjam(st)
@@ -169,8 +171,9 @@ local function _tickJammed(st, now)
             RT.addReputation("Independent", M.REP, "The Collection: Calder's Reach defended")
         end)
         local msg = '"That\'s all three. The Reach\'s taxes are paid, and the Concord can come and argue about it." '
-            .. 'Ostrander sounds like he\'s grinning. "' .. _cr(M.PAY) .. ' credits from the miners\' fund. Calder\'s Reach '
-            .. 'doesn\'t forget."'
+            .. 'Ostrander sounds like he\'s grinning. "' .. _cr(M.PAY) .. ' credits from the miners\' fund. We\'ll make that '
+            .. 'back and more from the Concord ship scrap. They wanted that money to rebuild their fleet, but they\'re '
+            .. 'getting spread so thin they\'ll think twice about coming around here again. Calder\'s Reach doesn\'t forget."'
         if not ARC.hail(_reach(), msg) then ARC.log("[Bram Ostrander] " .. msg, "#C0C0FF") end
         _finish("defended")
         return

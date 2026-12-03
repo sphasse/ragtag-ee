@@ -40,8 +40,9 @@ hook ─► jammed ─► done (defended | fled | lost)
 
 ### Jammed
 
-- A **Concord warp jammer** goes up over the Reach: **20U all round**, and it can't be destroyed. No ship
-  warps or jumps inside it.
+- A **Concord warp jammer** goes up over the Reach: **20U all round**. There is nothing to see or shoot:
+  only the engine's faint red range circle on the radars shows where the jammed area ends. No ship warps
+  or jumps inside it.
 - Foreman Ostrander hails (his Science DB profile is added): "Bad news. The whole area is being warp jammed
   by the Concord, and they've got collectors on the way. We paid our taxes, every credit. They're coming
   to collect again, and from what I hear on their channel, they're coming for you as well. Nobody's
@@ -60,7 +61,9 @@ hook ─► jammed ─► done (defended | fled | lost)
 
 The end:
 - **All three destroyed:** Ostrander hails: "That's all three. The Reach's taxes are paid, and the Concord
-  can come and argue about it... 2,500 credits from the miners' fund." **2,500 cr, Independent +150**.
+  can come and argue about it... 2,500 credits from the miners' fund. We'll make that back and more from the
+  Concord ship scrap. They wanted that money to rebuild their fleet, but they're getting spread so thin
+  they'll think twice about coming around here again." **2,500 cr, Independent +150**.
   Outcome `defended`.
 - **The Magpie more than 25U from the Reach** while they hunt it (a fallback: the jammer and their speed
   should not allow it): "Out past the jammer, the collectors turn back for Calder's Reach. The Concord
@@ -125,8 +128,10 @@ Achievement (hidden): **Not Collected** (defended).
 
 ### Engine notes
 
-- The jammer is `PROX.makeJammer` (a `WarpJammer`, Concord Hostile) with a 20U range and
-  `setCanBeDestroyed(false)`; it sits 1.5U from the Reach.
+- The jammer is `PROX.makeJammer` (a `WarpJammer`, Concord Hostile) with a 20U range, on the Reach, with
+  its `radar_trace`, `mesh_render`, `physics`, `hull`, `callsign` and `science_description` removed (the
+  user, 2026-12-03: not visible, not killable). Only `warp_jammer` stays, and the engine draws its range
+  circle for any jammer (`WarpSystem::renderOnRadar`): hiding that too would mean jamming by script.
 - The collectors' top impulse is set to `max(their own, 1.4 x the Magpie's)` when they come in, so they
   always catch it whatever its engines. `orderAttack(magpie)`, re-issued each tick if it changes.
 
