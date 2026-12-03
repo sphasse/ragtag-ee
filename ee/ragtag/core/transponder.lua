@@ -1,7 +1,9 @@
 -- ee/ragtag/core/transponder.lua
 -- The fake transponder code: a consumable sold at the Hob Works once the campaign has earned it.
 --
--- One purchase is one code. Engineering's "Change transponder" button spends it: for
+-- One purchase is one code, and a ship holds at most one it has not used (max_held, decided 2026-12-03:
+-- several on hand were too strong, for the Concord missions and in general); the next can be bought once
+-- it is spent, even while it still runs. Engineering's "Change transponder" button spends it: for
 -- RT.TRANSPONDER.secs seconds the Concord reads the ship as clean. Anything that judges a ship by
 -- its Concord standing asks RT.concordSees(ship) instead of RT.getReputation("Concord", ship):
 -- while a code is running a wanted ship (standing below 0) reads as 0, so patrols spawn as
@@ -20,6 +22,7 @@
 RT.TRANSPONDER = {
     cost    = 500,
     secs    = 600,                      -- the Concord rotates its keys
+    max_held = 1,                       -- unused codes a ship may hold
     sold_at = {["Hob's Landing"] = true},
     name    = "Fake transponder code",
 }
@@ -52,10 +55,11 @@ function RT.transponderCodes(ship)
     return rec and (rec.transponder_codes or 0) or 0
 end
 
+-- Never more than RT.TRANSPONDER.max_held.
 function RT.addTransponderCodes(n, ship)
     local rec = RT.shipRecord(ship)
     if not rec then return end
-    rec.transponder_codes = math.max(0, (rec.transponder_codes or 0) + n)
+    rec.transponder_codes = math.max(0, math.min(RT.TRANSPONDER.max_held, (rec.transponder_codes or 0) + n))
     RT.saveCampaign()
 end
 
@@ -99,8 +103,7 @@ function RT.useTransponder(ship)
     RT.shipState(p).code_until = getScenarioTime() + RT.TRANSPONDER.secs
     if STATS then STATS.inc("transponder_swaps", 1) end
     p:addToShipLog(string.format("[Engineering] Transponder swapped. The fake code will check out for %d minutes, "
-        .. "until the Concord rotates its keys.%s", RT.TRANSPONDER.secs // 60,
-        RT.transponderCodes(p) > 0 and (" " .. RT.transponderCodes(p) .. " more on hand.") or ""), "#80FF80")
+        .. "until the Concord rotates its keys.", RT.TRANSPONDER.secs // 60), "#80FF80")
     RT.emit("transponder_used", {ship = p:getCallSign()}, "low")
     RT.tickTransponders(true)
     return true
@@ -113,7 +116,7 @@ function RT.explainTransponder(ship)
     local text = "Fake transponder code installed.\n\nPress \"Change transponder\" when you need it. For "
         .. (RT.TRANSPONDER.secs // 60) .. " minutes the Concord reads this ship as clean: patrols find "
         .. "nothing to stop it for, and port guards and lane pickets let it pass. Then the Concord rotates "
-        .. "its keys and the code is spent. Each code works once; the Hob Works sells more."
+        .. "its keys and the code is spent. Each code works once, and the Hob Works sells you one at a time."
     for _, pos in ipairs(_POS) do
         pcall(function() p:addCustomMessage(pos, "rt_transponder_help_" .. pos, text) end)
     end
@@ -130,7 +133,7 @@ function RT.tickTransponders(force)
             local st = RT.shipState(p)
             local left = RT.transponderLeft(p)
             local codes = RT.transponderCodes(p)
-            local button = (left <= 0 and codes > 0) and ("Change transponder" .. (codes > 1 and (" (" .. codes .. ")") or "")) or nil
+            local button = (left <= 0 and codes > 0) and "Change transponder" or nil
             local info = left > 0 and string.format("Code valid %d:%02d", math.floor(left / 60), math.floor(left % 60)) or nil
             if st.code_until and left <= 0 then
                 st.code_until = nil
@@ -168,14 +171,21 @@ function RT.transponderShopReply(source, target)
     if not RT.transponderUnlocked() or not RT.TRANSPONDER.sold_at[target:getCallSign()] then return nil end
     local T = RT.TRANSPONDER
     local have = RT.transponderCodes(source)
+    if have >= T.max_held then
+        -- One at a time: no buy button while the ship holds an unused one.
+        return string.format("%s: you've got one wired in already. Burn it before you buy another: these "
+            .. "things get noticed in bulk.", T.name)
+    end
     addCommsReply(string.format("Buy a %s (%d)", T.name:lower(), T.cost), function(s, t)
-        if RT.credits(s) < T.cost then
+        if RT.transponderCodes(s) >= T.max_held then
+            setCommsMessage("\"You've got one wired in already. Burn it first.\"")
+        elseif RT.credits(s) < T.cost then
             setCommsMessage("\"Come back when you can pay for it.\"")
         else
             RT.addCredits(-T.cost, "bought " .. T.name:lower(), s)
             RT.addTransponderCodes(1, s)
             setCommsMessage("\"Wired in. It's on your Engineering board: one swap, ten minutes, then the keys rotate. "
-                .. "Don't make me regret it.\"")
+                .. "One at a time, mind. Use it and come back for the next. Don't make me regret it.\"")
             RT.explainTransponder(s)
             RT.emit("upgrade", {id = "transponder_code", how = "bought", station = t:getCallSign(), ship = s:getCallSign()})
             RT.tickTransponders(true)
@@ -183,5 +193,5 @@ function RT.transponderShopReply(source, target)
         addCommsReply("Back to shipwright", function(s2, t2) RT.shipwrightMenu(s2, t2) end)
     end)
     return string.format("%s (%d cr): one swap, %d minutes in which the Concord reads you as clean. "
-        .. "You have %d.", T.name, T.cost, T.secs // 60, have)
+        .. "One at a time.", T.name, T.cost, T.secs // 60)
 end

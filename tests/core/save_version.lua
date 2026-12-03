@@ -88,3 +88,13 @@ T.step("format 2: the Hob Works ends at payment", function()
     T.expectLogged(function() RT.migrateCampaign(a) end)
     T.eq("v2: abandoned untouched", a.flags.hob_arc_done, "abandoned")
 end)
+T.step("format 3: one transponder code at a time", function()
+    local c = {version = 2, transponder_codes = 3, flags = {},
+               extra_ships = {{name = "Wren", transponder_codes = 2}, {name = "Tern", transponder_codes = 1}, {name = "Auk"}}}
+    T.expectLogged(function() RT.migrateCampaign(c) end)
+    T.eq("v3: the primary ship trimmed to one", c.transponder_codes, 1)
+    T.eq("v3: another ship trimmed to one", c.extra_ships[1].transponder_codes, 1)
+    T.eq("v3: one stays one", c.extra_ships[2].transponder_codes, 1)
+    T.check("v3: none stays none", c.extra_ships[3].transponder_codes == nil)
+    T.eq("v3: at format 3", c.version, 3)
+end)

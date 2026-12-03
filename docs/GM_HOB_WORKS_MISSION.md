@@ -223,7 +223,10 @@ Standing: Concord −800 (boarded) or −1,000 (destroyed); Independent set to �
 
 Funded unlocks **fake transponder codes** for the whole campaign (`campaign.transponder_unlocked`,
 `RT.unlockTransponder`, `ee/ragtag/core/transponder.lua`): 500 cr each at the Hob Works shipwright, one
-use each, 10 minutes in which the Concord reads a wanted ship as clean. Science DB: Ship Upgrades >
+use each, 10 minutes in which the Concord reads a wanted ship as clean. **One at a time** (`RT.TRANSPONDER.max_held`,
+2026-12-03): a ship holding an unused code is not offered another ("you've got one wired in already. Burn it before
+you buy another"); the next can be bought once it is spent, even while it runs. Saves with more were trimmed to one
+(save format 3). Science DB: Ship Upgrades >
 Fake transponder. A GM jump or "→ Inactive" locks the sale again (codes already bought are kept); a
 save funded before the sale existed gets it at the next session.
 

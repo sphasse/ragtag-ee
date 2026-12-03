@@ -675,7 +675,8 @@ local function _addTransponderEntry()
         "WHAT IT DOES\n" .. T.name .. ", " .. _fmtCr(T.cost) .. ". It goes on Engineering's board as \"Change transponder\". " ..
         "Press it and for " .. (T.secs // 60) .. " minutes the Concord reads the ship as clean: a wanted ship's patrols find " ..
         "nothing to stop it for, and port guards and lane pickets let it pass. Then the Concord rotates its keys and the code is spent.\n\n" ..
-        "ONE USE\nEach code works once. Buy as many as you like; the ones you have not used stay with the ship.\n\n" ..
+        "ONE AT A TIME\nEach code works once, and a ship carries one at a time: buy the next once the last is spent. " ..
+        "An unused code stays with the ship.\n\n" ..
         "WHAT IT DOES NOT DO\nIt does not change your standing, and it does not hide what you do: fire on the Concord and they know who you are."
     local e = root:addEntry("Fake transponder")
     SCIDB._paths[e] = (SCIDB._paths[root] or "Ship Upgrades") .. " > Fake transponder"

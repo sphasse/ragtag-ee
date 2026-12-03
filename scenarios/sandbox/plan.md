@@ -7,7 +7,7 @@ Built arcs have authoritative GM guides in `docs/GM_<ARC>_MISSION.md`; this
 file holds the connective tissue, the unbuilt arc specs, and the cross-arc state
 contract.
 
-Status at last update (2026-11-21):
+Status at last update (2026-12-03):
 
 | # | Arc | Status | Module |
 |---|-----|--------|--------|
@@ -20,17 +20,19 @@ Status at last update (2026-11-21):
 | — | The Bounty (one-off contract) | **BUILT** (2026-11-24) | `ee/ragtag/missions/bounty.lua` + `docs/GM_BOUNTY_MISSION.md` |
 | — | The Holdout (one-off contract) | **BUILT** (2026-11-24) | `ee/ragtag/missions/holdout.lua` + `docs/GM_HOLDOUT_MISSION.md` |
 | — | Ice Haul (one-off contract) | **BUILT** (2026-11-24) | `ee/ragtag/missions/icehaul.lua` + `docs/GM_ICEHAUL_MISSION.md` |
-| 5 | Maw Arc (finale): deploy and defend a broadcast station | planned (revised 2026-11-21) | — |
-| — | The Concord's fracture (instability seeds) | deferred until after the playtest | — |
-| 6 | Concord Republic Arc (optional serial) | an option, not committed | — |
+| 5 | Maw Arc: tow Lullaby in, put the Hollow to sleep, wake them | **BUILT** (2026-12-01) | `ee/ragtag/missions/maw.lua` + `docs/GM_MAW_MISSION.md` |
+| — | The List (Sauvola's side mission) | **BUILT** (2026-12-02) | `ee/ragtag/missions/list.lua` + `docs/GM_LIST_MISSION.md` |
+| — | Two Concord heavy-ship one-offs | **PLANNED** (2026-12-03, "The finale" below) | — |
+| 6a | The Broadcast (Rezkov, Kael or her deputy) | **PLANNED** (2026-12-03, "The finale" below) | — |
+| 6b | Kael to the capital | **PLANNED** (2026-12-03, "The finale" below; reshapes Arc 6) | — |
 
 ## Shape of the campaign
 
 ```
             ┌─> 2. Ledger (evidence thread) ──────────────────┐
-1. Rezkov ──┼─> 3. Boneyard (science thread) ─> 5a. Hob Works ─┼─> 5. Maw (finale)
+1. Rezkov ──┼─> 3. Boneyard (science thread) ─> 5a. Hob Works ─┼─> 5. Maw ─> 6a. The Broadcast ─> 6b. Kael to the capital
             └─> 4. Corsair (ally thread) ─────────────────────┘
-                                                    └─> 6. Concord Republic (optional serial)
+   (two Concord heavy-ship one-offs open on the way, so the crew has fought the Concord before 6b)
 ```
 
 - **Rezkov is the gate**: it establishes the crew as serious independent
@@ -609,7 +611,55 @@ wing; Kael (`kael_alive`) — deploy intel and the Arc 6 hook. Concord is absent
 
 ---
 
-## The Concord's fracture — DEFERRED (decided 2026-11-21)
+## The finale: the Broadcast and the capital — DECIDED 2026-12-03 (to be built after the Maw playtest)
+
+The Maw wakes the Hollow; the campaign ends when the Drift learns why there were Hollow at all, and the
+Concord splits over it. Two arcs and two one-offs, decided with the user on 2026-12-03 (answers in brackets).
+This replaces "The Concord's fracture" and reshapes Arc 6 below (whose wings and big fleet are dropped).
+
+### Before them: two Concord heavy-ship one-offs [two; open early; the crew must fight, not run]
+
+The capital is a long, hard fight. Until now the crew mostly runs from the Concord or fights beside allies.
+Two one-off contracts (the Cold Chain / Bounty pattern: a hook rumor, one job, a GM guide) teach them to
+fight one heavy Concord ship and its screen alone. They open early (around Rezkov over and job tier 2, to
+be tuned), not after the Maw. **Running must not be an answer**: each is built so leaving means failing
+(the objective is the fight, the opponent jams warp, and a fake transponder code does not call it off:
+these are orders, not a stop-and-search). Opponents fixed per mission and tuned with the Combat Arena's
+tools (BOUT, MATCH, TRIM). Ideas, to be picked when built:
+- **Customs Cutter**: a Concord customs cruiser has seized an Independent freighter and is towing it to
+  the Arbiter Line. Disable the cruiser (not destroy: the freighter's crew is aboard it) and free the freighter.
+- **Picket Breaker**: a heavy and two escorts close a lane the Rim needs; a convoy waits. Clear it.
+- (or) **The Tax Run**: a Treasury courier, heavily escorted, carries a payroll the Rim says is stolen.
+
+### 6a. The Broadcast [Kael's deputy if she is dead; the broadcast always works]
+
+- **Trigger**: the Maw done (`maw_arc_done`). Rezkov hails: the Hollow are awake, and nobody in the Core
+  believes it. Time to tell them.
+- **Kael, or her deputy.** With `kael_alive`, Kael. Without (the Meridian destroyed), her deputy in Concord
+  Intelligence, "the one Kael trusted with her files", whom Rezkov introduces (a new character, name TBD; a
+  People entry). Same mission either way; the lines differ.
+- **The evidence**, up to three pieces, aired together: the Ledger's accounts (`ledger_evidence`), the
+  Boneyard archive (`boneyard_hack_done`), and testimony from the Pale Sun people (collected in this
+  mission: hail woken ships in the Maw / at Lastchance and record them). **The broadcast always works**; how
+  many pieces it carries decides **how much of the Concord goes Republic (with Kael) and how much stays
+  Imperial**: which stations and ships side with whom in 6b. Export e.g. `broadcast_strength` 1-3.
+- **How**: a chain of comms-relay hacks deep in Concord space (the hacking job's relay: hack to 75%, beam
+  arcs to thread), with Concord patrols about. The fake transponder code buys ten minutes at a time, **one
+  code at a time** (built 2026-12-03, `RT.TRANSPONDER.max_held`), so the crew plans its run round it.
+  Firing on the Concord ends the cover, as ever.
+- **Outcome**: the evidence airs; the Concord splits (rumors, news, the world after). Sets up 6b.
+
+### 6b. Kael to the capital [a long, hard battle for the crew, not a large fleet; options to play with]
+
+Kael (or her deputy) must reach Ostia Highport to take the government. One long, hard fight the crew
+carries, not a fleet battle: Kael's ship, the crew, and whatever the broadcast's strength brought over to
+the Republic, against an Imperial defence that is fewer ships but heavy and well led (Marshal Vane, the
+proposed name). The shape is open, to be tried in a lab first, as the Maw was. Keep from Arc 6 below what
+fits (factions, Kael's story, Vane, the world after); drop the three wings, the muster and the 18-ship leg.
+
+---
+
+## The Concord's fracture — REPLACED by "The finale" above (2026-12-03)
 
 Seeded so far: the Ledger's signatories (Voss, Hale, Tan) and Rezkov holding it; both battle
 fleets can die; and (2026-11-21, built) Rezkov's hand-over of the AI, when Kael is alive, passes on
@@ -623,7 +673,10 @@ Arc 6 below stays an **option, not a commitment**.
 
 ---
 
-## Arc 6 — The Concord Republic (optional serial after Arc 5) — AN OPTION, NOT COMMITTED (2026-11-21)
+## Arc 6 — The Concord Republic (optional serial after Arc 5) — RESHAPED 2026-12-03 as 6b (see "The finale")
+
+(The earlier option, kept for its parts: the factions, Kael's backstory, Vane, the world after. The trigger,
+the three wings, the muster and the fleet-sized legs are superseded by 6a/6b above.)
 
 **Premise.** The Maw cover-up is public. Concord's two battle groups are gone (the
 Boneyard group and the Blackwater strike group) and the government has split. Loyalist

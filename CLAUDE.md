@@ -10,7 +10,7 @@ Contributors add **universe extensions** and **scenarios** independently.
   - `core.lua` (RT: campaign saves, flags, per-ship records, credits, player ships, objectives, timers) + `core/*.lua`, loaded by it:
     `events` (the event bus `RT.emit` / `RT.on`, scripted beats, state providers), `sound`, `reputation`, `upgrades`,
     `stations` (comms menu, shipwright, restock), `transponder` (the fake transponder code: a consumable sold at
-    the Hob Works once unlocked; anything judging a ship by its Concord standing uses `RT.concordSees(ship)`),
+    the Hob Works once unlocked, one held at a time, `RT.TRANSPONDER.max_held`; anything judging a ship by its Concord standing uses `RT.concordSees(ship)`),
     `gm_tools` (backup/restore)
   - `gm_console.lua` (GMCONSOLE: the campaign GM menus; top layer, loaded by the scenario, not by core)
   - `race.lua` (RACE: a timed money-making competition: clock, net-worth score, leaderboard status lines, final

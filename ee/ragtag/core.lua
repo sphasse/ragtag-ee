@@ -265,7 +265,7 @@ end
 --
 -- A save written by a NEWER framework is loaded but never written back (saving is frozen for the
 -- session), so playing an old install against it cannot destroy what it does not understand.
-RT.SAVE_VERSION = 2
+RT.SAVE_VERSION = 3
 RT.MIGRATIONS   = {}   -- [n] = function(c, log) migrates a version n-1 save to version n
 
 -- 2 (2026-11-23): the Hob Works arc ends when the crew pays the Works (no build timer); Lullaby is
@@ -274,6 +274,20 @@ RT.MIGRATIONS[2] = function(c, say)
     local f = c.flags or {}
     if f.hob_arc_done == "built" then f.hob_arc_done = "funded"; say("hob_arc_done built -> funded") end
     if f.hob_beacon_ready ~= nil then f.hob_beacon_ready = nil; say("hob_beacon_ready removed") end
+end
+
+-- 3 (2026-12-03): a ship holds at most one unused fake transponder code (RT.TRANSPONDER.max_held: several
+-- were too strong for the Concord missions, and in general). Extra codes are trimmed; no save the user
+-- cares about had more than one.
+RT.MIGRATIONS[3] = function(c, say)
+    local recs = {c}
+    for _, e in ipairs(type(c.extra_ships) == "table" and c.extra_ships or {}) do recs[#recs + 1] = e end
+    for _, r in ipairs(recs) do
+        if type(r) == "table" and (tonumber(r.transponder_codes) or 0) > 1 then
+            say(string.format("%s: %d transponder codes -> 1", tostring(r.name or r.ship_name or "ship"), r.transponder_codes))
+            r.transponder_codes = 1
+        end
+    end
 end
 
 -- Bring a loaded save up to RT.SAVE_VERSION. Returns "current", "migrated" or "newer".
