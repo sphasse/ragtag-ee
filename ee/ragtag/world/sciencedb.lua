@@ -273,6 +273,21 @@ SCIDB.PROFILES = {
         kv = {["Role"] = "Foreman, Breaker's Claim", ["Manner"] = "Gruff, fair, unafraid",
               ["Known for"] = "Never giving up the claim"},
     },
+    ostrander_profile = {
+        who  = "ostrander",
+        -- No portrait yet: portraits.json has his look. Make it (python3 tools/make_portraits.py --who
+        -- ostrander, or --print and --import), then give him an image line like the others above
+        -- and drop this flag.
+        portrait_pending = true,
+        name = "Bram Ostrander",
+        desc = "Foreman of Calder's Reach, the refinery working the asteroids round the dead moon Shale.\n\n" ..
+               "Has run three shifts a day for thirty years and never missed a quota. Keeps the Reach's " ..
+               "accounts himself, to the last credit, because he remembers the Concord surveyors who came " ..
+               "to 'assess' the miners' claims. Tolerates outsiders who aren't buying ore, barely. Pays his " ..
+               "debts, and expects the same.",
+        kv = {["Role"] = "Foreman, Calder's Reach", ["Manner"] = "Blunt, exact, stubborn",
+              ["Known for"] = "Never missing a quota"},
+    },
     marchetti_profile = {
         who  = "marchetti",
         image = "ragtag/img/people/marchetti.png",   -- tools/make_portraits.py

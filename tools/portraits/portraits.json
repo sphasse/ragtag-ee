@@ -63,6 +63,12 @@
       "look": "a woman in her early fifties, foreman of an asteroid mining camp. Weathered tanned skin, a small old burn scar on one cheekbone, thick dark hair streaked with grey in a heavy braid over one shoulder, scratched safety goggles pushed up on her forehead. Heavy rust-orange mining coverall, grimy, with a hi-vis stripe. Gruff, unafraid, a hint of dry humour."
     },
     {
+      "who": "ostrander",
+      "name": "Bram Ostrander",
+      "role": "Foreman, Calder's Reach",
+      "look": "a man in his late fifties, foreman of an asteroid ore refinery. Broad and heavy-set, weathered ruddy skin, close-cropped grey hair and a thick grey moustache, small reading glasses pushed down his nose. Dark blue refinery coverall streaked with ore dust, a battered tablet of accounts under one arm. Blunt, exact, unimpressed."
+    },
+    {
       "who": "marchetti",
       "name": "Anton Marchetti",
       "role": "Chief engineer, Hob Works",

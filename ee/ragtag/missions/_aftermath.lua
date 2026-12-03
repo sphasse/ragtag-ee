@@ -128,6 +128,13 @@ AFTERMATH.ENTRIES = {
     {id = "aftermath_holdout_fallen", category = "HOLDOUT_DONE",
      when = function() local d = F("holdout_arc_done") return d == "fallen" or d == "lost" end,
      text = "The Shroud Raiders burned Breaker's Claim. Calloway's crews got out in the lifeboats. She says they'll be back on the rocks by spring."},
+    -- ── The Collection (Calder's Reach) ─────────────────────────────────────
+    {id = "aftermath_collection_held", category = "COLLECTION_DONE",
+     when = function() return F("collection_arc_done") == "defended" end,
+     text = "A Concord collection crew came to Calder's Reach and didn't leave. Ostrander says the Reach's taxes are paid, and the Concord can come and argue about it."},
+    {id = "aftermath_collection_collected", category = "COLLECTION_DONE",
+     when = function() local d = F("collection_arc_done") return d == "fled" or d == "lost" end,
+     text = "The Concord collected at Calder's Reach. Twice, the miners say. Ostrander's keeping the receipts."},
     {id = "aftermath_icehaul_water", category = "ICEHAUL_DONE",
      when = function() return F("icehaul_arc_done") == "delivered" end,
      text = "Hob's Landing lifted the water rationing. Somebody towed in a whole chunk of the Kestrel comet, and the Landing's drinking it."},

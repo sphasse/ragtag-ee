@@ -22,7 +22,8 @@ Status at last update (2026-12-03):
 | — | Ice Haul (one-off contract) | **BUILT** (2026-11-24) | `ee/ragtag/missions/icehaul.lua` + `docs/GM_ICEHAUL_MISSION.md` |
 | 5 | Maw Arc: tow Lullaby in, put the Hollow to sleep, wake them | **BUILT** (2026-12-01) | `ee/ragtag/missions/maw.lua` + `docs/GM_MAW_MISSION.md` |
 | — | The List (Sauvola's side mission) | **BUILT** (2026-12-02) | `ee/ragtag/missions/list.lua` + `docs/GM_LIST_MISSION.md` |
-| — | Two Concord heavy-ship one-offs | **PLANNED** (2026-12-03, "The finale" below) | — |
+| — | The Collection (Concord one-off 1, Calder's Reach) | **BUILT** (2026-12-03) | `ee/ragtag/missions/collection.lua` + `docs/GM_COLLECTION_MISSION.md` |
+| — | Concord one-off 2 | **PLANNED** (2026-12-03, "The finale" below) | — |
 | 6a | The Broadcast (Rezkov, Kael or her deputy) | **PLANNED** (2026-12-03, "The finale" below) | — |
 | 6b | Kael to the capital | **PLANNED** (2026-12-03, "The finale" below; reshapes Arc 6) | — |
 
@@ -628,7 +629,11 @@ these are orders, not a stop-and-search). Opponents fixed per mission and tuned 
 tools (BOUT, MATCH, TRIM).
 
 **One-off 1: The Collection** (`collection`, decided 2026-12-03, the user's design; set at Calder's Reach
-to spread the wealth: Tamsin Hollow already has Cold Chain)
+to spread the wealth: Tamsin Hollow already has Cold Chain). **BUILT 2026-12-03** as refined by the user:
+no offer to accept; docking at the Reach springs it: a 20U Concord warp jammer, the Foreman's "bad news",
+then one heavy and two lighter collectors, faster than the Magpie, hailing "Stand down and prepare to be
+collected", attacking the crew. Authoritative: `docs/GM_COLLECTION_MISSION.md` (the notes below are the
+first design).
 - **Seeds** (priority 2, the seed tier, Independent ports): low-key rumors that lead to Calder's Reach, e.g.
   "Calder's Reach is having some tax collector problems and could use some muscle." / "The miners at Calder's
   Reach paid their taxes. The Concord says they didn't." / "The Foreman at Calder's Reach is asking which
