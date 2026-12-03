@@ -627,15 +627,17 @@ be tuned), not after the Maw. **Running must not be an answer**: each is built s
 these are orders, not a stop-and-search). Opponents fixed per mission and tuned with the Combat Arena's
 tools (BOUT, MATCH, TRIM).
 
-**One-off 1: The Collection** (`collection`, decided 2026-12-03, the user's design)
-- **Seeds** (priority 2, the seed tier, Independent ports): low-key rumors that lead to Tamsin Hollow, e.g.
-  "Tamsin Hollow is having some tax collector problems and could use some muscle." / "The farmers at Tamsin
-  Hollow paid their taxes. The Concord says they didn't." / "Somebody at Tamsin Hollow is asking which
+**One-off 1: The Collection** (`collection`, decided 2026-12-03, the user's design; set at Calder's Reach
+to spread the wealth: Tamsin Hollow already has Cold Chain)
+- **Seeds** (priority 2, the seed tier, Independent ports): low-key rumors that lead to Calder's Reach, e.g.
+  "Calder's Reach is having some tax collector problems and could use some muscle." / "The miners at Calder's
+  Reach paid their taxes. The Concord says they didn't." / "The Foreman at Calder's Reach is asking which
   crews can handle themselves against a Concord cutter."
-- **The hook**: docked at **Tamsin Hollow** (the Border's granary, starved by a Concord blockade in the war:
-  drift.lua), its station leader (a new character, a People entry) says they have paid their taxes, every
-  credit, and a Concord collection crew is on its way **right now** to collect again, by force. "[SPECIAL]"
-  reply: help defend the station.
+- **The hook**: docked at **Calder's Reach** (the refinery on the dead moon Shale; its miners "have long
+  memories of Concord surveyors who came to 'assess' their claims": drift.lua), the Foreman (a new
+  character, a People entry; the station's lore already names the post) says they have paid their taxes,
+  every credit, and a Concord collection crew is on its way **right now** to collect again, by force.
+  "[SPECIAL]" reply: help defend the station.
 - **The fight**: a Concord collection crew (a heavy and a small screen, tuned with the Arena's tools)
   arrives within a minute or two. **They target the crew primarily** (attack orders on the player ship;
   only once the crew is gone or away do they turn on the station). Fake transponder codes do nothing: the
@@ -645,9 +647,10 @@ tools (BOUT, MATCH, TRIM).
   depot: the mission is lost (the station itself is indestructible as every port: "lost" is a hull line on
   its own, as the Holdout's Claim, or the collectors docking unopposed).
 - **Win**: the collection crew destroyed (or broken off at low hull, if a non-lethal end fits better:
-  decide when built). Pay from the farmers (credits, maybe goods), the leader's thanks; aftermath news.
-- **Gate**: early (around Rezkov over and job tier 2), never while Cold Chain is running (it also uses
-  Tamsin Hollow).
+  decide when built). Pay from the miners (credits; the Reach sells hull plating, so maybe a discount
+  there), the Foreman's thanks; aftermath news.
+- **Gate**: early (around Rezkov over and job tier 2). (Rezkov only sends a cover delivery to the Reach:
+  no clash.)
 
 **One-off 2**: to pick when built, also "fight, don't run":
 - **Customs Cutter**: a Concord customs cruiser has seized an Independent freighter and is towing it to
