@@ -596,7 +596,8 @@ local function _celebrate()
     local mercy = RT.flag("maw_arc_done") == "mercy"
     setCommsMessage('The Works\' hangar is full: mechanics, dockhands, half of Hob\'s Landing. Somebody has strung lights from '
         .. 'the gantry. Anton Marchetti pushes through the crowd with a bottle in one hand and Mara Quill by the other.\n\n'
-        .. 'Marchetti: "There they are! The crew that flew my fist into the Maw and brought it back unfolded."\n\n'
+        .. 'Marchetti: "There they are! The crew that flew my fist into the Maw and brought '
+            .. (mercy and 'them back' or 'everyone back') .. '."\n\n'   -- (Lullaby stays in the Maw)
         .. 'Quill: "' .. (mercy and 'Not everyone woke up. I know. But thousands did, people with names again, '
             .. 'asking for their families. That\'s yours.' or 'Every one of them, Magpie. People with names again, '
             .. 'asking for their families. That\'s yours.') .. '"')

@@ -287,6 +287,8 @@ T.dock("Hob's Landing")
 T.talk("Hob's Landing", {"[SPECIAL] Celebrate with the Works"})
 T.step("the party", function()
     T.check("party: Anton and Quill", T.msg():find("Marchetti", 1, true) ~= nil and T.msg():find("Quill", 1, true) ~= nil, T.msg())
+    T.check("party: Lullaby stayed in the Maw; the people came back", T.msg():find("brought everyone back", 1, true) ~= nil
+        and T.msg():find("unfolded", 1, true) == nil, T.msg())
     c0 = T.credits()
 end)
 T.reply({"Thank you. All of you."})
