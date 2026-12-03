@@ -213,11 +213,15 @@ T.step("broadcast", function()
     for ship, rec in pairs(HUNT.listeners) do
         if RT.valid(ship) and ship:getFaction() == "Hollow" then
             listening = listening + 1
-            if rec.state == "lured" and rec.quarry == lull() and ship:getOrder() == "Attack" then lured = lured + 1 end
+            if rec.state == "lured" and rec.quarry == lull() and ship:getOrder() == "Fly towards (ignore all)" then
+                lured = lured + 1
+            end
         end
     end
     T.check("broadcast: there are Hollow awake", listening > 10, listening)
-    T.eq("broadcast: every one of them comes for Lullaby", lured, listening)
+    T.eq("broadcast: every one of them converges on Lullaby, blind (not firing on her)", lured, listening)
+    T.check("broadcast: unfolded, Lullaby can't be destroyed", not lull():getCanBeDestroyed())
+    T.eq("broadcast: objective", RT.objectives.maw, "Stay near Lullaby")
     T.eq("broadcast: counted", T.st().drawn, listening)
     T.st().unfold_at = T.now()
 end)

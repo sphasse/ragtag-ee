@@ -465,8 +465,9 @@ _lullabyComms = function(src, tgt)
     end
     if ph == "broadcast" then
         if st.unfold_at then
-            setCommsMessage(string.format("Lullaby: unfolding. Broadcast in %d seconds. Every Hollow in the Maw is coming "
-                .. "for it.\n\nNext: get clear and watch. It spreads on its own.",
+            setCommsMessage(string.format("Lullaby: unfolding. Broadcast in %d seconds. Every Hollow in the Maw is converging "
+                .. "on her, and they will hunt anything loud on the way in.\n\nNext: stay close. The broadcast spreads from her "
+                .. "on its own, and everything it reaches falls asleep.",
                 math.max(0, math.ceil(st.unfold_at - getScenarioTime()))))
         else
             local n, need = CURE.samples(), CURE.cfg.samples
@@ -499,8 +500,9 @@ _lullabyComms = function(src, tgt)
     addCommsReply("Start the broadcast", function()
         M.startBroadcast()
         setCommsMessage("Lullaby unfolds. The broadcast will start in " .. M.UNFOLD_SECS .. " seconds, and every Hollow in the "
-            .. "Maw can hear her now: they are all turning towards her. It runs on its own from here: get clear, and you "
-            .. "should be able to see the effect as it spreads.")
+            .. "Maw can hear her now: they are all turning towards her. They won't fire on her, but they will hunt anything "
+            .. "loud on the way in. The broadcast spreads from her on its own and everything it reaches falls asleep: stay "
+            .. "close, inside it, and you should be able to see the effect as it spreads.")
     end)
 end
 
@@ -570,8 +572,9 @@ local function _briefing()
         .. 'her in on your tow beam, into the middle of the Maw. It\'s on your radar as the release zone: a dotted ring, '
         .. CURE.cfg.release_u .. 'U out from the middle. Let her go anywhere inside the ring. Dead centre buys you nothing."')
     addCommsReply("Go on.", function()
-        setCommsMessage('"Then dock with her and start the broadcast, and get clear while it spreads. If we\'ve got this right, '
-            .. 'it puts the Hollow to sleep. The whole Maw."\n\n'
+        setCommsMessage('"Then dock with her and start the broadcast. Once she unfolds, every Hollow in the Maw will hear her '
+            .. 'and come for her. She can take it. You can\'t: stay close, because the broadcast spreads out from her. If '
+            .. 'we\'ve got this right, it puts the Hollow to sleep. The whole Maw."\n\n'
             .. '"Asleep isn\'t cured. She can\'t wake them blind: deep scan three of the sleepers so she has the data to tune the '
             .. 'reversal, then dock with her again and start it. That\'s what brings them back."\n\n'
             .. '"If it goes wrong, drop her, run, patch up and come back for her. She keeps, and folded up she should be '
@@ -890,13 +893,17 @@ M.phases.broadcast = {
         TOW.withdraw(st.lullaby)
         st.towing = false
         st.unfold_at = getScenarioTime() + M.UNFOLD_SECS
+        -- Unfolded, she can't be destroyed: the crew could not stop a whole Maw of Hollow (playtest 2026-12-03).
+        if RT.valid(st.lullaby) then st.lullaby:setCanBeDestroyed(false) end
         -- Folded, Lullaby is silent; unfolding, she is the loudest thing in the Maw. Every Hollow still awake
-        -- drops what it is doing and comes for her (HUNT.lure), until the broadcast puts it to sleep.
+        -- drops what it is doing and converges on her (HUNT.lure: blind, not firing on her), until the
+        -- broadcast, spreading from her, puts it to sleep. On the way in it still hunts a crew it hears: a
+        -- crew caught out between them runs for the spreading broadcast, or throws decoys.
         st.drawn = HUNT.lure(st.lullaby)
         log("[MAW] Lullaby unfolding: " .. st.drawn .. " Hollow drawn to her")
         ARC.log("[Lullaby] Unfolding. The broadcast starts in " .. M.UNFOLD_SECS .. " seconds. Every Hollow in the Maw "
-            .. "can hear her now, and they are all turning towards her.", "#80FFC0")
-        RT.setObjective("Get clear of Lullaby", true, "maw")
+            .. "can hear her now, and they are all turning towards her. Stay close: the broadcast spreads from her.", "#80FFC0")
+        RT.setObjective("Stay near Lullaby", true, "maw")
     end,
     update = function(st, delta, now)
         _showHunt(st)

@@ -62,9 +62,12 @@ end
 
 local function _startCountdown()
     S.unfold_until = getScenarioTime() + LAB.unfold_secs
-    local n = HUNT.lure(S.beacon)   -- unfolding, she is heard by every Hollow awake (as in the Maw arc)
+    -- As in the Maw arc: unfolded, she can't be destroyed, and every Hollow awake converges on her (blind,
+    -- not firing on her), hunting a crew it hears on the way in.
+    pcall(function() S.beacon:setCanBeDestroyed(false) end)
+    local n = HUNT.lure(S.beacon)
     RT.shipLog("[Lullaby] The broadcast will start in " .. LAB.unfold_secs .. " seconds. " .. n
-        .. " Hollow are turning towards her.", "#80FFC0")
+        .. " Hollow are turning towards her. Stay close: the broadcast spreads from her.", "#80FFC0")
 end
 
 -- Hailed from anywhere, the Lullaby gives its status and the next step; the two actions (start the
@@ -114,8 +117,8 @@ local function _beaconComms(source, target)
         return
     end
     if S.unfold_until then
-        setCommsMessage(string.format("Lullaby: unfolding. Broadcast in %d seconds.\n\nNext: get clear and watch. "
-            .. "It spreads on its own.", math.ceil(S.unfold_until - getScenarioTime())))
+        setCommsMessage(string.format("Lullaby: unfolding. Broadcast in %d seconds.\n\nNext: stay close. "
+            .. "It spreads from her on its own.", math.ceil(S.unfold_until - getScenarioTime())))
         return
     end
     if CURE.state.beacon then

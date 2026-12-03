@@ -6,8 +6,8 @@ The finale of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this
 ## Premise
 
 The Hob Works have built Lullaby, the Phase II reversal transmitter. The crew picks it up at Hob's Landing and tows it
-into the Maw, past Hollow that hunt by electromagnetic energy, to the Maw's heart. Docked, they start the broadcast
-and get clear: everything it reaches falls asleep. They deep scan three sleepers so Lullaby can tune the wake, dock
+into the Maw, past Hollow that hunt by electromagnetic energy, to the Maw's release zone. Docked, they start the
+broadcast; every Hollow converges on Lullaby, and the crew stays close while it spreads: everything it reaches falls asleep. They deep scan three sleepers so Lullaby can tune the wake, dock
 again, and wake them: the Hollow wake up as the Pale Sun colonists they were. It is problem solving, not a fight:
 every Hollow the crew kills is someone who does not wake up.
 
@@ -97,9 +97,12 @@ off). With the new Lullaby they listen again.
 
 "Lullaby unfolds. The broadcast will start in 20 seconds, and every Hollow in the Maw can hear her now." Folded,
 Lullaby makes no noise; unfolding, she is the loudest thing in the Maw: **every Hollow still awake drops whatever it
-is doing (hunting the crew, chasing a decoy, patrolling) and comes for her** with an attack order (`HUNT.lure`), and
-nothing turns it away. Those close by can reach and shoot her before the broadcast starts; the rest meet the
-spreading broadcast on the way in and fall asleep in it. The crew gets clear (or defends her). Then it spreads on its own (45U over 4 minutes: the whole Maw from anywhere
+is doing (hunting the crew, chasing a decoy, patrolling) and converges on her** (`HUNT.lure`): it flies to her blind,
+never firing on her, and once unfolded **she can't be destroyed**. On the way in it still listens: a crew (or decoy) it
+hears, it hunts as ever, and when it loses that it heads back for her. They meet the broadcast spreading from her
+and fall asleep in it. So the crew's safe place is close to Lullaby, inside the spreading broadcast: one caught out
+between her and the converging Hollow runs for it, goes quiet, or throws decoys. The objective is "Stay near
+Lullaby". (Until 2026-12-03 they came with an attack order and could destroy her, which the crew could not stop.) Then it spreads on its own (45U over 4 minutes: the whole Maw from anywhere
 in the release circle): the sky turns, Relay and Science get a green fill, a swirl on the front; every Hollow it
 reaches falls asleep (the **Pale Sun** faction, enemy of nobody; hailed: "No response."). Hollow chasing the crew
 outside its reach (out of the Maw) stay Hollow. Lost here: the sleepers wake up Hollow again, back to the hook.

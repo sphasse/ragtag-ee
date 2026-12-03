@@ -28,8 +28,13 @@
 --   HUNT.reset()                        forget every listener and decoy (removes nothing)
 --   HUNT.onHeard = fn(listener, quarry) a listener turns on something (once per hunt)
 --   HUNT.lure(target)                   every listener hears `target` at once, wherever it is and whatever it
---                                       is doing, and goes for it; it never gives it up (nothing else turns it)
---                                       until the target is gone (the Maw's Lullaby unfolding)
+--                                       is doing, and converges on it: flies to it blind, never firing on it
+--                                       (playtest 2026-12-03: with an attack order they could destroy the
+--                                       Maw's Lullaby and the crew had no way to stop them). On the way it
+--                                       still listens: a player ship or decoy it hears, it hunts as ever; when
+--                                       it loses that, it heads for the target again. Until the target is gone
+--                                       or HUNT.reset (the Maw's Lullaby unfolding: the crew caught between the
+--                                       converging Hollow and the broadcast runs for her)
 
 HUNT = HUNT or {}
 
@@ -84,6 +89,7 @@ end
 function HUNT.reset()
     for p in pairs(HUNT._rings) do _dropRing(p) end
     HUNT.listeners, HUNT.probes, HUNT._shown, HUNT._within, HUNT._rings = {}, {}, {}, {}, {}
+    HUNT.lure_target = nil
 end
 
 -- A listener. Without a route it idles at its post (px, py: where it is now unless given). With a route (a
@@ -242,9 +248,18 @@ local function _lostAt(ship, q)
     return {x + dx / d * r, y + dy / d * r}
 end
 
+-- Converging on the lure's target: blind, so it never fires on it.
+local function _converge(ship, rec, target)
+    local x, y = target:getPosition()
+    rec.state, rec.quarry, rec.last = "lured", target, {x, y}   -- (if the target goes, it searches where it was)
+    pcall(function() ship:orderFlyTowardsBlind(x, y) end)
+end
+
 -- Lost its quarry: it makes rec.last its new beat and patrols a loop round it, so the crew can herd the
--- Hollow (with the ship or a decoy) away from where they want to go.
+-- Hollow (with the ship or a decoy) away from where they want to go. While a lure is on, it heads back to
+-- the lure's target instead.
 local function _goHome(ship, rec)
+    if _valid(HUNT.lure_target) then return _converge(ship, rec, HUNT.lure_target) end
     rec.quarry = nil
     if rec.last then
         rec.post = {rec.last[1], rec.last[2]}
@@ -278,7 +293,19 @@ local function _listen(now)
         if not _valid(ship) or ship:getFaction() ~= "Hollow" then
             HUNT.listeners[ship] = nil     -- destroyed, or asleep (the cure)
         elseif rec.state == "lured" then
-            if not _valid(rec.quarry) then _goHome(ship, rec) end
+            if not _valid(rec.quarry) then
+                HUNT.lure_target = nil
+                _goHome(ship, rec)
+            else
+                -- On the way in it still hears the crew and the decoys, and hunts them as ever.
+                local q = _hear(ship, sources)
+                if q then
+                    rec.state, rec.quarry, rec.heard_at = "hunting", q, now
+                    rec.last = {q:getPosition()}
+                    pcall(function() ship:orderAttack(q) end)
+                    if HUNT.onHeard then pcall(HUNT.onHeard, ship, q) end
+                end
+            end
         elseif rec.state == "hunting" then
             local q = rec.quarry
             if not _valid(q) then
@@ -315,11 +342,11 @@ end
 
 function HUNT.lure(target)
     if not _valid(target) then return 0 end
+    HUNT.lure_target = target
     local n = 0
     for ship, rec in pairs(HUNT.listeners) do
         if _valid(ship) and ship:getFaction() == "Hollow" then
-            rec.state, rec.quarry, rec.last = "lured", target, {target:getPosition()}
-            pcall(function() ship:orderAttack(target) end)
+            _converge(ship, rec, target)
             if HUNT.onHeard then pcall(HUNT.onHeard, ship, target) end
             n = n + 1
         end
