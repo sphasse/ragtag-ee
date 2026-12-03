@@ -1,0 +1,92 @@
+# Mission flow — The Drift (sandbox campaign)
+
+What becomes available when, and which missions depend on which. Each arc starts on its own once its gate
+holds (`M.triggers` in `ee/ragtag/missions/<arc>.lua`); the GM can also start, skip or reset any arc from
+**Missions…**. "Upgrades" is what the primary ship has spent on upgrades (the job tier: 500 cr is tier 1,
+1,000 cr tier 2); "jobs" are job-board jobs done by the primary ship after the named point.
+
+Solid boxes are built; dashed ones are planned (`scenarios/sandbox/plan.md`, "The finale").
+
+```mermaid
+flowchart TD
+    start(["Campaign start<br/>job board, rumors, upgrades"])
+
+    subgraph opening["Opening"]
+        rezkov["Rezkov<br/>(Independent standing 500,<br/>600 cr of upgrades)"]
+    end
+
+    subgraph phase2["Phase II: the three threads, any order"]
+        ledger["The Ledger<br/>(800 cr of upgrades,<br/>then 2 jobs)"]
+        boneyard["The Boneyard<br/>(800 cr of upgrades)"]
+        corsair["Corsair<br/>(1,000 cr of upgrades)"]
+    end
+
+    subgraph oneoffs["One-off contracts (any time after Rezkov)"]
+        icehaul["Ice Haul"]
+        bounty["The Bounty<br/>(1,000 cr of upgrades)"]
+        holdout["The Holdout<br/>(1,500 cr of upgrades)"]
+        collection["The Collection<br/>(1,000 cr of upgrades)<br/>fight the Concord"]
+        repo["Repo<br/>(1,000 cr of upgrades)<br/>fight the Concord"]
+    end
+
+    list["The List<br/>Sauvola's registries"]
+    hob["The Hob Works<br/>(then 5 jobs)"]
+    coldchain["Cold Chain<br/>(then 3 jobs)"]
+    maw["The Maw<br/>(then 3 jobs)"]
+
+    subgraph finale["The finale (planned)"]
+        broadcast["6a. The Broadcast<br/>Rezkov and Kael (or her deputy)"]
+        capital["6b. Kael to the capital"]
+    end
+
+    start --> rezkov
+    rezkov -->|"finished or declined"| ledger
+    rezkov -->|"finished or declined"| boneyard
+    rezkov -->|"finished or declined"| corsair
+    rezkov -->|"finished or declined"| oneoffs
+
+    boneyard -->|"finished"| list
+
+    ledger -->|"finished"| hob
+    boneyard -->|"finished, survivors rescued"| hob
+    corsair -->|"finished"| hob
+
+    hob -->|"funded<br/>(fake transponder codes on sale)"| coldchain
+    hob -->|"funded<br/>(Lullaby built)"| maw
+    list -.->|"one set of scans reported<br/>(waived if the List is off)"| maw
+
+    maw -.->|"finished"| broadcast
+    broadcast -.->|"evidence aired:<br/>sets Republic vs Imperial"| capital
+
+    ledger -.->|"accounts"| broadcast
+    boneyard -.->|"archive"| broadcast
+
+    classDef planned stroke-dasharray: 6 4
+    class broadcast,capital planned
+```
+
+## The gates in full
+
+| Mission | Opens when | GM guide |
+|---|---|---|
+| Rezkov | Independent standing 500 and 600 cr of upgrades | [GM_REZKOV_MISSION.md](GM_REZKOV_MISSION.md) |
+| The Ledger | Rezkov finished or declined, 800 cr of upgrades, then 2 board jobs | [GM_LEDGER_MISSION.md](GM_LEDGER_MISSION.md) |
+| The Boneyard | Rezkov finished or declined, 800 cr of upgrades | [GM_BONEYARD_MISSION.md](GM_BONEYARD_MISSION.md) |
+| Corsair | Rezkov finished or declined, 1,000 cr of upgrades | [GM_CORSAIR_MISSION.md](GM_CORSAIR_MISSION.md) |
+| The Hob Works | The Ledger, the Boneyard (with the survivors rescued) and Corsair finished, then 5 board jobs | [GM_HOB_WORKS_MISSION.md](GM_HOB_WORKS_MISSION.md) |
+| The List | The Boneyard finished | [GM_LIST_MISSION.md](GM_LIST_MISSION.md) |
+| Cold Chain | The Hob Works funded, then 3 board jobs | [GM_COLD_CHAIN_MISSION.md](GM_COLD_CHAIN_MISSION.md) |
+| The Maw | The Hob Works funded, one set of scans reported to Sauvola (waived if the List is disabled), then 3 board jobs | [GM_MAW_MISSION.md](GM_MAW_MISSION.md) |
+| Ice Haul | Rezkov finished or declined | [GM_ICEHAUL_MISSION.md](GM_ICEHAUL_MISSION.md) |
+| The Bounty | Rezkov finished or declined, 1,000 cr of upgrades | [GM_BOUNTY_MISSION.md](GM_BOUNTY_MISSION.md) |
+| The Holdout | Rezkov finished or declined, 1,500 cr of upgrades | [GM_HOLDOUT_MISSION.md](GM_HOLDOUT_MISSION.md) |
+| The Collection | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Calder's Reach | [GM_COLLECTION_MISSION.md](GM_COLLECTION_MISSION.md) |
+| Repo | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Halcyon Rest | [GM_REPO_MISSION.md](GM_REPO_MISSION.md) |
+| 6a. The Broadcast (planned) | The Maw finished; carries whatever evidence the crew has (the Ledger's accounts, the Boneyard archive, Pale Sun testimony) | `scenarios/sandbox/plan.md`, "The finale" |
+| 6b. Kael to the capital (planned) | The Broadcast aired | `scenarios/sandbox/plan.md`, "The finale" |
+
+Notes:
+- Once an arc's gate holds it starts in its **hook**: rumors at the ports (and for some a hail or a docking)
+  lead the crew to it. The Collection and Repo have no offer to accept: docking at the port springs them.
+- An arc that is finished or declined never reopens on its own (a GM reset can start it over).
+- Keep this page in step when an arc's triggers change (`M.triggers`, its `requires`, its job counts).

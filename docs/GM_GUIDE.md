@@ -56,6 +56,9 @@ over, whether it was completed and how), its state, "→" buttons to jump to any
 In every phase that sends the crew somewhere there is a travel shortcut, **Ship → <place>** (e.g. **Ship →
 Hob's**): it puts the Magpie 5U from the place, undocked and stopped, so a playtest can skip the flight.
 
+The order at a glance, as a flowchart of what opens when and what depends on what:
+[MISSION_FLOW.md](MISSION_FLOW.md).
+
 | Arc | Starts when | What it is | GM guide |
 |---|---|---|---|
 | Rezkov | Independent standing 500+ and 600 cr of upgrades | A fixer's job that turns political | [GM_REZKOV_MISSION.md](GM_REZKOV_MISSION.md) |
