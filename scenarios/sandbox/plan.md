@@ -625,11 +625,35 @@ fight one heavy Concord ship and its screen alone. They open early (around Rezko
 be tuned), not after the Maw. **Running must not be an answer**: each is built so leaving means failing
 (the objective is the fight, the opponent jams warp, and a fake transponder code does not call it off:
 these are orders, not a stop-and-search). Opponents fixed per mission and tuned with the Combat Arena's
-tools (BOUT, MATCH, TRIM). Ideas, to be picked when built:
+tools (BOUT, MATCH, TRIM).
+
+**One-off 1: The Collection** (`collection`, decided 2026-12-03, the user's design)
+- **Seeds** (priority 2, the seed tier, Independent ports): low-key rumors that lead to Tamsin Hollow, e.g.
+  "Tamsin Hollow is having some tax collector problems and could use some muscle." / "The farmers at Tamsin
+  Hollow paid their taxes. The Concord says they didn't." / "Somebody at Tamsin Hollow is asking which
+  crews can handle themselves against a Concord cutter."
+- **The hook**: docked at **Tamsin Hollow** (the Border's granary, starved by a Concord blockade in the war:
+  drift.lua), its station leader (a new character, a People entry) says they have paid their taxes, every
+  credit, and a Concord collection crew is on its way **right now** to collect again, by force. "[SPECIAL]"
+  reply: help defend the station.
+- **The fight**: a Concord collection crew (a heavy and a small screen, tuned with the Arena's tools)
+  arrives within a minute or two. **They target the crew primarily** (attack orders on the player ship;
+  only once the crew is gone or away do they turn on the station). Fake transponder codes do nothing: the
+  crew has declared itself by staying. Standing: the Concord takes it badly (a hit, to be tuned), Tamsin
+  and the Independents remember it well.
+- **No running**: leaving the station's area (some U) while the collectors are there means they take the
+  depot: the mission is lost (the station itself is indestructible as every port: "lost" is a hull line on
+  its own, as the Holdout's Claim, or the collectors docking unopposed).
+- **Win**: the collection crew destroyed (or broken off at low hull, if a non-lethal end fits better:
+  decide when built). Pay from the farmers (credits, maybe goods), the leader's thanks; aftermath news.
+- **Gate**: early (around Rezkov over and job tier 2), never while Cold Chain is running (it also uses
+  Tamsin Hollow).
+
+**One-off 2**: to pick when built, also "fight, don't run":
 - **Customs Cutter**: a Concord customs cruiser has seized an Independent freighter and is towing it to
   the Arbiter Line. Disable the cruiser (not destroy: the freighter's crew is aboard it) and free the freighter.
 - **Picket Breaker**: a heavy and two escorts close a lane the Rim needs; a convoy waits. Clear it.
-- (or) **The Tax Run**: a Treasury courier, heavily escorted, carries a payroll the Rim says is stolen.
+- **The Tax Run**: a Treasury courier, heavily escorted, carries a payroll the Rim says is stolen.
 
 ### 6a. The Broadcast [Kael's deputy if she is dead; the broadcast always works]
 
