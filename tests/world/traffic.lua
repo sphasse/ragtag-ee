@@ -110,7 +110,10 @@ end)
 T.talk(function() return rec.ship end, {"Sell us some fuel"}, {name = "the fuel hauler"})
 T.step("no sale at a distance", function()
     T.check("fuel: come alongside", T.msg():find("Come alongside", 1, true) ~= nil, T.msg())
-    T.eq("fuel: no charge", T.credits(A), a0)
+    -- Not charged: the credits never go down. (Not "unchanged": moved 9U out, the ship can chart a new region,
+    -- survey pay of 10 cr in a safe one (verse.lua), or land on a salvage pod, 5 to 10 cr: CI saw exactly
+    -- 170 -> 180 twice, 2026-12-02 and 2026-12-03, most likely the survey pay.)
+    T.check("fuel: no charge", T.credits(A) >= a0, T.credits(A) .. " vs " .. a0)
 end)
 T.closeComms()
 
