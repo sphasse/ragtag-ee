@@ -237,7 +237,7 @@ local function _reset()
     CURE.stop()
     S.unfold_until, S.told_full, S.told_samples = nil, nil, nil
     _info(nil)
-    CURE.markHeart(LAB.heart[1], LAB.heart[2], "Release zone: anywhere inside")
+    CURE.markHeart(LAB.heart[1], LAB.heart[2], "Release zone")
     _spawnBeacon()
     _spawnField()
     local p = _ship()

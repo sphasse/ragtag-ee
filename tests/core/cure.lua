@@ -128,9 +128,9 @@ end)
 -- The heart: the release zone's name and a dotted release circle; the beacon may start anywhere within release_u.
 T.step("the heart", function()
     T.check("no heart: release anywhere", CURE.canRelease(beacon))
-    local h = CURE.markHeart(BX + 10 * U, BY, "Release zone: anywhere inside")
+    local h = CURE.markHeart(BX + 10 * U, BY, "Release zone")
     T.check("heart: a marker", h.marker and h.marker:isValid())
-    T.eq("heart: named on the radars", h.marker.components.callsign.callsign, "Release zone: anywhere inside")
+    T.eq("heart: named on the radars", h.marker.components.callsign.callsign, "Release zone")
     -- The name only: no dot at the centre (it read as "this exact point"); the ring's dots stay.
     local tr, dot_tr = h.marker.components.radar_trace, h.dots[1].components.radar_trace
     local function alpha(c) return type(c) == "table" and (c[4] or c.a) or nil end

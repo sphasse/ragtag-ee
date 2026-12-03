@@ -72,7 +72,7 @@ that burns out: round where it was last heard). Missiles already fired still fly
 10U and burn out after 150 s.
 
 The release zone is marked on every radar: a dotted blue ring 5U round the Maw's centre (156, 109) U, with the
-name **Release zone: anywhere inside** at its centre and no dot there (it used to be a "Release point" dot, which read
+name **Release zone** at its centre and no dot there (it used to be a "Release point" dot, which read
 as the exact spot to reach). The objective is "Tow into the release zone", and Lullaby's comms say how far short of
 the ring it is ("6.2U short of the release zone") or "Inside the release zone". It is inside the verse's **minefield**, a ring of 34 mines 12U round the Maw station (151, 114) with one 40°
 gap to the north-north-east: the crew has to bring Lullaby (trailing 1.5U on the beam) through the gap or between
