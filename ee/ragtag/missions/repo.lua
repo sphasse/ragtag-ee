@@ -61,6 +61,8 @@ function M.init_state()
         engaged   = false,   -- the cutter is fighting the Magpie
         disabled  = false,   -- its engines down: surrendered, waiting to be boarded
         rescued   = false,   -- boarded: the Heron's crew is aboard the Magpie
+        asked     = false,   -- her captain's hail (dock with the Heron) got through
+        next_ask  = 0,
         returned  = false,   -- docked with the Heron: her crew back aboard
         hailed    = false,   -- the dockmaster's mayday got through
         next_hail = 0,
@@ -225,7 +227,12 @@ local function _rescue(st)
     ARC.hail(st.cutter, '"Take them. The tow\'s released. You\'ll answer for this."')
     RT.setObjective("Dock: the Grey Heron", true, "repo")
     ARC.log("[Repo] The Grey Heron's crew is aboard, shaken but whole. Dock with the Heron to put them back on their ship.", "#80FF80")
+    st.asked, st.next_ask = false, 0   -- her captain asks to be taken to her (_tickChase, retried while comms are busy)
 end
+
+-- Her captain, from aboard the Magpie, on the Heron's channel (the user, 2026-12-03).
+local _ASK = 'The Grey Heron\'s captain, patched through from your own deck: "That\'s our ship out there, drifting. '
+    .. 'Bring us alongside her, would you? Dock with the Heron and we\'ll take her back ourselves."'
 
 -- Docked with the Heron: her crew back aboard their own ship, home to Halcyon; they pay the crew themselves.
 local function _return(st)
@@ -261,6 +268,10 @@ local function _tickChase(st, now)
     local c, p = st.cutter, ARC.player()
     if st.rescued then
         -- Her crew is aboard the Magpie: take them back to the Heron. The cutter no longer matters.
+        if not st.asked and now >= (st.next_ask or 0) then
+            st.next_ask = now + 3
+            if ARC.hail(st.freighter, _ASK) then st.asked = true end
+        end
         if p and RT.valid(st.freighter) and p:isDocked(st.freighter) then _return(st) end
         return
     end

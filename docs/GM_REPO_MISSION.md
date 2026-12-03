@@ -63,7 +63,9 @@ The end:
   Objective **"Board the cutter"**. The Heron is still on its tow.
 - **2. Dock with the cutter**: the Heron's crew comes aboard the Magpie ("Take them. The tow's released.
   You'll answer for this."); the tow is let go and the Heron drifts, empty, and can be docked with.
-  Objective **"Dock: the Grey Heron"**. From here the cutter no longer matters.
+  Objective **"Dock: the Grey Heron"**. Her captain hails (from the Magpie's deck, on the Heron's channel,
+  retried until comms are free): "That's our ship out there, drifting. Bring us alongside her, would you?
+  Dock with the Heron and we'll take her back ourselves." From here the cutter no longer matters.
 - **3. Dock with the Grey Heron**: her crew goes back aboard. Her captain: "We're home. Well, nearly...
   It's not much: 500 credits, out of our own pockets. You didn't blow us up with that cutter, and that's
   the part Halcyon will remember. Our name stays off their wall." **500 cr from her crew, Independent
