@@ -294,6 +294,8 @@ end)
 T.reply({"Thank you. All of you."})
 T.step("the change from Lullaby's budget", function()
     T.check("party: cheaper parts", T.msg():find("cheaper than we", 1, true) ~= nil, T.msg())
+    T.check("party: the Drift sent parts (the Pale Sun was still the Maw then)",
+        T.msg():find("Once the Drift started to hear what we were building", 1, true) ~= nil, T.msg())
     T.eq("party: +2,000", T.credits() - c0, 2000)
     T.check("party: once", T.flag("maw_celebrated"))
     T.check("party: objective gone", RT.objectives.maw_party == nil)

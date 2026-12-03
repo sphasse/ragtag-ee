@@ -607,7 +607,7 @@ local function _celebrate()
         end)
         RT.clearObjective("maw_party")
         setCommsMessage('Marchetti grins. "Don\'t thank us yet. Funny thing: the parts for Lullaby came in cheaper than we '
-            .. 'thought. A lot cheaper. Once the Pale Sun heard what we were building, people started sending us things." '
+            .. 'thought. A lot cheaper. Once the Drift started to hear what we were building, people started sending us things." '
             .. 'He presses a credit chit into your hand. "' .. _cr(M.CELEBRATION_PAY) .. ' credits left over. It\'s yours. '
             .. 'Don\'t argue with an engineer holding a bottle."\n\n'
             .. 'Quill: "Now come and have a drink. That\'s not a request."')
