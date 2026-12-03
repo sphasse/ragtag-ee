@@ -42,10 +42,10 @@ HOLLOW.POOL = (function()
     return _regs(t)
 end)()
 
--- The Maw arc's own field, by slot (40).
+-- The Maw arc's own field, by slot (50: 36 spread from the heart out, 13 in the outer ring, spares).
 HOLLOW.FIELD = (function()
     local t = {}
-    for i = 1, 40 do t[i] = 500 + i * 11 end  -- 0511 .. 0940
+    for i = 1, 50 do t[i] = 500 + i * 11 end  -- 0511 .. 1050
     return _regs(t)
 end)()
 

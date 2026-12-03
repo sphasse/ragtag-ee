@@ -63,7 +63,14 @@ T.step("payable and names", function()
     T.check("payable: field", HOLLOW.payable(HOLLOW.FIELD[1]))
     T.check("payable: the Kittiwake", HOLLOW.payable("PSC-0417"))
     T.check("payable: not a stranger", not HOLLOW.payable("PSC-9999"))
-    T.eq("total: 9 + 24 + 40 + 1", 9 + #HOLLOW.POOL + #HOLLOW.FIELD + 1, 74)
+    T.eq("total: 9 + 24 + 50 + 1", 9 + #HOLLOW.POOL + #HOLLOW.FIELD + 1, 84)
+    T.check("field: room for the Maw arc's whole field", #HOLLOW.FIELD >= MISSIONS._registry["maw"].FIELD,
+        #HOLLOW.FIELD .. " registries")
+    local seen, dup = {}, nil
+    for _, set in ipairs({HOLLOW.GARRISON, HOLLOW.POOL, HOLLOW.FIELD, {HOLLOW.KITTIWAKE}}) do
+        for _, r in ipairs(set) do if seen[r] then dup = r end; seen[r] = true end
+    end
+    T.check("registries: no two ships share one", dup == nil, tostring(dup))
     T.eq("name: the Kittiwake", HOLLOW.name("PSC-0417"), "Kittiwake")
     T.eq("name: fixed per registry", HOLLOW.name(HOLLOW.FIELD[3]), HOLLOW.name(HOLLOW.FIELD[3]))
     T.check("name: two words", HOLLOW.name(HOLLOW.FIELD[3]):match("^%a+ %a+$") ~= nil, HOLLOW.name(HOLLOW.FIELD[3]))

@@ -60,8 +60,9 @@ Lullaby (a station, callsign "Lullaby") sits on the pad by Hob's Landing; Relay 
 tow beam (within 2U) takes it; the tow is limited to half of warp 1 (15U a minute). Hob's Landing to Lastchance is
 about 53U, Lastchance to the heart about 49U.
 
-The arc owns the Maw from now on: its own field of **36 Hollow plus the Kittiwake**, dense near the heart and thinner
-to the edge, none within 22U of Lastchance, 7U of the Pale Sun or Bleak (their patrols stay clear), 4U of a station or 1U of
+The arc owns the Maw from now on: its own field of **49 Hollow plus the Kittiwake**: 36 dense near the heart and
+thinner to the edge, and an outer ring of 13 spread evenly over the Maw's outer third (26U out to the edge), where the
+tow comes in (about 21 out there in all), none within 22U of Lastchance, 7U of the Pale Sun or Bleak (their patrols stay clear), 4U of a station or 1U of
 one of the Maw's asteroids; the verse's Maw Hollow (and platforms) removed; the Maw's patrols off.
 The field patrols and listens (HUNT): a ship is heard within a radius that grows with its energy draw (6U at 120
 energy a minute), shown inside the Maw (and 10U outside) as two lines on Engineering, Helm, Science and Single Pilot
@@ -189,8 +190,8 @@ killed), both hidden.
 - State: `st.lullaby`, `st.field`, `st.towing`, `st.unfold_at`, `st.hailed`.
 - Routing at session start: done → done; `maw_full` → sample (everything asleep again at once; samples are taken
   again); `maw_started` → broadcast (restarts it); briefed and not lost → haul; else hook.
-- Tuning: `M.HEART` (156, 109) U, `M.MAW_R` 39U, `M.BROADCAST_U` 45, `M.BROADCAST_SECS` 240, `M.FIELD` 36,
-  `M.FIELD_MIN_U` 3, `M.CLEAR_OF_LASTCHANCE` 22U, `M.MINE_CLEAR` 1.5U, `M.GUN_CLEAR` 7U, `M.PROBES` 8, `M.UNFOLD_SECS` 20, `M.REBUILD_COST` 5000,
+- Tuning: `M.HEART` (156, 109) U, `M.MAW_R` 39U, `M.BROADCAST_U` 45, `M.BROADCAST_SECS` 240, `M.FIELD` 49
+  (`M.FIELD_OUTER` 13 of them in the outer ring, from `M.OUTER_FROM_U` 26), `M.FIELD_MIN_U` 3, `M.CLEAR_OF_LASTCHANCE` 22U, `M.MINE_CLEAR` 1.5U, `M.GUN_CLEAR` 7U, `M.PROBES` 8, `M.UNFOLD_SECS` 20, `M.REBUILD_COST` 5000,
   `M.KILL_LIMIT` 6, `M.PAY` 1000, `M.REP` 500, `M.SHOW_U` 10. The hunt and the cure are `ee/ragtag/missions/maw/hunt.lua` and
   `ee/ragtag/missions/maw/cure.lua` (tuned in the Maw Lab, scenario 66); registries and names `ee/ragtag/world/shared/hollow.lua`.
 - Only kills by a player ship count (and stay dead); a field ship something else kills is back next session.
@@ -201,7 +202,10 @@ killed), both hidden.
   line for Liberation, one for Mercy).
 - Decided in the Maw Lab and `scenarios/sandbox/plan.md` (2026-12-01): no Concord strike, no drones; waking is always
   the goal; endings by kills only (the Ledger is its own mission).
-- Open playtest questions: is 36 the right density? Is 6 kills the right line for Mercy? Is the tow from Hob's Landing
+- History (2026-12-03, playtest): the centre was hard enough but the way in was not: the outer third held about 8
+  of the 36. An outer ring of 13 (`M.FIELD_OUTER`) makes it about 21, two and a half times as many; the centre is
+  as it was. `HOLLOW.FIELD` grew from 40 registries to 50 (PSC-0511 to PSC-1050).
+- Open playtest questions: is the outer ring the right challenge on the way in? Is 6 kills the right line for Mercy? Is the tow from Hob's Landing
   too long? Is the minefield round the heart a good puzzle or a trap for Lullaby?
 - History (2026-12-02, review before the first playtest): the field spawned on and patrolled through the Maw's
   asteroids and minefield and lost several ships a minute to them (the Maw Lab has neither). Now the asteroids are

@@ -51,8 +51,14 @@ M.TOW_OBJECTIVE  = "Tow into the release zone"
 M.MAW_R          = 39 * U     -- the Maw region's radius
 M.BROADCAST_U    = 45         -- reaches the whole Maw from anywhere in the release circle (39 + 5, rounded)
 M.BROADCAST_SECS = 240
-M.FIELD          = 36         -- the arc's Hollow, besides the Kittiwake (registries HOLLOW.FIELD)
+-- The arc's Hollow, besides the Kittiwake (registries HOLLOW.FIELD, by slot): the first FIELD - FIELD_OUTER
+-- spread from the heart out, denser near it; the last FIELD_OUTER in the Maw's outer third (from
+-- OUTER_FROM_U to its edge), where the tow comes in. Before the outer ring (playtest, 2026-12-03) the
+-- outer third held about 8 of 36, too thin; with it, about 21: two and a half times as many.
+M.FIELD          = 49
+M.FIELD_OUTER    = 13
 M.FIELD_MIN_U    = 3          -- from the heart
+M.OUTER_FROM_U   = 26         -- the outer third of the Maw's 39U
 M.CLEAR_OF_LASTCHANCE = 22 * U   -- no field ship (or its patrol) within reach of Lastchance's guns
 M.KITTIWAKE_AT   = {x = 170 * U, y = 136 * U}   -- the far side, as in drift.lua
 M.PROBES         = 8          -- decoy probes Marchetti fits
@@ -243,8 +249,8 @@ local function _standDownField(st)
     end
 end
 
--- The field: FIELD ships dense near the heart and thinner out to the Maw's edge, and the Kittiwake on
--- the far side. Ships the crew has killed (maw_dead) stay dead.
+-- The field: ships dense near the heart and thinner out to the Maw's edge, an outer ring where the tow
+-- comes in, and the Kittiwake on the far side. Ships the crew has killed (maw_dead) stay dead.
 local function _spawnField(st)
     if #ARC.alive(st.field) > 0 then _listenField(st); return end
     st.field, st.posts = {}, {}
@@ -273,15 +279,24 @@ local function _spawnField(st)
         return true
     end
     local mines = _hazards()
+    local edge_u = M.MAW_R / U - 2
     for i = 1, M.FIELD do
         local reg = HOLLOW.FIELD[i]
         if reg and not _isDead(reg) then
             -- Anywhere in the Maw, dense near the heart, clear of Lastchance's guns, and patrolling
-            -- clear of the mines. Should nothing fit (it never has), the last try stands.
+            -- clear of the mines; the outer ring's evenly over its band. Should nothing fit (it never
+            -- has), the last try stands.
+            local outer = i > M.FIELD - M.FIELD_OUTER
             local x, y, route
             for _ = 1, 80 do
                 local a = math.random() * 2 * math.pi
-                local d = (M.FIELD_MIN_U + (M.MAW_R / U - 2 - M.FIELD_MIN_U) * math.random() ^ 1.5) * U
+                local d
+                if outer then   -- even over the band's area
+                    local r0, r1 = M.OUTER_FROM_U, edge_u
+                    d = math.sqrt(r0 * r0 + (r1 * r1 - r0 * r0) * math.random()) * U
+                else
+                    d = (M.FIELD_MIN_U + (edge_u - M.FIELD_MIN_U) * math.random() ^ 1.5) * U
+                end
                 x, y = M.HEART.x + math.cos(a) * d, M.HEART.y + math.sin(a) * d
                 route = _route(i, x, y)
                 if clear(x, y) and _routeClear(mines, x, y, route) then break end

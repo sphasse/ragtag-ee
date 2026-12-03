@@ -116,6 +116,20 @@ T.step("haul", function()
     local k = regOf(T.st().field, "PSC-0417")
     T.check("haul: the Kittiwake among them", k ~= nil)
     T.eq("haul: every field ship has a registry", HOLLOW.registryOf(T.st().field[1]), HOLLOW.FIELD[1])
+    -- The outer ring: the last FIELD_OUTER posted in the Maw's outer third; with the rest, about two and
+    -- a half times as many out there as the 36-ship field alone put (about 8).
+    local outer_reg, in_band, out_third = {}, 0, 0
+    for i = M_m.FIELD - M_m.FIELD_OUTER + 1, M_m.FIELD do outer_reg[HOLLOW.FIELD[i]] = true end
+    for s, post in pairs(T.st().posts) do
+        local d = math.sqrt((post.x - HX) ^ 2 + (post.y - HY) ^ 2) / 1000
+        if d >= M_m.OUTER_FROM_U then out_third = out_third + 1 end
+        if outer_reg[HOLLOW.registryOf(s)] and d >= M_m.OUTER_FROM_U - 0.01 and d <= M_m.MAW_R / 1000 then
+            in_band = in_band + 1
+        end
+    end
+    T.eq("haul: the outer ring, all in the outer third", in_band, M_m.FIELD_OUTER)
+    -- (The 36 put about 8 there at random: 15 leaves room for an unlucky draw.)
+    T.check("haul: the outer third far fuller (was about 8)", out_third >= 15, out_third)
     T.eq("haul: no other Hollow in the Maw", hollowInMaw(), 0)
     T.check("haul: the Maw's patrols off", PROX._suspended_zones["the Maw"])
     T.check("haul: listening", next(HUNT.listeners) ~= nil)
