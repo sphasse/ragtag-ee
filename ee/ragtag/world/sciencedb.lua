@@ -275,10 +275,7 @@ SCIDB.PROFILES = {
     },
     ostrander_profile = {
         who  = "ostrander",
-        -- No portrait yet: portraits.json has his look. Make it (python3 tools/make_portraits.py --who
-        -- ostrander, or --print and --import), then give him an image line like the others above
-        -- and drop this flag.
-        portrait_pending = true,
+        image = "ragtag/img/people/ostrander.png",   -- tools/make_portraits.py
         name = "Bram Ostrander",
         desc = "Foreman of Calder's Reach, the refinery working the asteroids round the dead moon Shale.\n\n" ..
                "Has run three shifts a day for thirty years and never missed a quota. Keeps the Reach's " ..

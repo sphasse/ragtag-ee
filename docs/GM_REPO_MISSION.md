@@ -14,8 +14,8 @@ Where it sits in the campaign:
 
 - **The second one-off fight with the Concord** (scenarios/sandbox/plan.md, "The finale", one-off 2: "Customs
   Cutter", chosen and built 2026-12-03). The Collection is all-out; this is a fight with restraint: Relay
-  hacking or careful targeting of the engines, not the hull. Running is not an answer either way: the
-  cutter carries a jammer.
+  hacking or careful targeting of the engines, not the hull. Running is not an answer: the crew has to
+  board the cutter (no jammer needed, the user, 2026-12-03).
 - It can come at any time after Rezkov, alongside the Collection.
 
 ## Triggers
@@ -51,29 +51,33 @@ hook ─► chase ─► done (freed | killed | seized | lost)
   53U on), **towing the Grey Heron** 1.5U behind on a tow beam, at **45** (slower than the Magpie). It flies
   blind for Arbiter.
 - Its escort, **CCS Fine Print** (Phobos T3), comes for the Magpie.
-- A **Concord jammer rides with the cutter**, 5U round it, with nothing to see or shoot (as the
-  Collection's): a crew that closes in can't warp away.
 - **Within 6U the cutter turns to fight** ("This is a Concord customs action. Stand off, or you will be
   seized with her."); **past 12U it tows on** for Arbiter.
 - The Grey Heron can't be destroyed (her crew is on the cutter).
 - The Arbiter Line's patrols are held off (the chase runs into its edge).
 
 The end:
-- **The cutter's impulse engines down** (Relay hacks them to 90%, or they are shot under 15%): it
-  surrenders ("Engines down. All right: the tow's released, and her crew goes back aboard. You'll answer for
-  this."), stops, and turns Concord (nobody's enemy). The tow is let go and **the Grey Heron heads home to
-  Halcyon**; the escort stands down and leaves. Halcyon: "...You didn't blow them up with the cutter, and
-  that's the part everyone here will remember. 2,500 credits... Her name stays off our wall." **2,500 cr,
-  Independent +150**. Outcome `freed`.
-- **The cutter destroyed:** "The cutter is gone, and the Grey Heron's crew with it." Outcome `killed`.
+- **1. The cutter's impulse engines down** (Relay hacks them to 90%, or they are shot under 15%): it
+  surrenders ("Engines down. All right, all right. We're not armed now. Come aboard and take them."),
+  stops, turns Concord (nobody's enemy) and can be docked with. The escort stands down and leaves.
+  Objective **"Board the cutter"**. The Heron is still on its tow.
+- **2. Dock with the cutter**: the Heron's crew comes aboard the Magpie ("Take them. The tow's released.
+  You'll answer for this."); the tow is let go and the Heron drifts, empty, and can be docked with.
+  Objective **"Dock: the Grey Heron"**. From here the cutter no longer matters.
+- **3. Dock with the Grey Heron**: her crew goes back aboard. Her captain: "We're home. Well, nearly...
+  It's not much: 500 credits, out of our own pockets. You didn't blow us up with that cutter, and that's
+  the part Halcyon will remember. Our name stays off their wall." **500 cr from her crew, Independent
+  +150**. Outcome `freed`. **The Heron flies for Halcyon for 5 minutes, then is gone.**
+- **The cutter destroyed before it is boarded:** "The cutter is gone, and the Grey Heron's crew with it."
+  Outcome `killed`.
 - **The cutter within 6U of Arbiter:** "The cutter reached Arbiter. The Grey Heron and her crew are in
   Concord custody." Outcome `seized`.
 - **The Magpie lost:** outcome `lost`.
 
 ### Done
 
-The jammer goes, the Arbiter Line's patrols resume, and the cutter, escort and Heron are removed 2 minutes
-later. The news follows (Exports).
+The Arbiter Line's patrols resume. The cutter and escort are removed 2 minutes later; a freed Heron after
+her 5 minutes' flight home (any other with them). The news follows (Exports).
 
 ## GM console
 
@@ -86,10 +90,11 @@ later. The news follows (Exports).
 | `→ Chase` | Sprung: the mayday, the cutter towing the Heron, its escort |
 | `→ Done: Freed` / `→ Done: Killed` / `→ Done: Seized` / `→ Done: Lost` | End states (no payment) |
 
-Helpers: **Ship → Halcyon** (hook), **Ship → Cutter** (chase), **Disable cutter** (chase: as if its engines
-were down).
+Helpers: **Ship → Halcyon** (hook), **Ship → Cutter** and **Ship → Heron** (chase), **Disable cutter**
+(chase: as if its engines were down; it still has to be boarded).
 
-The state line reads e.g. "Cutter towing, 41U from Arbiter" or "Cutter fighting, 38U from Arbiter".
+The state line reads e.g. "Cutter towing, 41U from Arbiter", "Cutter fighting, 38U from Arbiter", "Cutter
+surrendered: board it" or "Crew aboard: dock with the Heron".
 
 A jump resets the arc and replays the earlier phases; reputation and credits are not applied by a jump.
 After a session ends mid-chase, the next session goes back to the hook: sprung again on docking at Halcyon.
@@ -118,8 +123,9 @@ Achievement (hidden): **Repossessed** (freed).
 
 ### State (`st.*`)
 
-`cutter`, `escort`, `freighter` (the Grey Heron), `beam` (the tow beam), `jammer`, `towing`, `engaged`,
-`disabled`, `hailed`, `next_hail`, `force_disable` (the GM button).
+`cutter`, `escort`, `freighter` (the Grey Heron), `beam` (the tow beam), `towing`, `engaged`, `disabled`
+(surrendered), `rescued` (her crew aboard the Magpie), `returned` (back aboard the Heron), `hailed`,
+`next_hail`, `force_disable` (the GM button).
 
 ### Saved flags
 
@@ -129,20 +135,19 @@ Achievement (hidden): **Repossessed** (freed).
 
 - The tow: the Heron's `orbit` component on the cutter (as `TOW` does) and a held `beam_effect` drawn with
   TOW's texture and colour; released by clearing both.
-- The jammer: `PROX.makeJammer`, stripped to `warp_jammer` (as the Collection's), moved onto the cutter
-  every tick.
-- Disabled: `ARC.systemDown(cutter, "impulse", 0.90, 0.15)`, the Bounty's check on one system.
+- Disabled: `ARC.systemDown(cutter, "impulse", 0.90, 0.15)`, the Bounty's check on one system. Dockable
+  (cutter, then the Heron): a `docking_bay` component taking frigates, as the Bounty's Long Odds.
+- The Heron's flight home: `orderDock(Halcyon)`, removed by the timer `heron_home` after `HERON_SECS`.
 
 ### Tuning (top of `repo.lua`)
 
-`UPGRADES_MIN` 1,000, `START_U` 10, `TOW_SPEED` 45, `TOW_LENGTH` 1.5, `JAM_U` 5, `ENGAGE_U` 6,
-`DISENGAGE_U` 12, `ARRIVE_U` 6, `HACKED_AT` 0.90, `HEALTH_AT` 0.15, `PAY` 2,500, `REP` 150, `CUTTER`
+`UPGRADES_MIN` 1,000, `START_U` 10, `TOW_SPEED` 45, `TOW_LENGTH` 1.5, `ENGAGE_U` 6, `DISENGAGE_U` 12,
+`ARRIVE_U` 6, `HACKED_AT` 0.90, `HEALTH_AT` 0.15, `PAY` 500, `HERON_SECS` 300, `REP` 150, `CUTTER`
 Atlantis X23, `ESCORT` Phobos T3.
 
 ### Open for playtest
 
 - Disabling an Atlantis's engines without destroying it: too fiddly? Relay's hack is the gentle way.
-- Surrender ends it; boarding the cutter (dock with it, as the Bounty) was the other option.
 - About 53U to Arbiter at 45: time enough?
 - The Grey Heron's captain could be a People entry later.
 
@@ -150,14 +155,17 @@ Atlantis X23, `ESCORT` Phobos T3.
 
 - 2026-12-03: designed and built as "Customs Cutter" (the user's pick), then named **Repo** by the user
   (id `repo`, flags `repo_*`, the Missions list's label fits). Sprung by docking at Halcyon Rest,
-  a call for immediate help, as the Collection is at Calder's Reach).
+  a call for immediate help, as the Collection is at Calder's Reach). Then, the user: no jammer (boarding
+  keeps the crew from running); dock with the cutter to take the Heron's crew aboard, then with the Heron to
+  return them; 500 cr from her crew directly; the Heron flies for port 5 minutes, then is gone.
 
 ### Testing
 
 `tools/game_tests.py --ee <EE dir> arcs/repo` (`tests/arcs/repo.lua`) covers the gate, the seeds, docking
 springing it, the cutter (hull, name, faction, slow, blind for Arbiter, where it starts), the escort on the
-Magpie, the Heron on the tow (orbit, beam, can't be destroyed), the hidden jammer riding with the cutter, the
-mayday, the briefing, the cutter turning to fight and towing on, disabling by hacking and by shooting, the
-surrender (pay, standing, tow released, the Heron home, escort stands down), the cutter destroyed, the cutter
-at Arbiter, the Magpie lost, the achievement and news, every GM state (with next-session routing) and
+Magpie, the Heron on the tow (orbit, beam, can't be destroyed), no jammer, the mayday, the briefing, the
+cutter turning to fight and towing on, disabling by hacking and by shooting, the surrender (dockable, escort
+stands down, no pay yet), boarding the cutter (the crew aboard, the tow let go, the Heron dockable), docking
+with the Heron (500 cr from her crew, standing, the Heron home, gone in 5 minutes), the cutter destroyed after
+boarding (doesn't matter) and before (killed), the cutter at Arbiter, the Magpie lost, the achievement and news, every GM state (with next-session routing) and
 "-> Inactive". Not covered: a real fight, the tow at speed.

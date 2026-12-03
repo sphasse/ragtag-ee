@@ -2,19 +2,21 @@
 -- Repo (the user's name; planned as "Customs Cutter"): the second one-off fight with the Concord
 -- (scenarios/sandbox/plan.md, "The finale", one-off 2, chosen 2026-12-03). Concord customs have seized the Grey Heron, an Independent freighter, and
 -- are towing her to Concord Station Arbiter with her crew held aboard the cutter. The crew must catch the
--- cutter and DISABLE it, not destroy it: those are Halcyon's people aboard. A fight with restraint
--- (targeting systems, Relay's hacking) where the Collection was all-out. GM guide: docs/GM_REPO_MISSION.md
+-- cutter, DISABLE it (not destroy it: those are Halcyon's people aboard) and BOARD it. A fight with restraint
+-- (targeting systems, Relay's hacking) where the Collection was all-out. No jammer (the user, 2026-12-03):
+-- having to board the cutter is what keeps the crew from running. GM guide: docs/GM_REPO_MISSION.md
 --
 -- Structure: init -> hook -> chase -> done ("freed" | "killed" | "seized" | "lost")
 --   hook    seed rumors at Independent ports (one sets the objective). Docking at Halcyon Rest springs it:
 --           the dockmaster hails a mayday.
 --   chase   the cutter (CUTTER) tows the Grey Heron (a beam, the engine's orbit) towards Concord Station
 --           Arbiter at TOW_SPEED, from START_U west of Halcyon; its escort (ESCORT) comes for the Magpie.
---           A hidden jammer (JAM_U) rides with the cutter: a crew that closes in can't warp away. Within
---           ENGAGE_U the cutter turns to fight; past DISENGAGE_U it tows on.
---           The cutter's impulse down (HACKED_AT hacked, or under HEALTH_AT): it surrenders and lets her go:
---           freed (PAY, Independent +REP). The cutter destroyed: killed. Within ARRIVE_U of Arbiter:
---           seized. The Magpie lost: lost.
+--           Within ENGAGE_U the cutter turns to fight; past DISENGAGE_U it tows on.
+--           The cutter's impulse down (HACKED_AT hacked, or under HEALTH_AT): it surrenders, stops and can be
+--           docked with; the escort stands down. Docked with it: the Heron's crew comes aboard the Magpie
+--           and the tow is let go. Docked with the Heron: her crew back aboard, home to Halcyon: freed (PAY
+--           from her crew, Independent +REP). The cutter destroyed before it is boarded: killed. Within
+--           ARRIVE_U of Arbiter: seized. The Magpie lost (with or without them aboard): lost.
 
 local M = {}
 M.id             = "repo"
@@ -32,13 +34,13 @@ M.UPGRADES_MIN = 1000     -- job tier 2, as the Collection
 M.START_U      = 10       -- the cutter starts this far from Halcyon, towards Arbiter
 M.TOW_SPEED    = 45       -- the cutter's impulse while towing (a stock Light Freighter does 60)
 M.TOW_LENGTH   = 1.5      -- U the Grey Heron trails behind
-M.JAM_U        = 5        -- the hidden jammer round the cutter
 M.ENGAGE_U     = 6        -- the Magpie this close: the cutter turns to fight
 M.DISENGAGE_U  = 12       -- this far again: it tows on
 M.ARRIVE_U     = 6        -- this close to Concord Station Arbiter: she is seized
 M.HACKED_AT    = 0.90     -- the cutter disabled: impulse this hacked...
 M.HEALTH_AT    = 0.15     -- ...or under this health
-M.PAY          = 2500
+M.PAY          = 500      -- from the Heron's crew, out of their own pockets
+M.HERON_SECS   = 300      -- freed, the Heron flies for Halcyon this long, then is gone
 M.REP          = 150      -- Independent
 M.CUTTER       = "Atlantis X23"
 M.ESCORT       = "Phobos T3"
@@ -55,10 +57,11 @@ function M.init_state()
         escort    = nil,
         freighter = nil,
         beam      = nil,     -- the tow beam (a beam effect)
-        jammer    = nil,     -- the hidden jammer riding with the cutter
         towing    = true,    -- the cutter still has her
         engaged   = false,   -- the cutter is fighting the Magpie
-        disabled  = false,
+        disabled  = false,   -- its engines down: surrendered, waiting to be boarded
+        rescued   = false,   -- boarded: the Heron's crew is aboard the Magpie
+        returned  = false,   -- docked with the Heron: her crew back aboard
         hailed    = false,   -- the dockmaster's mayday got through
         next_hail = 0,
         force_disable = false,
@@ -118,33 +121,15 @@ local function _beamOff(st)
     st.beam = nil
 end
 
--- Let her go: off the line, flying home to Halcyon.
+-- Let her go: off the line, adrift where she is (her crew comes back aboard from the Magpie).
 local function _release(st)
     st.towing = false
     _beamOff(st)
     local f = st.freighter
     if RT.valid(f) then
         f.components.orbit = nil
-        local h = _station(_HALCYON)
-        if h then pcall(function() f:orderDock(h) end) end
+        pcall(function() f:orderIdle() end)
     end
-end
-
--- ── The hidden jammer ───────────────────────────────────────────────────────
-
-local function _jam(st)
-    if RT.valid(st.jammer) or not RT.valid(st.cutter) then return end
-    local x, y = st.cutter:getPosition()
-    st.jammer = PROX.makeJammer(x, y, M.JAM_U)
-    -- Nothing to see or shoot: only the jamming (and the engine's faint range circle), as the Collection's.
-    for _, c in ipairs({"radar_trace", "mesh_render", "physics", "hull", "callsign", "science_description"}) do
-        pcall(function() st.jammer.components[c] = nil end)
-    end
-end
-
-local function _unjam(st)
-    ARC.kill(st.jammer)
-    st.jammer = nil
 end
 
 -- ── The cutter, its escort and the Grey Heron ───────────────────────────────
@@ -168,7 +153,7 @@ function M.spawn(st)
     pcall(function() c:setJumpDrive(false) end)
     c:setImpulseMaxSpeed(M.TOW_SPEED)
     c:setDescriptions("Concord customs cutter.", "Concord Customs Service cutter, towing a seized freighter. "
-        .. "The freighter's crew is held aboard. Disable it: its impulse engines.")
+        .. "The freighter's crew is held aboard. Disable it (its impulse engines) and board it.")
     c:setCommsScript(""):setCommsFunction(function() setCommsMessage('"' .. _CUTTER_HAIL .. '"') end)
     c:orderFlyTowardsBlind(ax, ay)
     ARC.register(c)
@@ -191,8 +176,13 @@ function M.spawn(st)
     f:setDescriptions("Independent freighter, under tow.", "The Grey Heron, out of Halcyon Rest. Seized by Concord customs; "
         .. "her crew is held aboard the cutter.")
     f:setCommsScript(""):setCommsFunction(function()
-        setCommsMessage(st.towing and "Nobody aboard answers: her crew is on the cutter."
-            or '"Grey Heron here. Thank you. We\'re going home."')
+        if st.returned then
+            setCommsMessage('"Grey Heron here. Thank you. We\'re going home."')
+        elseif st.rescued then
+            setCommsMessage("Nobody aboard answers: her crew is with you. Dock with her to bring them home.")
+        else
+            setCommsMessage("Nobody aboard answers: her crew is on the cutter.")
+        end
     end)
     f:orderIdle()
     f.components.orbit = {target = c, center = {c:getPosition()}, distance = M.TOW_LENGTH * U, time = 0}
@@ -200,33 +190,59 @@ function M.spawn(st)
     st.freighter = f
     st.towing, st.engaged, st.disabled = true, false, false
     _beamOn(st)
-    _jam(st)
 end
 
+-- Engines down: it surrenders, stops and can be docked with (as the Bounty's Long Odds). The tow stays
+-- on until the crew boards and frees the Heron's people.
 local function _disable(st)
     local c = st.cutter
     if st.disabled or not RT.valid(c) then return end
     st.disabled = true
     c:setImpulseMaxSpeed(0, 0)
     c:orderIdle()
-    c:setFaction("Concord")   -- surrendered: nobody's enemy now
-    _release(st)
-    _unjam(st)
-    ARC.hail(c, '"Engines down. All right: the tow\'s released, and her crew goes back aboard. You\'ll answer for this."')
+    c:setFaction("Concord")   -- surrendered: nobody's enemy now, so it can be docked with
+    pcall(function() c.components.docking_bay = {external_dock_classes = {"Frigate"}} end)
+    ARC.hail(c, '"Engines down. All right, all right. We\'re not armed now. Come aboard and take them."')
+    RT.setObjective("Board the cutter", true, "repo")
+    ARC.log("[Repo] The cutter is dead in space and has surrendered. Dock with it to free the Grey Heron's crew.", "#FFCC80")
     -- The escort was sent to escort, not to die.
     if RT.valid(st.escort) then
         local ex, ey = st.escort:getPosition()
         st.escort:setFaction("Concord")
         pcall(function() st.escort:orderFlyTowardsBlind(ex - 40 * U, ey - 20 * U) end)
     end
+end
+
+-- Boarded the cutter: the Heron's crew comes aboard the Magpie, the tow is let go and she drifts, empty,
+-- waiting for them. She can be docked with now.
+local function _rescue(st)
+    st.rescued = true
+    _release(st)
+    local f = st.freighter
+    if RT.valid(f) then
+        pcall(function() f.components.docking_bay = {external_dock_classes = {"Frigate"}} end)
+    end
+    ARC.hail(st.cutter, '"Take them. The tow\'s released. You\'ll answer for this."')
+    RT.setObjective("Dock: the Grey Heron", true, "repo")
+    ARC.log("[Repo] The Grey Heron's crew is aboard, shaken but whole. Dock with the Heron to put them back on their ship.", "#80FF80")
+end
+
+-- Docked with the Heron: her crew back aboard their own ship, home to Halcyon; they pay the crew themselves.
+local function _return(st)
+    st.returned = true
+    local f = st.freighter
+    if RT.valid(f) then
+        local h = _station(_HALCYON)
+        if h then pcall(function() f:orderDock(h) end) end
+    end
     ARC.once("repo_rewarded", function()
-        RT.addCredits(M.PAY, "Repo: the Grey Heron freed")
+        RT.addCredits(M.PAY, "Repo: the Grey Heron's crew")
         RT.addReputation("Independent", M.REP, "Repo: the Grey Heron freed")
     end)
-    local msg = 'Halcyon Rest: "The Grey Heron\'s crew are back aboard and she\'s coming home. You didn\'t blow them up '
-        .. 'with the cutter, and that\'s the part everyone here will remember. ' .. _cr(M.PAY) .. ' credits from the '
-        .. 'station and the Heron\'s owners. Her name stays off our wall."'
-    ARC.log(msg, "#C0C0FF")
+    local msg = '"We\'re home. Well, nearly." The Grey Heron\'s captain wipes her eyes and laughs at herself. "It\'s not '
+        .. 'much: ' .. _cr(M.PAY) .. ' credits, out of our own pockets. You didn\'t blow us up with that cutter, and that\'s '
+        .. 'the part Halcyon will remember. Our name stays off their wall."'
+    if not ARC.hail(f, msg) then ARC.log("[Grey Heron] " .. msg, "#C0C0FF") end
     _finish("freed")
 end
 
@@ -243,14 +259,23 @@ local function _tickChase(st, now)
         if ARC.hail(_station(_HALCYON), _MAYDAY) then st.hailed = true end
     end
     local c, p = st.cutter, ARC.player()
+    if st.rescued then
+        -- Her crew is aboard the Magpie: take them back to the Heron. The cutter no longer matters.
+        if p and RT.valid(st.freighter) and p:isDocked(st.freighter) then _return(st) end
+        return
+    end
     if not RT.valid(c) then
         ARC.log("[Repo] The cutter is gone, and the Grey Heron's crew with it.", "#FF8080")
         _finish("killed")
         return
     end
+    if st.disabled then
+        -- Surrendered: waiting to be boarded.
+        if p and p:isDocked(c) then _rescue(st) end
+        return
+    end
     if st.force_disable then st.force_disable = false; _disable(st); return end
     if ARC.systemDown(c, "impulse", M.HACKED_AT, M.HEALTH_AT) then _disable(st); return end
-    if RT.valid(st.jammer) then st.jammer:setPosition(c:getPosition()) end
     local ax, ay = _arbiterAt()
     local cx, cy = c:getPosition()
     if ARC.dist(cx, cy, ax, ay) <= M.ARRIVE_U * U then
@@ -309,14 +334,15 @@ ARC.briefing("repo_brief", {
                 .. "Her crew is held aboard the cutter. Catch it before Arbiter and stop it.",
             "",
             "THE CUTTER",
-            M.CUTTER_CS .. " (" .. M.CUTTER .. "), towing slowly, with an escort, " .. M.ESCORT_CS .. " (" .. M.ESCORT .. "). "
-                .. "A Concord jammer rides with it: within " .. M.JAM_U .. "U nobody warps.",
+            M.CUTTER_CS .. " (" .. M.CUTTER .. "), towing slowly, with an escort, " .. M.ESCORT_CS .. " (" .. M.ESCORT .. ").",
             "",
-            "DISABLE, DON'T DESTROY",
-            "Knock out its impulse engines (hack them, or shoot them out). Destroy the cutter and the Grey Heron's crew dies with it.",
+            "DISABLE, DON'T DESTROY, THEN BOARD",
+            "Knock out its impulse engines (hack them, or shoot them out), then dock with it to take the Grey Heron's "
+                .. "crew aboard, then dock with the Heron to put them back on their ship. Destroy the cutter before you "
+                .. "board it and her crew dies with it.",
             "",
             "THE PAY",
-            _cr(M.PAY) .. " cr from Halcyon Rest and the Heron's owners.",
+            _cr(M.PAY) .. " cr from the Heron's crew, out of their own pockets.",
         }, "\n")
     end,
     kv = {["From"] = _HALCYON, ["To"] = _ARBITER, ["Pay"] = _cr(M.PAY) .. " cr"},
@@ -326,7 +352,6 @@ ARC.briefing("repo_brief", {
 
 local function _clearWorld(st)
     _beamOff(st)
-    _unjam(st)
     ARC.kill({st.cutter, st.escort, st.freighter})
     st.cutter, st.escort, st.freighter = nil, nil, nil
     PROX.resumeZone("the Arbiter Line")
@@ -338,7 +363,6 @@ end
 function M.resolve(st)
     RUMORS.removeCategory("REPO_SEED")
     RT.clearObjective("repo")
-    _unjam(st)
     PROX.resumeZone("the Arbiter Line")
     local outcome = RT.flag("repo_arc_done")
     if outcome == "lost" then
@@ -346,19 +370,30 @@ function M.resolve(st)
     end
     if outcome ~= "freed" then _beamOff(st) end
     -- Whatever is still flying leaves the board after a while.
+    -- The cutter and escort leave the board after a while; a freed Heron flies for her port for
+    -- HERON_SECS first (the user, 2026-12-03), any other after the same while.
+    local freed = outcome == "freed"
     RT.after(120, function()
         local cur = MISSIONS._state["repo"]
         if cur then
             _beamOff(cur)
-            ARC.kill({cur.cutter, cur.escort, cur.freighter})
-            cur.cutter, cur.escort, cur.freighter = nil, nil, nil
+            ARC.kill({cur.cutter, cur.escort})
+            cur.cutter, cur.escort = nil, nil
+            if not freed then ARC.kill(cur.freighter); cur.freighter = nil end
         end
     end, "repo_cleanup")
+    if freed then
+        RT.after(M.HERON_SECS, function()
+            local cur = MISSIONS._state["repo"]
+            if cur then ARC.kill(cur.freighter); cur.freighter = nil end
+        end, "heron_home")
+    end
     AFTERMATH.sync()
 end
 
 function M.on_cancel(st)
     RT.cancelTimer("repo_cleanup")
+    RT.cancelTimer("repo_heron")
     _clearWorld(st)
 end
 
@@ -415,7 +450,7 @@ M.gm_flag_prefixes = {"repo_"}
 M.flags = {
     repo_sprung     = "docked at Halcyon Rest: the mayday and the chase (the briefing entry)",
     repo_rewarded   = "paid (once)",
-    repo_arc_done   ='outcome: "freed" (the cutter disabled) | "killed" (the cutter destroyed, the crew with it) | "seized" (the cutter reached Arbiter) | "lost" (the Magpie lost)',
+    repo_arc_done   = 'outcome: "freed" (the cutter disabled and boarded, her crew returned to the Heron) | "killed" (the cutter destroyed, the crew with it) | "seized" (the cutter reached Arbiter) | "lost" (the Magpie lost)',
 }
 M.reads = {"rezkov_arc_done", "rezkov_declined"}
 
@@ -424,6 +459,8 @@ M.gm_state_fn = function()
     local ph = MISSIONS._cur_phase["repo"]
     if MISSIONS._status["repo"] == "done" then return "Complete (" .. tostring(RT.flag("repo_arc_done")) .. ")" end
     if ph == "chase" and RT.valid(st.cutter) then
+        if st.rescued then return "Crew aboard: dock with the Heron" end
+        if st.disabled then return "Cutter surrendered: board it" end
         local ax, ay = _arbiterAt()
         local cx, cy = st.cutter:getPosition()
         return string.format("%s, %.0fU from Arbiter", st.engaged and "Cutter fighting" or "Cutter towing",
@@ -434,6 +471,7 @@ end
 
 M.gm_reset = function(st, target)
     RT.cancelTimer("repo_cleanup")
+    RT.cancelTimer("heron_home")
     _clearWorld(st)
     ARC.resetState(M, st)
     MISSIONS.gmClearFlags("repo", function(name) return false end)
@@ -457,6 +495,7 @@ M.gm_states = {
 M.gm_actions = {
     ARC.travel("Halcyon", {"hook"}, _HALCYON),
     ARC.travel("Cutter", {"chase"}, function(st) return st.cutter end),
+    ARC.travel("Heron", {"chase"}, function(st) return st.freighter end),
     {label = "Disable cutter", phases = {"chase"}, fn = function(st) st.force_disable = true end},
 }
 
