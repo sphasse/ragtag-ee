@@ -181,15 +181,19 @@ T.step("a tow with raiders", function()
     m = T.postJob(R)
 end)
 T.takeJob(function() return m end)
-T.step("no raiders before the line goes on", function()
-    T.undock()
-    T.moveTo(m.wx + 1500, m.wy)
-end)
-T.wait(1)
+T.step("no raiders before the line goes on", function() T.moveNear(m.target, 1500) end)
+-- Taken docked: the move undocks, and a dock that lets go a frame late pulls the ship back to the port
+-- (a slow CI runner did). Wait until the ship really is in reach, moving it again if it is not.
+T.waitFor("in reach: the tow button", function()
+    if RT.valid(m.target) and dist(T.P(), m.target) > TOW.REACH then T.moveNear(m.target, 1500) end
+    return TOW.buttonLabel(T.P()) == "Attach tow beam"
+end, 5)
 T.step("in reach, no line: no raiders yet", function()
     T.eq("before the line: no raiders", m.raider_ships, nil)
     TOW.press(T.P())
-    T.check("line on", TOW.towedBy(m.target) == T.P())
+    local dp = T.P().components.docking_port
+    T.check("line on", TOW.towedBy(m.target) == T.P(), string.format("%.0f from it, docking %s",
+        RT.valid(m.target) and dist(T.P(), m.target) or -1, dp and tostring(dp.state) or "?"))
 end)
 T.step("the line goes on: raiders, 10U out, attacking", function()
     T.eq("raiders: two", #(m.raider_ships or {}), 2)
@@ -228,8 +232,7 @@ T.closeComms()
 T.step("a second job runs out of time", function() m = T.postJob(T.makeJob("tow", HOME)) end)
 T.takeJob(function() return m end)
 T.step("tow it, then expire", function()
-    T.undock()
-    T.moveTo(m.wx + 1500, m.wy)
+    T.moveTo(m.wx + 1500, m.wy)   -- (TOW.attach below needs no reach)
     TOW.attach(T.P(), m.target)
     rep0 = T.rep(m.origin_faction)
     m._expires_at = T.now() - 1
