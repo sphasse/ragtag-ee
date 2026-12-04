@@ -668,11 +668,93 @@ first design).
 
 ### 6a. The Broadcast [Kael's deputy if she is dead; the broadcast always works]
 
-- **Trigger**: the Maw done (`maw_arc_done`). Rezkov hails: the Hollow are awake, and nobody in the Core
-  believes it. Time to tell them.
-- **Kael, or her deputy.** With `kael_alive`, Kael. Without (the Meridian destroyed), her deputy in Concord
-  Intelligence, "the one Kael trusted with her files", whom Rezkov introduces (a People entry). Same mission
-  either way; the lines differ.
+Designed with the user, 2026-12-03 (not built). Below, "Kael" means Kael or, with `kael_alive` false, her
+deputy Haddad: the same mission, her lines and her ship differ. Kael's side is **the Republic** everywhere
+(text, faction, People entries); the rest of the Concord becomes "the Imperials" in text from 6b on.
+
+**Phases**: `hook` (Thresh's hail) → `meet` (Rezkov's station) → `relays` (three hacks, any order) → `done`
+(the broadcast starts). Reporting back at the forward base is 6b's hook, not part of 6a.
+
+- **Trigger**: the Maw done and celebrated (`maw_celebrated`). Once the Magpie has undocked from Hob's Landing
+  and is **10U** from it, Thresh hails:
+  > "Well, friends, interesting things do seem to happen when you are around. Big things are happening fast
+  > now, and the boss wants a word. You know where. Save all of your ship logs from the Pale Sun waking. You
+  > might find that a Concord transponder changer will come in handy."
+
+  Objective **"Meet Rezkov"**. **Rezkov's station** appears again at its place in the nebula (~115, -72; the
+  Rezkov and Ledger arcs' spot: the Ledger removes it when it ends, and 6a spawns its own, so they never
+  overlap). Kael's ship is parked beside it: **CWS Meridian** with Kael, a small Concord courier with Haddad
+  (name TBD), both now the **Concord Republic** faction.
+- **The meeting** (dock at Rezkov's station). Rezkov:
+  > "Welcome, my talented friends. You are probably surprised to see a Concord officer as my guest here. Let
+  > me explain. This is Commander Kael. She has a close view of the corrupt Concord leadership. With all the
+  > lost Concord ships creating economic and political pressure, things are at a critical inflection point.
+  > [evidence lines, below] Kael is here as an ally of ours, interested in seeing the Concord become a force
+  > for good in the Drift. She's brought key information about how best to broadcast the damning
+  > information we have to all of the citizens of the Concord."
+
+  Then the brief: three broadcast relays, one in each Concord region, away from the main ports, each with an
+  armed guard and a rotating laser defence. "And that is where you come in. We need you to sneak through
+  Concord lines, hack each of those relays, and initiate the broadcast." Where the relays are and the rest go
+  into a Mission Briefing entry (**"The Broadcast"**), and Rezkov says it has been updated. Objective
+  **"Hack the relays (0/3)"**. Haddad's People entry unlocks here (only with Kael dead).
+
+  **Lines by outcome** (all variants written; the user, 2026-12-03):
+  - *Kael alive*: "This is Commander Kael." / *dead*: "This is Lieutenant Commander Haddad. She served with
+    Commander Kael, and she has Kael's files." (and Haddad's first line, under "The deputy" below).
+  - *The Rezkov arc ended `concord_won`* (the crew sided with the Concord): Rezkov, dry: "Yes, I know whose
+    side you took at Dustmote. So does she. It turns out the three of us wanted the same thing." With
+    `data_delivered` / `meridian_escaped`: no remark. `meridian_destroyed`: "I'm sorry about the Meridian. We
+    all are. Her deputy came to me." `rezkov_declined`: "You turned Thresh down once. I'm glad you didn't
+    twice."
+  - *The evidence*, each piece present or missing (`broadcast_strength` = the number present, 1-3):
+    - the Ledger (`ledger_evidence`): "I've been holding the irregular accounting information you brought me
+      for a time like this," / lost (`ledger_arc_done` = "lost"): "We lost the Ledger's accounts, but Kael
+      has enough of her own to show the money moved,"
+    - the Boneyard archive (`boneyard_hack_done`): "and the Ashgrave archive shows what the money was for." /
+      without it: "Without the Ashgrave archive they'll call it bookkeeping."
+    - the Pale Sun testimony: always present (6a needs the Maw done): "and when we combine that with
+      irrefutable evidence of the atrocities the Concord leadership perpetrated and hid at the Pale Sun, your
+      own logs of the waking, it might be enough of a push to tip things in a much better direction." With
+      the Maw's "mercy" ending (many Hollow killed): the same line plus "Not all of them woke. The
+      leadership will say that was you. We'll say who put them there."
+    - closing line by strength: 3 "It will be enough." / 2 "It may be enough." / 1 "It's what we have."
+- **The relays** (`relays` phase): spawned at the meeting. Each is the hacking job's **Defense platform**
+  (named "Concord Broadcast Relay <region>", can't be destroyed), six 30° arcs at 5U with 30° gaps, spinning,
+  at **2x damage: 20 per hit** (the job's is 10). Hostile to the crew whatever its Concord standing (a
+  classified installation), with its **guard**, a different one at each (harder deeper in; tune in play):
+
+  | Relay | Where (U, proposed) | Why there | Guard |
+  |---|---|---|---|
+  | Arbiter Line | (-40, -70) | between Galen (-75,-52) and the Boneyard, ~40U from Galen and Arbiter | two Phobos-class pickets |
+  | Escrow Marches | (-180, 55) | the Marches' far west, ~80U from Sentinel Fleet Yard | one Atlantis X23 |
+  | Concord Core | (-175, -120) | behind Lumen, ~60U from Lumen Exchange and Ostia Highport | an Atlantis X23 and a Phobos escort |
+
+  (Check against the map when building: inside its region, clear of stations, planets and the stars.)
+  - **Hack** any system to **75%** (the hacking job's rule). Then hailing the relay (no docking) offers
+    **"Disable defense lasers"** (its beams off) and, on the first two hacked, **"Upload the broadcast and
+    wait for broadcast initiation"**; on the third, **"Upload the broadcast and initiate the broadcast"**.
+    Any order: whichever is uploaded third initiates. Objective counts the uploads.
+  - **Getting there**: Concord space, patrols at their **normal rate** the whole time, but **no patrol
+    spawns near a relay** while it waits to be hacked and uploaded (a PROX no-spawn zone around each, ~20U,
+    removed when it is uploaded; `PROX.addExclusion` takes a station's callsign today: give it a position
+    and a way to remove it). The guards are the fight at each relay; the flying between is sneaking.
+  - **The fake transponder code**: Thresh's tip. **One code in all** (the user, 2026-12-03: "more sneaking
+    between battles is not necessarily bad"): the usual rules, one held at a time, bought at the Hob Works;
+    nobody in 6a hands out more. Firing on the Concord ends the cover, as ever, so it covers one leg.
+- **The broadcast starts** (the third upload) → `done`:
+  - The arc ends. The Concord stays hostile as before, at the regular rate.
+  - **Rezkov's station moves** to its forward base **~10U from Port Vesper**, with Kael's ship and **one
+    Republic escort** (the same entities moved, or despawned and spawned there; the station is the arc's,
+    handed to 6b). The briefing said they would: "Rezkov and Kael will set up a forward base near Port
+    Vesper. Report there when the broadcast is running."
+  - Objective **"Report to Rezkov"** (near Port Vesper). Docking there and reporting is **6b's hook**: the
+    final mission is presented.
+  - Exports: `broadcast_arc_done` (true), `broadcast_strength` (1-3); news (AFTERMATH, told once): the
+    broadcast on every Concord channel, by strength.
+- **The Concord Republic**: a new faction (FactionInfo, like the Pit's), friendly to the crew and
+  Independents, enemy of the Concord. The Concord faction itself stays the engine's Concord (patrols,
+  standing, fines and the transponder are built on it); "Imperial" is a text name from 6b.
 
   **The deputy: Lieutenant Commander Noor Haddad** (she/her; name proposed 2026-12-03, change freely).
   Portrait: `tools/portraits/portraits.json`, `who = "haddad"` (a different face from Kael's: a different
@@ -696,16 +778,10 @@ first design).
   - *Only when the Meridian was destroyed* (`kael_alive` false), and not before the crew meets her in 6a
     (the user, 2026-12-03): no rumors, no People entry, no mention until Rezkov patches her through; her
     People entry unlocks then (`SCIDB.meet`, as Kael's does). With Kael alive she never appears.
-- **The evidence**, up to three pieces, aired together: the Ledger's accounts (`ledger_evidence`), the
-  Boneyard archive (`boneyard_hack_done`), and testimony from the Pale Sun people (collected in this
-  mission: hail woken ships in the Maw / at Lastchance and record them). **The broadcast always works**; how
-  many pieces it carries decides **how much of the Concord goes Republic (with Kael) and how much stays
-  Imperial**: which stations and ships side with whom in 6b. Export e.g. `broadcast_strength` 1-3.
-- **How**: a chain of comms-relay hacks deep in Concord space (the hacking job's relay: hack to 75%, beam
-  arcs to thread), with Concord patrols about. The fake transponder code buys ten minutes at a time, **one
-  code at a time** (built 2026-12-03, `RT.TRANSPONDER.max_held`), so the crew plans its run round it.
-  Firing on the Concord ends the cover, as ever.
-- **Outcome**: the evidence airs; the Concord splits (rumors, news, the world after). Sets up 6b.
+- **The broadcast always works**; how many pieces of evidence it carries (`broadcast_strength`) decides **how
+  much of the Concord goes Republic (with Kael) and how much stays Imperial**: which stations and ships side
+  with whom in 6b. The Pale Sun testimony is the crew's own logs of the waking (no collecting step).
+- **Outcome**: the evidence airs; the Concord begins to split (rumors, news, the world after). Sets up 6b.
 
 ### 6b. Kael to the capital [a long, hard battle for the crew, not a large fleet; options to play with]
 
