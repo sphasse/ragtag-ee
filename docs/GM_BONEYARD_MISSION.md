@@ -138,7 +138,7 @@ the remaining combat ships are removed 2 minutes later.
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Back to waiting (engine button) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ Hook` | Rumors and the lifeboat job (also forgets the survivors, so the job is offered again) |
 | `→ Annex hack` | The Annex is out, unhacked |
 | `→ Annex control` | Hacked and dockable; the fleet arrives when the crew docks |

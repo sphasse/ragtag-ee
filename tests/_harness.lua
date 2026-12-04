@@ -199,8 +199,8 @@ function T.moveNear(target, dist)
     T.moveTo(x + (dist or 2000), y)
 end
 
--- Press one of the arc's GM "->" state buttons by key. "inactive" falls back to the engine's
--- default when the arc does not define its own.
+-- Press one of the arc's GM "->" state buttons by key. "inactive" presses the engine's "Disable"
+-- (reset the arc and keep it off; MISSIONS.gmDeactivate).
 function T.jump(key)
     local M = MISSIONS._registry[_arc]
     for _, g in ipairs(M.gm_states or {}) do
@@ -432,6 +432,12 @@ function T.gmWalk(expect)
             if not listed[g.key] then missing[#missing + 1] = g.key end
         end
         T.check("GM walk lists every GM state", #missing == 0, "not walked: " .. table.concat(missing, ", "))
+        local M = MISSIONS._registry[_arc]
+        T.check("the arc has a summary for its criteria page", type(M.summary) == "string" and #M.summary > 0)
+        if M.summary and M.triggers then
+            T.check("the criteria page starts with the summary",
+                MISSIONS._criteriaText(_arc):find(M.summary, 1, true) ~= nil)
+        end
     end)
     for _, e in ipairs(expect) do
         T.step("GM -> " .. e.key, function()
@@ -446,9 +452,19 @@ function T.gmWalk(expect)
             elseif e.phase then
                 T.eq("GM -> " .. e.key .. ": status", T.status(), "active")
                 T.eq("GM -> " .. e.key .. ": phase", T.phase(), e.phase)
-                T.check("GM -> " .. e.key .. ": criteria say not completed", crit:find("Mission completed: false", 1, true) ~= nil, crit)
-                T.check("GM -> " .. e.key .. ": no outcome while running", not crit:find("Mission outcome:", 1, true), crit)
+                if e.ended then   -- an ending parked in a phase (Rezkov's Declined)
+                    T.check("GM -> " .. e.key .. ": criteria say completed", crit:find("Mission completed: true", 1, true) ~= nil, crit)
+                else
+                    T.check("GM -> " .. e.key .. ": criteria say not completed", crit:find("Mission completed: false", 1, true) ~= nil, crit)
+                    T.check("GM -> " .. e.key .. ": no outcome while running", not crit:find("Mission outcome:", 1, true), crit)
+                end
             end
+            -- The GM screen shows the button just pressed, and only that one, as the current state ("▶").
+            local cur = {}
+            for _, g in ipairs(MISSIONS._registry[_arc].gm_states or {}) do
+                if MISSIONS.isCurrentState(_arc, g) then cur[#cur + 1] = g.key end
+            end
+            T.eq("GM -> " .. e.key .. ": marked current on the GM screen", table.concat(cur, ","), e.key)
         end)
         T.wait(1)
         if e.check then T.step("GM -> " .. e.key .. ": state", e.check) end

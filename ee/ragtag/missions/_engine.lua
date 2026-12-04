@@ -380,7 +380,10 @@ function MISSIONS._criteriaText(id)
     local t = M and M.triggers
     if not t then return "(no trigger conditions defined)" end
 
-    local lines = {"=== " .. M.name .. " -- Trigger Conditions ===\n"}
+    local lines = {"=== " .. M.name .. " ===\n"}
+    -- What the mission is, in a sentence or two (M.summary), before its conditions.
+    if M.summary then lines[#lines+1] = M.summary .. "\n" end
+    lines[#lines+1] = "Trigger conditions:"
 
     if t.rep_min then
         for fac, min_val in pairs(t.rep_min) do
@@ -721,13 +724,40 @@ function MISSIONS.gmToggleEnabled(id)
     MISSIONS.setEnabled(id, not on)
 end
 
+-- The phase each GM jump button goes to (ARC.jumper records it): fn -> phase. Weak keys.
+MISSIONS._jumpTo = MISSIONS._jumpTo or setmetatable({}, {__mode = "k"})
+
+-- Is this GM state button the arc's current state? (The GM screen shows it "▶ ..." instead of "→ ...".)
+-- An entry may say so itself (`current = function() ... end`, for two buttons that land in one phase);
+-- otherwise: a phase button while the arc is running in that phase; a "done" button when the arc is
+-- finished (now, or in an earlier session) with that outcome: the entry's `outcome`, or its key's
+-- "done_<outcome>", matched against the start of MISSIONS.outcome(id). A waiting or disabled arc has none.
+function MISSIONS.isCurrentState(id, def)
+    if not MISSIONS._enabled[id] then return false end
+    if def.current then
+        local ok, v = pcall(def.current)
+        return ok and v and true or false
+    end
+    local target = MISSIONS._jumpTo[def.fn]
+    if not target then return false end
+    local status = MISSIONS._status[id]
+    if target == "done" then
+        local outcome = MISSIONS.outcome(id)
+        if not outcome or status == "active" then return false end
+        local want = def.outcome or (def.key and def.key:match("^done_(.+)$"))
+        return want ~= nil and outcome:sub(1, #want) == want
+    end
+    return status == "active" and MISSIONS._cur_phase[id] == target
+end
+
 -- GM detail screen, same shape for every arc:
---   <- Missions | Mission criteria | Mission state | (Enable/Disable arc, while waiting)
---   -> buttons from M.gm_states (arc-defined: each phase, plus one per end state)
+--   <- Missions | Mission criteria (what it is, then its conditions) | Mission state
+--   the state buttons from M.gm_states, in the arc's order: "→ Name" jumps there; the arc's current
+--   state shows "▶ Name" (MISSIONS.isCurrentState; a waiting or disabled arc has none)
+--   Disable (reset it and keep it off) / Enable (reset it and let it start on its own again)
 --   phase helpers from M.gm_actions entries that carry `phases = {...}`
--- M.gm_states = { {key=, label="-> Name" (max 18 chars), fn=function(st) end}, ... }
+-- M.gm_states = { {key=, label="→ Name" (max 18 chars), fn=function(st) end, [outcome=], [current=]}, ... }
 -- fn runs after the mission is made active (a fresh state table when it had to be started).
--- If no entry has key "inactive", the engine adds a default "-> Inactive".
 function MISSIONS._showDetail(id, backToMainFn)
     local M      = MISSIONS._registry[id]
     local status = MISSIONS._status[id]
@@ -749,28 +779,12 @@ function MISSIONS._showDetail(id, backToMainFn)
         addGMMessage(MISSIONS._stateText(id))
     end)
 
-    if status ~= "active" then
-        local on = MISSIONS._enabled[id]
-        addGMFunction(on and "Disable arc" or "Enable arc", function()
-            MISSIONS.gmToggleEnabled(id)
-            globalMessage("[GM] " .. M.name .. ": reset and " .. (on and "disabled" or "enabled") .. ".", 4)
-            MISSIONS._showDetail(id, backToMainFn)
-        end)
-    end
-
     if M.gm_states then
-        local has_inactive = false
-        for _, d in ipairs(M.gm_states) do if d.key == "inactive" then has_inactive = true end end
-        if not has_inactive then
-            addGMFunction("→ Inactive", function()
-                MISSIONS.gmDeactivate(id)
-                globalMessage("[GM] " .. M.name .. ": → Inactive (disabled).", 4)
-                MISSIONS._showDetail(id, backToMainFn)
-            end)
-        end
         for _, d in ipairs(M.gm_states) do
             local def = d
-            addGMFunction(MISSIONS._gmLabel(def.label, id), function()
+            local lbl = def.label
+            if MISSIONS.isCurrentState(id, def) then lbl = tostring(lbl):gsub("^→", "▶") end
+            addGMFunction(MISSIONS._gmLabel(lbl, id), function()
                 MISSIONS._ensureActive(id)
                 MISSIONS._enabled[id] = true
                 -- fn typically calls MISSIONS.gmJump(id, phase, setup, opts)
@@ -806,6 +820,15 @@ function MISSIONS._showDetail(id, backToMainFn)
             end)
         end
     end
+
+    -- Enabled or disabled: a switch, not a state. Either way the arc is reset (gmResetArc). Disabled, it
+    -- never starts; enabled again, it starts on its own once its conditions are met.
+    local on = MISSIONS._enabled[id]
+    addGMFunction(on and "Disable" or "Enable", function()
+        if on then MISSIONS.gmDeactivate(id) else MISSIONS.gmToggleEnabled(id) end
+        globalMessage("[GM] " .. M.name .. ": reset and " .. (on and "disabled" or "enabled") .. ".", 4)
+        MISSIONS._showDetail(id, backToMainFn)
+    end)
 
     -- State-specific helpers ("Complete hack"): only for the phase they apply to.
     if M.gm_actions then

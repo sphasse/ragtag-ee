@@ -198,9 +198,10 @@ The GM screen's buttons, top to bottom:
   "→" buttons to jump an arc to any phase, and phase helpers (e.g. the Ledger's "+100 energy", and
   "Satisfy done jobs" while it waits for its two board jobs). Each arc's buttons are in its GM guide:
   `docs/GM_REZKOV_MISSION.md`, `GM_LEDGER_MISSION.md`, `GM_BONEYARD_MISSION.md`,
-  `GM_CORSAIR_MISSION.md` and `GM_HOB_WORKS_MISSION.md`. **Mission criteria** shows each condition,
-  "Result: ALL MET" or "do not start", and once the arc is over "Mission completed" and its outcome.
-  **Enable arc / Disable arc** (on any arc not running, finished ones included) first resets the
+  `GM_CORSAIR_MISSION.md` and `GM_HOB_WORKS_MISSION.md`. **Mission criteria** shows what the arc is,
+  each condition, "Result: ALL MET" or "do not start", and once the arc is over "Mission completed" and
+  its outcome. The state the arc is in now shows "▶" instead of "→" (none while waiting or disabled).
+  **Disable / Enable** (on any arc, running or finished) first resets the
   arc to "never happened": every flag of the arc, its done flag included, and its state
 - **Backup campaign / Restore campaign**: six numbered save slots (see Saving, below)
 - **Sounds...**: sound cues on or off, with test buttons

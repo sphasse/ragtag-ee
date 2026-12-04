@@ -104,7 +104,7 @@ Objective **"Serum to Tamsin"**; **"Serum good for 14:59"** counts down on Relay
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Back to waiting (engine button) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ Hook` | The seed rumors again; not briefed |
 | `→ Approach` | Briefed; the port's hack reset |
 | `→ Run` | Serum loaded (as with a code: no chase), a fresh 15-minute timer |

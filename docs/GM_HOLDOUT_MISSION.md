@@ -94,7 +94,7 @@ back into the fog and are removed 90 seconds later. The news follows (Exports).
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Back to waiting (engine button) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ Hook` | The seed rumors again; not briefed |
 | `→ Defend` | Briefed; the Claim reinforced; the first wave in a minute |
 | `→ Done: Defended` / `→ Done: Fallen` / `→ Done: Lost` | End states (no payment) |

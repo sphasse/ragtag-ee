@@ -19,6 +19,8 @@
 local M = {}
 M.id             = "collection"
 M.name           = "The Collection"
+M.summary        = "A Concord collection crew comes for Calder's Reach, and for the Magpie, with the whole area warp "
+    .. "jammed. The crew can't run: they fight one heavy Concord ship and two lighter ones, alone."
 M.repeatable     = false
 M.locks_jobs     = false
 M.auto_start     = true

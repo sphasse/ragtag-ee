@@ -27,6 +27,8 @@ require("ragtag/missions/ledger/audit.lua")   -- AUDIT: the carry and the audit 
 local M = {}
 M.id             = "ledger"
 M.name           = "Ledger Arc"
+M.summary        = "The program from the Galen hack found a twenty-year Concord account paying for the Maw, then split "
+    .. "into three fragments inside Concord space. Rezkov wants the crew to carry them out."
 M.repeatable     = false
 M.locks_jobs     = false
 M.auto_start     = true

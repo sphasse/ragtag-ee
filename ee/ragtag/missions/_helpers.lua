@@ -215,7 +215,9 @@ end
 -- _jump(phase, setup, opts) returns a function that calls MISSIONS.gmJump(id, phase, setup, opts).
 function ARC.jumper(arc_id)
     return function(phase, setup, opts)
-        return function() MISSIONS.gmJump(arc_id, phase, setup, opts) end
+        local fn = function() MISSIONS.gmJump(arc_id, phase, setup, opts) end
+        MISSIONS._jumpTo[fn] = phase   -- so the GM screen can mark the button for the arc's current state
+        return fn
     end
 end
 

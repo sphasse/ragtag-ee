@@ -93,7 +93,8 @@ prefix (`<id>_`). Details: `missions_api.md`, "Flags".
 
 - Phase definitions with `enter`, `update`, `exit` functions
 - Trigger conditions (rep thresholds, upgrade totals, flags)
-- GM buttons: `M.gm_states` (a `→` per phase and one `→ Done:` per end state; the engine adds Mission criteria, Mission state and → Inactive) and `M.gm_actions` for phase helpers
+- `M.summary`: the arc in a sentence or two, shown at the top of the GM's Mission criteria (the arc tests require it)
+- GM buttons: `M.gm_states` (a `→` per phase and one `→ Done:` per end state, each `fn` built with `ARC.jumper` so the current one shows `▶`; the engine adds Mission criteria, Mission state and Disable/Enable) and `M.gm_actions` for phase helpers
 - World objects spawned in `enter`, cleaned up in `on_cancel`
 - State mutations via `RT.flag`, `RT.addReputation`, `RT.addCredits`
 - The arc's own achievements (`ACH.define{...}` in the arc file, not in `stats.lua`) and Science DB rules (`SCIDB.rule`)
@@ -111,7 +112,7 @@ prefix (`<id>_`). Details: `missions_api.md`, "Flags".
 ## Interaction with other layers
 
 - **Suspend the job board** while the arc is active: set `M.locks_jobs = true`.
-- **Disable / Enable arc**: every arc gets this GM button automatically (arc detail screen, whenever the arc is not running, finished arcs included). It calls `MISSIONS.gmToggleEnabled(id)`: the arc is first reset to "never happened" (`MISSIONS.gmResetArc`: `M.gm_reset`, every flag of the arc cleared, its done flag included, a fresh state table), then enabled or disabled; a disabled arc ignores triggers and runs `M.on_unload`. Every arc test checks this (`T.deactivate`). You get it for free, so don't add your own; pair it with `M.on_load`/`M.on_unload` for anything the waiting arc sets up (seed rumors).
+- **Disable / Enable**: every arc gets this GM button automatically (arc detail screen, after its state buttons, whatever its state). Enabled is a switch, not a state. It calls `MISSIONS.gmDeactivate(id)` / `MISSIONS.gmToggleEnabled(id)`: the arc is first reset to "never happened" (`MISSIONS.gmResetArc`: `M.gm_reset`, every flag of the arc cleared, its done flag included, a fresh state table), then enabled or disabled; a disabled arc ignores triggers and runs `M.on_unload`. Every arc test checks this (`T.deactivate`). You get it for free, so don't add your own; pair it with `M.on_load`/`M.on_unload` for anything the waiting arc sets up (seed rumors).
 - **Seed rumors while waiting**: add `M.on_load` (idempotent: `RUMORS.removeCategory` first, then `RUMORS.add{priority=2, category="X_SEED"}`) and `M.on_unload` (remove the category). Seeds are priority 2 (the seed tier: weight 8, even with the background pool); the actionable hook lines stay priority 5. See `references/missions_api.md` → Rumor tiers.
 - **Seed jobs on the station boards**: `JOBS.inject{category, priority 3|5, origin, when, record}` from `M.on_load` (priority-3 filler deliveries) and the hook phase (one priority-5 `story = true` contract, e.g. a special salvage job whose `on_found` reveals the lead). Remove by category in `on_unload`/`exit`/`_clearState`. See `references/missions_api.md` → "Seeding jobs from an arc" and `jobs_api.md` → "Injected jobs".
 - **Add a rumor as an arc hook**: inject in the hook phase's `enter` (call `RUMORS.removeCategory` first so GM re-entry doesn't duplicate), remove the category in `exit` and in `_clearState`. Do NOT gate injection on a persistent `RT.flag` — injected rumors reset every session, so a persistent "already injected" flag silently kills the hook in session 2.

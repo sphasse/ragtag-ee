@@ -26,6 +26,8 @@
 local M = {}
 M.id             = "corsair"
 M.name           = "Corsair Arc"
+M.summary        = "A Concord battle fleet is coming for Blackwater Reach, home to Corsair families. The crew raids a "
+    .. "Concord depot for mines, then stands in the Corsair line when the fleet arrives."
 M.repeatable     = false
 M.locks_jobs     = false
 M.auto_start     = true
@@ -1135,9 +1137,9 @@ M.gm_states = {
     {key = "raid",     label = "→ Raid",          fn = _jump("raid")},
     {key = "return",   label = "→ Return",        fn = _jump("return")},
     {key = "battle",   label = "→ Battle",        fn = _jump("battle")},
-    {key = "done_def", label = "→ Done: Defended", fn = _done("defended", true)},
-    {key = "done_fail", label = "→ Done: Failed",  fn = _done("failed", true)},
-    {key = "done_decl", label = "→ Done: Declined", fn = _done("declined", false)},
+    {key = "done_def", label = "→ Done: Defended", fn = _done("defended", true), outcome = "defended"},
+    {key = "done_fail", label = "→ Done: Failed",  fn = _done("failed", true), outcome = "failed"},
+    {key = "done_decl", label = "→ Done: Declined", fn = _done("declined", false), outcome = "declined"},
 }
 
 M.gm_actions = {

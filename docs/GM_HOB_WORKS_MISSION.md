@@ -184,7 +184,7 @@ transponder says, it is coming for you now."). This is the patrols' rule everywh
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Back to waiting (engine button) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ Hook` | Quill's message is port news again |
 | `→ Heist` | Briefed; the convoy at Lumen with a fresh 15-minute countdown |
 | `→ Deliver` | Boarded: carrying 12,000 cr with a fresh 15-minute deadline |

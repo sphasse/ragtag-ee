@@ -16,6 +16,8 @@
 local M = {}
 M.id             = "holdout"
 M.name           = "The Holdout"
+M.summary        = "Shroud Raiders are coming to take Breaker's Claim, a camp of rock crews south of the Shroud. Foreman "
+    .. "Calloway hires the crew to stand with the Claim until the raiders give up."
 M.repeatable     = false
 M.locks_jobs     = false
 M.auto_start     = true

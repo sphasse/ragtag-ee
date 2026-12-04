@@ -18,6 +18,8 @@
 local M = {}
 M.id             = "bounty"
 M.name           = "The Bounty"
+M.summary        = "The Rimward Haulers Guild wants its bookkeeper, Pell Ashby, brought in alive from the Deep Shroud. "
+    .. "Caught, he says the guild skimmed its crews' pay and offers the crew a share to let him go."
 M.repeatable     = false
 M.locks_jobs     = false
 M.auto_start     = true

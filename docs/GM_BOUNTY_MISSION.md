@@ -101,7 +101,7 @@ The empty Long Odds and any escorts left are removed two minutes later; the news
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Back to waiting (engine button) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ Hook` | The seed rumors again; not briefed |
 | `→ Hunt` | Briefed; Long Odds and its escorts at a hiding place |
 | `→ Deliver` | Ashby aboard; his offer again |

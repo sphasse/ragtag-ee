@@ -19,6 +19,8 @@
 local M = {}
 M.id             = "hob"
 M.name           = "Hob Works Arc"
+M.summary        = "The Hob Works can build Lullaby, a broadcast to undo the Maw, but can't pay for the parts. The crew "
+    .. "robs a Concord Treasury transfer on its way from Lumen Exchange to Sentinel Fleet Yard."
 M.repeatable     = false
 M.locks_jobs     = false
 M.auto_start     = true

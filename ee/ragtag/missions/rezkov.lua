@@ -21,6 +21,8 @@
 local M = {}
 M.id          = "rezkov"
 M.name        = "Rezkov Arc"
+M.summary     = "A fixer at Dustmote hires the crew for a quiet data job that turns political: a Concord investigator "
+    .. "is watching, and the crew must decide whether to help her or protect the people who hired them."
 M.repeatable         = false
 M.locks_jobs         = false
 M.auto_start         = true
@@ -457,12 +459,9 @@ end
 local function _gmStateLabel()
     local phase = MISSIONS._cur_phase["rezkov"]
     if not phase or phase == "init" then
-        return RT.flag("rezkov_declined") and "Inactive (declined)" or "Inactive"
+        return RT.flag("rezkov_declined") and "Declined" or "Waiting"
     elseif phase == "hook" then
-        local d = RT.flag("rezkov_declined")
-        if d == "gm_inactivated" then return "Inactive (gm_inactivated)"
-        elseif d then                  return "Inactive (declined)"
-        end
+        if RT.flag("rezkov_declined") then return "Declined" end
         return "Rumors"
     elseif phase == "m1_navigate"                          then return "Meeting"
     elseif phase == "m2_active" or phase == "m2_deliver"   then return "Hacking"
@@ -476,12 +475,14 @@ end
 
 M.gm_state_fn = _gmStateLabel
 
--- The GM criteria page's "Mission outcome": how it ended (rezkov_arc_done), or declined by the
--- crew. Parked by the GM ("gm_inactivated") is not an ending: no outcome, not completed.
+-- The GM criteria page's "Mission outcome": how it ended (rezkov_arc_done), or declined (the crew
+-- turned Thresh down, or the GM's "→ Done: Declined"; "gm_inactivated" is what older saves have).
 M.outcome_fn = function()
     local done = RT.flag("rezkov_arc_done")
     if done then return tostring(done) end
-    if RT.flag("rezkov_declined") == "player_declined" then return "declined (the crew turned Thresh down)" end
+    local d = RT.flag("rezkov_declined")
+    if d == "player_declined" then return "declined (the crew turned Thresh down)" end
+    if d then return "declined (by the GM)" end
     return nil
 end
 
@@ -492,7 +493,7 @@ M.gm_flag_prefixes = {"rezkov_", "kael_"}
 -- reject any flag that is not declared here. See missions_api.md, "Flags".
 M.flags = {
     rezkov_hook        = "the crew took Thresh's invitation (hook finished)",
-    rezkov_declined    = '"player_declined": the crew turned Thresh down; "gm_inactivated": parked by the GM. Suppresses the arc; Phase II arcs treat it like a finished arc',
+    rezkov_declined    = '"player_declined": the crew turned Thresh down (or the GM\'s "→ Done: Declined"); "gm_inactivated": the GM\'s old "→ Inactive" (older saves). Suppresses the arc; Phase II arcs treat it like a finished arc',
     rezkov_m1_done     = "took the Galen job from Rezkov",
     rezkov_ai_planted  = "the Galen hack finished: Rezkov's AI is in the Concord accounting system (read by the Ledger arc)",
     rezkov_m2_done     = "storage card delivered to Thresh; Rezkov's station has gone dark",
@@ -565,11 +566,16 @@ local function _done(outcome, kael_alive, met_kael, extra)
 end
 
 -- GM "→" buttons (labels max 18 chars). Each jumps from any state with the full context.
+-- Rumors and Declined both land in the hook phase: which one is current depends on rezkov_declined.
+local function _hookCurrent(declined)
+    return function()
+        return MISSIONS._status["rezkov"] == "active" and MISSIONS._cur_phase["rezkov"] == "hook"
+            and (RT.flag("rezkov_declined") ~= nil) == declined
+    end
+end
+
 M.gm_states = {
-    {key = "inactive", label = "→ Inactive", fn = _jump("hook", function()
-        RT.flag("rezkov_declined", "gm_inactivated")   -- suppressed: no hook, no trigger
-    end)},
-    {key = "rumors",    label = "→ Rumors",    fn = _jump("hook")},
+    {key = "rumors",    label = "→ Rumors",    fn = _jump("hook"), current = _hookCurrent(false)},
     {key = "meeting",   label = "→ Meeting",   fn = _jump("m1_navigate")},
     {key = "hacking",   label = "→ Hacking",   fn = _jump("m2_active")},
     {key = "cardrun",   label = "→ Card run",  fn = _jump("m2_deliver", function(st)
@@ -586,10 +592,15 @@ M.gm_states = {
         RT.setObjective("Report to Thresh", true)
     end)},
     -- End states: the four real outcomes (see the header for what each means).
-    {key = "done_concord",   label = "→ Done: Concord",   fn = _done("concord_won", true, true)},
-    {key = "done_data",      label = "→ Done: Data",      fn = _done("data_delivered", true, true, {rezkov_m3_data = true})},
-    {key = "done_destroyed", label = "→ Done: Destroyed", fn = _done("meridian_destroyed", false, false)},
-    {key = "done_escaped",   label = "→ Done: Escaped",   fn = _done("meridian_escaped", true, false)},
+    {key = "done_concord",   label = "→ Done: Concord",   fn = _done("concord_won", true, true), outcome = "concord_won"},
+    {key = "done_data",      label = "→ Done: Data",      fn = _done("data_delivered", true, true, {rezkov_m3_data = true}), outcome = "data_delivered"},
+    {key = "done_destroyed", label = "→ Done: Destroyed", fn = _done("meridian_destroyed", false, false), outcome = "meridian_destroyed"},
+    {key = "done_escaped",   label = "→ Done: Escaped",   fn = _done("meridian_escaped", true, false), outcome = "meridian_escaped"},
+    -- Declined: as if the crew had told Thresh "Not interested" (parked in the hook, the flag set: no
+    -- hook rumors, no trigger; Phase II arcs treat it like a finished arc).
+    {key = "done_declined",  label = "→ Done: Declined",  fn = _jump("hook", function()
+        RT.flag("rezkov_declined", "player_declined")
+    end), current = _hookCurrent(true)},
 }
 
 -- State-specific helpers: only shown in the phase they apply to.

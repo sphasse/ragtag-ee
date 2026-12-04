@@ -151,7 +151,7 @@ cr** left over, the crew's (`M.CELEBRATION_PAY`, once: `maw_celebrated`).
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Back to waiting (engine button) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ Hook` | The hail and rumor; nothing taken |
 | `→ Haul` | Briefed, probes fitted, Lullaby on the pad, the field out |
 | `→ Broadcast` | Lullaby at the heart, the countdown running |

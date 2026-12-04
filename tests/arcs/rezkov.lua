@@ -187,15 +187,41 @@ T.gmWalk({
     {key = "done_escaped",   done = true, check = function()
         T.eq("GM done_escaped: outcome", T.flag("rezkov_arc_done"), "meridian_escaped")
     end},
-    {key = "inactive",  phase = "hook", check = function()
-        T.check("GM inactive: suppressed by rezkov_declined", T.flag("rezkov_declined"))
-        T.eq("GM inactive: no hook rumors", T.rumors("REZKOV_HOOK"), 0)
+    -- Declined: parked in the hook with rezkov_declined set, as if the crew had said "Not interested".
+    {key = "done_declined",  phase = "hook", ended = true, check = function()
+        T.eq("GM declined: suppressed by rezkov_declined", T.flag("rezkov_declined"), "player_declined")
+        T.eq("GM declined: no hook rumors", T.rumors("REZKOV_HOOK"), 0)
+        T.check("GM declined: an outcome", (MISSIONS.outcome("rezkov") or ""):find("^declined") ~= nil)
     end},
 })
 
--- Rezkov's own "-> Inactive" parks the arc in the hook with rezkov_declined set.
+-- The GM screen marks the current state's button "▶" (Rumors and Declined share the hook phase).
+T.step("GM screen: the current state is marked", function()
+    local M = MISSIONS._registry["rezkov"]
+    local function cur()
+        local out = {}
+        for _, g in ipairs(M.gm_states) do
+            if MISSIONS.isCurrentState("rezkov", g) then out[#out + 1] = g.key end
+        end
+        return table.concat(out, ",")
+    end
+    T.eq("declined: Declined is current", cur(), "done_declined")
+    T.jump("rumors")
+    T.eq("rumors: Rumors is current", cur(), "rumors")
+    T.jump("meeting")
+    T.eq("meeting: Meeting is current", cur(), "meeting")
+    T.jump("done_data")
+    T.eq("done: its outcome is current", cur(), "done_data")
+    MISSIONS.cancel("rezkov")   -- a later session: inactive, its ending saved
+    T.eq("done in an earlier session: still current", cur(), "done_data")
+    MISSIONS.gmDeactivate("rezkov")
+    T.eq("disabled: nothing current", cur(), "")
+    MISSIONS.gmToggleEnabled("rezkov")
+    T.eq("waiting: nothing current", cur(), "")
+end)
+
+-- "Disable": the arc reset and kept off.
 T.deactivate({
-    keep_flags = {"rezkov_declined"},
     gone = {"Rezkov's station", "CWS Meridian"},
     objective = "main",
     check = function()
@@ -204,6 +230,5 @@ T.deactivate({
 })
 
 -- Finished, or declined, in an earlier session: no seed rumors (they were told every session after).
--- (rezkov_declined is still set from the "-> Inactive" above, so the first run cannot bring them back.)
 T.settledLater("rezkov_arc_done", "REZKOV_SEED")
 T.settledLater("rezkov_declined", "REZKOV_SEED")

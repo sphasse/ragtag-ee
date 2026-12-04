@@ -19,6 +19,8 @@
 local M = {}
 M.id             = "coldchain"
 M.name           = "Cold Chain"
+M.summary        = "A fever is spreading at Tamsin Hollow, and the Concord won't release the cure. Dr. Varga asks the "
+    .. "crew to get it out of the medical depot at Ostia Highport and back before it spoils."
 M.repeatable     = false
 M.locks_jobs     = false
 M.auto_start     = true

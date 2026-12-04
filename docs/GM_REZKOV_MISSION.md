@@ -117,7 +117,8 @@ says to lay low; ends **Data**.
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Suppress the arc (`rezkov_declined = "gm_inactivated"`): no hook, no trigger |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
+| `→ Done: Declined` | As if the crew told Thresh no (`rezkov_declined = "player_declined"`): parked in the hook, no hook rumors, no trigger; Phase II arcs treat it as finished |
 | `→ Rumors` | The hook phase |
 | `→ Meeting` | M1: Rezkov's station is out; Thresh already met |
 | `→ Hacking` | M2: the Galen hack |
@@ -182,7 +183,7 @@ Science DB: profiles of Thresh, Orlan Rezkov and Commander Kael, added as the cr
 | Flag | Meaning |
 |---|---|
 | `rezkov_hook` | the crew took Thresh's meeting |
-| `rezkov_declined` | `"player_declined"` (told Thresh no) or `"gm_inactivated"` (GM `→ Inactive`) |
+| `rezkov_declined` | `"player_declined"` (told Thresh no, or GM `→ Done: Declined`) or `"gm_inactivated"` (the old GM `→ Inactive`, older saves) |
 | `rezkov_m1_done` | Rezkov's job accepted |
 | `rezkov_ai_planted` | the Galen hack landed |
 | `rezkov_m2_done` | the card was delivered |

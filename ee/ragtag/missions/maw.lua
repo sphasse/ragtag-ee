@@ -33,6 +33,8 @@ require("ragtag/missions/maw/hunt.lua")   -- HUNT: Hollow that hunt by electroma
 local M = {}
 M.id             = "maw"
 M.name           = "The Maw"
+M.summary        = "The crew tows Lullaby into the Maw's release zone past Hollow that hunt by EM, docks and starts the "
+    .. "broadcast, then deep scans three sleepers and wakes the Hollow as the Pale Sun colonists they were."
 M.repeatable     = false
 M.locks_jobs     = false
 M.auto_start     = true

@@ -16,6 +16,8 @@
 local M = {}
 M.id             = "icehaul"
 M.name           = "Ice Haul"
+M.summary        = "Hob's Landing is rationing water. Its water office fits the crew with a tow rig and pays them to "
+    .. "bring home the biggest piece of a comet that broke up passing Kestrel."
 M.repeatable     = false
 M.locks_jobs     = false
 M.auto_start     = true

@@ -230,7 +230,7 @@ Details: [scenarios/arena/README.md](../scenarios/arena/README.md).
       level) lists them all in one column, "Earned N of M" on top, a gold ◆ when earned and a grey ◇ when not;
       hidden story ones show as ??? until earned
 - [ ] An empty job board says "check back in a while / a few / a bit"
-- [ ] GM **Enable arc / Disable arc** on a finished arc resets it (its done flag too)
+- [ ] GM **Enable / Disable** on a finished arc resets it (its done flag too)
 
 ---
 

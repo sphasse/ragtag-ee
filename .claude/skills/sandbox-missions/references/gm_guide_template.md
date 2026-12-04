@@ -51,7 +51,7 @@ hook ─► ... ─► done (<outcome> | <outcome>)
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Back to waiting (engine button) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ <Phase>` | ... |
 | `→ Done: <Outcome>` | End the arc |
 

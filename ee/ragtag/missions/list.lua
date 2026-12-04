@@ -20,6 +20,8 @@
 local M = {}
 M.id             = "list"
 M.name           = "The List"
+M.summary        = "Marit Sauvola at Lastchance pays for full scans of Hollow ships, matching their Pale Sun registries "
+    .. "against her list, hoping to find the Kittiwake and her parents. The crew works the list until they do."
 M.repeatable     = false
 M.locks_jobs     = false
 M.auto_start     = true

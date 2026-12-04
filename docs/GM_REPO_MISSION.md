@@ -87,7 +87,7 @@ her 5 minutes' flight home (any other with them). The news follows (Exports).
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Back to waiting (engine button) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ Hook` | The seed rumors again; not sprung |
 | `→ Chase` | Sprung: the mayday, the cutter towing the Heron, its escort |
 | `→ Done: Freed` / `→ Done: Killed` / `→ Done: Seized` / `→ Done: Lost` | End states (no payment) |

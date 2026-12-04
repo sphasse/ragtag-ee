@@ -21,6 +21,8 @@
 local M = {}
 M.id             = "repo"
 M.name           = "Repo"
+M.summary        = "Concord customs are towing the Grey Heron to Arbiter with her crew locked aboard their cutter. "
+    .. "Disable the cutter without destroying it, board it, and return the crew to their ship."
 M.repeatable     = false
 M.locks_jobs     = false
 M.auto_start     = true

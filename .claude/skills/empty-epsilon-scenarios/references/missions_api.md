@@ -118,12 +118,21 @@ carry the log lines); the rules only correct the database after state changes.
 
 The engine builds the arc's GM screen. Buttons, in order:
 
-`← Missions` | `Mission criteria` (popup: each trigger condition, `[MET]` or `[ ? ]`; `Result: ALL MET` or
+`← Missions` | `Mission criteria` (popup: `M.summary`, the arc in a sentence or two (required: the arc
+tests check it), then each trigger condition, `[MET]` or `[ ? ]`; `Result: ALL MET` or
 `do not start`; `Mission completed: true/false` and, when completed, `Mission outcome: ...`) |
 `Mission state` (popup: status, phase, `gm_state_fn` label, saved flags matching
-`gm_flag_prefixes`, and every variable in the arc's state table) | `Enable arc` / `Disable arc`
-(whenever the arc is not running; either way it first resets the arc to "never happened": `MISSIONS.gmResetArc`
-clears every flag of the arc, its done flag included, and rebuilds its state table) | one `→` button per entry in `M.gm_states` | phase helpers from `M.gm_actions`.
+`gm_flag_prefixes`, and every variable in the arc's state table) | one `→` button per entry in `M.gm_states`,
+in the arc's order; the arc's current state shows `▶` instead (`MISSIONS.isCurrentState`; none while waiting
+or disabled) | `Disable` / `Enable` (enabled is a switch, not a state; either way it first resets the arc to
+"never happened": `MISSIONS.gmResetArc` clears every flag of the arc, its done flag included, and rebuilds its
+state table; disabled, it never starts) | phase helpers from `M.gm_actions`.
+
+Which button is current: build each `fn` with `ARC.jumper` (it records the target phase). A phase button is
+current while the arc runs in that phase; a `done_<outcome>` button when the arc is finished (now or in an
+earlier session) and `MISSIONS.outcome(id)` starts with `<outcome>` (or the entry's `outcome = "..."` when
+the key is short). Two buttons landing in one phase say which is current with `current = function() ... end`
+(Rezkov's Rumors and Done: Declined).
 
 ```lua
 M.gm_flag_prefixes = {"myarc_"}            -- flags shown in "Mission state" (default: id .. "_")
@@ -145,16 +154,16 @@ M.gm_reset = function(st, target) ... end
 M.completed = {
     meeting = function(st) RT.flag("myarc_met", true) end,
 }
-local function _jump(phase, setup, opts) return function() MISSIONS.gmJump("myarc", phase, setup, opts) end end
+local _jump = ARC.jumper("myarc")   -- not a plain closure: the GM screen needs to know the target phase
 M.gm_states = {
     {key = "meeting",   label = "→ Meeting",     fn = _jump("meeting")},
     {key = "done_win",  label = "→ Done: Win",   fn = _jump("done", function() RT.flag("myarc_won", true) end,
                                                               {skip_completed = true})},   -- clean end world
     {key = "done_lose", label = "→ Done: Lose",  fn = _jump("done", nil, {skip = {meeting = true}})},
 }
--- "→ Inactive" is added by the engine (MISSIONS.gmDeactivate: M.gm_reset(st, nil) so the arc
+-- "Disable" is added by the engine (MISSIONS.gmDeactivate: M.gm_reset(st, nil) so the arc
 -- "never happened" (world, timers, flags, Science DB), then cancel + disable so criteria cannot
--- re-trigger it) unless an entry has key = "inactive", which then replaces it.
+-- re-trigger it); "Enable" resets it again and lets it start on its own. Not a state: no "→ Inactive".
 
 -- State-specific helpers: shown only while the arc is in one of the listed phases ("done" and
 -- "inactive", waiting for its triggers, count as phases here).

@@ -128,7 +128,7 @@ cost…". The surviving Corsairs head home, and everything the battle left is re
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Back to waiting (engine button) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ Hook` / `→ Escort` / `→ Briefing` / `→ Raid` / `→ Return` / `→ Battle` | Jump to that phase |
 | `→ Done: Defended` / `→ Done: Failed` / `→ Done: Declined` | End the arc |
 

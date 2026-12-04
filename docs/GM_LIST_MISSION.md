@@ -87,7 +87,7 @@ destroyed; the verse puts it back each session.
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Back to waiting (engine button) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ Hook` | The rumor; nothing met |
 | `→ Listing` | Met Sauvola, a job in hand (empty) |
 | `→ Done: Found` | The Kittiwake reported |

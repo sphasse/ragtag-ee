@@ -51,8 +51,11 @@ Crew runs jobs, explores regions, and accumulates credits and rep. Encounters co
 
 Five story arcs unlock as the **primary ship** (the Magpie) earns standing and invests in upgrades;
 other ships work the job boards only. **Missions...** on the GM screen shows each arc's conditions
-(**Mission criteria**: each condition met or not, "Result: ALL MET / do not start", and once it is
-over, whether it was completed and how), its state, "→" buttons to jump to any phase, and helpers.
+(**Mission criteria**: what the arc is in a sentence or two, then each condition met or not, "Result: ALL
+MET / do not start", and once it is over, whether it was completed and how), its state, and its state
+buttons in order: "→ Hook" jumps there, and the state the arc is in now shows "▶" instead (none while it
+waits for its conditions or is disabled). **Disable** resets the arc and keeps it off; **Enable** resets it
+and lets it start on its own again. Helpers for the current phase come last.
 In every phase that sends the crew somewhere there is a travel shortcut, **Ship → <place>** (e.g. **Ship →
 Hob's**): it puts the Magpie 5U from the place, undocked and stopped, so a playtest can skip the flight.
 

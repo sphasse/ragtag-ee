@@ -111,7 +111,7 @@ from the Core back to the nebula.
 
 | Button | Effect |
 |---|---|
-| `→ Inactive` | Back to waiting (engine button) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ Hook` / `→ Meet Rezkov` / `→ Relay run` / `→ Carry AI` | Jump to that phase |
 | `→ Done: Full` / `→ Done: Lost` | End the arc (Lost is the `power` reason) |
 

@@ -12,6 +12,8 @@
 local M = {}
 M.id          = "boneyard"
 M.name        = "Boneyard Arc"
+M.summary     = "Archive staff adrift on the Boneyard's rim escaped the Ashgrave Annex, a buried Concord archive a battle "
+    .. "group is coming to seal. The crew breaches it and downloads its archive before the fleet arrives."
 M.repeatable  = false
 M.locks_jobs  = false
 M.auto_start  = true
