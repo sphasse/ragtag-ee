@@ -693,8 +693,9 @@ first design).
     been moved to a records post and is, by her own account, being watched." KV: Service: Concord
     Intelligence; Post: Records (reassigned); Formerly: Deputy to Cmdr. Kael; Reputation: Reads everything
     twice.
-  - *Only when the Meridian was destroyed* (`kael_alive` false); otherwise she can be Kael's aide in passing
-    (a line or two), so she isn't wasted.
+  - *Only when the Meridian was destroyed* (`kael_alive` false), and not before the crew meets her in 6a
+    (the user, 2026-12-03): no rumors, no People entry, no mention until Rezkov patches her through; her
+    People entry unlocks then (`SCIDB.meet`, as Kael's does). With Kael alive she never appears.
 - **The evidence**, up to three pieces, aired together: the Ledger's accounts (`ledger_evidence`), the
   Boneyard archive (`boneyard_hack_done`), and testimony from the Pale Sun people (collected in this
   mission: hail woken ships in the Maw / at Lastchance and record them). **The broadcast always works**; how
