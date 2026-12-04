@@ -671,8 +671,30 @@ first design).
 - **Trigger**: the Maw done (`maw_arc_done`). Rezkov hails: the Hollow are awake, and nobody in the Core
   believes it. Time to tell them.
 - **Kael, or her deputy.** With `kael_alive`, Kael. Without (the Meridian destroyed), her deputy in Concord
-  Intelligence, "the one Kael trusted with her files", whom Rezkov introduces (a new character, name TBD; a
-  People entry). Same mission either way; the lines differ.
+  Intelligence, "the one Kael trusted with her files", whom Rezkov introduces (a People entry). Same mission
+  either way; the lines differ.
+
+  **The deputy: Lieutenant Commander Noor Haddad** (she/her; name proposed 2026-12-03, change freely).
+  Portrait: `tools/portraits/portraits.json`, `who = "haddad"` (a different face from Kael's: a different
+  person; same navy uniform, a black mourning band).
+  - *Who she is*: Kael's analyst and second for eight years, a desk officer, not a pilot. She was ashore at
+    Concord Intelligence when the Meridian was lost, holding copies of Kael's files: Kael never sailed
+    without leaving a copy with someone she trusted. Since the Meridian she has been reassigned twice and is
+    being watched; she knows who destroyed Kael's ship, and does not blame the crew for it as much as the
+    orders that put them there.
+  - *Voice*: quiet, exact, a little formal; she quotes Kael without saying so. Where Kael was amused, she
+    is tired. She keeps her word to the letter.
+  - *First line* (Rezkov patches her through): "Lieutenant Commander Haddad. I kept Commander Kael's files.
+    She told me that if anything happened to her I would know who to give them to. I didn't expect it to be
+    you."
+  - *People entry (draft, lock key `haddad_profile`)*: "Concord Intelligence, Special Operations
+    Investigations. Commander Kael's analyst and deputy for eight years, and the keeper of her files. A
+    desk officer with a reputation for reading everything twice. Since the loss of CWS Meridian she has
+    been moved to a records post and is, by her own account, being watched." KV: Service: Concord
+    Intelligence; Post: Records (reassigned); Formerly: Deputy to Cmdr. Kael; Reputation: Reads everything
+    twice.
+  - *Only when the Meridian was destroyed* (`kael_alive` false); otherwise she can be Kael's aide in passing
+    (a line or two), so she isn't wasted.
 - **The evidence**, up to three pieces, aired together: the Ledger's accounts (`ledger_evidence`), the
   Boneyard archive (`boneyard_hack_done`), and testimony from the Pale Sun people (collected in this
   mission: hail woken ships in the Maw / at Lastchance and record them). **The broadcast always works**; how
