@@ -471,7 +471,7 @@ function T.gmWalk(expect)
     end
 end
 
--- "-> Inactive", then check nothing of the arc is left: no flags (except `opts.keep_flags`), none
+-- "Disable", then check nothing of the arc is left: no flags (except `opts.keep_flags`), none
 -- of the named objects (`opts.gone`), no objective line (`opts.objective` key, default the arc id).
 function T.deactivate(opts)
     opts = opts or {}
@@ -514,6 +514,13 @@ function T.deactivate(opts)
             MISSIONS.gmToggleEnabled(_arc)
             T.check("toggle " .. round .. ": switched", (MISSIONS._enabled[_arc] == true) == not was)
             clean(was and "disable" or "enable")
+            local crit = MISSIONS._criteriaText(_arc)
+            local line = was and "Mission is disabled and will not start regardless of other criteria."
+                or "Mission is enabled and can start when the criteria are met."
+            if MISSIONS._registry[_arc].triggers then
+                T.check("toggle " .. round .. ": the criteria say " .. (was and "disabled" or "enabled"),
+                    crit:find(line, 1, true) ~= nil, crit)
+            end
         end
     end)
 end

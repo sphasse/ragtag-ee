@@ -383,6 +383,10 @@ function MISSIONS._criteriaText(id)
     local lines = {"=== " .. M.name .. " ===\n"}
     -- What the mission is, in a sentence or two (M.summary), before its conditions.
     if M.summary then lines[#lines+1] = M.summary .. "\n" end
+    -- Enabled or disabled (the GM's Disable / Enable): a switch over the conditions below.
+    lines[#lines+1] = (MISSIONS._enabled[id]
+        and "Mission is enabled and can start when the criteria are met."
+        or  "Mission is disabled and will not start regardless of other criteria.") .. "\n"
     lines[#lines+1] = "Trigger conditions:"
 
     if t.rep_min then
