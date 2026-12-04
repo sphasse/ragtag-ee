@@ -235,6 +235,20 @@ SCIDB.PROFILES = {
               ["Current post"] = "Special Ops Investigations", ["Vessel"] = "CWS Meridian",
               ["Reputation"] = "Asks what nobody else will"},
     },
+    -- Kael's deputy: met in The Broadcast only when Kael is dead (kael_alive false).
+    haddad_profile = {
+        who  = "haddad",
+        portrait_pending = true,   -- tools/portraits/portraits.json "haddad"; image not made yet
+        name = "Lt. Commander Noor Haddad",
+        desc = "Concord Intelligence, Special Operations Investigations.\n\n" ..
+               "Commander Kael's analyst and deputy for eight years, and the keeper of her files. A desk " ..
+               "officer, not a pilot, with a reputation for reading everything twice.\n\n" ..
+               "Since the loss of CWS Meridian she has been moved to a records post and is, by her own " ..
+               "account, being watched. Kael never sailed without leaving a copy of her files with someone " ..
+               "she trusted. She left them with Haddad.",
+        kv = {["Service"] = "Concord Intelligence", ["Post"] = "Records (reassigned)",
+              ["Formerly"] = "Deputy to Cmdr. Kael", ["Reputation"] = "Reads everything twice"},
+    },
     quill_profile = {
         who  = "quill",
         image = "ragtag/img/people/quill.png",   -- tools/make_portraits.py

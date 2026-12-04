@@ -24,7 +24,7 @@ Status at last update (2026-12-03):
 | — | The List (Sauvola's side mission) | **BUILT** (2026-12-02) | `ee/ragtag/missions/list.lua` + `docs/GM_LIST_MISSION.md` |
 | — | The Collection (Concord one-off 1, Calder's Reach) | **BUILT** (2026-12-03) | `ee/ragtag/missions/collection.lua` + `docs/GM_COLLECTION_MISSION.md` |
 | — | Repo (Concord one-off 2, Halcyon Rest; planned as "Customs Cutter") | **BUILT** (2026-12-03) | `ee/ragtag/missions/repo.lua` + `docs/GM_REPO_MISSION.md` |
-| 6a | The Broadcast (Rezkov, Kael or her deputy) | **PLANNED** (2026-12-03, "The finale" below) | — |
+| 6a | The Broadcast (Rezkov, Kael or her deputy) | **BUILT** (2026-12-03, "The finale" below) | `ee/ragtag/missions/broadcast.lua` + `docs/GM_BROADCAST_MISSION.md` |
 | 6b | Kael to the capital | **PLANNED** (2026-12-03, "The finale" below; reshapes Arc 6) | — |
 
 ## Shape of the campaign
@@ -668,7 +668,8 @@ first design).
 
 ### 6a. The Broadcast [Kael's deputy if she is dead; the broadcast always works]
 
-Designed with the user, 2026-12-03 (not built). Below, "Kael" means Kael or, with `kael_alive` false, her
+Designed with the user, 2026-12-03, and built the same day (`ee/ragtag/missions/broadcast.lua`, GM guide
+`docs/GM_BROADCAST_MISSION.md`; the guide is the source of truth for what was built). Below, "Kael" means Kael or, with `kael_alive` false, her
 deputy Haddad: the same mission, her lines and her ship differ. Kael's side is **the Republic** everywhere
 (text, faction, People entries); the rest of the Concord becomes "the Imperials" in text from 6b on.
 

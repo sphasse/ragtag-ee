@@ -154,6 +154,16 @@ AFTERMATH.ENTRIES = {
     {id = "aftermath_maw_mercy", category = "MAW_DONE",
      when = function() return F("maw_arc_done") == "mercy" end,
      text = "The Hollow are gone. Woke up as people, the ones that were left. There are wrecks all through the Maw, and Lastchance is reading every registry."},
+    -- ── The Broadcast: by how much it carried (broadcast_strength) ──────────
+    {id = "aftermath_broadcast_3", category = "BROADCAST_DONE",
+     when = function() return F("broadcast_arc_done") ~= nil and (F("broadcast_strength") or 1) >= 3 end,
+     text = "Did you see it? Every Concord channel at once: the accounts, the Ashgrave files, the Pale Sun. Whole crews are walking off their ships in the Core, and the Concord's not saying anything."},
+    {id = "aftermath_broadcast_2", category = "BROADCAST_DONE",
+     when = function() return F("broadcast_arc_done") ~= nil and F("broadcast_strength") == 2 end,
+     text = "That broadcast's all anyone in the Concord talks about. Half of them believe it. The other half are being told not to."},
+    {id = "aftermath_broadcast_1", category = "BROADCAST_DONE",
+     when = function() return F("broadcast_arc_done") ~= nil and (F("broadcast_strength") or 1) <= 1 end,
+     text = "Somebody hijacked every Concord channel to show the Pale Sun waking. The Concord calls it a hoax. Some of its own crews have stopped saying so."},
 }
 
 AFTERMATH.PRIORITY      = 3

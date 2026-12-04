@@ -34,9 +34,9 @@ flowchart TD
     coldchain["Cold Chain<br/>(then 3 jobs)"]
     maw["The Maw<br/>(then 3 jobs)"]
 
-    subgraph finale["The finale (planned)"]
-        broadcast["6a. The Broadcast<br/>Rezkov and Kael (or her deputy)"]
-        capital["6b. Kael to the capital"]
+    subgraph finale["The finale"]
+        broadcast["6a. The Broadcast<br/>(the Maw celebrated)<br/>Rezkov and Kael (or her deputy)"]
+        capital["6b. Kael to the capital<br/>(planned)"]
     end
 
     start --> rezkov
@@ -55,14 +55,14 @@ flowchart TD
     hob -->|"funded<br/>(Lullaby built)"| maw
     list -.->|"one set of scans reported<br/>(waived if the List is off)"| maw
 
-    maw -.->|"finished"| broadcast
+    maw -->|"finished and celebrated"| broadcast
     broadcast -.->|"evidence aired:<br/>sets Republic vs Imperial"| capital
 
-    ledger -.->|"accounts"| broadcast
-    boneyard -.->|"archive"| broadcast
+    ledger -.->|"accounts<br/>(evidence, if kept)"| broadcast
+    boneyard -.->|"archive<br/>(evidence, if downloaded)"| broadcast
 
     classDef planned stroke-dasharray: 6 4
-    class broadcast,capital planned
+    class capital planned
 ```
 
 ## The gates in full
@@ -82,7 +82,7 @@ flowchart TD
 | The Holdout | Rezkov finished or declined, 1,500 cr of upgrades | [GM_HOLDOUT_MISSION.md](GM_HOLDOUT_MISSION.md) |
 | The Collection | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Calder's Reach | [GM_COLLECTION_MISSION.md](GM_COLLECTION_MISSION.md) |
 | Repo | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Halcyon Rest | [GM_REPO_MISSION.md](GM_REPO_MISSION.md) |
-| 6a. The Broadcast (planned) | The Maw finished; carries whatever evidence the crew has (the Ledger's accounts, the Boneyard archive, Pale Sun testimony) | `scenarios/sandbox/plan.md`, "The finale" |
+| 6a. The Broadcast | The Maw finished and celebrated at Hob's Landing; Thresh hails once the Magpie is 10U out. Carries the evidence the crew has (the Pale Sun testimony always, the Ledger's accounts and the Boneyard archive if kept) | [GM_BROADCAST_MISSION.md](GM_BROADCAST_MISSION.md) |
 | 6b. Kael to the capital (planned) | The Broadcast aired | `scenarios/sandbox/plan.md`, "The finale" |
 
 Notes:

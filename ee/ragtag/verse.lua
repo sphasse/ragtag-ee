@@ -168,6 +168,18 @@ function VERSE.setupFactions()
     make("Concord Surrendered", 140, 160, 200,
         "Concord personnel who have surrendered their post. Not fighting anyone.")
 
+    -- Concord Republic: Kael's side of the Concord (The Broadcast, missions/broadcast.lua, and the
+    -- finale after it). Friendly to Independent ships; the rest of the Concord is its enemy.
+    local republic = make("Concord Republic", 150, 215, 255,
+        "Concord officers and crews who sided with Commander Kael for a Concord that answers to its citizens. "
+        .. "The rest of the Concord calls them mutineers.")
+    republic:setFriendly(ind)
+    republic:setEnemy(concord)
+    republic:setEnemy(concord_hostile)
+    republic:setEnemy(hollow)
+    republic:setEnemy(relic)
+    republic:setEnemy(shroud)
+
     VERSE.factions_ready = true
 end
 

@@ -638,11 +638,12 @@ local function _spawnGroup(st, region_name, player, px, py)
         sy = cy + sdy * max_r / sdist
     end
 
-    -- Layer A: reject spawn inside station exclusion zones.
+    -- Layer A: reject spawn inside station exclusion zones, and inside any no-spawn zone an arc holds.
     for _, ex in ipairs(st.exclusions) do
         local edx, edy = sx - ex.x, sy - ex.y
         if math.sqrt(edx * edx + edy * edy) < ex.r then return end
     end
+    if not PROX.spawnAllowedAt(sx, sy) then return end
 
     local now         = getScenarioTime()
     local concord_rep = RT.concordSees(player)   -- a fake transponder code reads as clean
@@ -1514,6 +1515,28 @@ end
 
 function PROX.endChase(name)
     PROX._chase_zones[name] = nil
+end
+
+-- No-spawn zones an arc holds and lets go of (The Broadcast keeps patrols from spawning by a relay it
+-- has not uploaded yet): id -> {x, y, r} in world units. Kept apart from the station exclusions, which
+-- the plugin rebuilds at init, so they survive a plugin restart and come off by id.
+PROX._no_spawn = PROX._no_spawn or {}
+
+function PROX.noSpawnZone(id, x, y, radius_u)
+    PROX._no_spawn[id] = {x = x, y = y, r = (radius_u or 20) * U}
+end
+
+function PROX.clearNoSpawn(id)
+    PROX._no_spawn[id] = nil
+end
+
+-- False inside a no-spawn zone (checked with the station exclusions when a patrol picks its point).
+function PROX.spawnAllowedAt(x, y)
+    for _, z in pairs(PROX._no_spawn) do
+        local dx, dy = x - z.x, y - z.y
+        if dx * dx + dy * dy < z.r * z.r then return false end
+    end
+    return true
 end
 
 -- Manually add a no-spawn exclusion zone around a named station.
