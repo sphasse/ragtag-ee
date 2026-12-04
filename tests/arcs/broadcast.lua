@@ -249,11 +249,27 @@ T.waitFor("Haddad: relays", function() return T.phase() == "relays" end, 3)
 T.closeComms()
 
 -- ── GM states ────────────────────────────────────────────────────────────────
-T.undock()
+-- Repaired and undocked by force: the relays and guards shot the (indestructible) test ship's systems up
+-- earlier, and the engine won't undock with impulse under 10%.
+T.step("repair and undock", function()
+    for _, sys in ipairs({"impulse", "maneuver", "warp", "jumpdrive", "frontshield", "rearshield",
+                          "beamweapons", "missilesystem", "reactor"}) do
+        pcall(function() T.P():setSystemHealth(sys, 1.0) end)
+    end
+    local dp = T.P().components.docking_port
+    if dp then dp.state = "not_docking" end
+end)
+T.waitFor("undocked", function()
+    local dp = T.P().components.docking_port
+    return dp == nil or dp.state == "not_docking"
+end, 5)
 T.step("evidence back, near Hob's", function()
     setEvidence(true, true, "liberation", "data_delivered", true)
     T.moveNear("Hob's Landing", 3000)   -- so the hook waits (out past 10U, Thresh would hail at once)
 end)
+T.waitFor("near Hob's", function()
+    return RT.dist(T.P(), T.find("Hob's Landing")) < M_b.CALL_U * 1000
+end, 5)
 T.gmWalk({
     {key = "hook", phase = "hook", check = function()
         T.check("GM hook: no station", T.find("Rezkov's station") == nil)
