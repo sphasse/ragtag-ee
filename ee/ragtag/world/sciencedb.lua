@@ -985,10 +985,12 @@ local function _build()
         "Shoot the jammer: once it's gone you're free. -50 standing.\n" ..
         "Ignore the hail past the minute: they go hostile. -100 standing.\n" ..
         "Firing on a Concord ship makes you its enemy, whatever your standing.\n\n" ..
-        "MENDING YOUR RECORD\n" ..
-        "Dock at Concord Waypoint Galen on the Arbiter Line and give to the Galen Medical Relief Fund: 100 " ..
-        "credits a time, +50 standing a time, as often as you can afford it. The Concord is quietly fond of " ..
-        "people who give to it. Paying an inspection fee instead of arguing helps too.\n\n" ..
+        "KEEPING GOOD STANDING\n" ..
+        "The smart bootlegger keeps the Concord friendly before it needs to be. Stop at Concord Waypoint Galen on " ..
+        "the Arbiter Line now and then and give to the Galen Medical Relief Fund: 100 credits a time, +50 standing " ..
+        "a time, as often as you like. The Concord is quietly fond of people who give to it, and a record kept clean " ..
+        "costs a lot less than one put right. Pay an inspection fee rather than argue it. And don't leave it until " ..
+        "you're wanted: below -200 you won't get as far as Galen's docks.\n\n" ..
         "WHEN THEY'RE HOSTILE\n" ..
         "A hostile Concord ship that gets within 5U drops a combat jammer behind you: 1U, brakes you to a stop, " ..
         "lasts 2 minutes, and the next can't come until 2 minutes after the last.\n\n" ..
