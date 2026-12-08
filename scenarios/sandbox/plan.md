@@ -807,41 +807,60 @@ moves on Ostia Highport through the Concord's own ports. Each port is a leg:
 2. **One really tough fight**: the port's guard ships and its guns together. Sized to the crew, not a fleet:
    `MATCH` (opponents by the crew's learned skill; the "hard" offer), `TRIM` (enemy levers; mercy as the hull
    goes), logged by `BOUT`, so playtests tune it.
-3. **The port falls**: it surrenders and turns **Concord Republic** (teal on the GM screen). The jammer goes
-   down with it. It becomes a **resupply point**: missiles restocked (free, or cheap: the 15 cr restock
-   exists) and repairs. It is a **saved checkpoint**: a session can end between legs and resume there.
+3. **The Imperial forces round the port are destroyed** (its guard ships and its emplacements): the port
+   **hails the crew: it supports the Republic** (the user, 2026-12-08). It turns **Concord Republic** (teal
+   on the GM screen) and the jammer goes down. The crew can **dock for supplies and repairs**: a resupply
+   point where **missiles cost 0** (the user: free at some stations; the Republic's ports. Today
+   `RT.restockMenu` charges 15 cr a missile at every port: give it a per-station price, 0 at Republic ports).
+   It is a **saved checkpoint**: a session can end between legs and resume there.
 4. **Kael hails**: congratulations, and the Republic is pushing up to that port. Her ship moves up to it
    (with its guard ships). She is never in the fight's line of fire and **cannot die** (the user: Kael should
    not be in a position to die): her ship and her guards are indestructible, and she only moves to a port
    the crew has taken.
 
-*The road* (proposed; the user to confirm): **Arbiter** (-21, -27) → **Waypoint Galen** (-75, -52) →
-**Lumen Exchange** (-133, -75) → **Ostia Highport** (-109, -103). Four fights; or three if the broadcast was
-strong (below).
+*The road* (the user, 2026-12-08), by the broadcast's strength:
+- **Strong broadcast**: **Arbiter** (-21, -27) → **Waypoint Galen** (-75, -52) → **Ostia Highport**
+  (-109, -103): three fights. **Lumen Exchange** (-133, -75) stays **neutral** (no fight, no help) and
+  **converts to the Republic once Ostia falls**.
+- **Weak broadcast**: Lumen holds for the Imperials and has to be fought too: Arbiter → Galen → Lumen →
+  Ostia, four fights.
+- (Proposed: strong is `broadcast_strength` 3, the full evidence; weak is 1 or 2. The user to confirm where
+  2 falls.)
 
-*The guns: shoot them, or hack them nearly down and finish them* (the user, 2026-12-08). Today's gun
+*The guns: shoot them, or hack one down for a while and kill it* (the user, 2026-12-08). Today's gun
 platforms (`PLATFORMS`, `world/shared/platforms.lua`) are destructible stations: they can be shot down
 already. They **can't be hacked**: EE's hacking works on ship systems and a station has none. So the
 emplacements need a hackable body: a ship-type platform ("Defense platform", as the hacking job's relay and
-6a's relays are) driven by the PLATFORMS gun logic, whose hacked systems weaken it (e.g. its shields drop as
-Relay hacks them, its guns slow), so Relay can bring one close to down and Weapons finish it. Work to do,
-and to try in the lab: a hacked emplacement's state, how long a hack takes under fire.
+6a's relays are) driven by the PLATFORMS gun logic. **A hack shuts an emplacement down for about two
+minutes** (it stops firing and turning): time for the crew to close in and destroy it. **Only emplacements**:
+hacking a Concord ship does not shut it down (that would be overpowered; the user). To build and tune in the
+lab: what "hacked" is (e.g. any system at 75%+, as the relays), the shutdown's length, how long a hack takes
+under fire, the emplacement's hull.
 
 *Different work for each station's crew member at each port*, so it is not one fight four times:
 - **Arbiter**: the opener. Pickets and a heavy, the first emplacements.
 - **Galen**: the emplacement ring is the threat: Relay hacks them down while Weapons kills them.
-- **Lumen**: the defence is coordinated from a command ship hidden in a nebula; Science has to find and scan
-  it before Weapons can take it.
+- **Lumen** (a weak broadcast only): the defence is coordinated from a command ship hidden in a nebula;
+  Science has to find and scan it before Weapons can take it. (With a strong broadcast Lumen isn't fought;
+  the hidden command ship could move to Ostia's defence, so Science still gets its moment.)
 - **Ostia**: the finale. Marshal Vane's flagship and the heaviest emplacements, under the biggest jammer:
-  the longest fight, with Engineering busiest (power, repairs, coolant). Ends with Vane's surrender or his
-  flagship destroyed.
+  the longest fight, with Engineering busiest (power, repairs, coolant). **Vane goes down with his ship**
+  (the user, 2026-12-08: no surrender, no prison; this wraps the world up).
 
 *Kael's escort*: her ship has a couple of guard ships of her own (Republic) that hold position with her.
 **No escort fighters for the crew** (the user: try it without).
 
-*The broadcast's strength* (`broadcast_strength`, 1-3): a strong broadcast makes ports defect. Proposed:
-at 3, Arbiter turns Republic on its own (no fight: three fights), and the ports that hold are dug in
-harder; at 1 or 2, all four are taken. Same climax either way.
+*The broadcast's strength* (`broadcast_strength`, 1-3) decides the road (above): strong, Lumen sits it out
+and converts when Ostia falls (three fights); weak, Lumen is fought too (four). Same climax either way.
+
+*The end* (the user, 2026-12-08), once Ostia falls and Vane's flagship is gone:
+- **5,000 credits** and the thanks of the newly formed **Concord Republic** (Kael's hail; Lumen converts if
+  it sat out).
+- **Concord standing set to +1000**, whatever it was before (the Concord is the Republic now).
+- **A victory screen**, shown while the crew can **keep playing** afterwards (not EE's `victory()`, which
+  ends the scenario: a message on every station's screen and the GM's, then play goes on). Then the GM asks
+  the players if and how they want to go on: the world is wrapped up, and an open-ended Republic sandbox is
+  not planned.
 
 *The Corsairs and the drones, off-stage.* The Corsairs (if Blackwater is friendly) are **tying up Sentinel
 Fleet Yard**, which is why the Imperials' main fleet never sails at the crew (Sentinel sits west of the
@@ -855,9 +874,14 @@ jammer, `RT.restockMenu` (resupply), the Concord Republic faction (6a), 6a's for
 (guards, emplacements, the jammer) and plays it again and again to tune the fight's size, length and
 missile use before the arc is built.
 
-*Open*: the road (as proposed?); three or four fights by strength (as proposed?); the hackable emplacements
-(what a hack does); the reward at the end; Vane's fate (surrender or killed: the crew's choice?); what the
-world looks like after (the Republic's Drift, the news, Kael in office).
+*Settled 2026-12-08*: the road (Arbiter → Galen → Ostia; Lumen neutral, then converts, or fought when the
+broadcast is weak); a hack shuts an emplacement down for about two minutes, emplacements only; the port's
+hail when its Imperial forces are destroyed, free missiles and repairs there; the reward (5,000 cr, the
+Republic's thanks, Concord standing set to +1000); Vane goes down with his ship; a victory screen, play
+continuing.
+
+*Open*: where strength 2 falls (strong or weak); the hackable emplacement's details (in the lab); the
+victory screen's text; the news and rumors of the world after (the Republic's Drift, Kael in office).
 
 ---
 
