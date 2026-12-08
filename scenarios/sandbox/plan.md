@@ -840,12 +840,36 @@ under fire, the emplacement's hull.
 *Different work for each station's crew member at each port*, so it is not one fight four times:
 - **Arbiter**: the opener. Pickets and a heavy, the first emplacements.
 - **Galen**: the emplacement ring is the threat: Relay hacks them down while Weapons kills them.
-- **Lumen** (a weak broadcast only): the defence is coordinated from a command ship hidden in a nebula;
-  Science has to find and scan it before Weapons can take it. (With a strong broadcast Lumen isn't fought;
-  the hidden command ship could move to Ostia's defence, so Science still gets its moment.)
+- **Lumen** (a weak broadcast only): the most ships of any port, and so the most to turn (Science and
+  Relay, below).
 - **Ostia**: the finale. Marshal Vane's flagship and the heaviest emplacements, under the biggest jammer:
   the longest fight, with Engineering busiest (power, repairs, coolant). **Vane goes down with his ship**
   (the user, 2026-12-08: no surrender, no prison; this wraps the world up).
+
+*Science and Relay: turning ships* (the user, 2026-12-08; after Artemis, where scans gave intelligence that
+made comms surrender likelier, "in a more nuanced way"; replaces the hidden command ship). Science gets a
+real job in every fight:
+- **Science full-scans an Imperial ship** (EE's second scan level) and its scan description shows a short
+  **dossier** on ship and crew, dealt from a table at spawn: e.g. "Crew pay withheld eleven weeks:
+  'transitional budget'." (grievance: **pay**), "Captain's family is from the Border; transfer requested twice,
+  denied." (**home**), "Two officers flagged by Internal Affairs for watching the broadcast." (**the
+  broadcast**), "Political officer aboard. Loyalty: high." (**won't turn**: the scan says don't bother).
+- **Relay hails it** and picks one of a few lines, only one of which fits the dossier: "When did the
+  Concord last pay you?" / "You could be home by the end of the week." / "You saw the broadcast. You know what
+  they did at the Pale Sun." / a plain "Stand down." Without the scan Relay is guessing. One hail: Relay acts
+  on Science's intelligence rather than taking on a second job beside hacking.
+- **The right line, on a ship already hurt** (e.g. under half hull): it **stands down**. The wrong line, or a
+  healthy ship: it fights on, and won't listen again for a while. Weapons still matters: persuasion shortens
+  a fight, it doesn't replace it.
+- **A ship that stands down turns Concord Republic and withdraws** to the nearest Republic port. It does not
+  join the fight (that would be the cavalry the user didn't want).
+- **Some never turn**: political officers, and **Vane's flagship**, always: Ostia ends in a fight to the end.
+- **The broadcast's strength** deals more "the broadcast" dossiers, so more ships are easier to turn.
+- Possibly a small reward or standing for ships turned rather than destroyed (the restraint thread of Repo
+  and the Maw's Liberation / Mercy).
+- Engine: full scans and per-scan-state descriptions are stock EE; the dossiers, the hail and the stand-down
+  are arc scripting like Repo's surrender. Tune in the lab: the hull threshold, the wait before another try,
+  how often each dossier comes up.
 
 *Kael's escort*: her ship has a couple of guard ships of her own (Republic) that hold position with her.
 **No escort fighters for the crew** (the user: try it without).
@@ -878,7 +902,8 @@ missile use before the arc is built.
 broadcast is weak); a hack shuts an emplacement down for about two minutes, emplacements only; the port's
 hail when its Imperial forces are destroyed, free missiles and repairs there; the reward (5,000 cr, the
 Republic's thanks, Concord standing set to +1000); Vane goes down with his ship; a victory screen, play
-continuing.
+continuing; Science and Relay turn ships (scan dossiers, the right hail, hurt ships stand down and withdraw
+as Republic; Vane's flagship never).
 
 *Open*: where strength 2 falls (strong or weak); the hackable emplacement's details (in the lab); the
 victory screen's text; the news and rumors of the world after (the Republic's Drift, Kael in office).
