@@ -64,6 +64,9 @@ T.step("the Bootlegger's Guide to Concord Patrols", function()
     T.check("guide: combat jammer cooldown", J.cooldown == 120 and says("2 minutes after the last"), J.cooldown)
     T.check("guide: 60 seconds to answer", says(cfg("shakedown_timeout", 60) .. " seconds to answer"))
     T.check("guide: nothing within 15U of a station", says("within " .. cfg("station_exclusion_u", 15) .. "U of a station"))
+    -- The Galen donation (scenario_80_ragtag.lua: 100 cr, +50 Concord): the station is real and a Concord port.
+    T.check("guide: the Galen donation", says("Galen Medical Relief Fund: 100 credits a time, +50 standing a time"))
+    T.eq("guide: Galen is a Concord port", T.find("Concord Waypoint Galen") and T.find("Concord Waypoint Galen"):getFaction(), "Concord")
 end)
 
 T.step("People, Records and Mission Briefings replace Lore", function()

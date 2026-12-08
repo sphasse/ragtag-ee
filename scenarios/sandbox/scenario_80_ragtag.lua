@@ -326,7 +326,8 @@ function init()
         end)
     end)
 
-    -- Concord Waypoint Galen (named after the physician): donation to medical relief → +50 Independent rep
+    -- Concord Waypoint Galen (named after the physician): donation to medical relief → +50 Concord rep
+    -- (told in the Science DB's Bootlegger's Guide to Concord Patrols: keep the numbers in step)
     RT.addStationHook("Concord Waypoint Galen", function(source, target)
         if not source:isDocked(target) then return end
         addCommsReply("Donate $100 to the Galen Medical Relief Fund", function(s, t)
