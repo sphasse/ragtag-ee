@@ -990,7 +990,9 @@ local function _build()
         "the Arbiter Line now and then and give to the Galen Medical Relief Fund: 100 credits a time, +50 standing " ..
         "a time, as often as you like. The Concord is quietly fond of people who give to it, and a record kept clean " ..
         "costs a lot less than one put right. Pay an inspection fee rather than argue it. And don't leave it until " ..
-        "you're wanted: below -200 you won't get as far as Galen's docks.\n\n" ..
+        "you're wanted: below -200 you won't get as far as Galen's docks.\n" ..
+        "But if things have gotten too bad to fix, proceed carefully, and have your science officer keep their head " ..
+        "on a swivel to spot Concord patrols so they can be avoided before they get close enough to want a look.\n\n" ..
         "WHEN THEY'RE HOSTILE\n" ..
         "A hostile Concord ship that gets within 5U drops a combat jammer behind you: 1U, brakes you to a stop, " ..
         "lasts 2 minutes, and the next can't come until 2 minutes after the last.\n\n" ..
