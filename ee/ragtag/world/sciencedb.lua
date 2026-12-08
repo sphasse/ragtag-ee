@@ -959,6 +959,42 @@ local function _build()
         "hollow_true_nature"
     )
 
+    -- ── The Bootlegger's Guide to Concord Patrols ────────────────────────────
+    -- A top-level field guide (the user, 2026-12-07): how the Concord's patrols (world/proximity.lua, PROX)
+    -- work, in a bootlegger's voice. Every number here is the patrol code's: tests/world/sciencedb.lua
+    -- checks them against PROX, so a change to the patrols that breaks this text fails the test.
+    SCIDB._entries["patrol_guide"] = _entry(nil, "The Bootlegger's Guide to Concord Patrols",
+        "WHERE THEY ARE\n" ..
+        "The Concord patrols the shipping lanes and open space of the territory it holds: the Concord Core, " ..
+        "the Arbiter Line and the Escrow Marches (tinted on the long-range radar). Each region keeps one " ..
+        "Atlantis-class interceptor on the hunt at a time, and sends out the next some ten minutes after the " ..
+        "last. They don't work round the ports: nothing jumps you within 15U of a station.\n\n" ..
+        "THE STOP\n" ..
+        "Let one close to 5U and it drops a warp jammer right behind you and hails: all stop for transponder " ..
+        "verification. The jammer reaches 1U and brakes you dead. You have 60 seconds to answer. Relay can " ..
+        "stall twice (\"running checks on our end\"), and each stall buys another minute.\n\n" ..
+        "WHAT YOUR STANDING BUYS YOU\n" ..
+        "500 or better: they know your callsign and wave you through with a compliment.\n" ..
+        "200 or better: records clean, carry on.\n" ..
+        "0 or better: nothing flagged, move along.\n" ..
+        "Below 0, down to -200: an inspection fee, 100 credits. Pay it and your standing goes up 100; refuse " ..
+        "and they turn on you (-150).\n" ..
+        "Below -200: no stop. They come for you hostile and shoot on sight.\n\n" ..
+        "GETTING OUT OF A STOP (AND WHAT IT COSTS)\n" ..
+        "Run: get 10U clear of the patrol and they let you go. -100 standing.\n" ..
+        "Shoot the jammer: once it's gone you're free. -50 standing.\n" ..
+        "Ignore the hail past the minute: they go hostile. -100 standing.\n" ..
+        "Firing on a Concord ship makes you its enemy, whatever your standing.\n\n" ..
+        "WHEN THEY'RE HOSTILE\n" ..
+        "A hostile Concord ship that gets within 5U drops a combat jammer behind you: 1U, brakes you to a stop, " ..
+        "lasts 2 minutes, and the next can't come until 2 minutes after the last.\n\n" ..
+        "KILLING A JAMMER\n" ..
+        "Every Concord jammer is flimsy: 10 hull, two hits from a 6-damage beam. It sits a quarter of a unit " ..
+        "behind you, so bring the ship round until it's in a beam arc and let Weapons take it.",
+        {["Where"] = "Concord space", ["Stops you at"] = "5U",
+         ["Jammer reach"] = "1U", ["Answer within"] = "60 seconds", ["Inspection fee"] = "100 cr",
+         ["Shoots on sight"] = "Below -200 standing", ["Jammer hull"] = "10"})
+
     -- ── People, Records, Mission Briefings ───────────────────────────────────
     -- What used to be one Lore section (split 2026-11-26): People are the profiles (SCIDB.PROFILES, added as
     -- the crew meets them), Records the history and recovered documents, Mission Briefings what an arc gives

@@ -45,6 +45,27 @@ T.step("the Drift's sections are there", function()
     end
     T.check("factions: no stock factions", not facs["Human Navy"] and not facs["Exuari"])
 end)
+-- The Bootlegger's Guide to Concord Patrols: a top-level entry whose numbers are the patrol code's.
+T.step("the Bootlegger's Guide to Concord Patrols", function()
+    T.eq("guide: top level, once", top_names()["The Bootlegger's Guide to Concord Patrols"], 1)
+    local d = desc("patrol_guide") or ""
+    local function says(text) return d:find(text, 1, true) ~= nil end
+    local J = PROX.JAMMER
+    local function cfg(key, default) return WORLD.get("proximity", key, default) end
+    T.check("guide: where (the Concord's patrol zones)",
+        says("the Concord Core, the Arbiter Line and the Escrow Marches"))
+    for _, z in ipairs({"the Concord Core", "the Arbiter Line", "the Escrow Marches"}) do
+        T.eq("guide: " .. z .. " is a Concord shake-down zone", PROX.zones[z] and PROX.zones[z].comms, "shakedown")
+    end
+    T.check("guide: stops at the jammer's trigger range", says("close to " .. J.trigger_u .. "U"), J.trigger_u)
+    T.check("guide: jammer reach", says("reaches " .. J.range_u .. "U"), J.range_u)
+    T.check("guide: jammer hull", says(J.hull .. " hull"), J.hull)
+    T.check("guide: combat jammer lifetime", J.lifetime == 120 and says("lasts 2 minutes"), J.lifetime)
+    T.check("guide: combat jammer cooldown", J.cooldown == 120 and says("2 minutes after the last"), J.cooldown)
+    T.check("guide: 60 seconds to answer", says(cfg("shakedown_timeout", 60) .. " seconds to answer"))
+    T.check("guide: nothing within 15U of a station", says("within " .. cfg("station_exclusion_u", 15) .. "U of a station"))
+end)
+
 T.step("People, Records and Mission Briefings replace Lore", function()
     local tops = top_names()
     T.check("sections: no Lore any more", tops["Lore"] == nil)
