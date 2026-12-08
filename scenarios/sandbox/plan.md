@@ -817,6 +817,12 @@ moves on Ostia Highport through the Concord's own ports. Each port is a leg:
    (with its guard ships). She is never in the fight's line of fire and **cannot die** (the user: Kael should
    not be in a position to die): her ship and her guards are indestructible, and she only moves to a port
    the crew has taken.
+5. **A new objective and Kael's guidance for the next port** (the user, 2026-12-08): after each win the
+   objective names the next port (e.g. "Take Galen", "Take Ostia"), and Kael's hail (or a second one once the
+   crew has docked and resupplied) briefs it: where it is, what defends it (the guard ships, how many
+   emplacements, how big the jammer), what to watch for (Galen: hack the guns; Lumen: the most ships to turn;
+   Ostia: Vane's flagship won't turn, and the biggest jam), and a word on resupplying first. The same brief
+   goes into the Science DB as a Mission Briefings entry per port, so the crew can reread it.
 
 *The road* (the user, 2026-12-08), by the broadcast's strength:
 - **Strong broadcast**: **Arbiter** (-21, -27) → **Waypoint Galen** (-75, -52) → **Ostia Highport**
