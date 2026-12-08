@@ -792,6 +792,73 @@ the Republic, against an Imperial defence that is fewer ships but heavy and well
 proposed name). The shape is open, to be tried in a lab first, as the Maw was. Keep from Arc 6 below what
 fits (factions, Kael's story, Vane, the world after); drop the three wings, the muster and the 18-ship leg.
 
+**Designed with the user, 2026-12-08 (plan only; nothing built).** Working title **"The Road to Ostia"**.
+
+*What it's for.* The crew coming into its own: the best five-station collaborative play is combat, so the
+finale is **three or four really tough fights** that the crew wins itself, over a long mission (one or two
+sessions), taking down Concord resources. They will run out of missiles; that is the pacing, not a failure.
+No outside cavalry: the Corsairs and the Boneyard drones do not fight beside them.
+
+*The shape: take the ports on the road.* From the forward base near Port Vesper (6a's end) Kael's Republic
+moves on Ostia Highport through the Concord's own ports. Each port is a leg:
+1. **The approach.** The Imperials have blanketed their own space: every port sits under a **huge warp
+   jammer** (the Concord "fortifying its own space"; a Collection-style jam, no running) and a ring of **gun
+   emplacements**. The crew flies in and fights.
+2. **One really tough fight**: the port's guard ships and its guns together. Sized to the crew, not a fleet:
+   `MATCH` (opponents by the crew's learned skill; the "hard" offer), `TRIM` (enemy levers; mercy as the hull
+   goes), logged by `BOUT`, so playtests tune it.
+3. **The port falls**: it surrenders and turns **Concord Republic** (teal on the GM screen). The jammer goes
+   down with it. It becomes a **resupply point**: missiles restocked (free, or cheap: the 15 cr restock
+   exists) and repairs. It is a **saved checkpoint**: a session can end between legs and resume there.
+4. **Kael hails**: congratulations, and the Republic is pushing up to that port. Her ship moves up to it
+   (with its guard ships). She is never in the fight's line of fire and **cannot die** (the user: Kael should
+   not be in a position to die): her ship and her guards are indestructible, and she only moves to a port
+   the crew has taken.
+
+*The road* (proposed; the user to confirm): **Arbiter** (-21, -27) → **Waypoint Galen** (-75, -52) →
+**Lumen Exchange** (-133, -75) → **Ostia Highport** (-109, -103). Four fights; or three if the broadcast was
+strong (below).
+
+*The guns: shoot them, or hack them nearly down and finish them* (the user, 2026-12-08). Today's gun
+platforms (`PLATFORMS`, `world/shared/platforms.lua`) are destructible stations: they can be shot down
+already. They **can't be hacked**: EE's hacking works on ship systems and a station has none. So the
+emplacements need a hackable body: a ship-type platform ("Defense platform", as the hacking job's relay and
+6a's relays are) driven by the PLATFORMS gun logic, whose hacked systems weaken it (e.g. its shields drop as
+Relay hacks them, its guns slow), so Relay can bring one close to down and Weapons finish it. Work to do,
+and to try in the lab: a hacked emplacement's state, how long a hack takes under fire.
+
+*Different work for each station's crew member at each port*, so it is not one fight four times:
+- **Arbiter**: the opener. Pickets and a heavy, the first emplacements.
+- **Galen**: the emplacement ring is the threat: Relay hacks them down while Weapons kills them.
+- **Lumen**: the defence is coordinated from a command ship hidden in a nebula; Science has to find and scan
+  it before Weapons can take it.
+- **Ostia**: the finale. Marshal Vane's flagship and the heaviest emplacements, under the biggest jammer:
+  the longest fight, with Engineering busiest (power, repairs, coolant). Ends with Vane's surrender or his
+  flagship destroyed.
+
+*Kael's escort*: her ship has a couple of guard ships of her own (Republic) that hold position with her.
+**No escort fighters for the crew** (the user: try it without).
+
+*The broadcast's strength* (`broadcast_strength`, 1-3): a strong broadcast makes ports defect. Proposed:
+at 3, Arbiter turns Republic on its own (no fight: three fights), and the ports that hold are dug in
+harder; at 1 or 2, all four are taken. Same climax either way.
+
+*The Corsairs and the drones, off-stage.* The Corsairs (if Blackwater is friendly) are **tying up Sentinel
+Fleet Yard**, which is why the Imperials' main fleet never sails at the crew (Sentinel sits west of the
+road, by the Marches: it fits the map). Kael tells the crew so. The Boneyard drones: no role yet (the
+user: that's OK); keep as an option.
+
+*Built from*: `MATCH`/`TRIM`/`BOUT` (the fights), `PLATFORMS` (the guns, made hackable), the Collection's
+jammer, `RT.restockMenu` (resupply), the Concord Republic faction (6a), 6a's forward base (the start).
+
+*A lab first* ("Siege Lab", like the Battle Lab and the Combat Arena): the GM sets up one port's defence
+(guards, emplacements, the jammer) and plays it again and again to tune the fight's size, length and
+missile use before the arc is built.
+
+*Open*: the road (as proposed?); three or four fights by strength (as proposed?); the hackable emplacements
+(what a hack does); the reward at the end; Vane's fate (surrender or killed: the crew's choice?); what the
+world looks like after (the Republic's Drift, the news, Kael in office).
+
 ---
 
 ## The Concord's fracture — REPLACED by "The finale" above (2026-12-03)
