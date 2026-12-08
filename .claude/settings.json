@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/usr/bin/python3 tools/check.py)",
+      "Bash(luac5.4 -p *)",
+      "Bash(gh run watch *)"
+    ]
+  }
+}
