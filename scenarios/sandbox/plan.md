@@ -849,6 +849,9 @@ under fire, the emplacement's hull.
 *Science and Relay: turning ships* (the user, 2026-12-08; after Artemis, where scans gave intelligence that
 made comms surrender likelier, "in a more nuanced way"; replaces the hidden command ship). Science gets a
 real job in every fight:
+- **Kael tells the crew** (the user, 2026-12-08), as the first fight opens (Arbiter): "I know some of these
+  crews. They may be able to be turned with the right persuasion." With a hint of how: scan them first. (With
+  Haddad, the same line in her voice: "Kael knew some of these crews...".)
 - **Science full-scans an Imperial ship** (EE's second scan level) and its scan description shows a short
   **dossier** on ship and crew, dealt from a table at spawn: e.g. "Crew pay withheld eleven weeks:
   'transitional budget'." (grievance: **pay**), "Captain's family is from the Border; transfer requested twice,
