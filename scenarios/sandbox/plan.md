@@ -824,6 +824,16 @@ moves on Ostia Highport through the Concord's own ports. Each port is a leg:
    Ostia: Vane's flagship won't turn, and the biggest jam), and a word on resupplying first. The same brief
    goes into the Science DB as a Mission Briefings entry per port, so the crew can reread it.
 
+*The Republic's first gift: a heavy bow tube* (the user, 2026-12-08). When **Arbiter** (the first port) falls,
+its armoury refits the Magpie's **bow tube to the large size**; the stern and broadside tubes stay medium (big
+hits forward, the agility of the smaller missiles to the sides; Weapons chooses which tube). Per the engine
+(`missilesystem.cpp`), a large tube's missile has **double damage and blast radius, half the speed and turn
+rate, double the lifetime** (the same reach): hard on the slow heavy Imperials, easier for nimble ships to
+dodge. Build it as a granted upgrade in `RT.UPGRADES` (saved per ship, in the Science DB's Ship Upgrades),
+applied with `setTubeSize`. Catch: `setWeaponTubeCount` rebuilds every tube (the bow and broadside tube
+upgrades call it), so the refit must be re-applied after any tube-count change. MATCH learns the crew's kill
+speed, so the fights after it scale up to match.
+
 *The road* (the user, 2026-12-08), by the broadcast's strength:
 - **Strong broadcast**: **Arbiter** (-21, -27) → **Waypoint Galen** (-75, -52) → **Ostia Highport**
   (-109, -103): three fights. **Lumen Exchange** (-133, -75) stays **neutral** (no fight, no help) and
