@@ -89,6 +89,12 @@ local function target() return m.target end
 T.step("B takes a destroy job", function()
     m = T.makeJob("destroy", HOME, 2)
     T.check("destroy: accepted for B", JOBS.accept(m, true, B))
+    -- B (the owner) well clear of its target: B within 8U provokes it, rightly, and the target spawns
+    -- at a random spot that is sometimes near B (a flaky CI failure, 2026-12-08).
+    local dp = B.components.docking_port
+    if dp then dp.state = "not_docking" end
+    local tx, ty = target():getPosition()
+    B:setPosition(tx, ty + 40000)
 end)
 asA()
 T.step("A flies up to B's target", function() T.moveNear(target(), 6000) end)
