@@ -238,7 +238,7 @@ SCIDB.PROFILES = {
     -- Kael's deputy: met in The Broadcast only when Kael is dead (kael_alive false).
     haddad_profile = {
         who  = "haddad",
-        portrait_pending = true,   -- tools/portraits/portraits.json "haddad"; image not made yet
+        image = "ragtag/img/people/haddad.png",   -- tools/make_portraits.py
         name = "Lt. Commander Noor Haddad",
         desc = "Concord Intelligence, Special Operations Investigations.\n\n" ..
                "Commander Kael's analyst and deputy for eight years, and the keeper of her files. A desk " ..

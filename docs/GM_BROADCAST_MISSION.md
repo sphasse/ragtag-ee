@@ -147,7 +147,7 @@ the jump.
 
 No pay (the crew is doing this for the Drift; see open questions).
 
-Science DB: People: **Kael** (or **Lt. Commander Noor Haddad**, portrait still to be made); Mission
+Science DB: People: **Kael** (or **Lt. Commander Noor Haddad**, with her portrait); Mission
 Briefings: **Rezkov: the Broadcast**.
 
 News (`missions/_aftermath.lua`, `BROADCAST_DONE`, told once), by strength: **3** whole crews walking off
