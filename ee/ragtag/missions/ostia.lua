@@ -36,10 +36,11 @@ M.GUN_RANGE_U   = 7       -- and fire this far
 M.GUARD_RING_U  = 3       -- guard ships hold this far from their port
 M.ENGAGE_U      = 14      -- the crew this close to the port: the fight is on (the fight log starts)
 M.TURN_HULL     = 0.5     -- a ship listens only under this share of its hull
+M.PICKET_TURN_HULL = 0.9  -- a lane picket (not a port's own defence) listens once it's barely scratched
+M.PICKET_EVERY  = 5       -- seconds between looks for lane pickets to enlist
 M.TURN_WAIT     = 60      -- after a wrong line it won't listen for this long
 M.SUPPLY_CLOSE  = 1500    -- the supply ship this close to the Magpie: the drop
 M.SUPPLY_HULL   = 0.3     -- the drop repairs this share of the hull
-M.FUEL          = {power = 2 / 3, heat = 2 / 3, coolant = 1.5}   -- Galen's fuel and coolant
 M.PAY           = 5000
 M.GUARD_TYPES   = {"Phobos T3", "Phobos M3P", "Atlantis X23"}      -- MATCH picks the hard group from these
 M.VANE_SHIP     = "Starhammer II"
@@ -88,12 +89,12 @@ function M.init_state()
         dossier   = {},    -- ship -> dossier key
         deaf_until = {},   -- ship -> time it listens again
         turned    = {},    -- ships that stood down (withdrawing)
+        picket    = {},    -- lane picket ship -> its dossier (world/defenders.lua drives them; see _enlistPickets)
+        next_picket = 0,
         rec       = nil,   -- the fight log record (BOUT)
         hailed    = {},    -- port key -> Kael's arrival hail sent
         supply    = nil,   -- the supply ship
         supply_used = {},  -- port key -> a drop was called for this fight
-        fuel_ship = nil,   -- the ship the fuel was applied to
-        fuel_base = {},
         next_hail = 0,
     }
 end
@@ -230,52 +231,29 @@ local function _kaelHail(st, text)
     if not ARC.hail(st.kael_ship, text, _she()) then ARC.log("[" .. _she() .. "] " .. text, "#9FE6D6") end
 end
 
--- ── Galen's fuel and coolant ────────────────────────────────────────────────
+-- ── The Republic's gifts (gift upgrades: never sold, in the GM's Ship Upgrades menu) ──
+-- Arbiter: the heavy bow tube (kept). Galen: military fuel and coolant (`military_fuel`), until the mission
+-- ends: taken back at the end, and on a reset or Disable (a reset takes the tube back too).
 
-local _FUEL_SYSTEMS = {"reactor", "beamweapons", "missilesystem", "maneuver", "impulse", "warp", "jumpdrive",
+local _HACK_SYSTEMS = {"reactor", "beamweapons", "missilesystem", "maneuver", "impulse", "warp", "jumpdrive",
     "frontshield", "rearshield"}
 
--- On the Magpie while the mission runs (ostia_fuel): every system but the reactor draws 2/3 of its power,
--- every system heats 2/3 as fast and takes coolant 1.5 times as fast. Applied to the values the ship has
--- (multiplied, not overwritten), and undone at the end. Again on a new ship (respawned, a new session).
-function M.applyFuel(st)
-    local p = ARC.player()
-    if not p or not RT.flag("ostia_fuel") or st.fuel_ship == p then return end
-    st.fuel_ship, st.fuel_base = p, {}
-    for _, sys in ipairs(_FUEL_SYSTEMS) do
-        pcall(function()
-            if not p:hasSystem(sys) then return end
-            local b = {power = p:getSystemPowerFactor(sys), heat = p:getSystemHeatRate(sys),
-                coolant = p:getSystemCoolantRate(sys)}
-            st.fuel_base[sys] = b
-            if sys ~= "reactor" then p:setSystemPowerFactor(sys, b.power * M.FUEL.power) end
-            p:setSystemHeatRate(sys, b.heat * M.FUEL.heat)
-            p:setSystemCoolantRate(sys, b.coolant * M.FUEL.coolant)
-        end)
-    end
+local function _grantFuel()
+    if not RT.hasUpgrade("military_fuel") then RT.grantUpgrade("military_fuel", "Galen's Republic quartermasters") end
 end
 
-local function _removeFuel(st)
-    local p = st.fuel_ship
-    if RT.valid(p) then
-        for sys, b in pairs(st.fuel_base or {}) do
-            pcall(function()
-                p:setSystemPowerFactor(sys, b.power)
-                p:setSystemHeatRate(sys, b.heat)
-                p:setSystemCoolantRate(sys, b.coolant)
-            end)
-        end
-    end
-    st.fuel_ship, st.fuel_base = nil, {}
+local function _removeFuel()
+    if RT.hasUpgrade("military_fuel") then RT.revokeUpgrade("military_fuel") end
 end
 
 -- ── A port's defences ───────────────────────────────────────────────────────
 
-local function _dealDossier()
+local function _dealDossier(never_loyal)
     local strength = RT.flag("broadcast_strength") or 1
     local pool, total = {}, 0
     for key, d in pairs(M.DOSSIERS) do
         local w = d.weight * (key == "broadcast" and strength * 1.5 or 1)
+        if never_loyal and key == "loyal" then w = 0 end
         pool[#pool + 1] = {key = key, w = w}
         total = total + w
     end
@@ -283,12 +261,33 @@ local function _dealDossier()
     local r = math.random() * total
     for _, e in ipairs(pool) do
         r = r - e.w
-        if r <= 0 then return e.key end
+        if r <= 0 and e.w > 0 then return e.key end
     end
-    return "loyal"
+    return never_loyal and "pay" or "loyal"
 end
 
-local _guardComms   -- forward
+-- The Concord's lane pickets (world/defenders.lua: they hunt wanted ships on their own, and so join the
+-- fights near Galen and between Lumen and Ostia). During the siege each gets a dossier, never loyal, and
+-- turns far more easily than a port's own defence (PICKET_TURN_HULL): the user, 2026-12-09. The defenders
+-- plugin leaves a turned picket (Concord Republic) alone.
+local _guardComms   -- forward (below)
+local function _enlistPickets(st, now)
+    if now < (st.next_picket or 0) then return end
+    st.next_picket = now + M.PICKET_EVERY
+    local d = WORLD and WORLD._state and WORLD._state.defenders
+    for _, p in ipairs((d and d.pickets) or {}) do
+        for _, s in ipairs(p.ships or {}) do
+            if RT.valid(s) and not st.picket[s] and s:getFaction() ~= "Concord Republic" then
+                local key = _dealDossier(true)
+                st.picket[s] = key
+                s:setDescriptionForScanState("fullscan", "A Concord lane picket, far from Ostia and Vane.\n\n"
+                    .. M.DOSSIERS[key].text)
+                s:setCommsScript(""):setCommsFunction(ARC.comms(function(src, tgt) _guardComms(src, tgt) end,
+                    '"Concord picket. Move along."'))
+            end
+        end
+    end
+end
 
 local function _addGuard(st, tmpl, cs, x, y, dossier)
     local s = CpuShip():setTemplate(tmpl):setFaction("Concord Hostile"):setCallSign(cs)
@@ -413,9 +412,14 @@ end
 
 _guardComms = function(src, tgt)
     local st = MISSIONS._state["ostia"]
-    if not st then return end
-    local d = st.dossier[tgt]
-    setCommsMessage('"Imperial warship. This is a closed channel. Say your piece."')
+    local picket = st and st.picket and st.picket[tgt]
+    local d = st and (st.dossier[tgt] or picket)
+    if not (st and d and _active("siege")) then
+        setCommsMessage('"Concord picket. Move along."')   -- (a picket after the siege was called off)
+        return
+    end
+    setCommsMessage(picket and '"Concord picket. We\'re a long way from Ostia out here. What do you want?"'
+        or '"Imperial warship. This is a closed channel. Say your piece."')
     for _, line in ipairs(M.LINES) do
         addCommsReply(line, function()
             local now = getScenarioTime()
@@ -425,7 +429,8 @@ _guardComms = function(src, tgt)
                 setCommsMessage(tgt == st.vane and '"This is Marshal Vane. I will see you dead, and your Republic with you."'
                     or '"Nice try. The commissar\'s listening, and so am I."')
                 st.deaf_until[tgt] = now + M.TURN_WAIT
-            elseif M.DOSSIERS[d] and M.DOSSIERS[d].line == line and _hullShare(tgt) < M.TURN_HULL then
+            elseif M.DOSSIERS[d] and M.DOSSIERS[d].line == line
+                   and _hullShare(tgt) < (picket and M.PICKET_TURN_HULL or M.TURN_HULL) then
                 setCommsMessage('"...All right. All right. We\'re done. We stand down."')
                 M.standDown(st, tgt)
             elseif M.DOSSIERS[d] and M.DOSSIERS[d].line == line then
@@ -532,10 +537,9 @@ function M.takePort(st, key)
     if key == "arbiter" then
         RT.grantUpgrade("heavy_bow", "the Republic's refit at Arbiter")
     elseif key == "galen" then
-        RT.flag("ostia_fuel", true)
-        M.applyFuel(st)
         ARC.log("[Galen] Military-grade reactor fuel and coolant loaded: systems draw less, run cooler and cool faster "
             .. "until this is over.", "#80FF80")
+        _grantFuel()
     end
     if key == "ostia" then return _finish(st) end
     local nxt = M.nextPort()
@@ -613,8 +617,8 @@ for key in pairs(M.PORTS) do M._hooks[key] = _portHook(key) end
 
 local function _tickSiege(st, now)
     local p = ARC.player()
-    M.applyFuel(st)
     _tickSupply(st)
+    _enlistPickets(st, now)
     -- Kael's word after a port falls (a moment after the port's own hail).
     if st.hail_next and now >= (st.next_hail or 0) then
         st.next_hail = now + 3
@@ -705,7 +709,7 @@ local function _clearWorld(st)
     ARC.kill(st.supply)
     st.supply = nil
     ARC.kill(st.turned or {})
-    st.turned = {}
+    st.turned, st.picket = {}, {}
     ARC.kill(st.kael_guards or {})
     st.kael_guards = {}
     if st.own_kael then ARC.kill(st.kael_ship) end
@@ -792,6 +796,7 @@ M.phases.siege = {
         end
         local last = M.lastTaken()
         if last then _kaelTo(st, last) end
+        if _taken("galen") then _grantFuel() end   -- (a cancel took it back: the siege goes on with it)
         for key, P in pairs(M.PORTS) do ARC.stationHook(P.cs, M._hooks[key]) end
         st.port = nil
     end,
@@ -816,7 +821,6 @@ M.flags = {
     ostia_accepted   = "the crew took the job at the forward base (Kael's briefing): the siege",
     ostia_road       = '"strong" (Arbiter, Galen, Ostia) | "weak" (and Lumen): fixed when the job is taken, by broadcast_strength',
     ["ostia_taken_*"] = "ostia_taken_<arbiter|galen|lumen|ostia>: the port is the Republic's",
-    ostia_fuel       = "Galen's military fuel and coolant are aboard (until the mission ends)",
     ostia_rewarded   = "paid (once)",
     ostia_arc_done   = 'outcome: "victory" (Ostia taken, Vane dead)',
 }
@@ -839,7 +843,7 @@ end
 
 M.gm_reset = function(st, target)
     RT.cancelTimer("ostia_supply_home")
-    _clearWorld(st)
+    _clearWorld(st)   -- (takes Galen's fuel and coolant back)
     -- "Never happened": Arbiter's gift goes too (a jump past Arbiter grants it again).
     if RT.hasUpgrade("heavy_bow") then RT.revokeUpgrade("heavy_bow") end
     ARC.resetState(M, st)
@@ -860,7 +864,7 @@ local function _toPort(key)
             if k == key then break end
             RT.flag("ostia_taken_" .. k, true)
             if k == "arbiter" then RT.grantUpgrade("heavy_bow", "GM: the road to Ostia") end
-            if k == "galen" then RT.flag("ostia_fuel", true) end
+            if k == "galen" then _grantFuel() end
         end
     end)
 end
@@ -893,7 +897,7 @@ M.gm_actions = {
         for _, g in ipairs(st.guns or {}) do
             local t = RT.valid(g) and PLATFORMS.entry(g)
             if t and not PLATFORMS.isOff(t) then
-                for _, sys in ipairs(_FUEL_SYSTEMS) do pcall(function() g:setSystemHackedLevel(sys, 1.0) end) end
+                for _, sys in ipairs(_HACK_SYSTEMS) do pcall(function() g:setSystemHackedLevel(sys, 1.0) end) end
                 return
             end
         end

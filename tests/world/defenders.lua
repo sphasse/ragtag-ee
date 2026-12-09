@@ -242,6 +242,18 @@ T.step("picket back on its beat", function()
     T.eq("picket: the escort too", law.ships[2]:getFaction(), "Concord")
     T.check("picket: the lead walks its beat again", law.ships[1]:getOrder() == "Fly towards"
         or law.ships[1]:getOrder() == "Defend Location", law.ships[1]:getOrder())
+    -- A picket persuaded to stand down (The Road to Ostia) turns Concord Republic: the group carries on
+    -- without it, and the plugin neither takes it back nor sends it after wanted ships.
+    law.ships[1]:setFaction("Concord Republic")
+    law.ships[1]:orderIdle()
+    T.moveNear(law.ships[2], 6000)   -- still wanted (-300), near the escort
+end)
+T.waitFor("picket: the rest of the group turns on the wanted ship", function() return law.hostile_to ~= nil end, 3)
+T.wait(1)
+T.step("the turned picket", function()
+    T.eq("turned: still Republic", law.ships[1]:getFaction(), "Concord Republic")
+    T.check("turned: not sent after the ship", law.ships[1]:getOrder() ~= "Attack", law.ships[1]:getOrder())
+    T.eq("turned: the escort hunts on its own", law.ships[2]:getFaction(), "Concord Hostile")
     setRep(0)
     T.moveNear("Port Vesper", 3000)
 end)

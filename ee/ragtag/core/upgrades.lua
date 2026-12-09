@@ -172,6 +172,24 @@ RT.UPGRADES = {
     {id = "coolant_pump_2", line = "reactor", name = "Cryogenic coolant loop", gm_name = "Coolant II", cost = 800, requires = "coolant_pump",
      desc = "+25% coolant in all (110% -> 125%): run more systems hot at once.", coolant = 12.5,
      apply = function(p) p:setMaxCoolant(12.5) end},
+    -- A gift, never sold: Galen's Republic quartermasters load it when the crew takes the port (The Road to
+    -- Ostia), and take it back when the mission ends. Every system but the reactor draws 2/3 of its power,
+    -- every system heats 2/3 as fast and takes coolant 1.5 times as fast (the ship's own values, multiplied:
+    -- applied once to a fresh ship, as every upgrade is).
+    {id = "military_fuel", line = "reactor", name = "Military-grade fuel and coolant", gm_name = "Mil fuel", cost = 0, gift = true,
+     desc = "Republic military reactor fuel and coolant: systems draw a third less power, heat a third slower and "
+         .. "take coolant half as fast again. A gift of the Concord Republic for the road to Ostia, not for sale.",
+     apply = function(p)
+        for _, sys in ipairs({"reactor", "beamweapons", "missilesystem", "maneuver", "impulse", "warp", "jumpdrive",
+                              "frontshield", "rearshield"}) do
+            pcall(function()
+                if not p:hasSystem(sys) then return end
+                if sys ~= "reactor" then p:setSystemPowerFactor(sys, p:getSystemPowerFactor(sys) * 2 / 3) end
+                p:setSystemHeatRate(sys, p:getSystemHeatRate(sys) * 2 / 3)
+                p:setSystemCoolantRate(sys, p:getSystemCoolantRate(sys) * 1.5)
+            end)
+        end
+     end},
     {id = "combat_thrusters", line = "thrusters", name = "Combat thrusters", gm_name = "Thrusters", cost = 300,
      desc = "Much stronger combat boost and strafe. Gets you out of trouble.",
      apply = function(p) p:setCombatManeuver(450, 300) end},

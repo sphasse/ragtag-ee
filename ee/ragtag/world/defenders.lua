@@ -272,10 +272,12 @@ end
 
 -- Send the group to its current corner: the lead flies there, the rest keep formation behind
 -- it, 700 m apart.
+local _onDuty   -- forward (below)
+
 local function _walk(p)
     local lead, n = nil, 0
     for _, s in ipairs(p.ships) do
-        if RT.valid(s) then
+        if _onDuty(s) then
             if not lead then
                 lead = s
                 lead:orderFlyTowards(_corner(p, p.k))
@@ -296,12 +298,18 @@ local function _initPickets(state)
     end
 end
 
+-- A picket ship still on duty: alive, and not turned (The Road to Ostia: a picket persuaded to stand down
+-- turns Concord Republic and withdraws on its own; its group carries on without it).
+_onDuty = function(s)
+    return RT.valid(s) and s:getFaction() ~= "Concord Republic"
+end
+
 local function _tickPickets(state, now)
     local dwell  = WORLD.get("defenders", "picket_dwell_secs", 45)
     local arrive = WORLD.get("defenders", "picket_arrive_u", 600)
     for _, p in ipairs(state.pickets or {}) do
         local lead
-        for _, s in ipairs(p.ships) do if RT.valid(s) then lead = s; break end end
+        for _, s in ipairs(p.ships) do if _onDuty(s) then lead = s; break end end
         if lead and not p.hostile_to then
             if p.holding_until then
                 if now >= p.holding_until then            -- move on to the next corner
@@ -331,7 +339,7 @@ local function _tickPicketGuards(state)
     local leash = WORLD.get("defenders", "picket_leash_u", 20000)
     for _, p in ipairs(state.pickets or {}) do
         local alive = {}
-        for _, s in ipairs(p.ships) do if RT.valid(s) then alive[#alive + 1] = s end end
+        for _, s in ipairs(p.ships) do if _onDuty(s) then alive[#alive + 1] = s end end
         if p.hostile_to then
             local t = p.hostile_to
             local tx, ty

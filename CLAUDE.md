@@ -42,8 +42,10 @@ Contributors add **universe extensions** and **scenarios** independently.
     The finale: `broadcast.lua` (6a, three relays; the Concord Republic faction, made in `VERSE.setupFactions`; patrols
     kept off the relays with `PROX.noSpawnZone`) and `ostia.lua` (6b, Road to Ostia: the ports taken one at a time;
     hackable gun emplacements, `PLATFORMS.spawn{body = "ship", hack_secs}`; free missiles at taken ports,
-    `RT.setMissilePrice`; Arbiter's gift, the `heavy_bow` upgrade, `gift = true`: never sold, not in the Science DB's
-    Ship Upgrades; a Concord port's defender follows its port's faction, `world/defenders.lua`).
+    `RT.setMissilePrice`; the gifts, `heavy_bow` (Arbiter) and `military_fuel` (Galen, until the end), upgrades with
+    `gift = true`: never sold, not in the Science DB's Ship Upgrades, in the GM's Ship Upgrades menu; a Concord
+    port's defender follows its port's faction, and a lane picket turned Republic is left alone,
+    `world/defenders.lua`).
     Arcs belong to the primary ship only (`ARC.player()`; other player ships just work the job board; if it is lost, a ship
     that joins under or is renamed to the campaign's ship name becomes the primary again: `RT.promotePrimary`), and declare
     their saved flags in `M.flags` / `M.reads` (`check.py` rejects undeclared flag names).

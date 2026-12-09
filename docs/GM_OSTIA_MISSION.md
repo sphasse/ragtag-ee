@@ -81,7 +81,15 @@ the fight). The next untaken port on the road is defended:
   also a Mission Briefings entry. Objective **"Take <port>"**.
 - **Gifts**: Arbiter fits the **heavy bow tube** (large missiles forward; a bow tube fitted if the Magpie had
   none; the other tubes stay medium). Galen loads **military fuel and coolant**: every system but the reactor
-  draws 2/3 of its power, heats 2/3 as fast and takes coolant 1.5 times as fast, until the mission ends.
+  draws 2/3 of its power, heats 2/3 as fast and takes coolant 1.5 times as fast, until the mission ends. Both
+  are **gift upgrades** (`heavy_bow`, `military_fuel`): never sold, not in the Science DB's Ship Upgrades, but in
+  the GM's **Ship Upgrades** menu (Tubes, Reactor) to grant or remove. The fuel is taken back at the end; a
+  reset or Disable takes both back.
+- **Lane pickets join in.** The Concord's lane pickets hunt wanted ships on their own (world/defenders.lua):
+  CPV Vigilant and CPV Temperance near Galen, CNS Lawgiver and CPV Forbearance between Lumen and Ostia. During
+  the siege each gets a dossier (never loyal) and turns **far more easily** than a port's own ships: the right
+  line once it is under **90%** hull ("Concord picket. We're a long way from Ostia out here."). A turned picket
+  withdraws as Republic; its group fights on without it.
 - **The supply drop**: hail a taken port mid-fight, **"Send us a supply ship"**, once per port fight: **CWS
   Provision** flies out to the Magpie and, within 1.5U, fills the missiles, charges the battery and patches 30%
   of the hull. It can be shot down.
@@ -116,8 +124,8 @@ The state line reads e.g. "strong road; Galen: 3 guards, 5 guns, fighting".
 A jump resets the arc (the ports back to the Concord, missiles priced again, the heavy bow tube taken back) and
 replays the earlier ports (a jump past Arbiter fits the tube again); credits and standing are paid once.
 
-The Concord's lane pickets (world/defenders.lua) still attack a wanted ship within their reach: CPV Vigilant and
-CPV Temperance near Galen, and CNS Lawgiver with CPV Forbearance between Lumen and Ostia can join those fights.
+The Concord's lane pickets join the fights near Galen and between Lumen and Ostia, and can be turned easily
+(see Siege).
 
 ## Exports
 
@@ -126,7 +134,6 @@ CPV Temperance near Galen, and CNS Lawgiver with CPV Forbearance between Lumen a
 | `ostia_arc_done` | `"victory"` |
 | `ostia_road` | `"strong"` / `"weak"` |
 | `ostia_taken_<port>` | each port taken |
-| `ostia_fuel` | Galen's fuel aboard (until the end) |
 
 Rewards, once: 5,000 cr; Concord standing set to +1000. The heavy bow tube (`heavy_bow`, a gift: never sold,
 listed in the GM's Ship Upgrades menu).
@@ -145,7 +152,7 @@ Achievement (hidden): **The Concord Republic**.
 `station` / `own_station` (the base: adopted from The Broadcast or our own), `kael_ship` / `own_kael`,
 `kael_guards`, `port` (the port being fought for), `jammer`, `guns`, `guards`, `dossier` (ship -> dossier),
 `deaf_until`, `turned`, `rec` (the fight log), `offer` (MATCH's), `hailed`, `hail_next`, `supply`,
-`supply_used` (per port), `fuel_ship` / `fuel_base` (to undo the fuel), `vane`.
+`supply_used` (per port), `picket` (lane picket -> its dossier), `vane`.
 
 ### Engine notes
 
@@ -158,8 +165,10 @@ Achievement (hidden): **The Concord Republic**.
 
 ### Tuning (top of `ostia.lua`)
 
-`HACK_SECS` 120, `GUN_RING_U` 5, `GUN_RANGE_U` 7, `GUARD_RING_U` 3, `ENGAGE_U` 14, `TURN_HULL` 0.5, `TURN_WAIT`
-60, `SUPPLY_CLOSE` 1.5U, `SUPPLY_HULL` 0.3, `FUEL` (2/3, 2/3, 1.5), `PAY` 5,000, `GUARD_TYPES`, `PORTS` (jammers,
+`HACK_SECS` 120, `GUN_RING_U` 5, `GUN_RANGE_U` 7, `GUARD_RING_U` 3, `ENGAGE_U` 14, `TURN_HULL` 0.5,
+`PICKET_TURN_HULL` 0.9, `TURN_WAIT`
+60, `SUPPLY_CLOSE` 1.5U, `SUPPLY_HULL` 0.3, `PAY` 5,000 (the fuel's 2/3, 2/3 and 1.5 are in the `military_fuel`
+upgrade, `core/upgrades.lua`), `GUARD_TYPES`, `PORTS` (jammers,
 guns, fallback guards), `DOSSIERS` (weights: pay 3, home 3, the broadcast 1 x 1.5 x strength, loyal 2).
 
 ### Open for playtest
@@ -175,6 +184,8 @@ the supply drop, the fuel's 50%.
   follows its port's faction); the besieged port could be docked at for repairs (it is Imperial while besieged);
   a reset left the heavy bow tube fitted (taken back now); the gift showed in the Science DB's Ship Upgrades at
   0 cr from the first session (gifts aren't listed).
+- 2026-12-09, the user: Galen's fuel and coolant became a gift upgrade (`military_fuel`) in the GM's menu, like the
+  tube; the lane pickets fight as Concord but turn far more easily (90% hull) than a port's own defence.
 
 ### Testing
 

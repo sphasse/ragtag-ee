@@ -587,7 +587,7 @@ GMCONSOLE.UPGRADE_GROUPS = {
     {label = "Accel",     ids = {"impulse_accel", "impulse_accel_2", "impulse_accel_3"}},
     {label = "Thrusters", ids = {"combat_thrusters"}},
     {label = "Turn",      ids = {"maneuver_thrusters", "maneuver_thrusters_2", "maneuver_thrusters_3"}},
-    {label = "Reactor",   ids = {"reactor_overhaul", "coolant_pump", "coolant_pump_2"}},
+    {label = "Reactor",   ids = {"reactor_overhaul", "coolant_pump", "coolant_pump_2", "military_fuel"}},
     {label = "Repair",    ids = {"repair_crew", "repair_crew_2", "repair_crew_3"}},
     {label = "Sensors",   ids = {"sensor_suite", "sensor_suite_2", "sensor_suite_3"}},
     {label = "Probes",    ids = {"fast_probes", "ludicrous_probes"}},
@@ -692,6 +692,7 @@ function GMCONSOLE.addUpgradesButton(back)
 
         sec("REACTOR")
         add(uline("reactor_overhaul")); add(uline("coolant_pump")); add(uline("coolant_pump_2"))
+        add(uline("military_fuel"))
         add(string.format("  energy: %.0f / %.0f  coolant: %.0f%%", p:getEnergy(), p:getMaxEnergy(), p:getMaxCoolant() * 10))
 
         sec("REPAIR")

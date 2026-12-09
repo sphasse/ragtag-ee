@@ -318,6 +318,23 @@ T.step("the heavy bow tube", function()
     RT.revokeUpgrade("heavy_bow", B)
 end)
 
+-- Military fuel and coolant: a gift (Galen, The Road to Ostia), never sold: systems draw 2/3 of the power
+-- (the reactor's output untouched), heat 2/3 as fast, take coolant 1.5 times as fast; removed cleanly.
+T.step("military fuel and coolant", function()
+    local u = RT.upgradeById("military_fuel")
+    T.check("fuel: a gift", u ~= nil and u.gift == true)
+    T.check("fuel: no shipwright sells it", not RT.stocks({shop = true}, "military_fuel"))
+    local pf, hr, cr, rf = B:getSystemPowerFactor("impulse"), B:getSystemHeatRate("beamweapons"),
+        B:getSystemCoolantRate("frontshield"), B:getSystemPowerFactor("reactor")
+    T.check("fuel: granted", RT.grantUpgrade("military_fuel", "test", B))
+    T.check("fuel: a third less power", math.abs(B:getSystemPowerFactor("impulse") - pf * 2 / 3) < 0.001)
+    T.check("fuel: heats a third slower", math.abs(B:getSystemHeatRate("beamweapons") - hr * 2 / 3) < 0.001)
+    T.check("fuel: coolant half as fast again", math.abs(B:getSystemCoolantRate("frontshield") - cr * 1.5) < 0.001)
+    T.check("fuel: the reactor's output untouched", math.abs(B:getSystemPowerFactor("reactor") - rf) < 0.001)
+    RT.revokeUpgrade("military_fuel", B)
+    T.check("fuel: removed, back to the ship's own", math.abs(B:getSystemPowerFactor("impulse") - pf) < 0.001)
+end)
+
 -- What the shipwright says after a sale: one of RT.SHIPWRIGHT_QUIPS, never the same twice running.
 T.step("the shipwright's parting lines", function()
     T.check("quips: a dozen or more", #RT.SHIPWRIGHT_QUIPS >= 13, #RT.SHIPWRIGHT_QUIPS)

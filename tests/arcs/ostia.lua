@@ -246,15 +246,48 @@ T.step("supplied", function()
     T.check("drop: once per fight", T.st().supply_used.galen)
 end)
 
+-- ── A lane picket: enlisted, and turned far more easily ──────────────────────
+local picket
+T.waitFor("the lane pickets are enlisted", function()
+    local d = T.world("defenders")
+    for _, p in ipairs((d and d.pickets) or {}) do
+        for _, s in ipairs(p.ships) do
+            if RT.valid(s) and T.st().picket[s] then picket = s; return true end
+        end
+    end
+    return false
+end, 8)
+T.step("the picket's dossier", function()
+    local d = T.st().picket[picket]
+    T.check("picket: a dossier", M_o.DOSSIERS[d] ~= nil, tostring(d))
+    T.check("picket: never loyal", d ~= "loyal")
+    T.check("picket: on the full scan", has(picket:getDescription("fullscan"), M_o.DOSSIERS[d].text))
+    picket:setHull(picket:getHullMax() * 0.85)   -- barely scratched: a port's own ship wouldn't listen yet
+    repair()
+    T.moveNear(picket, 4000)
+end)
+T.talk(function() return picket end, {function() return M_o.DOSSIERS[T.st().picket[picket]].line end}, {name = "a picket"})
+T.step("the picket stands down", function()
+    T.check("picket: stands down", has(T.msg(), "We stand down."), T.msg())
+    T.eq("picket: Republic", picket:getFaction(), "Concord Republic")
+end)
+T.closeComms()
+T.wait(2)
+T.step("the defenders leave it be", function()
+    T.eq("picket: still Republic (not taken back on its beat)", picket:getFaction(), "Concord Republic")
+end)
+
 -- ── Galen falls: the fuel and coolant ────────────────────────────────────────
 local base_power
 T.step("Galen's defenders gone", function()
+    repair()
+    nearPort("galen", 9)
     base_power = T.P():getSystemPowerFactor("impulse")
     T.action("Clear port")
 end)
 T.waitFor("Galen taken", function() return T.flag("ostia_taken_galen") end, 3)
 T.step("the fuel and coolant", function()
-    T.check("fuel: aboard", T.flag("ostia_fuel"))
+    T.check("fuel: aboard (a gift upgrade)", RT.hasUpgrade("military_fuel"))
     T.check("fuel: impulse draws two-thirds", math.abs(T.P():getSystemPowerFactor("impulse") - base_power * 2 / 3) < 0.01,
         T.P():getSystemPowerFactor("impulse") .. " vs " .. base_power)
 end)
@@ -289,6 +322,7 @@ T.step("the Republic", function()
     T.eq("Concord standing: 1000", T.rep("Concord"), 1000)
     T.eq("Ostia: Republic", port("ostia"):getFaction(), "Concord Republic")
     T.eq("Lumen: over too", port("lumen"):getFaction(), "Concord Republic")
+    T.check("fuel: taken back at the end", not RT.hasUpgrade("military_fuel"))
     T.check("fuel: off again", math.abs(T.P():getSystemPowerFactor("impulse") - base_power) < 0.01)
     T.check("Concord patrols back", PROX._suspended_zones["the Arbiter Line"] == nil)
     T.check("no objective", RT.objectives.ostia == nil)
@@ -330,6 +364,7 @@ T.gmWalk({
         T.eq("GM hook: Arbiter back to the Concord", port("arbiter"):getFaction(), "Concord")
         T.eq("GM hook: missiles priced again", RT.missilePrice(M_o.PORTS.arbiter.cs), RT.MISSILE_PRICE)
         T.check("GM hook: Arbiter's gift taken back", not RT.hasUpgrade("heavy_bow"))
+        T.check("GM hook: Galen's gift taken back", not RT.hasUpgrade("military_fuel"))
     end},
     {key = "arbiter", phase = "siege", check = function()
         T.check("GM arbiter: nothing taken", not T.flag("ostia_taken_arbiter"))
@@ -343,7 +378,7 @@ T.gmWalk({
     end},
     {key = "ostia", phase = "siege", check = function()
         T.check("GM ostia: Galen taken", T.flag("ostia_taken_galen"))
-        T.check("GM ostia: the fuel", T.flag("ostia_fuel"))
+        T.check("GM ostia: the fuel", RT.hasUpgrade("military_fuel"))
     end},
     {key = "done_victory", done = true, check = function()
         T.eq("GM victory", T.flag("ostia_arc_done"), "victory")
