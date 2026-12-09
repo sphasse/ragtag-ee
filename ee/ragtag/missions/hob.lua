@@ -517,10 +517,10 @@ end
 local function _convoyPages()
     local boneyard = RT.flag("boneyard_battlegroup_destroyed") or RT.flag("boneyard_fleet_beaten")
     local corsair = RT.flag("corsair_battlegroup_destroyed")
-    local why = (boneyard and corsair) and 'The Concord has lost two battle groups, one in the Boneyard and one at Blackwater, and it is trying to rebuild at Sentinel Fleet Yard.'
-        or boneyard and 'The Concord lost a battle group in the Boneyard, and it is trying to rebuild at Sentinel Fleet Yard.'
-        or corsair and 'The Concord lost a battle group at Blackwater, and it is trying to rebuild at Sentinel Fleet Yard.'
-        or 'The Concord is reinforcing its fleet at Sentinel Fleet Yard.'
+    local why = (boneyard and corsair) and 'The Concord has lost two battle groups, one in the Boneyard and one at Blackwater, and Marshal Vane is rebuilding at Sentinel Fleet Yard.'
+        or boneyard and 'The Concord lost a battle group in the Boneyard, and Marshal Vane is rebuilding at Sentinel Fleet Yard.'
+        or corsair and 'The Concord lost a battle group at Blackwater, and Marshal Vane is rebuilding at Sentinel Fleet Yard.'
+        or 'Marshal Vane is reinforcing the fleet at Sentinel Fleet Yard.'
     local b1 = '"' .. why .. ' The money is going there the old-fashioned way: a one-time Treasury transfer, cash boxes in a transport, leaving Lumen Exchange for Sentinel in '
         .. (M.HEIST_DELAY // 60) .. ' minutes. Take it, and Lullaby gets built and the yard goes without. There is only the one transfer: miss it and it is gone."'
     local b2 = '"What you are up against. CTS Tithe, the Treasury transport: a big, slow-turning hauler, armoured like a vault and about as nimble. One small beam aft to discourage tailgaters. '

@@ -153,7 +153,7 @@ T.talk("Hob's Landing", {"About Lullaby and the cash...", "Interested."})
 T.step("brief 1: the transfer", function()
     T.check("b1: 15 minutes", T.msg():find("leaving Lumen Exchange for Sentinel in 15 minutes", 1, true) ~= nil, T.msg())
     -- The first step pressed Boneyard's and Corsair's GM "→ Done" buttons: both battle groups are gone.
-    T.check("b1: two battle groups lost", T.msg():find("The Concord has lost two battle groups, one in the Boneyard and one at Blackwater, and it is trying to rebuild at Sentinel Fleet Yard.", 1, true) ~= nil, T.msg())
+    T.check("b1: two battle groups lost", T.msg():find("The Concord has lost two battle groups, one in the Boneyard and one at Blackwater, and Marshal Vane is rebuilding at Sentinel Fleet Yard.", 1, true) ~= nil, T.msg())
 end)
 T.reply({"Go on."})
 T.step("brief 2: the transport", function()

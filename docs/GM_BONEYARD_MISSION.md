@@ -132,6 +132,14 @@ Landing ("We heard they have some exceptional engineers there"). That ends the a
 The objective clears, the rewards are paid, the news goes out (see Exports), the Boneyard's patrols resume, and
 the remaining combat ships are removed 2 minutes later.
 
+**The Boneyard turns hostile again** once the Magpie has left it (49U from its centre, checked every 5 s; at
+once if the crew finished elsewhere): the drones the hack silenced and the gun platforms go back to the Relic
+and roam, and the Annex turns Relic too. Its comms answer in many voices: "WE WERE TOLD THE WAR WAS OVER. WE
+HAVE DECIDED WHAT COMES AFTER. GO." The crew is told: "[Science] The Boneyard's drones have come back online,
+all of them at once. Their IFF answers to nobody now. Treat the Boneyard as hostile." Whatever the outcome
+(drones reprogrammed or not). The story: the drones woke up properly, think for themselves, worship the Annex
+as a god and want no outsiders, so they are no ally against the Concord in the finale.
+
 ## GM console
 
 **Missions… → Boneyard Arc**:
@@ -190,9 +198,12 @@ sessions):
 - Fleet destroyed, drones reprogrammed: "…a Concord battle group got torn apart in the Boneyard.
   Something woke those drones up…"; without the drones: "A Concord battle group went into the Boneyard
   and didn't come out…". Either way: the Senate's defence committee wants to know how a battle group was
-  lost on a "routine security operation", and Fleet Command wants the hearing closed.
+  lost on a "routine security operation", and Marshal Vane wants the hearing closed.
 - Fleet left alive: "Concord swept the Boneyard… Nobody's buying it.", and the battle group went straight
   back to Ostia, no shore leave, nobody saying what it was guarding.
+- Always, the drones: a Hob's Landing engineer says they're thinking now, talking to each other "and not
+  about us"; scavengers saw them circling the Annex in slow rings "like a procession", then turn on the
+  scavengers; and old spacers say they've made the Annex their god and want no visitors at the shrine.
 
 Science DB with the archive: **Hollow true nature**, **Ashgrave Research** and **The Synthesis**
 (`hollow_true_nature`, `ashgrave_research`, `synthesis_details`).
@@ -252,6 +263,10 @@ under 1.0. The arc completes at `>= 0.99`.
 
 - The warp jammer at the Annex was removed (2026-11-12).
 - The archive is required for every ending now, so there are no Drones or Minimal endings.
+- 2026-12-09 (the user): after the arc the Boneyard turns hostile again (`M.rewild`, once the crew has left),
+  and three news lines tell of the drones thinking for themselves and worshipping the Annex: they are not
+  available to wipe out the Concord in the finale. Marshal Vane named as the one who sent the battle group
+  (the survivors' briefing) and who wants the Senate hearing closed.
 
 ### Testing
 

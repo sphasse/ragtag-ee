@@ -142,6 +142,45 @@ local function _idleDrones(st)
     if n > 0 then log("[BONEYARD] idled " .. n .. " Relic drones and platforms") end
 end
 
+-- After the arc (the user, 2026-12-09): the Boneyard goes back to hostile, and stays that way. The drones
+-- the hack silenced and the gun platforms return to the Relic and roam; the Annex turns Relic too. The
+-- story (the aftermath news): the drones woke up properly, think for themselves now, worship the Annex
+-- as a god and want no outsiders: so they are no ally for anyone against the Concord. Done once the crew
+-- has left the Boneyard (_LEAVE_R), so nobody is jumped while docked at the Annex.
+local _ANNEX_VOICE = "[Ashgrave Annex]\n\nThe carrier wave hums. Under it, many voices at once, almost in unison:\n\n"
+    .. "\"WE WERE TOLD THE WAR WAS OVER. WE HAVE DECIDED WHAT COMES AFTER. GO.\""
+
+function M.rewild(st)
+    if st.rewilded then return end
+    st.rewilded = true
+    for _, s in ipairs(st.idle_drones or {}) do
+        if RT.valid(s) then
+            pcall(function() s:setFaction("Relic") end)
+            pcall(function() s:orderRoaming() end)   -- (gun platforms are stations: no orders)
+        end
+    end
+    st.idle_drones = {}
+    for _, s in ipairs(st.rein_drones or {}) do
+        if RT.valid(s) then pcall(function() s:setFaction("Relic"); s:orderRoaming() end) end
+    end
+    if RT.valid(st.annex) then
+        st.annex:setFaction("Relic")
+        st.annex:setCommsFunction(function() setCommsMessage(_ANNEX_VOICE) end)
+    end
+    ARC.log("[Science] The Boneyard's drones have come back online, all of them at once. Their IFF answers to "
+        .. "nobody now. Treat the Boneyard as hostile.", "#FF8040")
+end
+
+local function _rewildWhenGone()
+    local st = MISSIONS._state["boneyard"]
+    if not st or st.rewilded then return end
+    if not ARC.playerNear(_BONEYARD_CX, _BONEYARD_CY, _LEAVE_R) then
+        M.rewild(st)
+        return
+    end
+    RT.after(5, _rewildWhenGone, "boneyard_rewild")
+end
+
 local function _keepDronesIdle(st, now)
     if now < (st.idle_next or 0) then return end
     st.idle_next = now + 2
@@ -370,6 +409,8 @@ local function _clearState(st)
     st.rein_drones = {}
 
     RT.cancelTimer("boneyard_cleanup")
+    RT.cancelTimer("boneyard_rewild")
+    st.rewilded = nil
 
     RUMORS.removeCategory("BONEYARD_HOOK")
     RUMORS.removeCategory("BONEYARD_DONE")
@@ -450,8 +491,8 @@ local function _survivorRecordsText()
           .. "fighting: nothing ever told them the war was over. The Concord wants it that way. The drones are protecting what is there. "
           .. "The Annex is the command and control center for the drones.",
         "",
-        "CONCORD\nConcord traffic over Ashgrave has been heavy for weeks, logged as 'routine rotation'. Staff were told a heavy response group "
-          .. "would arrive to seal the archive permanently. That battle group is expected soon and after that the Annex will be closed off forever.",
+        "CONCORD\nConcord traffic over Ashgrave has been heavy for weeks, logged as 'routine rotation'. Staff were told a heavy response group, "
+          .. "on Marshal Vane's own orders from Fleet Command, would arrive to seal the archive permanently. That battle group is expected soon and after that the Annex will be closed off forever.",
         "",
         "THE ARCHIVE\nThe vault index lists a program called 'Ashgrave Synthesis' and a folder marked 'reversal protocol'. "
           .. "The technicians were never cleared to open either. Quill was: she worked on the reversal program until it was shut "
@@ -822,6 +863,8 @@ function M.resolve(st)
             _cleanupCombat(MISSIONS._state["boneyard"])
         end
     end, "boneyard_cleanup")
+    st.rewilded = false
+    _rewildWhenGone()   -- the Boneyard hostile again once the crew has left it
 
     local outcome = RT.flag("boneyard_hack_done") and RT.flag("boneyard_drone_flip") and "full"
                  or RT.flag("boneyard_hack_done")  and "data_only"

@@ -167,7 +167,9 @@ sessions; the lines are in `ee/ragtag/missions/_aftermath.lua`):
 - Defended: "A whole Concord battle group died off Blackwater. The Corsairs are calling it the Second
   Settlement.", and Fleet Command pulled two squadrons off the Arbiter Line to cover the hole, leaving the
   Border stretched thin and the tariff collectors nervous.
-- Failed: "Blackwater's burning, they say…", and the Concord is handing out medals for it, though half
+- Defended, also: "Marshal Vane told the Senate Blackwater was a setback, not a defeat. He wants a new battle
+  group, and he wants it built at Sentinel."
+- Failed: "Blackwater's burning, they say…", and Marshal Vane is handing out medals for it, though half
   the Border stations wouldn't fly the flag for the ceremony.
 - Declined: none.
 

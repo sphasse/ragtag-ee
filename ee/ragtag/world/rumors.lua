@@ -114,6 +114,13 @@ RUMORS.pool = {
     "Station comms picked up encrypted Concord traffic. More than usual, and they're nervous.",
     "Patrol stopped a freighter for a random inspection and tore the hold apart. Found nothing, left without apologizing.",
 
+    -- Marshal Vane (the Imperials' leader in the finale: seeded early as a long-arc villain, 2026-12-09) (5)
+    "Marshal Irenaeus Vane runs Fleet Command out of Ostia. Says the Settlement War isn't over until the last Free Ship flag comes down.",
+    "Old Free Ship vets spit when you say Vane's name. He commanded the Concord line at Ashgrave, and he's never said what happened there.",
+    "Vane wanted the tariff collectors armed. The Senate said no. The collectors are armed.",
+    "They say Marshal Vane picks every escort captain himself, and none of them has ever lost a convoy.",
+    "Heard Vane gave a speech at Ostia: 'The Border isn't a frontier. It's unfinished business.' Standing ovation.",
+
     -- Hollow & the Maw (8)
     "Captain got a full scan of a Hollow ship once. Swears there was a colony registry under all that plating. Nobody bought him a drink.",
     "Hollow don't hail, don't trade, don't explain. But they haven't attacked anyone in months. Why?",

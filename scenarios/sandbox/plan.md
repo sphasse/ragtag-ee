@@ -942,6 +942,14 @@ as Republic; Vane's flagship never).
 *Open*: where strength 2 falls (strong or weak); the hackable emplacement's details (in the lab); the
 victory screen's text; the news and rumors of the world after (the Republic's Drift, Kael in office).
 
+*Seeded in the built game* (2026-12-09, the user): **Marshal Irenaeus Vane** is set up early as the long-arc
+villain: five background rumors (Fleet Command at Ostia, the Concord line at Ashgrave in the war, "the Border is
+unfinished business"), the Boneyard survivors' briefing (the battle group came on his orders) and its Senate
+news, the Corsair fleet's challenge ("By order of Marshal Vane") and two Corsair news lines, the Hob Works
+convoy (his fleet rebuild at Sentinel) and its news, and Kael's plan in 6a ("Marshal Vane will call it
+treason"). **The Boneyard drones** are out of the finale: after the Boneyard arc the Boneyard turns hostile
+again, and the news says the drones think for themselves and worship the Annex as a god.
+
 ---
 
 ## The Concord's fracture — REPLACED by "The finale" above (2026-12-03)

@@ -43,10 +43,21 @@ AFTERMATH.ENTRIES = {
      text = "Whatever Concord had locked in the Boneyard, someone got to it. The rumors about the Pale Sun are getting louder."},
     {id = "aftermath_boneyard_senate", category = "BONEYARD_DONE",
      when = function() return _bnyDone() and _bnyBeaten() end,
-     text = "The Senate's defence committee wants to know how a full battle group was lost on a 'routine security operation'. Fleet Command has asked for the hearing to be held in closed session."},
+     text = "The Senate's defence committee wants to know how a full battle group was lost on a 'routine security operation'. Marshal Vane has asked for the hearing to be held in closed session."},
     {id = "aftermath_boneyard_recalled", category = "BONEYARD_DONE",
      when = function() return _bnyDone() and not _bnyBeaten() end,
      text = "The battle group that swept the Boneyard went straight back to Ostia. No shore leave, no comms, and a Senate aide says nobody will tell them what it was guarding."},
+    -- The drones after the arc (the user, 2026-12-09): awake, thinking, the Annex their god, hostile to all
+    -- (so no ally against the Concord). Whatever the outcome; the arc turns the Boneyard hostile again.
+    {id = "aftermath_boneyard_drones_think", category = "BONEYARD_DONE",
+     when = _bnyDone,
+     text = "A Hob's Landing engineer listened in on the Boneyard drones for a week. Says they're not running war code any more. They're thinking. Talking to each other, and not about us."},
+    {id = "aftermath_boneyard_drones_annex", category = "BONEYARD_DONE",
+     when = _bnyDone,
+     text = "Scavenger crew got close to the Ashgrave Annex. The drones were circling it in slow rings, like a procession. Then every one of them turned and came for the scavengers."},
+    {id = "aftermath_boneyard_drones_god", category = "BONEYARD_DONE",
+     when = _bnyDone,
+     text = "The Boneyard drones don't answer to the Concord, or the Corsairs, or anyone. Old spacers say they've made the Annex their god, and they don't want visitors at the shrine."},
 
     -- ── Ledger ──────────────────────────────────────────────────────────────
     {id = "aftermath_ledger_audit_stopped", category = "LEDGER_DONE",
@@ -69,12 +80,15 @@ AFTERMATH.ENTRIES = {
     {id = "aftermath_corsair_squadrons", category = "CORSAIR_DONE",
      when = function() return F("corsair_arc_done") == "defended" end,
      text = "Fleet Command pulled two squadrons off the Arbiter Line to cover the hole Blackwater left. Border captains say they're stretched thin, and the tariff collectors are nervous."},
+    {id = "aftermath_corsair_vane", category = "CORSAIR_DONE",
+     when = function() return F("corsair_arc_done") == "defended" end,
+     text = "Marshal Vane told the Senate Blackwater was a setback, not a defeat. He wants a new battle group, and he wants it built at Sentinel."},
     {id = "aftermath_corsair_burning", category = "CORSAIR_DONE",
      when = function() return F("corsair_arc_done") == "failed" end,
      text = "Blackwater's burning, they say. The Concord calls it a clean-up. The Corsair families scattered into the Gauntlet."},
     {id = "aftermath_corsair_medals", category = "CORSAIR_DONE",
      when = function() return F("corsair_arc_done") == "failed" end,
-     text = "The Concord's handing out medals for Blackwater. Half the Border stations wouldn't fly the flag for the ceremony."},
+     text = "Marshal Vane's handing out medals for Blackwater. Half the Border stations wouldn't fly the flag for the ceremony."},
 
     -- ── Hob Works (the Treasury convoy) ─────────────────────────────────────
     {id = "aftermath_hob_robbed", category = "HOB_DONE",
@@ -85,7 +99,7 @@ AFTERMATH.ENTRIES = {
      text = "A Treasury convoy blew up on the lane to Sentinel. Fleet Command says an accident; the Senate wants to know why a payroll needed warships."},
     {id = "aftermath_hob_yard", category = "HOB_DONE",
      when = function() local h = F("hob_heist") return h == "boarded" or h == "destroyed" end,
-     text = "Sentinel Fleet Yard laid off half its yard crews this week. The pay from Lumen never arrived, and the new hulls are sitting unfinished."},
+     text = "Sentinel Fleet Yard laid off half its yard crews this week. The pay from Lumen never arrived, and Marshal Vane's new hulls are sitting unfinished."},
     {id = "aftermath_hob_senate", category = "HOB_DONE",
      when = function() local h = F("hob_heist") return h == "boarded" or h == "destroyed" end,
      text = "Two senators are asking how the Treasury lost a convoy inside the Core. Somebody at Lumen is going to lose their job over it."},

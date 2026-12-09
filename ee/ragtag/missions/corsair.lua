@@ -516,7 +516,7 @@ end
 local function _startBattle(st)
     if not st.battle or st.battle.started then return end
     st.battle:start()
-    ARC.log("[CNS Retribution] Blackwater Reach, this is Concord battle fleet command. Your haven is declared a pirate installation under the Settlement Accords. Stand down and prepare to be boarded.", "#FF6666")
+    ARC.log("[CNS Retribution] Blackwater Reach, this is Concord battle fleet command. By order of Marshal Vane, your haven is declared a pirate installation under the Settlement Accords. Stand down and prepare to be boarded.", "#FF6666")
     local line = '"Here they come. Hold the line!"'
     if not ARC.hail(_blackwater(), line, "Reva Okonkwo") then ARC.log("[Reva Okonkwo] " .. line, "#FFCC80") end
     RT.setObjective("Defeat Concord fleet", true, "corsair")

@@ -420,8 +420,21 @@ T.step("resolved", function()
     T.eq("done: Concord -500", T.rep("Concord") - concord0, -500)
     T.eq("done: Corsairs +150", T.rep("Corsairs") - corsairs0, 150)
     T.check("done: Boneyard patrols resumed", not PROX._suspended_zones["the Boneyard"])
-    T.eq("done: three aftermath rumors (torn apart, Pale Sun, the Senate)", T.rumors("BONEYARD_DONE"), 3)
+    T.eq("done: six aftermath rumors (torn apart, Pale Sun, the Senate, and the drones: thinking, the procession, the god)",
+        T.rumors("BONEYARD_DONE"), 6)
     T.eq("done: the fleet beaten is saved", T.flag("boneyard_fleet_beaten"), true)
+    -- The crew is at Halcyon, out of the Boneyard: it is hostile again at once.
+    T.check("done: the Boneyard rewilded", T.st().rewilded == true)
+    T.eq("done: nothing left idle", #(T.st().idle_drones or {}), 0)
+    if RT.valid(annex()) then
+        T.eq("done: the Annex is Relic again", annex():getFaction(), "Relic")
+        T.check("done: the Annex an enemy of the crew", annex():isEnemy(T.P()))
+    end
+    local relic = 0
+    for _, o in ipairs(getObjectsInRadius(36000, -96000, 32000)) do
+        if isObjectType(o, "CpuShip") and o:getFaction() == "Relic" then relic = relic + 1 end
+    end
+    T.check("done: drones in the Boneyard are Relic again", relic > 0, relic)
     T.check("done: the arc's achievement is defined and earned", ACH.defs.boneyard_breach and ACH.defs.boneyard_breach.check(STATS.ensure()))
 end)
 T.closeComms()

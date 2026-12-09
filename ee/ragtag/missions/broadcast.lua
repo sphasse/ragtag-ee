@@ -414,7 +414,8 @@ function M.planText()
         .. 'Arbiter Line, the Escrow Marches and the Core. They sit away from the main ports, so the traffic doesn\'t '
         .. 'see them, and they\'re guarded: a few warships each, and the relays defend themselves with lasers, harder '
         .. 'than anything you\'ve met on a hacking job. Break into each one and load the broadcast. When the third '
-        .. 'has it, it goes out everywhere at once."\n\n'
+        .. 'has it, it goes out everywhere at once. Marshal Vane will call it treason, and he holds Ostia and the '
+        .. 'fleet. Let him."\n\n'
         .. 'Rezkov: "And that is where you come in. We need you to sneak through Concord lines, hack each of those '
         .. 'relays, and initiate the broadcast. Your database has been updated with where they are."'
 end
