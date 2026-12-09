@@ -786,13 +786,43 @@ deputy Haddad: the same mission, her lines and her ship differ. Kael's side is *
 
 ### 6b. Kael to the capital [a long, hard battle for the crew, not a large fleet; options to play with]
 
-Kael (or her deputy) must reach Ostia Highport to take the government. One long, hard fight the crew
-carries, not a fleet battle: Kael's ship, the crew, and whatever the broadcast's strength brought over to
-the Republic, against an Imperial defence that is fewer ships but heavy and well led (Marshal Vane, the
-proposed name). The shape is open, to be tried in a lab first, as the Maw was. Keep from Arc 6 below what
-fits (factions, Kael's story, Vane, the world after); drop the three wings, the muster and the 18-ship leg.
+**"The Road to Ostia".** Designed with the user 2026-12-08/09; plan only, nothing built. Rewritten as one
+outline 2026-12-09 (the review); the paragraphs after this outline are the detail behind it.
 
-**Designed with the user, 2026-12-08 (plan only; nothing built).** Working title **"The Road to Ostia"**.
+**"Kael"** below means Kael, or Haddad when Kael is dead (`kael_alive` false): every line, hail and briefing
+has Haddad's version, and "cannot die" applies to her ship (the user, 2026-12-09).
+
+*Outline*
+- **Why**: the crew coming into its own in the best five-station play, combat. Three or four really tough
+  fights the crew wins itself, over one or two sessions, taking down Concord resources. Running out of
+  missiles is the pacing. No cavalry.
+- **Start**: report at the forward base near Port Vesper (6a's end). Kael briefs the push on Ostia. Objective
+  "Take Arbiter".
+- **The road**, by the broadcast (`broadcast_strength` 1-3: the pieces of evidence it carried): **strong
+  (3: all three)**: Arbiter → Galen → Ostia, three fights; Lumen stays neutral and converts when Ostia falls.
+  **Weak (1 or 2)**: Arbiter → Galen → Lumen → Ostia, four. (Where 2 falls: the user to confirm.)
+- **Every port**: (1) a huge jammer reaching halfway back to the previous stop, and a ring of gun
+  emplacements; (2) one really tough fight, the guard ships and the guns, sized to the crew; (3) the Imperial
+  forces destroyed: the port hails its support for the Republic, the jammer drops, the crew docks for free
+  missiles and repairs (taken ports only), a saved checkpoint; (4) Kael hails and moves up with her guards
+  (she cannot die); (5) a new objective and Kael's briefing on the next port (also a Mission Briefings entry);
+  (6) before the crew leaves, the taken port offers help: "Hail us if we can help during the fighting" (the
+  supply drop, below).
+- **Crew roles**: hack an emplacement (down ~2 min) and kill it, or shoot it; Science scans Imperial ships for
+  a dossier and Relay hails with the line that fits: a hurt ship stands down and withdraws as Republic (Vane's
+  flagship never); Engineering busiest at Ostia.
+- **The ports**: Arbiter the opener; Galen the gun ring; Lumen (weak only) the most ships to turn; Ostia, Vane's
+  flagship and the biggest jam: Vane goes down with his ship.
+- **Gifts**: Arbiter, the large bow tube (installed if the Magpie has none); Galen, military fuel and coolant
+  (50% more efficient until the end).
+- **Sieges**: the crew may pull back mid-fight (on impulse under the jam) to resupply; surviving enemies stay,
+  unrepaired. Or hail the last taken port for a **supply drop**.
+- **The Magpie lost**: the usual loss (half the credits), it comes back at **Port Vesper** (close to the road),
+  and the port it was attacking resets its defences.
+- **Sentinel stays home**: Kael says why: the Corsairs, either way (below).
+- **The end**: 5,000 cr, the Republic's thanks, Concord standing set to +1000, a victory screen while play
+  goes on; then the GM asks the players how they want to go on.
+- **First**: a Siege Lab.
 
 *What it's for.* The crew coming into its own: the best five-station collaborative play is combat, so the
 finale is **three or four really tough fights** that the crew wins itself, over a long mission (one or two
@@ -810,8 +840,8 @@ moves on Ostia Highport through the Concord's own ports. Each port is a leg:
 3. **The Imperial forces round the port are destroyed** (its guard ships and its emplacements): the port
    **hails the crew: it supports the Republic** (the user, 2026-12-08). It turns **Concord Republic** (teal
    on the GM screen) and the jammer goes down. The crew can **dock for supplies and repairs**: a resupply
-   point where **missiles cost 0** (the user: free at some stations; the Republic's ports. Today
-   `RT.restockMenu` charges 15 cr a missile at every port: give it a per-station price, 0 at Republic ports).
+   point where **missiles cost 0** (the user: at the ports the crew takes, only; not the forward base. Today
+   `RT.restockMenu` charges 15 cr a missile at every port: give it a per-station price, 0 at taken ports).
    It is a **saved checkpoint**: a session can end between legs and resume there.
 4. **Kael hails**: congratulations, and the Republic is pushing up to that port. Her ship moves up to it
    (with its guard ships). She is never in the fight's line of fire and **cannot die** (the user: Kael should
@@ -825,7 +855,9 @@ moves on Ostia Highport through the Concord's own ports. Each port is a leg:
    goes into the Science DB as a Mission Briefings entry per port, so the crew can reread it.
 
 *The Republic's first gift: a heavy bow tube* (the user, 2026-12-08). When **Arbiter** (the first port) falls,
-its armoury refits the Magpie's **bow tube to the large size**; the stern and broadside tubes stay medium (big
+its armoury refits the Magpie's **bow tube to the large size** (and **installs one if the Magpie has none**:
+the Light Freighter starts with only a stern tube, the bow tube being the 350 cr "Bow torpedo tube" upgrade;
+the user, 2026-12-09); the stern and broadside tubes stay medium (big
 hits forward, the agility of the smaller missiles to the sides; Weapons chooses which tube). Per the engine
 (`missilesystem.cpp`), a large tube's missile has **double damage and blast radius, half the speed and turn
 rate, double the lifetime** (the same reach): hard on the slow heavy Imperials, easier for nimble ships to
@@ -908,8 +940,17 @@ real job in every fight:
 *Kael's escort*: her ship has a couple of guard ships of her own (Republic) that hold position with her.
 **No escort fighters for the crew** (the user: try it without).
 
-*The broadcast's strength* (`broadcast_strength`, 1-3) decides the road (above): strong, Lumen sits it out
-and converts when Ostia falls (three fights); weak, Lumen is fought too (four). Same climax either way.
+*Sieges: pulling back, and the supply drop* (the user, 2026-12-09: "it is a siege"). Under a port's jam the
+crew can still fly out on impulse to the last taken port, resupply and come back: the fight's surviving
+enemies stay where they are, **not repaired**, so it's a tactic, not a reset. Or, without leaving the fight:
+before the crew sets out, the taken port says **"Hail us if we can help during the fighting."** Hailing it
+mid-fight (Relay, any range) sends a **supply ship** out to the Magpie, which drops **missiles, energy and a
+hull repair** (a supply drop, like the salvage pods). Proposed: once per port fight, the ship takes a while
+to arrive (it has to fly out), and it can be shot down if the crew lets the fight reach it. Tune in the lab.
+
+*The Magpie lost* (the user, 2026-12-09): the usual loss (half the credits, `RT.DEATH_PENALTY`; upgrades and
+standing kept). It comes back at **Port Vesper**, as ever (close to the road), not at a taken port. The port it
+was attacking resets its defences (guards, emplacements, jam); taken ports stay taken.
 
 *The end* (the user, 2026-12-08), once Ostia falls and Vane's flagship is gone:
 - **5,000 credits** and the thanks of the newly formed **Concord Republic** (Kael's hail; Lumen converts if
@@ -920,10 +961,15 @@ and converts when Ostia falls (three fights); weak, Lumen is fought too (four). 
   the players if and how they want to go on: the world is wrapped up, and an open-ended Republic sandbox is
   not planned.
 
-*The Corsairs and the drones, off-stage.* The Corsairs (if Blackwater is friendly) are **tying up Sentinel
-Fleet Yard**, which is why the Imperials' main fleet never sails at the crew (Sentinel sits west of the
-road, by the Marches: it fits the map). Kael tells the crew so. The Boneyard drones: no role yet (the
-user: that's OK); keep as an option.
+*The Corsairs and the drones, off-stage.* The Corsairs are **tying up Sentinel Fleet Yard**, which is why
+the Imperials' main fleet never sails at the crew (Sentinel sits west of the road, by the Marches: it fits
+the map). Kael tells the crew so, by how the Corsair arc went (the user, 2026-12-09):
+- **The crew defended Blackwater** (`corsair_arc_done` "defended"): "Once they heard the Magpie was involved,
+  they were in."
+- **Otherwise** (failed, declined, never played): Kael negotiated it herself: the Corsairs are helping the
+  Republic for their own reasons (a line to write: what she promised them).
+The **Boneyard drones are out of the finale**: after the Boneyard arc the Boneyard turns hostile again and the
+news says the drones think for themselves and worship the Annex as a god (built 2026-12-09).
 
 *Built from*: `MATCH`/`TRIM`/`BOUT` (the fights), `PLATFORMS` (the guns, made hackable), the Collection's
 jammer, `RT.restockMenu` (resupply), the Concord Republic faction (6a), 6a's forward base (the start).
@@ -932,14 +978,8 @@ jammer, `RT.restockMenu` (resupply), the Concord Republic faction (6a), 6a's for
 (guards, emplacements, the jammer) and plays it again and again to tune the fight's size, length and
 missile use before the arc is built.
 
-*Settled 2026-12-08*: the road (Arbiter → Galen → Ostia; Lumen neutral, then converts, or fought when the
-broadcast is weak); a hack shuts an emplacement down for about two minutes, emplacements only; the port's
-hail when its Imperial forces are destroyed, free missiles and repairs there; the reward (5,000 cr, the
-Republic's thanks, Concord standing set to +1000); Vane goes down with his ship; a victory screen, play
-continuing; Science and Relay turn ships (scan dossiers, the right hail, hurt ships stand down and withdraw
-as Republic; Vane's flagship never).
-
-*Open*: where strength 2 falls (strong or weak); the hackable emplacement's details (in the lab); the
+*Open*: where strength 2 falls (strong or weak; written as weak for now); Kael's line on what she promised
+the Corsairs; the supply drop's limits (in the lab); the hackable emplacement's details (in the lab); the
 victory screen's text; the news and rumors of the world after (the Republic's Drift, Kael in office).
 
 *Seeded in the built game* (2026-12-09, the user): **Marshal Irenaeus Vane** is set up early as the long-arc
