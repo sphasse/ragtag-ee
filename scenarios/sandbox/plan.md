@@ -800,7 +800,8 @@ has Haddad's version, and "cannot die" applies to her ship (the user, 2026-12-09
   "Take Arbiter".
 - **The road**, by the broadcast (`broadcast_strength` 1-3: the pieces of evidence it carried): **strong
   (3: all three)**: Arbiter → Galen → Ostia, three fights; Lumen stays neutral and converts when Ostia falls.
-  **Weak (1 or 2)**: Arbiter → Galen → Lumen → Ostia, four. (Where 2 falls: the user to confirm.)
+  **Weak (1 or 2)**: Arbiter → Galen → Lumen → Ostia, four. (Strength 2 does not skip Lumen: the user,
+  2026-12-09.)
 - **Every port**: (1) a huge jammer reaching halfway back to the previous stop, and a ring of gun
   emplacements; (2) one really tough fight, the guard ships and the guns, sized to the crew; (3) the Imperial
   forces destroyed: the port hails its support for the Republic, the jammer drops, the crew docks for free
@@ -887,8 +888,8 @@ removed when 6b ends; it multiplies whatever the upgrades set rather than overwr
   **converts to the Republic once Ostia falls**.
 - **Weak broadcast**: Lumen holds for the Imperials and has to be fought too: Arbiter → Galen → Lumen →
   Ostia, four fights.
-- (Proposed: strong is `broadcast_strength` 3, the full evidence; weak is 1 or 2. The user to confirm where
-  2 falls.)
+- Strong is `broadcast_strength` 3, the full evidence; weak is 1 or 2 (the user, 2026-12-09: strength 2
+  does not skip Lumen).
 
 *The guns: shoot them, or hack one down for a while and kill it* (the user, 2026-12-08). Today's gun
 platforms (`PLATFORMS`, `world/shared/platforms.lua`) are destructible stations: they can be shot down
@@ -966,8 +967,8 @@ the Imperials' main fleet never sails at the crew (Sentinel sits west of the roa
 the map). Kael tells the crew so, by how the Corsair arc went (the user, 2026-12-09):
 - **The crew defended Blackwater** (`corsair_arc_done` "defended"): "Once they heard the Magpie was involved,
   they were in."
-- **Otherwise** (failed, declined, never played): Kael negotiated it herself: the Corsairs are helping the
-  Republic for their own reasons (a line to write: what she promised them).
+- **Otherwise** (failed, declined, never played): Kael negotiated it herself: "They stand to be treated a lot
+  better under a Concord Republic." (the user, 2026-12-09)
 The **Boneyard drones are out of the finale**: after the Boneyard arc the Boneyard turns hostile again and the
 news says the drones think for themselves and worship the Annex as a god (built 2026-12-09).
 
@@ -978,9 +979,8 @@ jammer, `RT.restockMenu` (resupply), the Concord Republic faction (6a), 6a's for
 (guards, emplacements, the jammer) and plays it again and again to tune the fight's size, length and
 missile use before the arc is built.
 
-*Open*: where strength 2 falls (strong or weak; written as weak for now); Kael's line on what she promised
-the Corsairs; the supply drop's limits (in the lab); the hackable emplacement's details (in the lab); the
-victory screen's text; the news and rumors of the world after (the Republic's Drift, Kael in office).
+*Open*: the supply drop's limits (in the lab); the hackable emplacement's details (in the lab); the victory
+screen's text; the news and rumors of the world after (the Republic's Drift, Kael in office).
 
 *Seeded in the built game* (2026-12-09, the user): **Marshal Irenaeus Vane** is set up early as the long-arc
 villain: five background rumors (Fleet Command at Ostia, the Concord line at Ashgrave in the war, "the Border is
