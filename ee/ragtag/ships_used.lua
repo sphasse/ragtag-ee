@@ -7,7 +7,7 @@ SCIDB.SHIPS_USED = {
     ["Adder MK8"] = "Adder MK8",   -- missions/hob.lua, world/pit.lua
     ["Atlantis X23"] = "Atlantis X23",   -- missions/broadcast.lua, missions/collection.lua, missions/corsair.lua, ...
     ["Defense platform"] = "Defense platform",   -- jobs/hacking.lua, missions/broadcast.lua, missions/ledger.lua, ...
-    ["Equipment Freighter 1"] = "Equipment Freighter 1",   -- jobs/tow.lua
+    ["Equipment Freighter 1"] = "Equipment Freighter 1",   -- jobs/tow.lua, missions/ostia.lua
     ["Equipment Freighter 3"] = "Equipment Freighter 3",   -- jobs/tow.lua
     ["Equipment Freighter 5"] = "Equipment Freighter 5",   -- missions/hob.lua
     ["Fiend G4"] = "Fiend G4",   -- missions/maw.lua, verse/drift.lua, scenarios/mawlab/scenario_66_mawlab.lua
@@ -29,7 +29,7 @@ SCIDB.SHIPS_USED = {
     ["Ranus U"] = "Ranus U",   -- verse/drift.lua
     ["Stalker Q7"] = "Stalker Q7",   -- verse/drift.lua, world/pit.lua, world/proximity.lua
     ["Stalker R7"] = "Stalker R7",   -- missions/maw.lua, verse/drift.lua, world/pit.lua, ...
-    ["Starhammer II"] = "Starhammer II",   -- verse/drift.lua
+    ["Starhammer II"] = "Starhammer II",   -- missions/ostia.lua, verse/drift.lua
     ["Tug"] = "Tug",   -- jobs/tow.lua, verse/drift.lua
     ["WX-Lindworm"] = "WX-Lindworm",   -- verse/drift.lua, world/pit.lua, world/proximity.lua
 }

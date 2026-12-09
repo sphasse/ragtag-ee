@@ -1,0 +1,178 @@
+# Road to Ostia — GM guide
+
+The finale's last part (6b) in The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
+players. Module: `ee/ragtag/missions/ostia.lua`. Back to the [GM guide](GM_GUIDE.md).
+
+## Premise
+
+The broadcast is on the air and the Concord is splitting. Kael's Republic moves on Ostia Highport, the capital,
+through the Concord's own ports, each one jammed solid and ringed with guns, held for Marshal Vane. The crew
+takes them one at a time in hard fights; every port they take turns Republic and becomes their supply base.
+At Ostia, Vane goes down with his ship.
+
+"Kael" means Kael, or **Haddad** when Kael is dead (`kael_alive` false): every line has her version.
+
+Where it sits in the campaign:
+
+- **It is the end.** The crew coming into its own in the best five-station play, combat: three or four
+  really tough fights they win themselves. No cavalry: the Corsairs only keep Sentinel Fleet Yard busy, and
+  the Boneyard drones are out of it (they worship the Annex now).
+- **The broadcast decides the road** (`broadcast_strength`): all three pieces of evidence, and Lumen sits it
+  out; fewer, and Lumen must be taken too.
+- **It wraps the world up**: the Concord becomes the Republic, Concord standing is set to +1000, a victory
+  screen shows and play goes on. Then ask the players if and how they want to go on.
+
+## Triggers
+
+- **The Broadcast done** (`broadcast_arc_done`). It starts on its own, in the hook.
+
+## Phases
+
+```
+hook ─► siege (Arbiter ─► Galen ─► [Lumen] ─► Ostia) ─► done (victory)
+```
+
+### Hook
+
+Objective **"Report to Rezkov"**. The forward base ~10U from Port Vesper (6, -8): The Broadcast's Rezkov's
+station if it is there, or one of this arc's own; Kael's ship (CWS Meridian, or Haddad's CWS Quiet Hours) and
+two Republic guards (**CWS Vigil**, **CWS Constant**), all indestructible. Docked, hail the station: Kael's
+briefing names the road, says whether Lumen will fight, and says why Sentinel stays home:
+- Corsair arc defended: "Once they heard the Magpie was involved, they were in."
+- Otherwise: "I negotiated that myself. They stand to be treated a lot better under a Concord Republic."
+
+**"We're ready."** starts the siege (the road is fixed now: `ostia_road`).
+
+### Siege
+
+The Concord's own patrols are held off in the Core, the Arbiter Line and the Marches (the ports' defences are
+the fight). The next untaken port on the road is defended:
+
+| Port | Jammer (halfway back) | Guns | Guards (if MATCH can't pick) |
+|---|---|---|---|
+| Arbiter | 17U | 2 | Atlantis X23, 2 Phobos T3 |
+| Galen | 30U | 5 | 2 Phobos T3, Phobos M3P |
+| Lumen (weak road) | 31U | 3 | Atlantis X23, 2 Phobos T3, Phobos M3P |
+| Ostia | 31U (18U from Lumen) | 4 | Atlantis X23, Phobos T3, and Vane's **CNS Sovereign Will** (Starhammer II) |
+
+- **The jammer** has nothing to see or shoot; the engine's range circle shows where the warp ends.
+- **The guard ships** are the hard group MATCH offers against the Magpie (from Phobos T3, Phobos M3P, Atlantis
+  X23; the crew's learned skill, as the Pit's). Concord Hostile. They hold the port and attack the Magpie once
+  it is within 14U.
+- **The guns** (emplacements, 5U round the port, firing 7U): shoot them, or **Relay hacks one** (any system to
+  75%) and it goes quiet for **2 minutes**: "[Relay] Arbiter gun 1 hacked: it's down for 120 seconds. Kill it."
+  The hack is used up; another needs a new hack. Hacking ships does nothing special.
+- **Turning ships.** At Arbiter, Kael: "I know some of these crews. They may be able to be turned with the
+  right persuasion. Scan them first." A **full scan** (Science) shows a guard's dossier: pay withheld, family
+  in the Border, officers watching the broadcast, or a political officer aboard (won't turn). **Relay hails**
+  it and picks a line: "When did the Concord last pay you?" / "You could be home by the end of the week." /
+  "You saw the broadcast. You know what they did at the Pale Sun." / "Stand down." The right line, on a ship
+  **under half hull**: "We stand down." It turns Republic and withdraws to the last taken port (gone 3 minutes
+  later). The right line too early: "Maybe. But we're not beaten yet." The wrong line: it won't listen for a
+  minute. Loyal crews and **Vane** never turn ("This is Marshal Vane. I will see you dead...").
+- **The fight is logged** (BOUT, source "ostia") from when the Magpie comes within 14U.
+- **Every guard gone (destroyed or turned) and every gun destroyed: the port is taken.** It hails ("...We stand
+  with the Republic. Dock for repairs and missiles: they're on the house. And hail us if we can help during
+  the fighting."), turns **Concord Republic**, its jammer goes, and **missiles are free** there. Kael and her
+  guards move up to it; a moment later she briefs the next port ("Well done. My people are moving up to..."),
+  also a Mission Briefings entry. Objective **"Take <port>"**.
+- **Gifts**: Arbiter fits the **heavy bow tube** (large missiles forward; a bow tube fitted if the Magpie had
+  none; the other tubes stay medium). Galen loads **military fuel and coolant**: every system but the reactor
+  draws 2/3 of its power, heats 2/3 as fast and takes coolant 1.5 times as fast, until the mission ends.
+- **The supply drop**: hail a taken port mid-fight, **"Send us a supply ship"**, once per port fight: **CWS
+  Provision** flies out to the Magpie and, within 1.5U, fills the missiles, charges the battery and patches 30%
+  of the hull. It can be shot down.
+- **Pulling back**: the crew can fly out on impulse to a taken port and come back; the enemies stay,
+  unrepaired.
+- **The Magpie lost**: the usual loss; it comes back at Port Vesper. The port it was attacking resets its
+  defences; taken ports stay taken.
+
+### Done
+
+Ostia taken: Vane's ship is gone ("Marshal Vane went down with his ship."). **5,000 cr**, **Concord standing set
+to +1000**, Lumen turns Republic if it sat out, Kael's thanks, and the **victory screen** on every screen (and a
+message on each of the Magpie's stations). Play goes on; the Concord's patrols come back.
+
+## GM console
+
+**Missions… → Road to Ostia**:
+
+| Button | Effect |
+|---|---|
+| `→ Hook` | The forward base and Kael; nothing taken |
+| `→ Arbiter` / `→ Galen` / `→ Lumen` / `→ Ostia` | The siege at that port: every port before it taken (with their gifts); `→ Lumen` puts Lumen on the road |
+| `→ Done: Victory` | The end (every port taken) |
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
+
+Helpers: **Ship → Base** (hook); **Ship → Port** (siege: the port being fought for); **Clear port** (siege: every
+guard and gun gone, so the port is taken); **Hack a gun** (siege: as if Relay had hacked the nearest gun);
+**Supply drop** (siege: from the last taken port, if any).
+
+The state line reads e.g. "strong road; Galen: 3 guards, 5 guns, fighting".
+
+A jump resets the arc (the ports back to the Concord, missiles priced again) and replays the earlier ports;
+credits and standing are paid once.
+
+## Exports
+
+| Flag | Values |
+|---|---|
+| `ostia_arc_done` | `"victory"` |
+| `ostia_road` | `"strong"` / `"weak"` |
+| `ostia_taken_<port>` | each port taken |
+| `ostia_fuel` | Galen's fuel aboard (until the end) |
+
+Rewards, once: 5,000 cr; Concord standing set to +1000. The heavy bow tube (`heavy_bow`, a gift: never sold,
+listed in the GM's Ship Upgrades menu).
+
+Science DB: Mission Briefings: **The Road to Ostia: <port>**, one per port as the road reaches it.
+
+News (`OSTIA_DONE`, told once): Ostia flying the Republic's colours; Vane gone down with the Sovereign Will; a
+free round for the crew of the Magpie at every port from Arbiter to Ostia.
+
+Achievement (hidden): **The Concord Republic**.
+
+## Design notes
+
+### State (`st.*`)
+
+`station` / `own_station` (the base: adopted from The Broadcast or our own), `kael_ship` / `own_kael`,
+`kael_guards`, `port` (the port being fought for), `jammer`, `guns`, `guards`, `dossier` (ship -> dossier),
+`deaf_until`, `turned`, `rec` (the fight log), `offer` (MATCH's), `hailed`, `hail_next`, `supply`,
+`supply_used` (per port), `fuel_ship` / `fuel_base` (to undo the fuel), `vane`.
+
+### Engine notes
+
+- Hackable guns: `PLATFORMS.spawn{body = "ship", hack_secs = ...}` (`world/shared/platforms.lua`): a "Defense
+  platform" body without beams, aimed and fired by the PLATFORMS gun logic; `PLATFORMS.checkHack`.
+- Free missiles: `RT.setMissilePrice(callsign, 0)` (`core/stations.lua`); a jump or Disable sets it back.
+- The heavy bow tube re-applies the large size after any tube rebuild (`_heavyBow` in `core/upgrades.lua`).
+- The ports are the universe's (indestructible): only their faction changes, and back on a reset. In a new
+  session the taken ports are made Republic again.
+
+### Tuning (top of `ostia.lua`)
+
+`HACK_SECS` 120, `GUN_RING_U` 5, `GUN_RANGE_U` 7, `GUARD_RING_U` 3, `ENGAGE_U` 14, `TURN_HULL` 0.5, `TURN_WAIT`
+60, `SUPPLY_CLOSE` 1.5U, `SUPPLY_HULL` 0.3, `FUEL` (2/3, 2/3, 1.5), `PAY` 5,000, `GUARD_TYPES`, `PORTS` (jammers,
+guns, fallback guards), `DOSSIERS` (weights: pay 3, home 3, the broadcast 1 x 1.5 x strength, loyal 2).
+
+### Open for playtest
+
+Built without a lab (the user, 2026-12-09: the GM screen is the playtest). Everything above is a first guess:
+the guard groups (MATCH's hard offer), the guns' count and range, the hack's two minutes, the turning threshold,
+the supply drop, the fuel's 50%.
+
+### History
+
+- 2026-12-08/09: designed with the user (scenarios/sandbox/plan.md, "The Road to Ostia") and built.
+
+### Testing
+
+`tools/game_tests.py --ee <EE dir> arcs/ostia` (`tests/arcs/ostia.lua`): the gate, the base and Kael, the
+briefing's variants, each port's jammer, guns and guards with dossiers, Kael's word, a gun hacked quiet, turning
+(too early, the right line, the wrong line, Vane), taking a port (its hail, Republic, free missiles, Kael moving
+up, the heavy bow tube, the fuel), restocking for free, the supply drop, the strong road skipping Lumen and the
+weak road taking it, the Magpie lost, a new session mid-siege, the victory (pay, standing, Lumen, news,
+achievement), every GM state and Disable. Also `core/platforms` (a hackable gun), `core/stations` (missile
+prices), `core/upgrades` (the heavy bow tube). Not covered: real fights, Relay's real hacking screen, a real
+full scan.

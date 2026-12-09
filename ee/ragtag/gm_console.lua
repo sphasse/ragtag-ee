@@ -582,7 +582,7 @@ GMCONSOLE.UPGRADE_GROUPS = {
     {label = "Shields",   ids = {"shield_mk2", "shield_mk3", "shield_mk4"}},
     {label = "Beams",     ids = {"forward_beams", "beam_coils", "beam_coils_2", "heavy_beams", "sniper_beam"}},
     {label = "Missiles",  ids = {"missile_racks", "missile_racks_2"}},
-    {label = "Tubes",     ids = {"front_tube", "side_tubes"}},
+    {label = "Tubes",     ids = {"front_tube", "side_tubes", "heavy_bow"}},
     {label = "Impulse",   ids = {"engine_tune", "engine_tune_2"}},
     {label = "Accel",     ids = {"impulse_accel", "impulse_accel_2", "impulse_accel_3"}},
     {label = "Thrusters", ids = {"combat_thrusters"}},
@@ -671,6 +671,7 @@ function GMCONSOLE.addUpgradesButton(back)
 
         sec("WEAPONS")
         add(uline("missile_racks")); add(uline("missile_racks_2")); add(uline("front_tube")); add(uline("side_tubes"))
+        add(uline("heavy_bow"))
         add(string.format("  tubes: %d  homing: %d/%d  HVLI: %d/%d",
             p:getWeaponTubeCount(),
             p:getWeaponStorage("Homing"), p:getWeaponStorageMax("Homing"),

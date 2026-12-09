@@ -26,6 +26,14 @@ RT.PROBE_SPEED_STOCK = 1000   -- EE's stock scan probe speed, world units/s (60 
 -- beam upgrade (`beam_mod(p, i)`, more damage or range) changes beam i, and its apply runs it on every
 -- beam the ship has. RT.applyUpgrades puts the mounts on before the beam upgrades, and a mount fitted
 -- later gets the beam upgrades the ship already has (RT.installUpgrade).
+-- The heavy bow tube (a gift: The Road to Ostia) makes tube 1, the bow tube, large. setWeaponTubeCount
+-- rebuilds every tube at medium, so each tube upgrade calls this after it to put the large bow back.
+local function _heavyBow(p)
+    if RT.hasUpgrade("heavy_bow", p) and (p:getWeaponTubeCount() or 0) >= 2 then
+        pcall(function() p:setTubeSize(1, "large") end)
+    end
+end
+
 local function _beamAdd(p, i, damage, range)
     local r = p:getBeamWeaponRange(i)
     if r == nil or r <= 0 then return end
@@ -96,6 +104,7 @@ RT.UPGRADES = {
         p:setWeaponTubeCount(2)
         p:setWeaponTubeDirection(0, 180)
         p:setWeaponTubeDirection(1, 0)
+        _heavyBow(p)
      end},
     {id = "side_tubes", line = "tubes", name = "Broadside torpedo tubes", gm_name = "Side tubes", cost = 1350, requires = "front_tube",
      desc = "Adds a tube on each side: four tubes, one facing every way.",
@@ -105,6 +114,22 @@ RT.UPGRADES = {
         p:setWeaponTubeDirection(1, 0)
         p:setWeaponTubeDirection(2, -90)
         p:setWeaponTubeDirection(3, 90)
+        _heavyBow(p)
+     end},
+    -- A gift, never sold (gift = true: no shipwright stocks it): Arbiter's armoury fits it when the crew
+    -- takes the port (The Road to Ostia). Makes the bow tube large (double damage and blast, half speed and
+    -- turn: the engine's missilesystem.cpp), fitting a bow tube first if the ship has none. The stern and
+    -- broadside tubes stay medium.
+    {id = "heavy_bow", line = "tubes", name = "Heavy bow tube (Republic refit)", gm_name = "Heavy bow", cost = 0, gift = true,
+     desc = "The bow tube refitted to fire large missiles: double the damage and blast, half the speed and turn. "
+         .. "The other tubes stay medium. A gift of the Concord Republic, not for sale.",
+     apply = function(p)
+        if (p:getWeaponTubeCount() or 0) < 2 then
+            p:setWeaponTubeCount(2)
+            p:setWeaponTubeDirection(0, 180)
+            p:setWeaponTubeDirection(1, 0)
+        end
+        p:setTubeSize(1, "large")
      end},
     {id = "repair_crew", line = "repair", name = "Two more hands", gm_name = "Repair crew", gm_label = "Repair 4 crew", cost = 150, crew = true,
      desc = "Hire 2 more engineering crew (max 8).",

@@ -5,7 +5,8 @@ holds (`M.triggers` in `ee/ragtag/missions/<arc>.lua`); the GM can also start, s
 **Missions…**. "Upgrades" is what the primary ship has spent on upgrades (the job tier: 500 cr is tier 1,
 1,000 cr tier 2); "jobs" are job-board jobs done by the primary ship after the named point.
 
-Solid boxes are built; dashed ones are planned (`scenarios/sandbox/plan.md`, "The finale").
+Every box is built (the finale's two parts were the last, 2026-12-09); `scenarios/sandbox/plan.md` holds the
+designs.
 
 ```mermaid
 flowchart TD
@@ -36,7 +37,7 @@ flowchart TD
 
     subgraph finale["The finale"]
         broadcast["6a. The Broadcast<br/>(the Maw celebrated)<br/>Rezkov and Kael (or her deputy)"]
-        capital["6b. Kael to the capital<br/>(planned)"]
+        capital["6b. Road to Ostia<br/>Kael to the capital"]
     end
 
     start --> rezkov
@@ -56,13 +57,12 @@ flowchart TD
     list -.->|"one set of scans reported<br/>(waived if the List is off)"| maw
 
     maw -->|"finished and celebrated"| broadcast
-    broadcast -.->|"evidence aired:<br/>sets Republic vs Imperial"| capital
+    broadcast -->|"evidence aired:<br/>strong skips Lumen"| capital
 
     ledger -.->|"accounts<br/>(evidence, if kept)"| broadcast
     boneyard -.->|"archive<br/>(evidence, if downloaded)"| broadcast
 
     classDef planned stroke-dasharray: 6 4
-    class capital planned
 ```
 
 ## The gates in full
@@ -83,7 +83,7 @@ flowchart TD
 | The Collection | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Calder's Reach | [GM_COLLECTION_MISSION.md](GM_COLLECTION_MISSION.md) |
 | Repo | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Halcyon Rest | [GM_REPO_MISSION.md](GM_REPO_MISSION.md) |
 | 6a. The Broadcast | The Maw finished and celebrated at Hob's Landing; Thresh hails once the Magpie is 10U out. Carries the evidence the crew has (the Pale Sun testimony always, the Ledger's accounts and the Boneyard archive if kept) | [GM_BROADCAST_MISSION.md](GM_BROADCAST_MISSION.md) |
-| 6b. Kael to the capital (planned) | The Broadcast aired | `scenarios/sandbox/plan.md`, "The finale" |
+| 6b. Road to Ostia | The Broadcast aired; starts on reporting at the forward base. Three ports on a strong broadcast (all three pieces of evidence), four on a weak one (Lumen too) | [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md) |
 
 Notes:
 - Once an arc's gate holds it starts in its **hook**: rumors at the ports (and for some a hail or a docking)

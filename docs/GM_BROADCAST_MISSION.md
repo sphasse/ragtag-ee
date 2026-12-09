@@ -22,8 +22,9 @@ Where it sits in the campaign:
   Imperials" in the final mission.
 - **It introduces Haddad** (only when Kael is dead): Kael's deputy and the keeper of her files, a People entry
   when the crew meets her.
-- **It sets up the final mission** (6b, Kael to the capital; planned): Rezkov's station moves to a forward
-  base near Port Vesper, with Kael's ship and a Republic escort. Reporting there is the final mission's hook.
+- **It sets up the final mission** (6b, Road to Ostia: [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md)): Rezkov's
+  station moves to a forward base near Port Vesper, with Kael's ship and a Republic escort. Reporting there is
+  the final mission's hook.
 
 ## Triggers
 
@@ -110,9 +111,11 @@ tip, the forward base). Objective **"Broadcast relays 0/3"**.
 
 The broadcast is on every Concord channel. **Rezkov's station moves to the forward base** (6, -8: about 10U
 from Port Vesper), with Kael's ship and a Republic escort, **CWS Resolve** (Phobos T3). Objective **"Report
-to Rezkov"**. Docked there and hailing: "It's on every channel in the Concord. Now we see who listens. Kael
-needs a little time to count her friends. When she has, you'll be the first to know." (The final mission
-will begin here once it is built.) The relays and guards leave the board after 2 minutes.
+to Rezkov"**. The final mission, **Road to Ostia** ([GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md)), starts at once
+and takes over the station's comms: docked there, Kael briefs the road to Ostia (and accepting clears this
+objective). Without it (disabled), the station answers: "It's on every channel in the Concord. Now we see who
+listens. Kael needs a little time to count her friends. When she has, you'll be the first to know." The relays
+and guards leave the board after 2 minutes.
 
 ## GM console
 

@@ -71,7 +71,9 @@ function RT.stationComms(source, target)
         if info.shop then
             addCommsReply("Shipwright: browse upgrades", function(s, t) RT.shipwrightMenu(s, t) end)
         end
-        addCommsReply("Restock missiles (15 cr each)", function(s, t) RT.restockMenu(s, t) end)
+        local price = RT.missilePrice(target)
+        addCommsReply(price > 0 and string.format("Restock missiles (%d cr each)", price) or "Restock missiles (free)",
+            function(s, t) RT.restockMenu(s, t) end)
     end
 
     addCommsReply("Any news worth hearing?", function(s, t)
@@ -89,6 +91,8 @@ end
 -- station is a base for component lines ("hull", "beams", ...: RT.UPGRADE_LINES) and sells every
 -- level of them. A single upgrade id is still accepted (an extension may list one).
 function RT.stocks(info, id)
+    local g = RT.upgradeById(id)
+    if g and g.gift then return false end   -- a gift (heavy_bow) is never on sale
     if info.shop == true then return true end
     if type(info.shop) ~= "table" then return false end
     local u = RT.upgradeById(id)
@@ -175,18 +179,36 @@ function RT.shipwrightMenu(source, target)
     addCommsReply("Back", function(s, t) RT.stationComms(s, t) end)
 end
 
+-- What a missile costs at a station: RT.MISSILE_PRICE, unless the station has its own price
+-- (RT.setMissilePrice: The Road to Ostia makes them free at the ports the crew takes).
+RT.MISSILE_PRICE = 15
+RT._missile_price = RT._missile_price or {}   -- callsign -> price (this session)
+
+function RT.setMissilePrice(callsign, price)
+    RT._missile_price[callsign] = price
+end
+
+function RT.missilePrice(station)
+    local cs = type(station) == "string" and station or (RT.valid(station) and station:getCallSign())
+    local p = cs and RT._missile_price[cs]
+    if p == nil then return RT.MISSILE_PRICE end
+    return p
+end
+
 function RT.restockMenu(source, target)
-    setCommsMessage("Missiles are 15 credits apiece. Balance: " .. RT.credits(source))
+    local price = RT.missilePrice(target)
+    setCommsMessage((price > 0 and ("Missiles are " .. price .. " credits apiece.")
+        or "Missiles are on the Republic: take what you need.") .. " Balance: " .. RT.credits(source))
     for _, w in ipairs({"Homing", "HVLI"}) do
         local missing = source:getWeaponStorageMax(w) - source:getWeaponStorage(w)
         if missing > 0 then
-            addCommsReply(string.format("Fill %s (%d for %d cr)", w, missing, missing * 15), function(s, t)
+            addCommsReply(string.format("Fill %s (%d for %d cr)", w, missing, missing * price), function(s, t)
                 local m = s:getWeaponStorageMax(w) - s:getWeaponStorage(w)
-                local cost = m * 15
+                local cost = m * RT.missilePrice(t)
                 if RT.credits(s) < cost then
                     setCommsMessage("\"You're short.\"")
                 else
-                    RT.addCredits(-cost, "restocked " .. w, s)
+                    if cost > 0 then RT.addCredits(-cost, "restocked " .. w, s) end
                     s:setWeaponStorage(w, s:getWeaponStorageMax(w))
                     setCommsMessage("Loaded.")
                 end

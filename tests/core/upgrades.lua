@@ -91,7 +91,7 @@ T.step("bases sell whole lines", function()
             local e = info.entity
             if info.shop and RT.valid(e) and e:getFaction() ~= "Concord" and RT.stocks(info, u.id) then indep = true end
         end
-        if not indep then concord_only[#concord_only + 1] = u.id end
+        if not indep and not u.gift then concord_only[#concord_only + 1] = u.id end   -- (a gift is sold nowhere)
     end
     T.eq("no upgrade is Concord-only", table.concat(concord_only, ", "), "")
     T.check("Halcyon Rest (sensor base) fits all sensor levels", RT.stocks(station("Halcyon Rest"), "sensor_suite_3"))
@@ -112,8 +112,9 @@ T.step("bases sell whole lines", function()
         end
     end
     local unsold = {}
-    for _, u in ipairs(RT.UPGRADES) do if not sold[u.id] then unsold[#unsold + 1] = u.id end end
-    T.eq("every upgrade is sold somewhere", table.concat(unsold, ", "), "")
+    for _, u in ipairs(RT.UPGRADES) do if not sold[u.id] and not u.gift then unsold[#unsold + 1] = u.id end end
+    T.eq("every upgrade but the gifts is sold somewhere", table.concat(unsold, ", "), "")
+    T.check("the heavy bow (a gift) is sold nowhere", not sold.heavy_bow)
     local entry = SCIDB._entries["port_Calder's Reach"]
     local text = entry and entry:getLongDescription() or ""
     T.check("science DB: 'Base for hull, reactor and beam upgrades'", text:find("Base for hull, reactor and beam upgrades", 1, true) ~= nil, text:sub(1, 300))
@@ -295,6 +296,27 @@ T.step("probes: both removed", function()
     RT.revokeUpgrade("ludicrous_probes", B); RT.revokeUpgrade("fast_probes", B)
 end)
 launchProbe("removed");               expectSpeed("both removed (stock again)", 1000)
+
+-- The heavy bow tube: a gift (The Road to Ostia), never sold; it makes the bow tube large, fitting one if
+-- there is none, and stays large when the tubes are rebuilt (the broadside tubes, a new session).
+T.step("the heavy bow tube", function()
+    local u = RT.upgradeById("heavy_bow")
+    T.check("heavy bow: in the catalogue, a gift", u ~= nil and u.gift == true)
+    T.check("heavy bow: no shipwright sells it", not RT.stocks({shop = true}, "heavy_bow")
+        and not RT.stocks({shop = {"tubes"}}, "heavy_bow"))
+    T.check("heavy bow: the bow tube still sold", RT.stocks({shop = {"tubes"}}, "front_tube"))
+    T.check("heavy bow: granted", RT.grantUpgrade("heavy_bow", "test", B))
+    T.check("heavy bow: a bow tube", (B:getWeaponTubeCount() or 0) >= 2)
+    T.eq("heavy bow: large", B:getTubeSize(1), "large")
+    T.eq("heavy bow: the stern tube medium", B:getTubeSize(0), "medium")
+    RT.applyUpgrade(B, "side_tubes")   -- rebuilds every tube
+    T.eq("heavy bow: four tubes", B:getWeaponTubeCount(), 4)
+    T.eq("heavy bow: still large after the rebuild", B:getTubeSize(1), "large")
+    T.eq("heavy bow: the broadsides medium", B:getTubeSize(2), "medium")
+    RT.applyUpgrade(B, "front_tube")
+    T.eq("heavy bow: still large after the bow tube's own rebuild", B:getTubeSize(1), "large")
+    RT.revokeUpgrade("heavy_bow", B)
+end)
 
 -- What the shipwright says after a sale: one of RT.SHIPWRIGHT_QUIPS, never the same twice running.
 T.step("the shipwright's parting lines", function()

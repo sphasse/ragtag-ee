@@ -25,7 +25,7 @@ Status at last update (2026-12-03):
 | — | The Collection (Concord one-off 1, Calder's Reach) | **BUILT** (2026-12-03) | `ee/ragtag/missions/collection.lua` + `docs/GM_COLLECTION_MISSION.md` |
 | — | Repo (Concord one-off 2, Halcyon Rest; planned as "Customs Cutter") | **BUILT** (2026-12-03) | `ee/ragtag/missions/repo.lua` + `docs/GM_REPO_MISSION.md` |
 | 6a | The Broadcast (Rezkov, Kael or her deputy) | **BUILT** (2026-12-03, "The finale" below) | `ee/ragtag/missions/broadcast.lua` + `docs/GM_BROADCAST_MISSION.md` |
-| 6b | Kael to the capital | **PLANNED** (2026-12-03, "The finale" below; reshapes Arc 6) | — |
+| 6b | Road to Ostia (Kael to the capital) | **BUILT** (2026-12-09, "The finale" below) | `ee/ragtag/missions/ostia.lua` + `docs/GM_OSTIA_MISSION.md` |
 
 ## Shape of the campaign
 
@@ -786,7 +786,9 @@ deputy Haddad: the same mission, her lines and her ship differ. Kael's side is *
 
 ### 6b. Kael to the capital [a long, hard battle for the crew, not a large fleet; options to play with]
 
-**"The Road to Ostia".** Designed with the user 2026-12-08/09; plan only, nothing built. Rewritten as one
+**"The Road to Ostia".** Designed with the user 2026-12-08/09; **built 2026-12-09** without a lab (the user: the
+GM screen is the playtest): `ee/ragtag/missions/ostia.lua`, GM guide `docs/GM_OSTIA_MISSION.md` (the source of
+truth for what was built). Rewritten as one
 outline 2026-12-09 (the review); the paragraphs after this outline are the detail behind it.
 
 **"Kael"** below means Kael, or Haddad when Kael is dead (`kael_alive` false): every line, hail and briefing

@@ -135,7 +135,21 @@ function PLATFORMS.spawn(opts)
     for k, v in pairs(opts) do cfg[k] = v end
 
     _count = _count + 1
-    local station = SpaceStation():setTemplate(cfg.template):setFaction(cfg.faction)
+    local station
+    if cfg.body == "ship" then
+        -- A hackable emplacement (The Road to Ostia): a ship-type body, since EE's hacking works on ship
+        -- systems and a station has none. The "Defense platform" hull without its own beams, held still;
+        -- the gun logic below aims and fires it as it does a station. hack_secs: once any system is
+        -- hacked to hack_at, it goes quiet for that long (PLATFORMS.checkHack).
+        station = CpuShip():setTemplate("Defense platform"):setFaction(cfg.faction)
+        for i = 0, 15 do pcall(function() station:setBeamWeapon(i, 0, 0, 0, 0, 0) end) end
+        station:orderIdle()
+        pcall(function() station:setImpulseMaxSpeed(0) end)
+        pcall(function() station:setRotationMaxSpeed(0) end)
+        cfg.hack_at = cfg.hack_at or 0.75
+    else
+        station = SpaceStation():setTemplate(cfg.template):setFaction(cfg.faction)
+    end
     station:setPosition(cfg.x, cfg.y)
     station:setCallSign(cfg.callsign or string.format("%s %d", cfg.label, _count))
     station:setDescriptions("A weapons platform.", cfg.description)
@@ -152,6 +166,42 @@ function PLATFORMS.spawn(opts)
     return station
 end
 
+-- The systems a hackable emplacement can be hacked through.
+local _HACK_SYSTEMS = {"reactor", "beamweapons", "missilesystem", "maneuver", "impulse", "warp", "jumpdrive",
+    "frontshield", "rearshield"}
+
+-- A hackable emplacement (spawn{body = "ship", hack_secs = N}): true while it is shut down. Any of its
+-- systems hacked to hack_at shuts it down for hack_secs; the hack is used up (its levels go back to 0), so
+-- shutting it down again takes a new hack. on_hacked(t) is called when it goes down. Platforms without
+-- hack_secs are never shut down.
+function PLATFORMS.checkHack(t)
+    if not t.hack_secs then return false end
+    local now = getScenarioTime()
+    if t.off_until and now < t.off_until then return true end
+    local s = t.obj
+    for _, sys in ipairs(_HACK_SYSTEMS) do
+        local ok, lvl = pcall(function() return s:hasSystem(sys) and s:getSystemHackedLevel(sys) or 0 end)
+        if ok and lvl and lvl >= t.hack_at then
+            t.off_until = now + t.hack_secs
+            for _, s2 in ipairs(_HACK_SYSTEMS) do pcall(function() s:setSystemHackedLevel(s2, 0) end) end
+            if t.on_hacked then pcall(t.on_hacked, t) end
+            return true
+        end
+    end
+    return false
+end
+
+-- Is this platform shut down by a hack right now?
+function PLATFORMS.isOff(t)
+    return t ~= nil and t.off_until ~= nil and getScenarioTime() < t.off_until
+end
+
+-- The platform entry (PLATFORMS.list) for an entity, or nil.
+function PLATFORMS.entry(obj)
+    for _, t in ipairs(PLATFORMS.list) do if t.obj == obj then return t end end
+    return nil
+end
+
 --- Turns, sweeps and fires every platform. Call from update(delta).
 function PLATFORMS.update(delta)
     for i = #PLATFORMS.list, 1, -1 do
@@ -159,6 +209,8 @@ function PLATFORMS.update(delta)
         local station = t.obj
         if not station:isValid() then
             table.remove(PLATFORMS.list, i)
+        elseif PLATFORMS.checkHack(t) then
+            -- Hacked: quiet (no turning, no firing) until off_until.
         else
             local target, d = nearestEnemyPlayer(station)
             local in_band = target ~= nil and d >= t.max_range * t.min_range_fraction and d <= t.max_range

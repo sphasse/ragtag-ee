@@ -168,6 +168,16 @@ AFTERMATH.ENTRIES = {
     {id = "aftermath_maw_mercy", category = "MAW_DONE",
      when = function() return F("maw_arc_done") == "mercy" end,
      text = "The Hollow are gone. Woke up as people, the ones that were left. There are wrecks all through the Maw, and Lastchance is reading every registry."},
+    -- ── The Road to Ostia (the finale) ──────────────────────────────────────
+    {id = "aftermath_ostia_republic", category = "OSTIA_DONE",
+     when = function() return F("ostia_arc_done") == "victory" end,
+     text = "Ostia's flying the Republic's colours. They say Kael's going to open the Senate's doors and let the Border in to watch."},
+    {id = "aftermath_ostia_vane", category = "OSTIA_DONE",
+     when = function() return F("ostia_arc_done") == "victory" end,
+     text = "Marshal Vane went down with the Sovereign Will. Half the Core's mourning him. The other half's dancing in the corridors."},
+    {id = "aftermath_ostia_magpie", category = "OSTIA_DONE",
+     when = function() return F("ostia_arc_done") == "victory" end,
+     text = "Every port from Arbiter to Ostia has a free round waiting for the crew of the Magpie. Most of them have a plaque, too."},
     -- ── The Broadcast: by how much it carried (broadcast_strength) ──────────
     {id = "aftermath_broadcast_3", category = "BROADCAST_DONE",
      when = function() return F("broadcast_arc_done") ~= nil and (F("broadcast_strength") or 1) >= 3 end,

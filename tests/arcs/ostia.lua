@@ -1,0 +1,349 @@
+-- The Road to Ostia: the gate (The Broadcast done), the forward base and Kael's ship (Republic, her two
+-- guards), Kael's briefing (the road by the broadcast's strength, the Corsair line both ways), the siege:
+-- each port's jammer (halfway back), its hackable emplacements and its guard ships with their dossiers;
+-- Kael's word at the first port; a gun hacked quiet; turning a hurt ship with the right line (and not with
+-- the wrong one, nor a loyal one, nor Vane); taking a port (its hail, Republic, free missiles, Kael moves
+-- up, the heavy bow tube at Arbiter, the fuel and coolant at Galen); the supply drop; the strong road
+-- skipping Lumen and the weak road taking it; the Magpie lost (the port resets); a new session mid-siege;
+-- the victory (5,000 cr, Concord standing 1000, Lumen over, the news, the achievement); every GM state and
+-- Disable.
+-- Not covered: real fights (the GM's "Clear port" and the test kill the defenders), Relay's real hacking
+-- screen (the test sets the hacked level), a real full scan, the warp jam itself (its range is checked).
+
+T.arc("ostia")
+
+local M_o = MISSIONS._registry.ostia
+local c0, rep0
+
+local function has(text, want) return (text or ""):find(want, 1, true) ~= nil end
+local function port(key) return T.find(M_o.PORTS[key].cs) end
+local function liveGuards() return ARC.alive(T.st().guards or {}) end
+local function liveGuns() return ARC.alive(T.st().guns or {}) end
+local function dist(a, b)
+    local ax, ay = a:getPosition()
+    local bx, by = b:getPosition()
+    return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
+end
+local function nearPort(key, d)
+    local x, y = port(key):getPosition()
+    T.moveTo(x + (d or 9) * 1000, y)
+end
+local function repair()
+    for _, sys in ipairs({"impulse", "maneuver", "warp", "jumpdrive", "frontshield", "rearshield", "beamweapons",
+                          "missilesystem", "reactor"}) do
+        pcall(function() T.P():setSystemHealth(sys, 1.0) end)
+    end
+    local dp = T.P().components.docking_port
+    if dp then dp.state = "not_docking" end
+end
+
+-- ── The gate ─────────────────────────────────────────────────────────────────
+T.step("the gate: the broadcast not aired", function()
+    RT.clearFlag("broadcast_arc_done")
+    T.check("gate: closed before the broadcast", not M_o.triggers.requires())
+    RT.flag("broadcast_strength", 3)
+    RT.flag("kael_alive", true)
+    RT.flag("corsair_arc_done", "defended")
+    RT.flag("broadcast_arc_done", "aired")
+    T.check("gate: open once aired", M_o.triggers.requires())
+end)
+T.waitFor("gate: the arc starts on its own", function() return T.status() == "active" end, 3)
+T.step("hook: the forward base", function()
+    T.eq("hook: phase", T.phase(), "hook")
+    local s = T.st().station
+    T.check("hook: Rezkov's station", s ~= nil and s:isValid())
+    local sx, sy = s:getPosition()
+    T.check("hook: at the forward base", ARC.dist(sx, sy, M_o.BASE_AT.x * 1000, M_o.BASE_AT.y * 1000) < 5000)
+    local k = T.st().kael_ship
+    T.eq("hook: Kael's ship", k and k:getCallSign(), "CWS Meridian")
+    T.eq("hook: Republic", k and k:getFaction(), "Concord Republic")
+    T.eq("hook: her two guards", T.alive(T.st().kael_guards), 2)
+    T.eq("hook: objective", RT.objectives.ostia, "Report to Rezkov")
+end)
+
+-- ── Kael's briefing ──────────────────────────────────────────────────────────
+T.step("the briefing's variants", function()
+    local b = M_o.briefing()
+    T.check("brief: strong road", has(b, "Arbiter, then Galen, then Ostia") and has(b, "Lumen won't fight for him"), b)
+    T.check("brief: the Corsairs, defended", has(b, "Once they heard the Magpie was involved, they were in."), b)
+    RT.flag("corsair_arc_done", "failed")
+    RT.flag("broadcast_strength", 2)
+    b = M_o.briefing()
+    T.check("brief: weak road", has(b, "Arbiter, then Galen, then Lumen, then Ostia") and has(b, "Lumen is still Vane's"), b)
+    T.check("brief: the Corsairs, negotiated", has(b, "They stand to be treated a lot better under a Concord Republic."), b)
+    RT.flag("kael_alive", false)
+    T.check("brief: Haddad", has(M_o.briefing(), "Commander Kael would have wanted to do this herself."), M_o.briefing())
+    RT.flag("kael_alive", true)
+    RT.flag("broadcast_strength", 3)
+    RT.flag("corsair_arc_done", "defended")
+    RT.setObjective("Report to Rezkov", true, "broadcast")   -- as The Broadcast leaves it
+end)
+T.dock(function() return T.st().station end)
+T.talk(function() return T.st().station end, {"We're ready."}, {name = "Rezkov's station"})
+T.waitFor("siege", function() return T.phase() == "siege" and T.st().port == "arbiter" end, 3)
+T.closeComms()
+
+-- ── Arbiter's defences ───────────────────────────────────────────────────────
+T.step("Arbiter's defences", function()
+    T.eq("road: strong", T.flag("ostia_road"), "strong")
+    T.check("accepted", T.flag("ostia_accepted"))
+    T.check("The Broadcast's 'Report to Rezkov' cleared", RT.objectives.broadcast == nil)
+    T.check("Concord patrols held off", PROX._suspended_zones["the Arbiter Line"] ~= nil)
+    T.eq("objective", RT.objectives.ostia, "Take Arbiter")
+    local j = T.st().jammer
+    local ok, range = pcall(function() return j:getRange() end)
+    T.check("jammer: halfway back (17U)", ok and math.abs(range - 17000) < 1, tostring(range))
+    T.check("jammer: on the port", j and dist(j, port("arbiter")) < 100)
+    T.eq("guns: two", #liveGuns(), 2)
+    local g = liveGuns()[1]
+    T.check("guns: a ship body (hackable)", isObjectType(g, "CpuShip"))
+    T.eq("guns: Imperial", g:getFaction(), "Concord Hostile")
+    T.check("guns: on the gun list", PLATFORMS.entry(g) ~= nil and PLATFORMS.entry(g).hack_secs == M_o.HACK_SECS)
+    T.check("guards: some", #liveGuards() >= 1, #liveGuards())
+    for _, s in ipairs(liveGuards()) do
+        local d = T.st().dossier[s]
+        T.check("guard " .. s:getCallSign() .. ": a dossier", M_o.DOSSIERS[d] ~= nil, tostring(d))
+        T.check("guard " .. s:getCallSign() .. ": on the full scan", has(s:getDescription("fullscan"), M_o.DOSSIERS[d].text))
+        T.check("guard " .. s:getCallSign() .. ": not before it", not has(s:getDescription("simplescan"), "DOSSIER"))
+        T.check("guard " .. s:getCallSign() .. ": an enemy", s:isEnemy(T.P()))
+    end
+    T.check("free missiles: not yet", RT.missilePrice(M_o.PORTS.arbiter.cs) == RT.MISSILE_PRICE)
+end)
+T.waitFor("the briefing entry", function() return SCIDB._entries["ostia_brief_arbiter"] ~= nil end, 4)
+
+-- ── Close in: Kael's word, the fight log ─────────────────────────────────────
+T.step("close in", function() repair(); nearPort("arbiter", 9) end)
+T.waitFor("Kael: some crews can be turned", function() return T.st().hailed.persuade end, 5)
+T.step("Kael's word", function()
+    T.check("Kael: I know some of these crews", has(T.msg(), "I know some of these crews.") and has(T.msg(), "Scan them first."), T.msg())
+    T.check("the fight is logged", T.st().rec ~= nil)
+end)
+T.closeComms()
+
+-- ── A gun hacked quiet ───────────────────────────────────────────────────────
+T.step("hack a gun", function()
+    local g = liveGuns()[1]
+    g:setSystemHackedLevel("reactor", 0.8)
+    g:setSystemHackedLevel("frontshield", 0.8)
+end)
+T.waitFor("the gun goes quiet", function()
+    local t = PLATFORMS.entry(liveGuns()[1])
+    return t and PLATFORMS.isOff(t)
+end, 3)
+T.step("quiet for two minutes", function()
+    local t = PLATFORMS.entry(liveGuns()[1])
+    T.check("quiet: about two minutes", math.abs(t.off_until - getScenarioTime() - M_o.HACK_SECS) < 3)
+    T.check("quiet: the hack used up", (liveGuns()[1]:getSystemHackedLevel("frontshield") or 0) < 0.1)
+end)
+
+-- ── Turning ships ────────────────────────────────────────────────────────────
+local turn_me, wrong_me
+T.step("pick two guards", function()
+    local gs = liveGuards()
+    turn_me, wrong_me = gs[1], gs[2] or gs[1]
+    T.st().dossier[turn_me] = "pay"
+    if wrong_me ~= turn_me then T.st().dossier[wrong_me] = "home" end
+    turn_me:setHull(turn_me:getHullMax() * 0.9)
+end)
+T.talk(function() return turn_me end, {"When did the Concord last pay you?"}, {name = "a guard"})
+T.step("healthy: not yet", function()
+    T.check("not beaten yet", has(T.msg(), "we're not beaten yet"), T.msg())
+    T.eq("still Imperial", turn_me:getFaction(), "Concord Hostile")
+    T.st().deaf_until[turn_me] = 0
+    turn_me:setHull(turn_me:getHullMax() * 0.3)
+end)
+T.talk(function() return turn_me end, {"When did the Concord last pay you?"}, {name = "a guard"})
+T.step("hurt, the right line: it stands down", function()
+    T.check("stands down", has(T.msg(), "We stand down."), T.msg())
+    T.eq("Republic now", turn_me:getFaction(), "Concord Republic")
+    local still = false
+    for _, s in ipairs(T.st().guards) do if s == turn_me then still = true end end
+    T.check("no longer a guard", not still)
+end)
+T.closeComms()
+T.step("the wrong line", function()
+    if wrong_me == turn_me then return end
+    wrong_me:setHull(wrong_me:getHullMax() * 0.3)
+end)
+T.talk(function() return (wrong_me ~= turn_me and wrong_me) or liveGuards()[1] end, {"Stand down."}, {name = "a guard"})
+T.step("the wrong line: no", function()
+    T.check("wrong line", has(T.msg(), "You don't know the first thing about us."), T.msg())
+end)
+T.closeComms()
+
+-- ── Arbiter falls ────────────────────────────────────────────────────────────
+T.step("Arbiter's defenders gone", function()
+    c0 = T.credits()
+    T.action("Clear port")
+end)
+T.waitFor("Arbiter taken", function() return T.flag("ostia_taken_arbiter") end, 3)
+T.step("Arbiter is the Republic's", function()
+    T.eq("Arbiter: Republic", port("arbiter"):getFaction(), "Concord Republic")
+    T.eq("Arbiter: free missiles", RT.missilePrice(M_o.PORTS.arbiter.cs), 0)
+    T.check("Arbiter: the jammer gone", T.st().jammer == nil or T.st().port == "galen")
+    T.check("Arbiter: its hail", has(T.msg(), "We stand with the Republic.") and has(T.msg(), "hail us if we can help during the fighting"), T.msg())
+    T.check("gift: the heavy bow tube", RT.hasUpgrade("heavy_bow"))
+    T.check("gift: a bow tube", (T.P():getWeaponTubeCount() or 0) >= 2)
+    T.eq("gift: the bow tube large", T.P():getTubeSize(1), "large")
+    T.eq("gift: the stern tube medium", T.P():getTubeSize(0), "medium")
+    T.check("Kael moved up to Arbiter", dist(T.st().kael_ship, port("arbiter")) < 6000)
+end)
+T.closeComms()
+T.waitFor("Galen next", function() return T.st().port == "galen" end, 3)
+T.waitFor("Kael briefs Galen", function() return T.st().hail_next == nil end, 6)
+T.step("Galen", function()
+    T.check("Kael: well done, Galen next", has(T.msg(), "Well done.") and has(T.msg(), "Galen next."), T.msg())
+    T.eq("objective", RT.objectives.ostia, "Take Galen")
+    local ok, range = pcall(function() return T.st().jammer:getRange() end)
+    T.check("Galen's jammer 30U", ok and math.abs(range - 30000) < 1, tostring(range))
+    T.eq("Galen: five guns", #liveGuns(), 5)
+end)
+T.closeComms()
+
+-- ── Free missiles and the supply drop ────────────────────────────────────────
+T.step("missiles down", function()
+    repair()
+    T.P():setWeaponStorage("HVLI", 0)
+    c0 = T.credits()
+end)
+T.dock(function() return port("arbiter") end)
+T.talk(function() return port("arbiter") end, {"Restock missiles (free)", "Fill HVLI"}, {name = "Arbiter"})
+T.step("free", function()
+    T.eq("restocked", T.P():getWeaponStorage("HVLI"), T.P():getWeaponStorageMax("HVLI"))
+    T.eq("no charge", T.credits() - c0, 0)
+end)
+T.closeComms()
+T.step("out to the fight, hurt and empty", function()
+    repair()
+    nearPort("galen", 9)
+    T.P():setWeaponStorage("Homing", 0)
+    T.P():setHull(T.P():getHullMax() * 0.4)
+end)
+T.talk(function() return port("arbiter") end, {"Send us a supply ship"}, {name = "Arbiter"})
+T.step("the supply ship", function()
+    local s = T.st().supply
+    T.check("supply: on its way", s ~= nil and s:isValid())
+    T.eq("supply: Republic", s and s:getFaction(), "Concord Republic")
+    local px, py = T.P():getPosition()
+    s:setPosition(px + 800, py)
+end)
+T.closeComms()
+T.waitFor("the drop", function() return T.st().supply == nil end, 4)
+T.step("supplied", function()
+    T.eq("drop: missiles full", T.P():getWeaponStorage("Homing"), T.P():getWeaponStorageMax("Homing"))
+    T.check("drop: hull patched", T.P():getHull() > T.P():getHullMax() * 0.6, T.P():getHull())
+    T.check("drop: once per fight", T.st().supply_used.galen)
+end)
+
+-- ── Galen falls: the fuel and coolant ────────────────────────────────────────
+local base_power
+T.step("Galen's defenders gone", function()
+    base_power = T.P():getSystemPowerFactor("impulse")
+    T.action("Clear port")
+end)
+T.waitFor("Galen taken", function() return T.flag("ostia_taken_galen") end, 3)
+T.step("the fuel and coolant", function()
+    T.check("fuel: aboard", T.flag("ostia_fuel"))
+    T.check("fuel: impulse draws two-thirds", math.abs(T.P():getSystemPowerFactor("impulse") - base_power * 2 / 3) < 0.01,
+        T.P():getSystemPowerFactor("impulse") .. " vs " .. base_power)
+end)
+T.closeComms()
+
+-- ── The strong road skips Lumen: Ostia ───────────────────────────────────────
+T.waitFor("Ostia next", function() return T.st().port == "ostia" end, 3)
+T.step("Ostia", function()
+    T.check("Lumen sits it out", not T.flag("ostia_taken_lumen") and T.st().port == "ostia")
+    local ok, range = pcall(function() return T.st().jammer:getRange() end)
+    T.check("Ostia's jammer 31U (from Galen)", ok and math.abs(range - 31000) < 1, tostring(range))
+    T.check("Vane's flagship", T.st().vane ~= nil and T.st().vane:isValid())
+    T.eq("Vane: a Starhammer", T.st().vane:getTypeName(), M_o.VANE_SHIP)
+    T.eq("Vane: loyal", T.st().dossier[T.st().vane], "loyal")
+    T.st().vane:setHull(T.st().vane:getHullMax() * 0.2)
+    repair()
+    nearPort("ostia", 9)
+end)
+T.closeComms()
+T.talk(function() return T.st().vane end, {"You saw the broadcast."}, {name = "Vane"})
+T.step("Vane won't turn", function()
+    T.check("Vane: I will see you dead", has(T.msg(), "This is Marshal Vane."), T.msg())
+    T.eq("Vane: still Imperial", T.st().vane:getFaction(), "Concord Hostile")
+    c0, rep0 = T.credits(), T.rep("Concord")
+end)
+T.closeComms()
+T.step("Ostia's defenders gone", function() T.action("Clear port") end)
+T.waitFor("victory", function() return T.status() == "done" end, 4)
+T.step("the Republic", function()
+    T.eq("outcome", T.flag("ostia_arc_done"), "victory")
+    T.eq("pay: 5,000", T.credits() - c0, M_o.PAY)
+    T.eq("Concord standing: 1000", T.rep("Concord"), 1000)
+    T.eq("Ostia: Republic", port("ostia"):getFaction(), "Concord Republic")
+    T.eq("Lumen: over too", port("lumen"):getFaction(), "Concord Republic")
+    T.check("fuel: off again", math.abs(T.P():getSystemPowerFactor("impulse") - base_power) < 0.01)
+    T.check("Concord patrols back", PROX._suspended_zones["the Arbiter Line"] == nil)
+    T.check("no objective", RT.objectives.ostia == nil)
+end)
+T.waitFor("news", function() return T.rumors("OSTIA_DONE") == 3 end, 3)
+T.waitFor("achievement: The Concord Republic", function() return ACH.has("the_republic") end, 7)
+
+-- ── The weak road takes Lumen; the Magpie lost; a new session ────────────────
+T.step("the weak road", function()
+    repair()
+    T.jump("lumen")
+    T.eq("road: weak", T.flag("ostia_road"), "weak")
+    T.check("Arbiter and Galen taken", T.flag("ostia_taken_arbiter") and T.flag("ostia_taken_galen"))
+end)
+T.waitFor("Lumen next", function() return T.st().port == "lumen" end, 3)
+T.step("Lumen", function()
+    T.eq("objective", RT.objectives.ostia, "Take Lumen")
+    T.eq("Lumen: three guns", #liveGuns(), 3)
+    T.eq("Arbiter: Republic again", port("arbiter"):getFaction(), "Concord Republic")
+    T.eq("Ostia's jammer from Lumen: 18U", M_o.jamU("ostia"), 18)
+    liveGuns()[1]:destroy()
+end)
+T.step("the Magpie lost", function()
+    RT.emit("ship_lost", {ship = T.P():getCallSign(), primary = true, credits_lost = 0, credits = 0}, "high")
+end)
+T.waitFor("Lumen's defences back up", function() return T.st().port == "lumen" and #liveGuns() == 3 end, 4)
+T.step("a new session mid-siege", function()
+    T.restart()
+    T.eq("next session: the siege", T.phase(), "siege")
+    T.eq("next session: Arbiter Republic", port("arbiter"):getFaction(), "Concord Republic")
+    T.eq("next session: free missiles there", RT.missilePrice(M_o.PORTS.arbiter.cs), 0)
+end)
+T.waitFor("next session: Lumen again", function() return T.st().port == "lumen" end, 3)
+
+-- ── GM states ────────────────────────────────────────────────────────────────
+T.gmWalk({
+    {key = "hook", phase = "hook", check = function()
+        T.check("GM hook: the base", T.st().station ~= nil)
+        T.eq("GM hook: Arbiter back to the Concord", port("arbiter"):getFaction(), "Concord")
+        T.eq("GM hook: missiles priced again", RT.missilePrice(M_o.PORTS.arbiter.cs), RT.MISSILE_PRICE)
+    end},
+    {key = "arbiter", phase = "siege", check = function()
+        T.check("GM arbiter: nothing taken", not T.flag("ostia_taken_arbiter"))
+    end},
+    {key = "galen", phase = "siege", check = function()
+        T.check("GM galen: Arbiter taken", T.flag("ostia_taken_arbiter"))
+        T.check("GM galen: the heavy bow", RT.hasUpgrade("heavy_bow"))
+    end},
+    {key = "lumen", phase = "siege", check = function()
+        T.eq("GM lumen: the weak road", T.flag("ostia_road"), "weak")
+    end},
+    {key = "ostia", phase = "siege", check = function()
+        T.check("GM ostia: Galen taken", T.flag("ostia_taken_galen"))
+        T.check("GM ostia: the fuel", T.flag("ostia_fuel"))
+    end},
+    {key = "done_victory", done = true, check = function()
+        T.eq("GM victory", T.flag("ostia_arc_done"), "victory")
+        T.restart()
+        T.eq("next session: done", T.status(), "done")
+    end},
+})
+
+T.deactivate({
+    gone = {"CNS Sovereign Will", "CWS Vigil", "CWS Constant"},
+    check = function()
+        T.eq("disabled: Arbiter the Concord's", port("arbiter"):getFaction(), "Concord")
+        T.check("disabled: Concord patrols back", PROX._suspended_zones["the Arbiter Line"] == nil)
+    end,
+})

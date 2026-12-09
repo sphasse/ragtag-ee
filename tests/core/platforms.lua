@@ -69,3 +69,33 @@ T.step("a destroyed platform drops off the list", function()
     for _, e in ipairs(PLATFORMS.list) do if e.obj == plat then still = true end end
     T.check("cleanup: gone from PLATFORMS.list", not still)
 end)
+
+-- A hackable emplacement (body = "ship", hack_secs): a ship body Relay can hack; any system at hack_at
+-- shuts it down for hack_secs (no turning, no firing), and the hack is used up.
+local emp, hacked_calls = nil, 0
+T.step("a hackable emplacement", function()
+    local px, py = T.P():getPosition()
+    emp = PLATFORMS.spawn{kind = "lance", body = "ship", faction = "Concord Hostile", x = px + 4000, y = py,
+        max_range = 6000, hack_secs = 30, on_hacked = function() hacked_calls = hacked_calls + 1 end}
+    T.check("emplacement: a ship (hackable)", isObjectType(emp, "CpuShip"))
+    T.check("emplacement: no beams of its own", (emp:getBeamWeaponRange(0) or 0) == 0)
+    local t = PLATFORMS.entry(emp)
+    T.check("emplacement: on the list", t ~= nil and t.hack_at == 0.75)
+    T.check("emplacement: not quiet yet", not PLATFORMS.isOff(t))
+    emp:setSystemHackedLevel("frontshield", 0.8)
+end)
+T.wait(0.5)
+T.step("hacked: quiet", function()
+    local t = PLATFORMS.entry(emp)
+    T.check("hacked: quiet", PLATFORMS.isOff(t))
+    T.check("hacked: for hack_secs", math.abs(t.off_until - getScenarioTime() - 30) < 2)
+    T.eq("hacked: told once", hacked_calls, 1)
+    T.check("hacked: the hack used up", (emp:getSystemHackedLevel("frontshield") or 0) < 0.1)
+    t.off_until = getScenarioTime() - 1   -- the time is up
+end)
+T.wait(0.5)
+T.step("awake again", function()
+    T.check("awake: firing again", not PLATFORMS.isOff(PLATFORMS.entry(emp)))
+    T.eq("awake: not hacked again by itself", hacked_calls, 1)
+    emp:destroy()
+end)

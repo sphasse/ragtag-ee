@@ -65,6 +65,21 @@ Any value in `PLATFORMS.defaults` or `PLATFORMS.kinds` can be overridden per pla
 (starting heading). `PLATFORMS.spawn` returns the station, so `setHull`, `setShieldsMax`,
 `setCanBeDestroyed`, etc. work as usual. Dead platforms drop out of the list automatically.
 
+### Hackable emplacements
+
+`body = "ship"` builds the platform on a ship body (the "Defense platform" hull, its own beams removed, held
+still) instead of a station, so **Relay can hack it**: EE's hacking works on ship systems, and a station has
+none. With `hack_secs = N`, any of its systems hacked to `hack_at` (default 0.75) shuts it down for N seconds:
+no turning, no firing. The hack is used up (its levels go back to 0), so shutting it down again takes a new
+hack. `on_hacked(t)` is called when it goes down; `PLATFORMS.isOff(t)` tells whether it is down;
+`PLATFORMS.entry(obj)` finds a platform's entry. The Road to Ostia's port guns use it
+(`ee/ragtag/missions/ostia.lua`, two minutes):
+
+```lua
+PLATFORMS.spawn{kind = "lance", body = "ship", faction = "Concord Hostile", x = x, y = y,
+    max_range = 7000, hack_secs = 120, on_hacked = function(t) ... end}
+```
+
 Try it: the **Platform Range (test)** scenario (`scenarios/_battlelab/scenario_89_platform_range.lua`, parked
 with the labs: rename the folder to `battlelab` to install it) puts one of each kind in front of a
 Light Freighter.
