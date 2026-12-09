@@ -834,6 +834,21 @@ applied with `setTubeSize`. Catch: `setWeaponTubeCount` rebuilds every tube (the
 upgrades call it), so the refit must be re-applied after any tube-count change. MATCH learns the crew's kill
 speed, so the fights after it scale up to match.
 
+*The jammers reach halfway* (the user, 2026-12-09). Each port's huge jammer is centred on the port and reaches
+**halfway back to the previous stop** on the road; when the crew takes the port, its jammer goes down, so the
+crew can warp out as far as the halfway point to the next port, where that port's jam begins. Radii (U):
+Arbiter ~17 (the forward base ~33 away), Galen ~30 (Arbiter ~60), Ostia ~31 on the strong road (Galen ~61);
+on the weak road Lumen ~31 (Galen ~62) and Ostia ~18 (Lumen ~37). A neutral Lumen has no jammer. Leave the
+engine's range circle showing (the Collection hid it): it shows the crew where their warp ends.
+
+*The Republic's second gift: military-grade reactor fuel and coolant* (the user, 2026-12-09; proposed as
+**Galen's** reward, Arbiter's being the bow tube). **50% more efficient until the mission ends**: every
+system draws two-thirds of its usual power (`setSystemPowerFactor`), heats a third slower
+(`setSystemHeatRate`) and takes coolant half as fast again (`setSystemCoolantRate`). So the battery lasts half
+as long again and Engineering can hold systems overpowered (to 300%) far longer: sustained overpowered beams,
+shields or impulse in the fights after it. Re-applied each session (the engine sets these at spawn) and
+removed when 6b ends; it multiplies whatever the upgrades set rather than overwriting it. Tune in the lab.
+
 *The road* (the user, 2026-12-08), by the broadcast's strength:
 - **Strong broadcast**: **Arbiter** (-21, -27) → **Waypoint Galen** (-75, -52) → **Ostia Highport**
   (-109, -103): three fights. **Lumen Exchange** (-133, -75) stays **neutral** (no fight, no help) and
