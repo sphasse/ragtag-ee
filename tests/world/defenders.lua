@@ -112,9 +112,25 @@ end)
 T.waitFor("guard: beyond 10U of its port it gives up", function() return guard_slot.hostile_to == nil end, 3)
 T.step("gave up", function()
     T.eq("leash: Concord again", guard:getFaction(), "Concord")
+    -- The port changes hands (The Road to Ostia): its guard is the port's, and hunts nobody.
+    T.find("Concord Station Arbiter"):setFaction("Concord Republic")
+    T.moveNear(guard, 3000)   -- still wanted (-300), right beside it
+end)
+T.waitFor("guard: follows its port to the Republic", function() return guard:getFaction() == "Concord Republic" end, 3)
+T.wait(1)
+T.step("Republic guard", function()
+    T.check("Republic guard: hunts no wanted ship", guard_slot.hostile_to == nil)
+    T.eq("Republic guard: defends its port", guard:getOrderTarget(), T.find("Concord Station Arbiter"))
+    T.check("Republic guard: no enemy of the crew", not guard:isEnemy(A))
+    T.find("Concord Station Arbiter"):setFaction("Concord")
+end)
+T.waitFor("guard: back to the Concord with its port", function() return guard:getFaction() == "Concord"
+    or guard_slot.hostile_to ~= nil end, 3)
+T.step("back", function()
     setRep(0)
     T.moveNear("Port Vesper", 3000)
 end)
+T.waitFor("guard: at peace again", function() return guard_slot.hostile_to == nil and guard:getFaction() == "Concord" end, 4)
 
 -- ── Orders, once an arc has earned them ──────────────────────────────────────
 T.step("the crew earns command of Independent defenders; a second ship joins", function()

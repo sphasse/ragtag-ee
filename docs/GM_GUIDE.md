@@ -49,7 +49,8 @@ Crew runs jobs, explores regions, and accumulates credits and rep. Encounters co
 
 ### Story arcs
 
-Five story arcs unlock as the **primary ship** (the Magpie) earns standing and invests in upgrades;
+The story arcs (the table below, from Rezkov to the finale's Road to Ostia) unlock as the **primary ship** (the
+Magpie) earns standing and invests in upgrades;
 other ships work the job boards only. **Missions...** on the GM screen shows each arc's conditions
 (**Mission criteria**: what the arc is in a sentence or two, then each condition met or not, "Result: ALL
 MET / do not start", and once it is over, whether it was completed and how), its state, and its state

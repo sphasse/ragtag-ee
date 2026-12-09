@@ -108,7 +108,13 @@ T.step("Arbiter's defences", function()
         T.check("guard " .. s:getCallSign() .. ": an enemy", s:isEnemy(T.P()))
     end
     T.check("free missiles: not yet", RT.missilePrice(M_o.PORTS.arbiter.cs) == RT.MISSILE_PRICE)
+    T.eq("besieged: the port is Vane's", port("arbiter"):getFaction(), "Concord Hostile")
+    T.check("besieged: no docking or comms there", port("arbiter"):isEnemy(T.P()))
 end)
+T.waitFor("besieged: the port's own defender follows it", function()
+    local slot = T.world("defenders") and T.world("defenders").slots[M_o.PORTS.arbiter.cs]
+    return slot == nil or not RT.valid(slot.ship) or slot.ship:getFaction() == "Concord Hostile"
+end, 5)
 T.waitFor("the briefing entry", function() return SCIDB._entries["ostia_brief_arbiter"] ~= nil end, 4)
 
 -- ── Close in: Kael's word, the fight log ─────────────────────────────────────
@@ -187,7 +193,12 @@ T.step("Arbiter is the Republic's", function()
     T.eq("gift: the bow tube large", T.P():getTubeSize(1), "large")
     T.eq("gift: the stern tube medium", T.P():getTubeSize(0), "medium")
     T.check("Kael moved up to Arbiter", dist(T.st().kael_ship, port("arbiter")) < 6000)
+    T.check("Arbiter: friendly to the crew again", not port("arbiter"):isEnemy(T.P()))
 end)
+T.waitFor("Arbiter's defender is the Republic's (it won't hunt the wanted crew docking there)", function()
+    local slot = T.world("defenders") and T.world("defenders").slots[M_o.PORTS.arbiter.cs]
+    return slot == nil or not RT.valid(slot.ship) or slot.ship:getFaction() == "Concord Republic"
+end, 5)
 T.closeComms()
 T.waitFor("Galen next", function() return T.st().port == "galen" end, 3)
 T.waitFor("Kael briefs Galen", function() return T.st().hail_next == nil end, 6)
@@ -318,6 +329,7 @@ T.gmWalk({
         T.check("GM hook: the base", T.st().station ~= nil)
         T.eq("GM hook: Arbiter back to the Concord", port("arbiter"):getFaction(), "Concord")
         T.eq("GM hook: missiles priced again", RT.missilePrice(M_o.PORTS.arbiter.cs), RT.MISSILE_PRICE)
+        T.check("GM hook: Arbiter's gift taken back", not RT.hasUpgrade("heavy_bow"))
     end},
     {key = "arbiter", phase = "siege", check = function()
         T.check("GM arbiter: nothing taken", not T.flag("ostia_taken_arbiter"))

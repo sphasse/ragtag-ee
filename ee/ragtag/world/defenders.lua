@@ -218,8 +218,21 @@ local function _tickGuards(state)
     local radar = WORLD.get("defenders", "guard_radar_u", 5000)
     local leash = WORLD.get("defenders", "guard_leash_u", 10000)
     for cs, slot in pairs(state.slots) do
-        if slot.fac == "Concord" and RT.valid(slot.ship) then
+        -- A Concord port that has changed hands (The Road to Ostia: held for Vane as "Concord Hostile" while
+        -- besieged, "Concord Republic" once taken): its guard is the port's now, defending it, and hunts no
+        -- wanted ships of its own.
+        local port = slot.fac == "Concord" and RT.find(cs) or nil
+        local port_fac = RT.valid(port) and port:getFaction() or "Concord"
+        if slot.fac == "Concord" and RT.valid(slot.ship) and port_fac ~= "Concord" then
+            slot.hostile_to = nil
+            if slot.ship:getFaction() ~= port_fac then
+                slot.ship:setFaction(port_fac)
+                slot.ship:orderDefendTarget(port)
+            end
+        elseif slot.fac == "Concord" and RT.valid(slot.ship) then
             local g = slot.ship
+            -- Its port is plain Concord again (a siege reset): so is the guard.
+            if not slot.hostile_to and g:getFaction() ~= "Concord" then _standDown(slot, cs) end
             if slot.hostile_to then
                 local p = slot.hostile_to
                 local station = RT.find(cs)

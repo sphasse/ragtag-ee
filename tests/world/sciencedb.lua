@@ -161,7 +161,11 @@ T.step("the Ship Upgrades section", function()
         T.check("upgrades: an entry for " .. line.id, text ~= nil)
         text = text or ""
         for _, u in ipairs(RT.UPGRADES) do
-            if u.line == line.id then
+            if u.line == line.id and u.gift then
+                -- A gift (the heavy bow tube) is never sold: not listed, so it stays a surprise.
+                T.check("upgrades: the gift " .. u.id .. " is not listed", not text:find(u.name, 1, true), text)
+                listed[u.id] = true
+            elseif u.line == line.id then
                 local cost = u.cost >= 1000 and string.format("%d,%03d cr", u.cost // 1000, u.cost % 1000) or (u.cost .. " cr")
                 local has = text:find(u.name .. ", " .. cost, 1, true) ~= nil and text:find(u.desc, 1, true) ~= nil
                 T.check("upgrades: " .. u.id .. " with its price and effect", has, text)

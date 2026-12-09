@@ -55,6 +55,9 @@ the fight). The next untaken port on the road is defended:
 | Lumen (weak road) | 31U | 3 | Atlantis X23, 2 Phobos T3, Phobos M3P |
 | Ostia | 31U (18U from Lumen) | 4 | Atlantis X23, Phobos T3, and Vane's **CNS Sovereign Will** (Starhammer II) |
 
+- **The port itself is Vane's while besieged** ("Concord Hostile"): no docking, comms or repairs there until it
+  falls. Its own defender fighter (world/defenders.lua) follows it: Imperial while besieged, Republic once taken
+  (so it never hunts the wanted crew at a port they hold), plain Concord again if the siege is reset.
 - **The jammer** has nothing to see or shoot; the engine's range circle shows where the warp ends.
 - **The guard ships** are the hard group MATCH offers against the Magpie (from Phobos T3, Phobos M3P, Atlantis
   X23; the crew's learned skill, as the Pit's). Concord Hostile. They hold the port and attack the Magpie once
@@ -110,8 +113,11 @@ guard and gun gone, so the port is taken); **Hack a gun** (siege: as if Relay ha
 
 The state line reads e.g. "strong road; Galen: 3 guards, 5 guns, fighting".
 
-A jump resets the arc (the ports back to the Concord, missiles priced again) and replays the earlier ports;
-credits and standing are paid once.
+A jump resets the arc (the ports back to the Concord, missiles priced again, the heavy bow tube taken back) and
+replays the earlier ports (a jump past Arbiter fits the tube again); credits and standing are paid once.
+
+The Concord's lane pickets (world/defenders.lua) still attack a wanted ship within their reach: CPV Vigilant and
+CPV Temperance near Galen, and CNS Lawgiver with CPV Forbearance between Lumen and Ostia can join those fights.
 
 ## Exports
 
@@ -165,6 +171,10 @@ the supply drop, the fuel's 50%.
 ### History
 
 - 2026-12-08/09: designed with the user (scenarios/sandbox/plan.md, "The Road to Ostia") and built.
+- 2026-12-09, the review: a taken port's Concord defender kept hunting the wanted crew docking there (it now
+  follows its port's faction); the besieged port could be docked at for repairs (it is Imperial while besieged);
+  a reset left the heavy bow tube fitted (taken back now); the gift showed in the Science DB's Ship Upgrades at
+  0 cr from the first session (gifts aren't listed).
 
 ### Testing
 

@@ -367,6 +367,10 @@ function M.spawnPort(st, key)
         st.vane = v
     end
     for _, s in ipairs(st.guards) do s:orderDefendLocation(px, py) end
+    -- The port itself is Vane's while besieged: no docking, no comms, no repairs for the crew there (and
+    -- its own defender, world/defenders.lua, follows it). Republic once taken; plain Concord on a reset.
+    local ent = _portEnt(key)
+    if ent then ent:setFaction("Concord Hostile") end
     st.rec = nil
     RT.setObjective("Take " .. P.name, true, "ostia")
 end
@@ -379,6 +383,10 @@ local function _clearPort(st)
     ARC.kill(st.guns)
     ARC.kill(st.guards)
     st.guns, st.guards, st.dossier, st.deaf_until, st.vane = {}, {}, {}, {}, nil
+    if st.port and not _taken(st.port) then   -- a siege called off: the port is plain Concord again
+        local ent = _portEnt(st.port)
+        if ent and ent:getFaction() == "Concord Hostile" then ent:setFaction("Concord") end
+    end
     st.port = nil
 end
 
@@ -763,7 +771,10 @@ M.phases.hook = {
         _ensureKael(st)
         if not RT.objectives.broadcast then RT.setObjective("Report to Rezkov", true, "ostia") end
     end,
-    update = function(st) if not RT.valid(st.station) then _ensureBase(st) end end,
+    update = function(st)
+        if not RT.valid(st.station) then _ensureBase(st) end
+        if not RT.valid(st.kael_ship) then _ensureKael(st) end   -- (The Broadcast reset by the GM took hers)
+    end,
 }
 
 M.phases.siege = {
@@ -829,6 +840,8 @@ end
 M.gm_reset = function(st, target)
     RT.cancelTimer("ostia_supply_home")
     _clearWorld(st)
+    -- "Never happened": Arbiter's gift goes too (a jump past Arbiter grants it again).
+    if RT.hasUpgrade("heavy_bow") then RT.revokeUpgrade("heavy_bow") end
     ARC.resetState(M, st)
     MISSIONS.gmClearFlags("ostia", function(name) return false end)
 end

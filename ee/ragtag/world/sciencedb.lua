@@ -658,7 +658,8 @@ local function _buildUpgrades()
 
     for _, line in ipairs(RT.UPGRADE_LINES) do
         local ups = {}
-        for _, u in ipairs(RT.UPGRADES) do if u.line == line.id then ups[#ups + 1] = u end end
+        -- (A gift, the heavy bow tube, is never sold: not listed, so it stays a surprise.)
+        for _, u in ipairs(RT.UPGRADES) do if u.line == line.id and not u.gift then ups[#ups + 1] = u end end
         if #ups > 0 then
             -- Ports: those that fit any level of the line (a base sells every level).
             local ports = _fittedAt(ups[1].id)
