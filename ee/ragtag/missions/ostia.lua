@@ -762,6 +762,97 @@ local function _clearWorld(st)
     RT.clearObjective("ostia")
 end
 
+-- ── The epilogue: the end of the story ──────────────────────────────────────
+-- After the victory, Kael's ship docks at Ostia Highport, and once docked (or after EPILOGUE_DOCK_SECS anyway)
+-- she hails the Magpie: the end of every arc, a page at a time (each at most M.PAGE_MAX): the Pale Sun
+-- farms, the Corsairs, the Concord, and thanks to the Magpie (the user, 2026-12-10). Busy comms: tried every
+-- 2 s for EPILOGUE_RETRY_SECS, then a log line asks the crew to hail her. Her ship tells it again when
+-- hailed. This session only (a new session after the victory starts in "done", with no Kael ship).
+M.EPILOGUE_DOCK_SECS  = 60
+M.EPILOGUE_RETRY_SECS = 60
+
+-- The pages, each {text, the crew's reply}; the last reply closes.
+function M.epiloguePages()
+    local she, alive = _she(), M.kaelAlive()
+    local who = alive and "This is Kael" or "Haddad here"
+    local mercy = RT.flag("maw_arc_done") == "mercy"
+    local corsairs = RT.flag("corsair_arc_done") == "defended"
+    return {
+        {'"Magpie, ' .. who .. ', docked at Ostia Highport. The Senate is meeting in open session for the first time '
+            .. 'in twenty years, and I have a seat by the door. Before the newsfeeds get it wrong, I wanted you to hear '
+            .. 'how it all came out, from me."', "Go on."},
+        {(mercy
+            and '"Word from the Maw. Not as many of the Pale Sun colonists woke as we hoped, but the ones who did are '
+                .. 'clearing the old colony domes and bringing the farms back online. '
+            or '"Word from the Maw. The Pale Sun colonists, the people we called the Hollow, are clearing the old '
+                .. 'colony domes and bringing the farms back online. ')
+            .. 'Their first harvest is already coming in. By next season their grain will feed the Rim and half the '
+            .. 'Border, and Lastchance is turning into a market town."', "And the Corsairs?"},
+        {(corsairs
+            and '"Reva Okonkwo has signed a truce with the Republic. Blackwater\'s crews trade at the Border ports under '
+                .. 'their own colours now, and the tariff collectors have been called home. '
+            or '"Blackwater\'s families are coming home from the Gauntlet, and the Republic has offered them terms. '
+                .. 'They\'re listening, which is more than the old Concord ever got. ')
+            .. 'It will take time, but the Corsairs are starting to look like neighbours."', "And the Concord?"},
+        {'"The Ashgrave files are public. The collection crews are standing down, and the Audit Service answers to '
+            .. 'the Senate now. It won\'t be perfect, and some of it will be slow. But the Concord answers to its '
+            .. 'people again, and it will be a great deal less brutal than what came before."', "What now?"},
+        {'"None of this happens without the Magpie. You took the jobs nobody else would and saw every one of them '
+            .. 'through' .. (alive and "" or ", the way Commander Kael knew you would") .. '. Thank you, all of you, '
+            .. 'from all of us.\n\nThe Drift is still big, and there\'s always work for a good crew. Carry on, '
+            .. 'and keep flying."', "Keep flying."},
+    }
+end
+
+-- Kael's ship's comms after the victory: the epilogue, page by page.
+local function _epilogueComms(st)
+    local pages = M.epiloguePages()
+    local function page(i)
+        setCommsMessage(pages[i][1])
+        addCommsReply(pages[i][2], function()
+            if i < #pages then return page(i + 1) end
+            st.epilogue_heard = true
+            ARC.log("[" .. _she() .. "] The Drift is yours to fly. Keep flying, Magpie.", "#9FE6D6")
+            setCommsMessage('"' .. _she() .. ' out."')
+        end)
+    end
+    page(1)
+end
+
+local function _epilogueHail(st)
+    local p = ARC.player()
+    if not (p and RT.valid(st.kael_ship)) then return false end
+    local ok, opened = pcall(function() return st.kael_ship:openCommsTo(p) end)
+    return ok and opened == true
+end
+
+-- Every 2 s after the victory: wait for her to dock (or the time to run out), then hail until it goes through.
+local function _tickEpilogue(st)
+    if st.epilogue_hailed or not RT.valid(st.kael_ship) then return end
+    local now = getScenarioTime()
+    local docked = st.kael_ship:getDockedWith()
+    if (docked or now >= st.epilogue_at) and now <= st.epilogue_at + M.EPILOGUE_RETRY_SECS + M.EPILOGUE_DOCK_SECS then
+        if _epilogueHail(st) then st.epilogue_hailed = true; return end
+    elseif now > st.epilogue_at + M.EPILOGUE_RETRY_SECS + M.EPILOGUE_DOCK_SECS then
+        st.epilogue_hailed = true
+        ARC.log("[" .. _she() .. "] " .. _she() .. " is docked at Ostia Highport and wants a word: hail "
+            .. _kaelCs() .. ".", "#9FE6D6")
+        return
+    end
+    RT.after(2, function() _tickEpilogue(st) end, "ostia_epilogue")
+end
+
+function M.startEpilogue(st)
+    if not RT.valid(st.kael_ship) then return end
+    st.kael_ship:setCommsScript(""):setCommsFunction(ARC.comms(function() _epilogueComms(st) end,
+        '"' .. _she() .. ' here. I\'ll talk to the Magpie\'s crew first."'))
+    local ostia = _portEnt("ostia")
+    if ostia then st.kael_ship:orderDock(ostia) end
+    st.epilogue_at = getScenarioTime() + M.EPILOGUE_DOCK_SECS
+    RT.cancelTimer("ostia_epilogue")
+    RT.after(2, function() _tickEpilogue(st) end, "ostia_epilogue")
+end
+
 -- The victory screen: on every station of every player ship and on the GM's screen; play goes on.
 local _VICTORY = "THE CONCORD REPUBLIC\n\nOstia has fallen to the Republic and Marshal Vane is dead. "
     .. "The Concord answers to its citizens again.\n\nThe Drift owes the crew of the Magpie more than it can say."
@@ -781,6 +872,7 @@ function M.resolve(st)
     RT.clearObjective("ostia")
     _kaelHail(st, '"It\'s over. Ostia is ours, and the Concord is the Republic now. ' .. _cr(M.PAY)
         .. ' credits, and the thanks of every one of us. You did this."')
+    M.startEpilogue(st)           -- Kael docks at Ostia and tells how it all came out
     globalMessage(_VICTORY, 20)   -- every screen, the GM's too
     ARC.withPlayer(function(p)    -- and a message on each of the Magpie's stations, until dismissed
         for _, stn in ipairs({"Helms", "Weapons", "Engineering", "Engineering+", "Science", "Relay", "Tactical",
@@ -793,6 +885,7 @@ end
 
 function M.on_cancel(st)
     RT.cancelTimer("ostia_supply_home")
+    RT.cancelTimer("ostia_epilogue")
     _clearWorld(st)
 end
 
@@ -866,7 +959,7 @@ M.flags = {
     ostia_rewarded   = "paid (once)",
     ostia_arc_done   = 'outcome: "victory" (Ostia taken, Vane dead)',
 }
-M.reads = {"broadcast_arc_done", "broadcast_strength", "kael_alive", "corsair_arc_done"}
+M.reads = {"broadcast_arc_done", "broadcast_strength", "kael_alive", "corsair_arc_done", "maw_arc_done"}
 
 M.gm_state_fn = function()
     local st = MISSIONS.stateOf("ostia") or {}
@@ -885,6 +978,7 @@ end
 
 M.gm_reset = function(st, target)
     RT.cancelTimer("ostia_supply_home")
+    RT.cancelTimer("ostia_epilogue")
     _clearWorld(st)   -- (takes Galen's fuel and coolant back)
     -- "Never happened": Arbiter's gift goes too (a jump past Arbiter grants it again).
     if RT.hasUpgrade("heavy_bow") then RT.revokeUpgrade("heavy_bow") end

@@ -362,6 +362,64 @@ end)
 T.waitFor("news", function() return T.rumors("OSTIA_DONE") == 3 end, 3)
 T.waitFor("achievement: The Concord Republic", function() return ACH.has("the_republic") end, 7)
 
+-- ── The epilogue: Kael docks at Ostia and tells how it all came out ─────────
+local function epiloguePagesFit(label)
+    for i, p in ipairs(M_o.epiloguePages()) do
+        T.check(label .. ": epilogue page " .. i .. " fits (" .. #p[1] .. " <= " .. M_o.PAGE_MAX .. ")", #p[1] <= M_o.PAGE_MAX, p[1])
+    end
+end
+T.step("the epilogue: Kael heads in to dock", function()
+    local k = T.st().kael_ship
+    T.check("epilogue: Kael's ship is there", RT.valid(k))
+    T.eq("epilogue: ordered to dock", tostring(k:getOrder()):lower(), "dock")
+    T.check("epilogue: at Ostia Highport", k:getOrderTarget() == port("ostia"))
+    -- Every variant's pages fit the comms window (the Maw: liberation / mercy; the Corsairs: defended / not;
+    -- Kael alive / Haddad).
+    for _, maw in ipairs({"liberation", "mercy"}) do
+        for _, cor in ipairs({"defended", "failed"}) do
+            for _, alive in ipairs({true, false}) do
+                RT.flag("maw_arc_done", maw); RT.flag("corsair_arc_done", cor); RT.flag("kael_alive", alive)
+                epiloguePagesFit(maw .. "/" .. cor .. "/" .. (alive and "Kael" or "Haddad"))
+            end
+        end
+    end
+    RT.flag("maw_arc_done", "liberation"); RT.flag("corsair_arc_done", "defended"); RT.flag("kael_alive", true)
+    local all = {}
+    for _, p in ipairs(M_o.epiloguePages()) do all[#all + 1] = p[1] end
+    all = table.concat(all, "\n")
+    T.check("epilogue: the Pale Sun farms", has(all, "bringing the farms back online") and has(all, "feed the Rim and half the"), all)
+    T.check("epilogue: the Corsairs", has(all, "Reva Okonkwo has signed a truce with the Republic"), all)
+    T.check("epilogue: the Concord", has(all, "a great deal less brutal than what came before"), all)
+    T.check("epilogue: thanks, keep flying", has(all, "None of this happens without the Magpie") and has(all, "keep flying"), all)
+    T.st().epilogue_at = getScenarioTime() - 1   -- don't wait for the dock
+end)
+T.closeComms()
+-- The victory's other hails (Ostia's own, Kael's "It's over") come first: let them go, then answer hers.
+T.waitFor("Kael's epilogue hail", function()
+    local p = T.P()
+    local ct = p.components.comms_transmitter
+    if p:isCommsBeingHailed() and ct and ct.target ~= T.st().kael_ship then p:commandAnswerCommHail(false) end
+    return p:isCommsBeingHailed() and ct and ct.target == T.st().kael_ship
+end, 20)
+T.talk(function() return T.st().kael_ship end, {}, {answer = true, name = "Kael"})
+T.step("the epilogue: Kael's hail", function()
+    T.check("epilogue: from Ostia", has(T.msg(), "docked at Ostia Highport"), T.msg())
+end)
+T.reply({"Go on.", "And the Corsairs?", "And the Concord?", "What now?"})
+T.step("the epilogue: the last page", function()
+    T.check("epilogue: carry on, keep flying", has(T.msg(), "Carry on, and keep flying."), T.msg())
+end)
+T.reply({"Keep flying."})
+T.step("the epilogue: heard", function()
+    T.check("epilogue: heard", T.st().epilogue_heard == true)
+end)
+T.closeComms()
+T.talk(function() return T.st().kael_ship end, {}, {name = "Kael"})
+T.step("the epilogue: told again when hailed", function()
+    T.check("epilogue: again", has(T.msg(), "docked at Ostia Highport"), T.msg())
+end)
+T.closeComms()
+
 -- ── The weak road takes Lumen; the Magpie lost; a new session ────────────────
 T.step("the weak road", function()
     repair()

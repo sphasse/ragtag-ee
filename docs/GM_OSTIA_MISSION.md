@@ -111,6 +111,21 @@ Ostia taken: Vane's ship is gone ("Marshal Vane went down with his ship."). **5,
 to +1000**, Lumen turns Republic if it sat out, Kael's thanks, and the **victory screen** on every screen (and a
 message on each of the Magpie's stations). Play goes on; the Concord's patrols come back.
 
+**The epilogue.** Kael's ship heads in to dock at Ostia Highport. Once she's docked (or after a minute anyway)
+she hails the Magpie (tried every 2 s while Relay is busy; after another minute or two a log line asks the crew
+to hail her ship). Answered, the end of the story, a page at a time (each fits the comms window, `M.PAGE_MAX`):
+
+| Page | What | Reply |
+|---|---|---|
+| 1 | She's docked at Ostia; the Senate meets in open session; she wanted them to hear it from her | **"Go on."** |
+| 2 | The Pale Sun colonists bring the farms back online; their grain will feed the Rim and half the Border, and Lastchance becomes a market town (the Maw's Mercy ending: "Not as many woke as we hoped, but the ones who did...") | **"And the Corsairs?"** |
+| 3 | The Corsairs: Reva's truce with the Republic, Blackwater trading under its own colours (Corsair arc not defended: Blackwater's families coming home from the Gauntlet, listening to the Republic's terms); "starting to look like neighbours" | **"And the Concord?"** |
+| 4 | The Ashgrave files public, the collection crews standing down; "a great deal less brutal than what came before" | **"What now?"** |
+| 5 | "None of this happens without the Magpie..." thanks from all of them; "Carry on, and keep flying." | **"Keep flying."** |
+
+Haddad tells it when Kael is dead ("...the way Commander Kael knew you would"). Hailing her ship again tells it
+again. It is this session's: a new session after the victory starts in Done, without Kael's ship.
+
 ## GM console
 
 **Missions… → Road to Ostia**:
@@ -198,6 +213,9 @@ the supply drop, the fuel's 50%.
   Kael to Ostia in one piece, the road, Vane digging in, cleared ports come over, the Corsairs keep Sentinel from
   sending reinforcements), four pages with Kael's note on turning crews on the last. On the strong road Lumen
   comes over at the start (it had sat out until Ostia fell), as the briefing now says.
+- 2026-12-10, the user: the epilogue. After the victory Kael docks at Ostia and tells how every thread ended:
+  the Pale Sun farms feeding the Drift, the Corsairs normalising, a less brutal Concord, and thanks to the Magpie,
+  "Carry on, and keep flying." Five pages, varying with the Maw's and the Corsair arc's endings and with Haddad.
 
 ### Testing
 
@@ -206,6 +224,7 @@ briefing's variants, each port's jammer, guns and guards with dossiers, Kael's w
 (too early, the right line, the wrong line, Vane), taking a port (its hail, Republic, free missiles, Kael moving
 up, the heavy bow tube, the fuel), restocking for free, the supply drop, the strong road skipping Lumen and the
 weak road taking it, the Magpie lost, a new session mid-siege, the victory (pay, standing, Lumen, news,
-achievement), every GM state and Disable. Also `core/platforms` (a hackable gun), `core/stations` (missile
+achievement), the epilogue (Kael ordered to dock at Ostia, every variant's pages fitting, her hail walked page
+by page, told again when hailed), every GM state and Disable. Also `core/platforms` (a hackable gun), `core/stations` (missile
 prices), `core/upgrades` (the heavy bow tube). Not covered: real fights, Relay's real hacking screen, a real
 full scan.
