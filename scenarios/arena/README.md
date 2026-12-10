@@ -30,7 +30,14 @@ A lab: not in releases, and installed only when asked for: `python3 tools/instal
    north. **Clear enemies** removes what is left.
 
 ## Trim: how hard the enemies fight
-**Trim...** tunes the enemies without adding ships (hull, shields and beam arcs stay as the ship type has them).
+**Trim...** tunes the enemies without adding ships (hull, shields, beam arcs and beam range stay as the ship type
+has them: range is plain to see on every station and would give the tuning away).
+
+**Dial** (0.8 to 1.5, steps of 0.1; 1 is as built): the one number for how hard enemies fight, set on the levers
+least plain to see. Top speed, beam fire rate and tube reload by the dial; acceleration by its square root (it
+compounds over a distance); turn rate and missile agility by half its change (1.5 turns 1.25 times as fast).
+Damage per hit is left alone. Logged as `trim_dial`. Setting any lever by hand below ends the dial setting.
+
 Each lever multiplies the ship type's own value; above 1 is harder: **turn rate, acceleration, top speed, combat
 boost, beam fire rate, beam damage, tube reload, missile agility, missile damage** (the missile levers are set on
 each enemy missile as it launches: its homing turn rate and its blast). **Overall** multiplies them all except the
@@ -41,12 +48,8 @@ in the arena at once and the next spawn.
 about the same damage a second in more, smaller hits, and missiles that are harder to shake but forgive one that
 lands. Damage comes in steadily, so flying well (out of their arcs, away from the missiles) shows sooner.
 
-**Reach** (as built / 80 / 85 / 90 / 95%): every enemy's beams are scaled so its longest reaches that share of the
-crews' longest beam. Short-ranged ships get nearly the crews' reach, long-ranged ones lose a little; a crew that
-keeps its distance, and can match their speed, hits them without being hit. Not affected by Overall or mercy.
-
-**Mercy as hull drops** (Off / Gentle / Strong): as the worst-hit crew ship loses hull in a fight, the enemies ease
-off (every lever but reach), from no easing at 10% of the hull lost to 15% (Gentle) or 30% (Strong) easier at 50%,
+**Mercy as hull drops** (Off / Gentle / Strong; kept as an option, off by default): as the worst-hit crew ship
+loses hull in a fight, the enemies ease off (every lever), from no easing at 10% of the hull lost to 15% (Gentle) or 30% (Strong) easier at 50%,
 smoothly. It never tightens again within a fight. So a fight can open hard (Overall 1.2) and still leave room to
 recover. The fight log records the trim (`trim_*`) and how far the mercy went (`trim_mercy_min`). R is reported
 both as the ship types are built (`predicted_r_built`) and as they spawned with the trim (`predicted_r`). The
@@ -80,12 +83,23 @@ each matchup in turn, a few times over (**Repeats**), at the arena's distance, f
 player ships (which take no part). **Loadout**: Decent (the sandbox Magpie's upgrades on 2026-11-30: armor II,
 heavy beams, beam coils II, engine tune, combat thrusters, reactor, missile racks), Stock, or Strong (decent plus
 Shield II, Turn II, Accel II and a bow tube). **Flown by**: the engine's AI, or `PILOT` at
-any skill (see Duel the pilot). **Run**: each ship type alone (ships that move: no gun platforms), the roster, or a spread of eight
-groups from R 0.5 to 2.6 against the stand-in. Each fight ends when one side is gone or after 4 minutes
+any skill (see Duel the pilot). **Dials**: the arena's own trim, or every matchup at each of 1.0; 0.8, 1.0, 1.25,
+1.5; or 1.0, 1.5 (the dial on the enemies only). **Run**: each ship type alone (ships that move: no gun platforms),
+**each ship type vs its twin** (a mirror match: the stand-in is the same ship type as built, even on paper, so the
+spread of the results is the fights' natural noise, and the dials show how far they move it), the roster, or a
+spread of eight groups from R 0.5 to 2.6 against the stand-in. Each fight ends when one side is gone or after 4 minutes
 ("timeout"); while a series runs the arena screen shows only its progress and **STOP**. At the end the GM gets a
 summary (won, average time, hull lost and R for each matchup); every fight is in the fight log with source `sim`:
 `python3 tools/fight_stats.py scriptstorage.json --sim`. Fights run in real time, one after another: a series
 of 20 types x 3 is two to three hours, so leave it running.
+
+**The combat lab** runs series without the GM screen, in several headless games at once:
+`python3 tools/combat_lab.py --ee <EmptyEpsilon dir> [--kind mirror|singles|spread] [--dials 0.8,1.0,1.25,1.5]
+[--repeats 3] [--pilot veteran] [--jobs 6]`. It installs with `--labs`, shares the matchups out over the games,
+saves every fight's row in `lab_runs/`, and prints a summary per matchup and dial (wins, hull lost and fight length
+with their spread, R, how much of each side's predicted damage landed), the dial's effect over every matchup, and
+for mirror matches how far from an even split the wins came. `--summary lab_runs/<file>.json` reads a run again.
+The headless driver is `ee/ragtag/experiments/arena/lab.lua` (`LAB`).
 
 What it measures: the engine's AI closes to about 0.7 of its beam range and brawls. It does not kite, manage
 power or repair, so a stand-in with long beams fares far worse than a crew would (the first trial: decent loadout
@@ -97,8 +111,11 @@ The rules: `ee/ragtag/experiments/arena/sim.lua` (`SIM`).
 **Offer three opponents** builds every group of one to four ships from the arena's types and picks one near
 each target: **Easy** (R about 2.0), **Good match** (1.3) and **Hard** (0.9). R is a race: the time the enemies
 need to destroy the crews divided by the time the crews need to destroy them (`MATCH`, `ee/ragtag/world/combat/match.lua`:
-effective hit points are hull + 1.2 x shields; damage a second is beams plus missiles; an enemy the crews
-out-reach with their beams lands fewer of its beam shots, 0.6, or 0.85 when it is much faster). **Take** one to make it
+effective hit points are hull + 1.25 x shields; damage a second is beams plus missiles; agility, from turn rate,
+speed and acceleration (weights 0.4 / 0.4 / 0.2), relative to the other side's, multiplies both what lands and what
+is taken; the side whose beams reach further, from stock ranges, cuts the other side's beam damage by a tapering
+share: about a third at 1.25 times the reach, 43% at 1.5 times, never more than half, less when the out-ranged side
+is faster). A ship against its twin is R 1. **Take** one to make it
 the roster, then spawn as usual. Every spawn's R is reported and logged, whether it came from an offer or not.
 
 ## The fight log (for balancing)
@@ -119,7 +136,9 @@ is in the EmptyEpsilon folder (next to EmptyEpsilon.exe); on macOS and Linux it 
   beam arc and range (`exposed_pct`) and with an enemy inside its own (`firing_pct`; `aim_edge` is the difference),
   the average distance to the nearest enemy, seconds of combat boost or strafe, missiles fired at the crew and how
   many hit (`dodge_pct`), the crew's missiles and how many landed, and the damage that landed per second each side
-  could fire, beside what the model expects. Missile hits are judged approximately: a missile that vanishes within
+  could fire, beside what the model expects; `land_ratio_me` and `land_ratio_enemy` divide the damage each side
+  landed per second of contact by the model's damage a second (below 1: flying kept the numbers from landing).
+  A ship destroyed counts all its hull as lost. Missile hits are judged approximately: a missile that vanishes within
   1.2U of its target in a half-second where the target took damage.
 - **Fight log...** shows the counts by crew and the last few rows, or deletes the log (crew numbers kept).
 - Read it: `python3 tools/fight_stats.py scriptstorage.json [more.json ...] [--crew N] [--csv fights.csv]

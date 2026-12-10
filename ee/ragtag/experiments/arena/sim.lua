@@ -7,6 +7,12 @@
 -- The AI flies nothing like a crew (no power or coolant, no repairs, no kiting), so the results rank
 -- enemies and groups against each other, and test MATCH's R against outcomes; they are not how hard a fight
 -- feels to people. Fights run far from the real player ships (SIM.HOME), which take no part.
+--
+-- Mirror matches (kind "mirror"): each ship type against its twin, both flown by the engine's AI (or the
+-- stand-in by PILOT): even on paper (R 1), so the spread of the outcomes is the fights' natural noise.
+-- Dials (SIM.state.dials): every matchup is fought at each difficulty dial in the list (TRIM.dialSettings, on
+-- the enemies only), so a series measures how far the dial moves wins, hull lost and fight length.
+-- tools/combat_lab.py runs series in several headless games at once (SIM.shard: this game's share of them).
 -- Loaded by the arena scenario after arena.lua; ticked from its update(). Test: tests/core/sim.lua.
 
 SIM = SIM or {}
@@ -35,14 +41,32 @@ SIM.LOADOUTS = {
 }
 SIM.KINDS = {
     {id = "singles", label = "Each ship type alone"},
+    {id = "mirror",  label = "Each ship type vs its twin"},
     {id = "roster",  label = "The arena's roster"},
     {id = "spread",  label = "A spread of groups, R 0.5 to 2.6"},
 }
+-- The dial lists the GM can pick (TRIM.dialSettings on the enemies; 1 = as built). The first, none, fights
+-- with the arena's own trim (Trim...).
+SIM.DIAL_SETS = {{}, {1.0}, {0.8, 1.0, 1.25, 1.5}, {1.0, 1.5}}
 
 function SIM.reset()
     SIM.state = {phase = "idle", loadout = SIM.LOADOUTS[1].id, repeats = SIM.REPEATS, queue = {}, i = 0,
-                 results = {}, order = {}, series = 0,
+                 results = {}, order = {}, series = 0, dials = SIM.DIAL_SETS[1],
+                 shard = nil,   -- {i, n}: only every n-th matchup from the i-th (tools/combat_lab.py)
                  pilot = nil}   -- nil: the engine's AI flies the stand-in; else a PILOT skill id
+end
+
+function SIM.dialsText(d)
+    local parts = {}
+    for _, v in ipairs(d or SIM.state.dials) do parts[#parts + 1] = string.format("%.2f", v) end
+    return #parts > 0 and table.concat(parts, ", ") or "the arena's trim"
+end
+
+function SIM.cycleDials()
+    local i = 1
+    for k, d in ipairs(SIM.DIAL_SETS) do if SIM.dialsText(d) == SIM.dialsText() then i = k end end
+    SIM.state.dials = SIM.DIAL_SETS[i % #SIM.DIAL_SETS + 1]
+    return SIM.state.dials
 end
 if not SIM.state then SIM.reset() end
 
@@ -83,15 +107,16 @@ end
 
 -- ── The stand-in ─────────────────────────────────────────────────────────────
 -- An AI Light Freighter with the loadout's upgrades and full missile racks, at (x, y), idle. Faction and
--- callsign default to the crews' faction and "SIM <loadout>" (the arena's duelist passes its own).
-function SIM.makeShip(x, y, heading, loadout_id, faction, callsign)
+-- callsign default to the crews' faction and "SIM <loadout>" (the arena's duelist passes its own). With
+-- `template` (a mirror match's twin), that ship type as built instead: no upgrades.
+function SIM.makeShip(x, y, heading, loadout_id, faction, callsign, template)
     local l = SIM.loadout(loadout_id)
-    local s = CpuShip():setTemplate("Light Freighter"):setFaction(faction or RT.PLAYER_FACTION)
-    s:setCallSign(callsign or (SIM.NAME .. " " .. l.id))
+    local s = CpuShip():setTemplate(template or "Light Freighter"):setFaction(faction or RT.PLAYER_FACTION)
+    s:setCallSign(callsign or (SIM.NAME .. " " .. (template or l.id)))
     s:setPosition(x, y)
     s:setHeading(heading or 0)
     s:orderIdle()
-    RT.applyUpgrades(s, l.upgrades)
+    if not template then RT.applyUpgrades(s, l.upgrades) end
     s:setHull(s:getHullMax())
     pcall(function()
         local levels = {}
@@ -107,7 +132,7 @@ end
 -- ── Series ───────────────────────────────────────────────────────────────────
 -- The groups a series of `kind` fights (each a list of type names, with a label), or nil and why not.
 function SIM.groups(kind)
-    if kind == "singles" then
+    if kind == "singles" or kind == "mirror" then
         local out = {}
         for _, name in ipairs(ARENA.templates()) do
             -- Ships that move: no gun platforms (a hacking job's Defense platform)
@@ -154,21 +179,39 @@ function SIM.start(kind)
     if not groups then return nil, why end
     if #groups == 0 then return nil, "Nothing to fight." end
     local st = SIM.state
+    if st.shard then
+        local mine = {}
+        for i, g in ipairs(groups) do
+            if (i - 1) % st.shard[2] == st.shard[1] - 1 then mine[#mine + 1] = g end
+        end
+        groups = mine
+        if #groups == 0 then return nil, "Nothing in this shard." end
+    end
     st.queue, st.results, st.order, st.i = {}, {}, {}, 0
     st.series = st.series + 1
     st.kind = kind
     st.saved_roster = ARENA.state.roster
+    st.saved_trim = ARENA.state.trim
+    local dials = (TRIM and #st.dials > 0) and st.dials or {false}   -- false: the arena's own trim
     for _, g in ipairs(groups) do
-        local label = MATCH and MATCH.groupText(g) or table.concat(g, ", ")
-        if not st.results[label] then
-            st.results[label] = {n = 0, won = 0, lost = 0, timeout = 0, secs = 0, hull = 0, r = nil}
-            st.order[#st.order + 1] = label
+        local text = MATCH and MATCH.groupText(g) or table.concat(g, ", ")
+        for _, d in ipairs(dials) do
+            local D = d or nil
+            local label = text .. (D and string.format(" @ dial %.2f", D) or "")
+            if not st.results[label] then
+                st.results[label] = {n = 0, won = 0, lost = 0, timeout = 0, secs = 0, hull = 0, r = nil}
+                st.order[#st.order + 1] = label
+            end
+            for _ = 1, st.repeats do
+                st.queue[#st.queue + 1] = {group = g, label = label, dial = D,
+                                           twin = (kind == "mirror") and g[1] or nil}
+            end
         end
-        for _ = 1, st.repeats do st.queue[#st.queue + 1] = {group = g, label = label} end
     end
     st.phase, st.next_at = "gap", _now()
     ARENA.state.quiet, ARENA.state.source = true, "sim"
-    log(string.format("[SIM] series %d (%s, %s): %d fights", st.series, kind, st.loadout, #st.queue))
+    log(string.format("[SIM] series %d (%s, %s, dials %s): %d fights", st.series, kind, st.loadout,
+        SIM.dialsText(), #st.queue))
     return #st.queue
 end
 
@@ -183,12 +226,14 @@ function SIM.launch(entry)
     local st, a = SIM.state, ARENA.state
     _cleanup()
     local heading = math.random(0, 359)
-    st.ship = SIM.makeShip(SIM.HOME[1], SIM.HOME[2], heading)
+    st.ship = SIM.makeShip(SIM.HOME[1], SIM.HOME[2], heading, nil, nil, nil, entry.twin)
     a.side = {st.ship}
     ARENA.clearRoster()
     for _, name in ipairs(entry.group) do ARENA.add(name, 1) end
-    a.bout_info = {sim_series = st.series, sim_run = st.i, sim_loadout = st.loadout, sim_kind = st.kind,
-                   sim_pilot = st.pilot or "engine"}
+    if entry.dial and TRIM then a.trim = TRIM.dialSettings(entry.dial) end
+    a.bout_info = {sim_series = st.series, sim_run = st.i, sim_loadout = entry.twin and "twin" or st.loadout,
+                   sim_kind = st.kind, sim_pilot = st.pilot or "engine", sim_dial = entry.dial,
+                   sim_stand_in = entry.twin or "Light Freighter"}
     if st.pilot and PILOT then
         PILOT.take(st.ship, {skill = st.pilot, foes = function()
             local out = {}
@@ -268,6 +313,7 @@ function SIM.finish(stopped)
     _cleanup()
     ARENA.state.side, ARENA.state.quiet, ARENA.state.source, ARENA.state.bout_info = nil, nil, nil, nil
     ARENA.state.roster = st.saved_roster or {}
+    if st.saved_trim then ARENA.state.trim = st.saved_trim end
     st.phase = "idle"
     local text = SIM.summary(stopped)
     log("[SIM] " .. text:gsub("\n", " | "))
@@ -284,9 +330,10 @@ end
 function SIM.summary(stopped)
     local st = SIM.state
     local L = {string.format("=== SIM SERIES %d%s: %s, %s, flown by %s, %d fight(s) ===", st.series,
-        stopped and " (stopped)" or "", st.kind or "?", SIM.loadout().label, SIM.pilotLabel(),
-        math.max(0, math.min(st.i, #st.queue)))}
+        stopped and " (stopped)" or "", st.kind or "?", st.kind == "mirror" and "each type's twin" or SIM.loadout().label,
+        SIM.pilotLabel(), math.max(0, math.min(st.i, #st.queue)))}
     if ARENA.state.trim and TRIM then L[#L + 1] = "Trim: " .. TRIM.text(ARENA.state.trim) end
+    if TRIM then L[#L + 1] = "Dials: " .. SIM.dialsText() end
     for _, label in ipairs(st.order) do
         local r = st.results[label]
         if r.n > 0 then
@@ -317,6 +364,7 @@ function SIM.showGM(back)
     end
     addGMFunction("Loadout: " .. SIM.loadout().label, function() SIM.cycleLoadout(); SIM.showGM(back) end)
     if PILOT then addGMFunction("Flown by: " .. SIM.pilotLabel(), function() SIM.cyclePilot(); SIM.showGM(back) end) end
+    if TRIM then addGMFunction("Dials: " .. SIM.dialsText(), function() SIM.cycleDials(); SIM.showGM(back) end) end
     addGMFunction(string.format("Repeats - (%d)", st.repeats), function()
         st.repeats = math.max(1, st.repeats - 1); SIM.showGM(back)
     end)

@@ -7,11 +7,13 @@
 --   missile  missile agility (homing turn rate)     mdamage  missile damage (both set as each one launches)
 -- A lever's factor = overall x that lever x the mercy factor, kept within TRIM.MIN..TRIM.MAX. The two damage
 -- levers leave out overall (it already sets the fire rate and reload: both would square the damage a second).
+-- Beam range is never changed: it is plain to see on every station, and would tell the crews the enemies are
+-- being tuned (MATCH counts reach in its model instead).
 --
--- Reach (settings.reach, nil = as built): every enemy beam is scaled so the ship's longest one reaches that
--- share of the crews' longest beam (TRIM.apply's crew_reach). Below 1, a crew that keeps its distance (and can
--- match the enemy's speed) hits without being hit; above the enemy's own range, it closes the gap to "nearly".
--- Not touched by overall or mercy.
+-- The dial (TRIM.dialSettings(D), D from TRIM.DIAL_MIN to TRIM.DIAL_MAX, 1 = as built): one number for how hard
+-- a ship fights, set on the levers least plain to see: top speed, beam fire rate and tube reload by D;
+-- acceleration by the square root of D (it compounds over a distance); turn rate and missile agility by half
+-- of D's change (1.5 turns 1.25 times as fast). Beam and missile damage per hit are left alone.
 --
 -- Style "lively" (TRIM.LIVELY): more, smaller hits for the same damage a second: beams fire faster for less a
 -- shot, missiles turn harder for less a hit. Damage taken is steadier, and flying well (out of the arcs, away
@@ -38,22 +40,51 @@ TRIM.LEVERS = {
     {id = "missile", label = "Missile agility"},
     {id = "mdamage", label = "Missile damage"},
 }
-TRIM.REACH = {0.80, 0.85, 0.90, 0.95}   -- the choices for settings.reach (nil: as built)
 TRIM.LIVELY = {fire = 1.5, damage = 0.65, missile = 1.6, mdamage = 0.65}
 TRIM.MIN, TRIM.MAX = 0.5, 1.6
 TRIM.STEP = 0.05
 TRIM.MERCY = {{label = "Off", strength = 0}, {label = "Gentle", strength = 0.15}, {label = "Strong", strength = 0.30}}
 TRIM.MERCY_FROM, TRIM.MERCY_FULL = 0.10, 0.50
+TRIM.DIAL_MIN, TRIM.DIAL_MAX, TRIM.DIAL_STEP = 0.8, 1.5, 0.1
 
 TRIM._base = TRIM._base or {}   -- ship -> its own values (an entity is the same key however it is reached)
 
 function TRIM.settings()
-    return {overall = 1.0, lever = {}, mercy = 0, reach = nil}
+    return {overall = 1.0, lever = {}, mercy = 0}
+end
+
+local function _clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
+
+-- ── The dial ─────────────────────────────────────────────────────────────────
+-- Each lever's factor at dial D (see the top).
+function TRIM.dialFactors(D)
+    D = _clamp(tonumber(D) or 1, TRIM.DIAL_MIN, TRIM.DIAL_MAX)
+    local half = 1 + (D - 1) / 2
+    return {speed = D, fire = D, reload = D, accel = math.sqrt(D), turn = half, missile = half}
+end
+
+-- Settings for dial D (mercy off; settings.dial records it).
+function TRIM.dialSettings(D)
+    local s = TRIM.settings()
+    s.dial = math.floor(_clamp(tonumber(D) or 1, TRIM.DIAL_MIN, TRIM.DIAL_MAX) * 100 + 0.5) / 100
+    for id, v in pairs(TRIM.dialFactors(s.dial)) do
+        if math.abs(v - 1) > 1e-9 then s.lever[id] = v end
+    end
+    return s
+end
+
+-- The dial a step up or down from the settings' (as built counts as 1); new settings, mercy kept.
+function TRIM.nudgeDial(settings, step)
+    local d = math.floor(((settings.dial or 1) + step) * 100 + 0.5) / 100
+    local s = TRIM.dialSettings(d)
+    s.mercy = settings.mercy or 0
+    return s
 end
 
 -- The "lively" style on top of whatever else is set (or off again: those levers back to as built).
 function TRIM.setLively(settings, on)
     for id, v in pairs(TRIM.LIVELY) do settings.lever[id] = on and v or nil end
+    settings.dial = nil
     return on
 end
 
@@ -63,22 +94,6 @@ function TRIM.isLively(settings)
     end
     return true
 end
-
--- Reach: as built -> 0.80 -> ... -> 0.95 -> as built.
-function TRIM.cycleReach(settings)
-    if not settings.reach then settings.reach = TRIM.REACH[1]; return settings.reach end
-    for i, v in ipairs(TRIM.REACH) do
-        if math.abs(v - settings.reach) < 1e-9 then settings.reach = TRIM.REACH[i + 1]; return settings.reach end
-    end
-    settings.reach = nil
-    return nil
-end
-
-function TRIM.reachLabel(settings)
-    return settings.reach and string.format("%.0f%% of the crews'", settings.reach * 100) or "as built"
-end
-
-local function _clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
 
 TRIM.NOT_OVERALL = {damage = true, mdamage = true}
 
@@ -93,11 +108,13 @@ end
 function TRIM.nudge(settings, id, step)
     step = step or TRIM.STEP
     if id == nil or id == "overall" then
+        settings.dial = nil
         settings.overall = _clamp(math.floor(((settings.overall or 1) + step) * 100 + 0.5) / 100, TRIM.MIN, TRIM.MAX)
         return settings.overall
     end
     local v = _clamp(math.floor(((settings.lever[id] or 1) + step) * 100 + 0.5) / 100, TRIM.MIN, TRIM.MAX)
     if math.abs(v - 1) < 1e-9 then settings.lever[id] = nil else settings.lever[id] = v end   -- 1 is "as built"
+    settings.dial = nil   -- a lever set by hand: no longer a dial setting
     return v
 end
 
@@ -122,15 +139,18 @@ function TRIM.mercyFactor(settings, loss)
     return 1 - s * x
 end
 
--- "x1.10, turn 0.90, mercy Gentle", or "as built".
+-- "dial 1.20", "x1.10, turn 0.90, mercy Gentle", or "as built".
 function TRIM.text(settings)
     local parts = {}
-    if math.abs((settings.overall or 1) - 1) > 1e-9 then parts[#parts + 1] = string.format("x%.2f", settings.overall) end
-    for _, l in ipairs(TRIM.LEVERS) do
-        local v = settings.lever[l.id]
-        if v then parts[#parts + 1] = string.format("%s %.2f", l.id, v) end
+    if settings.dial then
+        if math.abs(settings.dial - 1) > 1e-9 then parts[#parts + 1] = string.format("dial %.2f", settings.dial) end
+    else
+        if math.abs((settings.overall or 1) - 1) > 1e-9 then parts[#parts + 1] = string.format("x%.2f", settings.overall) end
+        for _, l in ipairs(TRIM.LEVERS) do
+            local v = settings.lever[l.id]
+            if v then parts[#parts + 1] = string.format("%s %.2f", l.id, v) end
+        end
     end
-    if settings.reach then parts[#parts + 1] = string.format("reach %.2f", settings.reach) end
     if (settings.mercy or 0) > 0 then parts[#parts + 1] = "mercy " .. TRIM.mercyLabel(settings) end
     return #parts > 0 and table.concat(parts, ", ") or "as built"
 end
@@ -143,7 +163,7 @@ function TRIM.fields(settings, out)
         if settings.lever[l.id] then out["trim_" .. l.id] = settings.lever[l.id] end
     end
     out.trim_mercy = settings.mercy or 0
-    if settings.reach then out.trim_reach = settings.reach end
+    out.trim_dial = settings.dial
     return out
 end
 
@@ -172,9 +192,8 @@ function TRIM.capture(ship)
     return b
 end
 
--- Set a ship's levers from its own values. `mercy` defaults to 1; `crew_reach` (world units, the crews'
--- longest beam) is needed for settings.reach.
-function TRIM.apply(ship, settings, mercy, crew_reach)
+-- Set a ship's levers from its own values. `mercy` defaults to 1. Beam range and arc stay as built.
+function TRIM.apply(ship, settings, mercy)
     local b = TRIM.capture(ship)
     if not b then return false end
     local function f(id) return TRIM.factor(settings, id, mercy) end
@@ -187,15 +206,9 @@ function TRIM.apply(ship, settings, mercy, crew_reach)
             if c then c.boost_speed, c.strafe_speed = b.boost * f("boost"), (b.strafe or 0) * f("boost") end
         end)
     end
-    local reach_k = 1
-    if settings.reach and crew_reach and crew_reach > 0 then
-        local own = 0
-        for _, bm in pairs(b.beams) do own = math.max(own, bm.range) end
-        if own > 0 then reach_k = settings.reach * crew_reach / own end
-    end
     for i, bm in pairs(b.beams) do
         pcall(function()
-            ship:setBeamWeapon(i, bm.arc, bm.dir, bm.range * reach_k, bm.cycle / f("fire"), bm.damage * f("damage"))
+            ship:setBeamWeapon(i, bm.arc, bm.dir, bm.range, bm.cycle / f("fire"), bm.damage * f("damage"))
         end)
     end
     for i, t in pairs(b.tubes) do pcall(function() ship:setTubeLoadTime(i, t / f("reload")) end) end

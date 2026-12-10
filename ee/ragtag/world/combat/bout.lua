@@ -189,7 +189,15 @@ end
 local function _sampleShip(t, dt, b)
     local p = t.ship
     t.damaged_now = false
-    if not RT.valid(p) then t.destroyed = true; return end
+    if not RT.valid(p) then
+        -- Destroyed since the last look: whatever hull it still had then was lost too.
+        if not t.destroyed then
+            t.hull_lost = t.hull_lost + math.max(0, t.last_hull)
+            t.last_hull, t.min_hull_pct = 0, 0
+        end
+        t.destroyed = true
+        return
+    end
     local h = p:getHull()
     if h < t.last_hull then t.hull_lost = t.hull_lost + (t.last_hull - h); b.contact = true; t.damaged_now = true end
     t.last_hull = h
@@ -429,6 +437,12 @@ function BOUT.mobilityFields(row, t, b)
     if t.firing_secs > 0 then row.realized_my_dps = _r2(b.dealt / t.firing_secs) end
     if dps_model > 0 then row.enemy_dps_model = _r2(dps_model) end
     if t.dps_model then row.my_dps_model = _r2(t.dps_model) end
+    -- Realized against predicted: damage landed a second of contact (from the first hit on) over the model's
+    -- damage a second. Below 1, flying (agility, reach, aim, dodging) kept the numbers from landing.
+    if fs > 0 then
+        if dps_model > 0 then row.land_ratio_enemy = _r2((t.hull_lost + t.shield_damage) / fs / dps_model) end
+        if (t.dps_model or 0) > 0 then row.land_ratio_me = _r2(b.dealt / fs / t.dps_model) end
+    end
 end
 
 -- The fight is over: one row per player ship, saved. outcome: "won", "lost" or "stopped" (the GM ended

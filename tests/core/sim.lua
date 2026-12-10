@@ -2,7 +2,8 @@
 -- upgrades and full racks), a roster series of two short fights run one after another far from the player
 -- ships, each logged by BOUT with source "sim", a fight that runs out of time logged as "timeout", the summary,
 -- the arena handed back (roster restored, the player ships its side again), the spread series' groups in R
--- order, and the GM screen.
+-- order, a mirror series (a ship type against its twin) at two difficulty dials with the GM's trim handed back,
+-- the lab driver tools/combat_lab.py runs (LAB: rows printed, DONE), and the GM screen.
 --
 -- Not covered: who wins (the AI flies as it flies); fights are cut short (SIM.MAX_SECS) to keep the test quick.
 
@@ -118,6 +119,73 @@ T.step("logged as piloted", function()
     SIM.MAX_SECS, SIM.GAP_SECS = saved.max, saved.gap
 end)
 
+-- A mirror match at two dials: the first ship type only (a shard of one), against its twin.
+T.step("a mirror series at two dials", function()
+    SIM.MAX_SECS, SIM.GAP_SECS = 5, 0.5
+    SIM.state.repeats = 1
+    SIM.state.dials = {1.0, 1.5}
+    SIM.state.shard = {1, 1000}
+    ARENA.state.trim = TRIM.settings()
+    ARENA.state.trim.overall = 0.9   -- the GM's own trim: put back after the series
+    local n, why = SIM.start("mirror")
+    T.eq("mirror: two fights (one type, two dials)", n, 2, why)
+end)
+T.waitFor("mirror: the first fight under way", function()
+    ARENA.tick(T.now()); SIM.tick(T.now())
+    return SIM.state.phase == "fighting"
+end, 5)
+T.step("mirror: the twin and the dial", function()
+    local first = SIM.groups("mirror")[1][1]
+    local ok, tn = pcall(function() return SIM.state.ship:getTypeName() end)
+    T.eq("mirror: the stand-in is the enemy's twin", ok and tn, first)
+    T.eq("mirror: the enemies at the first dial", ARENA.state.trim.dial, 1.0)
+end)
+T.waitFor("mirror series done", function()
+    ARENA.tick(T.now()); SIM.tick(T.now())
+    return not SIM.running()
+end, 30)
+T.step("mirror: logged per dial, the trim handed back", function()
+    local rows, dials = {}, {}
+    for _, r in ipairs(BOUT.rows()) do
+        if r.sim_kind == "mirror" then rows[#rows + 1] = r; dials[#dials + 1] = tostring(r.sim_dial) end
+    end
+    T.eq("mirror: two rows", #rows, 2)
+    T.eq("mirror: one at each dial", table.concat(dials, ","), "1.0,1.5")
+    T.check("mirror: the stand-in named in the row", rows[1] and rows[1].sim_stand_in == rows[1].enemy_types,
+        rows[1] and tostring(rows[1].sim_stand_in))
+    T.eq("mirror: the dial in the trim fields", rows[2] and rows[2].trim_dial, 1.5)
+    T.check("mirror: even on paper at dial 1", rows[1] and math.abs((rows[1].predicted_r or 0) - 1) < 0.01,
+        rows[1] and tostring(rows[1].predicted_r))
+    T.check("mirror: harder at dial 1.5", rows[2] and (rows[2].predicted_r or 9) < 1, rows[2] and tostring(rows[2].predicted_r))
+    T.check("summary: per dial", SIM.summary():find("@ dial 1.50", 1, true) ~= nil, SIM.summary())
+    T.eq("the GM's trim back", ARENA.state.trim.overall, 0.9)
+    SIM.state.dials, SIM.state.shard, SIM.state.repeats = {}, nil, 2
+    ARENA.state.trim = TRIM.settings()
+    SIM.MAX_SECS, SIM.GAP_SECS = saved.max, saved.gap
+end)
+
+-- The lab driver (tools/combat_lab.py): a series from a config, every row printed, DONE at the end.
+T.step("the lab driver", function()
+    require("ragtag/experiments/arena/lab.lua")
+    SIM.MAX_SECS = 4
+    local ok = LAB.run({kind = "mirror", repeats = 1, dials = {1.0}, shard = {1, 1000}, max_secs = 4})
+    T.check("lab: started", ok and SIM.running())
+    T.eq("lab: its own log key", BOUT.LOG_KEY, "ragtag.fightlog.lab")
+end)
+T.waitFor("lab: done", function()
+    ARENA.tick(T.now()); SIM.tick(T.now()); LAB.tick()
+    return not LAB.active
+end, 20)
+T.step("lab: rows printed", function()
+    T.eq("lab: every row printed", LAB.printed, #BOUT.rows())
+    T.eq("lab: one fight", #BOUT.rows(), 1)
+    BOUT.clearLog()
+    BOUT.LOG_KEY = "ragtag.fightlog.test"
+    BOUT._log = nil
+    SIM.state.dials, SIM.state.shard, SIM.state.repeats = {}, nil, 2
+    SIM.MAX_SECS, SIM.GAP_SECS = saved.max, saved.gap
+end)
+
 T.step("the singles leave out ships that cannot move", function()
     local groups = SIM.groups("singles")
     local names = {}
@@ -152,7 +220,8 @@ T.step("the GM screen", function()
         T.eq("gm: loadout cycles", SIM.state.loadout, "stock")
         press("Repeats + (2)")
         T.eq("gm: repeats", SIM.state.repeats, 3)
-        press("Run: " .. SIM.KINDS[2].label)
+        T.check("gm: the dials", has("Dials: the arena's trim"))
+        press("Run: The arena's roster")
         T.check("gm: running", SIM.running())
         T.check("gm: the arena shows only the series", has("Sim series: 0/3 (stop...)") and not has("START COMBAT"))
         press("Sim series: 0/3 (stop...)")

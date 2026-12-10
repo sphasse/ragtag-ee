@@ -1,20 +1,27 @@
 -- ee/ragtag/world/combat/match.lua
--- MATCH: how hard a fight should be, as a race. Each side's effective hit points (hull plus shields)
--- and damage a second give the time each needs to destroy the other:
---   T_crews  = enemy EHP / (crew DPS x r)        r: the crews' skill rating (1 = plays as the numbers say)
---   T_enemy  = crew EHP / (enemy DPS x f_type)   f_type: a measured per-type correction (MATCH.TYPE_FACTOR)
---   R        = T_enemy / T_crews                 above 1 favours the crews
--- Range: an enemy the crews out-reach with their beams gets fewer of its own beam shots in (the crews hit
--- it on the way in and can back off): its beam DPS counts at MATCH.KITE, or MATCH.KITE_FAST when it is
--- much faster than the crews (it closes before the reach tells). Missiles are not affected.
+-- MATCH: how hard a fight should be, as a race. Each ship has three numbers: defense (effective hit points:
+-- hull + 1.25 x shields), offense (damage a second: beams and missiles) and agility (turn rate, top speed and
+-- acceleration). The crews take the enemies on one at a time; for each enemy ship i:
+--   a_i      = the crews' agility relative to that ship's (MATCH.agility; 1 = as agile)
+--   t_i      = EHP_i / (crew DPS x r x a_i^(K/2))      r: the crews' skill rating (1 = plays as the numbers say)
+--   enemy DPS counts as DPS_i x f_type x a_i^(-K/2)     f_type: a measured per-type correction (MATCH.TYPE_FACTOR)
+--   T_crews  = the sum of t_i;  T_enemy = crew EHP / the sum of the enemies' DPS
+--   R        = T_enemy / T_crews                        above 1 favours the crews; a ship against its twin is 1
+-- Agility multiplies both sides of the exchange: the nimbler side lands more and takes less.
+-- Reach (MATCH.reachLoss): the side whose beams reach further keeps the other at the edge, so the out-ranged
+-- side's beam damage counts for less. Relative, from stock ranges (each side's damage-weighted beam range), and
+-- tapering: 1.25 times the reach costs the other side about a third of its beam damage, 1.5 times not much
+-- more, never more than MATCH.REACH_CAP; a faster out-ranged side closes, so the loss shrinks by the speed
+-- ratio. Missiles are not affected.
 -- MATCH.offer builds every group of 1-4 ships from a list of types and picks one near each target R:
--- easy, a good match and hard. The targets and type factors are first guesses, to be fitted from the
--- fight log (BOUT, tools/fight_stats.py). Loaded by the Combat world plugin (world/combat.lua) and the Combat Arena, not by core.
--- Test: tests/core/bout.lua.
+-- easy, a good match and hard. MATCH.dialFor finds the difficulty dial (TRIM.dialFactors) that puts a group on
+-- a target R. Weights, K and the reach curve are first guesses, to be fitted from the fight log (BOUT,
+-- tools/fight_stats.py, tools/combat_lab.py). Loaded by the Combat world plugin (world/combat.lua) and the
+-- Combat Arena, not by core. Test: tests/core/bout.lua.
 
 MATCH = MATCH or {}
 
-MATCH.SHIELD_WEIGHT = 1.2     -- shields regenerate: a point of shield is worth a little more than hull
+MATCH.SHIELD_WEIGHT = 1.25    -- shields regenerate: a point of shield is worth a little more than hull
 MATCH.FIGHT_SECS    = 90      -- missiles: a ship's whole stock is spread over a fight about this long
 MATCH.MAX_GROUP     = 4
 MATCH.TARGETS = {             -- target R for each slot, and the order they are offered in
@@ -29,12 +36,18 @@ MATCH.MISSILE_DAMAGE = {Homing = 35, HVLI = 10, Nuke = 160, Mine = 160, EMP = 80
 -- Measured per type: how much harder (above 1) or softer a type fights than its numbers. 1 until the
 -- fight log says otherwise.
 MATCH.TYPE_FACTOR = {}
--- Out-reached enemies (see the top). First guesses, from the first Pit fights (2026-11-27: a ship with heavy
--- emitters, 1.4-1.6U beams, won a "hard" bout against four short-beamed ships without losing hull).
-MATCH.KITE        = 0.6     -- an out-reached enemy's beam DPS counts at this
-MATCH.KITE_FAST   = 0.85    -- ... or this, when it is MATCH.FAST_RATIO times the crews' speed or more
-MATCH.FAST_RATIO  = 1.3
-MATCH.KITE_MARGIN = 150     -- world units: the crews' reach must beat the enemy's by this much
+-- Agility (see the top): each ratio's weight in a ship's agility, and K, how much agility counts in the
+-- exchange (split evenly between landing hits and taking them). Each ratio is held within 1/AGILITY_CLAMP ..
+-- AGILITY_CLAMP (a ship that cannot move at all is not infinitely clumsy). First guesses (2026-12-10).
+MATCH.AGILITY_W     = {turn = 0.4, speed = 0.4, accel = 0.2}
+MATCH.AGILITY_K     = 0.5
+MATCH.AGILITY_CLAMP = 4
+-- Reach (see the top): the out-ranged side loses REACH_CAP x (1 - e^(-(q - 1) / REACH_SCALE)) of its beam
+-- damage at a reach ratio q: about 32% at 1.25, 43% at 1.5, near the cap by 2. First guesses, from the first
+-- Pit fights (2026-11-27: a ship with heavy emitters, 1.4-1.6U beams, won a "hard" bout against four
+-- short-beamed ships without losing hull).
+MATCH.REACH_CAP   = 0.5
+MATCH.REACH_SCALE = 0.25
 -- A ship flown by PILOT (ee/ragtag/world/combat/pilot.lua) fights above its numbers: its damage a second counts this many
 -- times. First guesses (2026-11-30): one solo crew's duels, rated 2 / 3 / 4, would put them at about 1.0 / 2.5 /
 -- 5.4 for R to land on the easy / match / hard targets; set lower as the pilots' missiles were reined in after.
@@ -42,12 +55,15 @@ MATCH.KITE_MARGIN = 150     -- world units: the crews' reach must beat the enemy
 MATCH.PILOT_FACTOR = {rookie = 0.8, veteran = 2.0, ace = 4.0}
 
 -- ── One ship's numbers ───────────────────────────────────────────────────────
--- {ehp, dps, beam_dps, reach, speed}: effective hit points; damage a second (beams, plus missiles: as fast
--- as the tubes load, but no more than the stock spread over MATCH.FIGHT_SECS), and the beams' part of it;
--- the longest beam's range and the impulse speed (world units). missile_mult (default 1) scales the missiles'
--- damage (TRIM's mdamage lever is set on each missile in flight, so the ship cannot show it).
+-- {ehp, dps, beam_dps, reach, reach_w, speed, turn, accel, missile_rate, missile_cap, missile_mult}:
+-- effective hit points; damage a second (beams, plus missiles: as fast as the tubes load (missile_rate), but
+-- no more than the stock spread over MATCH.FIGHT_SECS (missile_cap)), and the beams' part of it; the longest
+-- beam's range and the beams' range weighted by their damage (a long sniper beam beside short main guns counts
+-- for little), in world units; impulse speed, turn rate (degrees a second) and acceleration. missile_mult
+-- (default 1) scales the missiles' damage (TRIM's mdamage lever is set on each missile in flight, so the ship
+-- cannot show it).
 function MATCH.power(s, missile_mult)
-    local ehp, dps, reach = s:getHullMax() or 0, 0, 0
+    local ehp, dps, reach, reach_sum = s:getHullMax() or 0, 0, 0, 0
     pcall(function()
         for i = 0, (s:getShieldCount() or 0) - 1 do ehp = ehp + MATCH.SHIELD_WEIGHT * (s:getShieldMax(i) or 0) end
     end)
@@ -55,20 +71,24 @@ function MATCH.power(s, missile_mult)
         local r = s:getBeamWeaponRange(i)
         if r and r > 0 then
             local cyc = s:getBeamWeaponCycleTime(i)
-            if cyc and cyc > 0 then dps = dps + (s:getBeamWeaponDamage(i) or 0) / cyc end
+            if cyc and cyc > 0 then
+                local d = (s:getBeamWeaponDamage(i) or 0) / cyc
+                dps, reach_sum = dps + d, reach_sum + d * r
+            end
             reach = math.max(reach, r)
         end
     end
     local beam_dps = dps
+    local reach_w = beam_dps > 0 and reach_sum / beam_dps or reach
+    local rate, cap = 0, 0
     local tubes = s:getWeaponTubeCount() or 0
     if tubes > 0 then
-        local stock, best, count = 0, 0, 0
+        local stock, count = 0, 0
         for w, dmg in pairs(MATCH.MISSILE_DAMAGE) do
             local ok, n = pcall(function() return s:getWeaponStorage(w) end)
             n = ok and n or 0
             if n > 0 then
                 stock = stock + n * dmg
-                best = math.max(best, dmg)
                 count = count + n
             end
         end
@@ -78,13 +98,17 @@ function MATCH.power(s, missile_mult)
                 local ok, t = pcall(function() return s:getTubeLoadTime(i) end)
                 load = load + ((ok and t and t > 0) and t or 10)
             end
-            local per_shot = stock / count
-            local rate = tubes * per_shot / (load / tubes)
-            dps = dps + math.min(rate, stock / MATCH.FIGHT_SECS) * (missile_mult or 1)
+            rate = tubes * (stock / count) / (load / tubes)
+            cap = stock / MATCH.FIGHT_SECS
+            dps = dps + math.min(rate, cap) * (missile_mult or 1)
         end
     end
-    local okv, speed = pcall(function() return s:getImpulseMaxSpeed() end)
-    return {ehp = ehp, dps = dps, beam_dps = beam_dps, reach = reach, speed = okv and speed or 0}
+    local speed, turn, accel = 0, 0, 0
+    pcall(function() speed = (s:getImpulseMaxSpeed()) or 0 end)
+    pcall(function() turn = s:getRotationMaxSpeed() or 0 end)
+    pcall(function() accel = (s:getAcceleration()) or 0 end)
+    return {ehp = ehp, dps = dps, beam_dps = beam_dps, reach = reach, reach_w = reach_w, speed = speed, turn = turn,
+            accel = accel, missile_rate = rate, missile_cap = cap, missile_mult = missile_mult or 1}
 end
 
 -- A type's numbers, measured once on a ship spawned out of the way (cached).
@@ -99,31 +123,74 @@ function MATCH.typePower(name)
         s:destroy()
         return pw
     end)
-    c = ok and res or {ehp = 1, dps = 0, beam_dps = 0, reach = 0, speed = 0}
+    c = ok and res or {ehp = 1, dps = 0, beam_dps = 0, reach = 0, reach_w = 0, speed = 0, turn = 0, accel = 0,
+                       missile_rate = 0, missile_cap = 0, missile_mult = 1}
     MATCH._type_cache[name] = c
     return c
 end
 
--- The crews' side: every live player ship given (default: all). Reach and speed are the shortest and the
--- slowest of them (a group can only kite as well as its weakest ship).
+-- The crews' side: every live player ship given (default: all). Reach, speed, turn and acceleration are the
+-- shortest and the slowest of them (a group can only kite and dodge as well as its weakest ship).
 function MATCH.crewPower(ships)
-    local ehp, dps, reach, speed, n = 0, 0, math.huge, math.huge, 0
+    local c = {ehp = 0, dps = 0, beam_dps = 0, reach = math.huge, reach_w = math.huge, speed = math.huge,
+               turn = math.huge, accel = math.huge}
+    local n = 0
     for _, p in ipairs(ships or RT.players) do
         if RT.valid(p) then
             local pw = MATCH.power(p)
-            ehp, dps, n = ehp + pw.ehp, dps + pw.dps, n + 1
-            reach, speed = math.min(reach, pw.reach), math.min(speed, pw.speed)
+            n = n + 1
+            c.ehp, c.dps, c.beam_dps = c.ehp + pw.ehp, c.dps + pw.dps, c.beam_dps + pw.beam_dps
+            for _, k in ipairs({"reach", "reach_w", "speed", "turn", "accel"}) do c[k] = math.min(c[k], pw[k]) end
         end
     end
-    if n == 0 then reach, speed = 0, 0 end
-    return {ehp = ehp, dps = dps, reach = reach, speed = speed}
+    if n == 0 then c.reach, c.reach_w, c.speed, c.turn, c.accel = 0, 0, 0, 0, 0 end
+    return c
 end
 
--- How much of an enemy type's beam fire lands on the crews (1, MATCH.KITE or MATCH.KITE_FAST).
-function MATCH.kiteFactor(crew, pw)
-    if (crew.reach or 0) < (pw.reach or 0) + MATCH.KITE_MARGIN or (pw.beam_dps or 0) <= 0 then return 1 end
-    if (crew.speed or 0) > 0 and (pw.speed or 0) >= MATCH.FAST_RATIO * crew.speed then return MATCH.KITE_FAST end
-    return MATCH.KITE
+-- ── Agility and reach ────────────────────────────────────────────────────────
+-- a's agility relative to b's (two power tables): the product of each ratio (turn, speed, accel) to its weight
+-- (MATCH.AGILITY_W), each held within 1/AGILITY_CLAMP .. AGILITY_CLAMP. A number either side lacks counts as 1.
+function MATCH.agility(a, b)
+    local C, x = MATCH.AGILITY_CLAMP, 1
+    for k, w in pairs(MATCH.AGILITY_W) do
+        local va, vb = a[k], b[k]
+        local q = 1
+        if va and vb then
+            if va <= 0 and vb <= 0 then q = 1
+            elseif vb <= 0 then q = C
+            elseif va <= 0 then q = 1 / C
+            else q = math.max(1 / C, math.min(C, va / vb)) end
+        end
+        x = x * q ^ w
+    end
+    return x
+end
+
+-- The share of its beam damage the out-ranged side loses (0 .. MATCH.REACH_CAP): `long` and `short` are the
+-- two sides' reach (world units), `speed_long` and `speed_short` their speeds. Nothing is lost when either side
+-- has no beams.
+function MATCH.reachLoss(long, short, speed_long, speed_short)
+    if not (long and short) or long <= 0 or short <= 0 or long <= short then return 0 end
+    local loss = MATCH.REACH_CAP * (1 - math.exp(-(long / short - 1) / MATCH.REACH_SCALE))
+    if (speed_short or 0) > 0 then loss = loss * math.min(1, (speed_long or 0) / speed_short) end
+    return loss
+end
+
+-- One enemy ship against the crews: the crews' damage a second that lands on it, and its own that lands on
+-- them (before r, the type factor and the pilot factor). Both sides' beams are cut by reach, both by agility.
+function MATCH.exchange(crew, pw)
+    local k2 = MATCH.AGILITY_K / 2
+    local ag = MATCH.agility(crew, pw)
+    local crew_beam = crew.beam_dps or crew.dps or 0
+    local crew_miss = (crew.dps or 0) - crew_beam
+    local en_beam = pw.beam_dps or pw.dps or 0
+    local en_miss = (pw.dps or 0) - en_beam
+    local cr, er = crew.reach_w or crew.reach or 0, pw.reach_w or pw.reach or 0
+    if en_beam > 0 and crew_beam > 0 then
+        if cr > er then en_beam = en_beam * (1 - MATCH.reachLoss(cr, er, crew.speed, pw.speed))
+        elseif er > cr then crew_beam = crew_beam * (1 - MATCH.reachLoss(er, cr, pw.speed, crew.speed)) end
+    end
+    return (crew_beam + crew_miss) * ag ^ k2, (en_beam + en_miss) * ag ^ (-k2), ag
 end
 
 -- R for a group (a list of type names) against the crews' power, with skill rating r (default 1).
@@ -136,18 +203,56 @@ end
 -- The same for ships as they are ({{power = MATCH.power(ship), name = type name, factor = pilot factor}, ...}):
 -- a spawned, trimmed group.
 function MATCH.ratioPowers(crew, powers, r)
-    local ehp, dps = 0, 0
+    if (crew.dps or 0) <= 0 or #powers == 0 then return 0 end
+    local t_crews, dps = 0, 0
     for _, e in ipairs(powers) do
         local pw = e.power
-        ehp = ehp + pw.ehp
-        local beam = (pw.beam_dps or pw.dps) * MATCH.kiteFactor(crew, pw)
-        dps = dps + (beam + (pw.dps - (pw.beam_dps or pw.dps))) * (MATCH.TYPE_FACTOR[e.name] or 1) * (e.factor or 1)
+        local mine, theirs = MATCH.exchange(crew, pw)
+        mine = mine * (r or 1)
+        if mine <= 0 then return 0 end   -- the crews cannot hurt it (out-ranged and nothing else)
+        t_crews = t_crews + (pw.ehp or 0) / mine
+        dps = dps + theirs * (MATCH.TYPE_FACTOR[e.name] or 1) * (e.factor or 1)
     end
-    if crew.dps <= 0 or ehp <= 0 then return 0 end
+    if t_crews <= 0 then return 0 end
     if dps <= 0 then return math.huge end
-    local t_crews = ehp / (crew.dps * (r or 1))
     local t_enemy = crew.ehp / dps
     return t_enemy / t_crews, t_crews, t_enemy
+end
+
+-- ── The difficulty dial ──────────────────────────────────────────────────────
+-- A type's numbers as they would be at dial D (TRIM.dialFactors: faster, nimbler, quicker to fire and reload).
+function MATCH.dialPower(pw, D)
+    if not (TRIM and TRIM.dialFactors) then return pw end
+    local f = TRIM.dialFactors(D)
+    local beam = (pw.beam_dps or 0) * f.fire
+    local miss = math.min((pw.missile_rate or 0) * f.reload, pw.missile_cap or 0) * (pw.missile_mult or 1)
+    local out = {}
+    for k, v in pairs(pw) do out[k] = v end
+    out.beam_dps, out.dps = beam, beam + miss
+    out.missile_rate = (pw.missile_rate or 0) * f.reload
+    out.speed, out.accel, out.turn = (pw.speed or 0) * f.speed, (pw.accel or 0) * f.accel, (pw.turn or 0) * f.turn
+    return out
+end
+
+-- The dial (TRIM.DIAL_MIN .. TRIM.DIAL_MAX) that puts a group (type names) nearest a target R against the crews
+-- (MATCH.crewPower), and the R it gives. Harder dials give lower R, so it is found by halving the interval.
+-- Without TRIM: 1 and the group's own R.
+function MATCH.dialFor(crew, group, target, r)
+    local function R(D)
+        local powers = {}
+        for i, name in ipairs(group) do powers[i] = {power = MATCH.dialPower(MATCH.typePower(name), D), name = name} end
+        return (MATCH.ratioPowers(crew, powers, r))
+    end
+    if not (TRIM and TRIM.dialFactors) then return 1, R(1) end
+    local lo, hi = TRIM.DIAL_MIN, TRIM.DIAL_MAX
+    if R(lo) <= target then return lo, R(lo) end
+    if R(hi) >= target then return hi, R(hi) end
+    for _ = 1, 24 do
+        local mid = (lo + hi) / 2
+        if R(mid) > target then lo = mid else hi = mid end
+    end
+    local D = math.floor((lo + hi) / 2 * 100 + 0.5) / 100
+    return D, R(D)
 end
 
 -- Every group of 1..MATCH.MAX_GROUP ships from `types` (repeats allowed, order ignored).

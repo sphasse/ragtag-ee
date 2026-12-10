@@ -174,7 +174,6 @@ function ARENA.spawn()
     local lead = st.side and _players()[1] or RT.player
     local heading = RT.valid(lead) and lead:getHeading() or 0
     local crew = MATCH and MATCH.crewPower(_players()) or nil
-    st.crew_reach = crew and crew.reach or nil
     local a = math.rad(heading - 90)
     local fx, fy = math.cos(a), math.sin(a)   -- ahead
     local sx, sy = -fy, fx                    -- across
@@ -199,7 +198,7 @@ end
 function ARENA._spawned(list, roster_text, slot, crew)
     local st = ARENA.state
     for _, e in ipairs(st.enemies) do
-        if TRIM and st.trim then TRIM.capture(e.ship); TRIM.apply(e.ship, st.trim, 1, st.crew_reach) end
+        if TRIM and st.trim then TRIM.capture(e.ship); TRIM.apply(e.ship, st.trim, 1) end
     end
     st.phase, st.spawned_at, st.started_at, st.ended_at, st.result = "frozen", _now(), nil, nil, nil
     st.mercy, st.mercy_min = 1, 1
@@ -207,8 +206,8 @@ function ARENA._spawned(list, roster_text, slot, crew)
     st.spawn_faction = st.faction
     st.roster_text = roster_text
     st.spawn_slot = slot
-    -- R as built (the ship types' numbers), and as they spawned: the trim's beam damage, fire rate, reach and
-    -- reload, and its missile damage (agility and mobility are not in the model).
+    -- R as built (the ship types' numbers), and as they spawned: the trim's beam damage, fire rate, reload,
+    -- speed, turn and acceleration (read off the ships), and its missile damage.
     st.bout_info_duel = nil
     st.predicted_r_built = crew and MATCH.ratio(crew, list, st.skill_r) or nil
     if crew then
@@ -236,9 +235,8 @@ function ARENA.spawnDuel()
     local lead = st.side and _players()[1] or RT.player
     local heading = RT.valid(lead) and lead:getHeading() or 0
     local crew = MATCH and MATCH.crewPower(_players()) or nil
-    st.crew_reach = crew and crew.reach or nil
     local a = math.rad(heading - 90)
-    local d = st.dist_u * U
+    local d =st.dist_u * U
     local skill, l = PILOT.skill(st.duel.skill), SIM.loadout(st.duel.loadout)
     local s = SIM.makeShip(cx + math.cos(a) * d, cy + math.sin(a) * d, (heading + 180) % 360, l.id, st.faction,
         "Duelist " .. skill.label)
@@ -374,7 +372,7 @@ function ARENA.applyTrim()
     if not (TRIM and st.trim) then return 0 end
     local n = 0
     for _, e in ipairs(st.enemies) do
-        if RT.valid(e.ship) and TRIM.apply(e.ship, st.trim, st.mercy or 1, st.crew_reach) then n = n + 1 end
+        if RT.valid(e.ship) and TRIM.apply(e.ship, st.trim, st.mercy or 1) then n = n + 1 end
     end
     return n
 end
@@ -709,6 +707,12 @@ showTrim = function()
     clearGMFunctions()
     local tr = ARENA.state.trim
     addGMFunction("← Arena", showArena)
+    addGMFunction(string.format("Dial - (%.2f)", tr.dial or 1), function()
+        ARENA.state.trim = TRIM.nudgeDial(tr, -TRIM.DIAL_STEP); ARENA.applyTrim(); showTrim()
+    end)
+    addGMFunction(string.format("Dial + (%.2f)", tr.dial or 1), function()
+        ARENA.state.trim = TRIM.nudgeDial(tr, TRIM.DIAL_STEP); ARENA.applyTrim(); showTrim()
+    end)
     addGMFunction(string.format("Overall - (x%.2f)", tr.overall), function() TRIM.nudge(tr, "overall", -TRIM.STEP); ARENA.applyTrim(); showTrim() end)
     addGMFunction(string.format("Overall + (x%.2f)", tr.overall), function() TRIM.nudge(tr, "overall", TRIM.STEP); ARENA.applyTrim(); showTrim() end)
     addGMFunction("Mercy as hull drops: " .. TRIM.mercyLabel(tr), function() TRIM.cycleMercy(tr); showTrim() end)
@@ -718,7 +722,6 @@ showTrim = function()
         ARENA.applyTrim()
         showTrim()
     end)
-    addGMFunction("Reach: " .. TRIM.reachLabel(tr), function() TRIM.cycleReach(tr); ARENA.applyTrim(); showTrim() end)
     for _, l in ipairs(TRIM.LEVERS) do
         local id, label = l.id, l.label
         addGMFunction(string.format("%s: x%.2f", label, tr.lever[id] or 1), function() showLever(id, label) end)

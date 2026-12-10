@@ -15,3 +15,5 @@ Thumbs.db
 .idea/
 dist/
 tools/portraits/originals/
+# tools/combat_lab.py's saved runs
+lab_runs/

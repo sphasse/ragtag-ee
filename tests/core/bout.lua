@@ -28,7 +28,11 @@ T.step("MATCH: one ship's numbers", function()
     local pw = MATCH.power(A)
     local shields = 0
     for i = 0, A:getShieldCount() - 1 do shields = shields + A:getShieldMax(i) end
-    T.eq("power: EHP = hull + 1.2 x shields", math.floor(pw.ehp + 0.5), math.floor(A:getHullMax() + 1.2 * shields + 0.5))
+    T.eq("power: EHP = hull + 1.25 x shields", math.floor(pw.ehp + 0.5), math.floor(A:getHullMax() + 1.25 * shields + 0.5))
+    T.check("power: agility numbers", pw.turn > 0 and pw.accel > 0 and pw.speed > 0,
+        string.format("turn %.0f, accel %.0f, speed %.0f", pw.turn, pw.accel, pw.speed))
+    T.check("power: damage-weighted reach within the longest beam", pw.reach_w > 0 and pw.reach_w <= pw.reach + 1e-6,
+        string.format("%.0f / %.0f", pw.reach_w, pw.reach))
     T.check("power: damage a second", pw.dps > 0, pw.dps)
     local adder = MATCH.typePower("Adder MK5")
     T.check("type: Adder MK5 measured", adder.ehp > 0 and adder.dps > 0, string.format("%.0f / %.1f", adder.ehp, adder.dps))
@@ -42,16 +46,32 @@ T.step("MATCH: one ship's numbers", function()
     T.check("ratio: a type that fights above its numbers is harder", MATCH.ratio(crew, {"Adder MK5"}) < r1)
     MATCH.TYPE_FACTOR["Adder MK5"] = nil
     T.eq("groups: 1-4 ships from two types", #MATCH.groups({"A", "B"}), 2 + 3 + 4 + 5)
-    -- Range: an enemy the crew out-reaches lands fewer of its beam shots (less so when much faster).
-    T.check("power: reach and speed", pw.reach > 0 and pw.speed > 0, string.format("%.0f / %.0f", pw.reach, pw.speed))
-    local e = {beam_dps = 4, reach = 800, speed = 80}
-    T.eq("kite: out-reached", MATCH.kiteFactor({reach = 1400, speed = 75}, e), MATCH.KITE)
-    T.eq("kite: not by enough", MATCH.kiteFactor({reach = 900, speed = 75}, e), 1)
-    T.eq("kite: a much faster enemy closes", MATCH.kiteFactor({reach = 1400, speed = 50}, e), MATCH.KITE_FAST)
-    T.eq("kite: no beams, nothing to dodge", MATCH.kiteFactor({reach = 1400, speed = 75}, {beam_dps = 0, reach = 0, speed = 80}), 1)
-    local short = MATCH.ratio({ehp = crew.ehp, dps = crew.dps, reach = 0, speed = crew.speed}, {"Adder MK5"})
-    local long = MATCH.ratio({ehp = crew.ehp, dps = crew.dps, reach = 5000, speed = crew.speed}, {"Adder MK5"})
+    -- Reach: relative, tapering, and less when the out-ranged side is faster.
+    local function near(a, b, tol) return math.abs(a - b) < (tol or 1e-3) end
+    T.eq("reach: even, nothing lost", MATCH.reachLoss(1000, 1000, 70, 70), 0)
+    T.check("reach: 1.25 times costs about a third", near(MATCH.reachLoss(1250, 1000, 70, 70), 0.316, 0.005),
+        MATCH.reachLoss(1250, 1000, 70, 70))
+    T.check("reach: 1.5 times is not twice as bad", near(MATCH.reachLoss(1500, 1000, 70, 70), 0.432, 0.005),
+        MATCH.reachLoss(1500, 1000, 70, 70))
+    T.check("reach: never past the cap", MATCH.reachLoss(5000, 1000, 70, 70) <= MATCH.REACH_CAP)
+    T.check("reach: a faster out-ranged side closes", near(MATCH.reachLoss(1500, 1000, 35, 70), 0.216, 0.005))
+    T.eq("reach: no beams, nothing lost", MATCH.reachLoss(1500, 0, 70, 70), 0)
+    -- Agility: weighted ratios, held within the clamp.
+    T.eq("agility: as agile", MATCH.agility({turn = 10, speed = 60, accel = 10}, {turn = 10, speed = 60, accel = 10}), 1)
+    T.check("agility: twice the turn rate", near(MATCH.agility({turn = 20, speed = 60, accel = 10}, {turn = 10, speed = 60, accel = 10}), 2 ^ 0.4))
+    T.check("agility: a ship that cannot move is clumsy, not infinitely",
+        near(MATCH.agility({turn = 10, speed = 60, accel = 10}, {turn = 10, speed = 0, accel = 0}), 4 ^ 0.6))
+    -- A ship against its twin is even; out-reaching or out-turning it favours the crew.
+    local twin = MATCH.typePower("Adder MK5")
+    T.check("ratio: a ship against its twin is even", near(MATCH.ratioPowers(twin, {{power = twin, name = "Adder MK5"}}), 1),
+        MATCH.ratioPowers(twin, {{power = twin, name = "Adder MK5"}}))
+    local function with(t, k, v) local c = {}; for a, b2 in pairs(t) do c[a] = b2 end; c[k] = v; return c end
+    local short = MATCH.ratio(with(crew, "reach_w", 300), {"Adder MK5"})
+    local long = MATCH.ratio(with(crew, "reach_w", 5000), {"Adder MK5"})
     T.check("ratio: out-reaching them favours the crew", long > short, string.format("%.2f vs %.2f", long, short))
+    local slow = MATCH.ratio(with(crew, "turn", 1), {"Adder MK5"})
+    local quick = MATCH.ratio(with(crew, "turn", 100), {"Adder MK5"})
+    T.check("ratio: out-turning them favours the crew", quick > slow, string.format("%.2f vs %.2f", quick, slow))
     T.eq("group text", MATCH.groupText({"Phobos T3", "Adder MK5", "Adder MK5"}), "2 x Adder MK5, Phobos T3")
 end)
 
@@ -114,6 +134,23 @@ T.step("BOUT: a fight, sampled", function()
     T.check("row: lowest hull %", row.min_hull_pct < 100, row.min_hull_pct)
     T.check("row: not rated yet", row.rating == nil)
     T.check("finish: only once", #BOUT.finish(b, "won") == 0)
+end)
+
+T.step("BOUT: a ship destroyed between looks lost all its hull", function()
+    local X = CpuShip():setTemplate("Adder MK5"):setFaction("Independent"):setPosition(-820000, -820000)
+    X:orderIdle()
+    local bx = BOUT.start{source = "test", ships = {X}, enemies = {}}
+    local t = bx.last_sample
+    X:setHull(X:getHullMax() - 10)
+    BOUT.tick(bx, t + 1)
+    X:destroy()
+    BOUT.tick(bx, t + 2)
+    local r = BOUT.finish(bx, "lost")[1]
+    T.eq("destroyed: every point of hull counted", r and r.hull_lost_pct, 100)
+    T.check("destroyed: flagged", r and r.destroyed)
+    -- Leave the log as the next steps expect it: the first fight's row only.
+    table.remove(BOUT.log().rows)
+    BOUT.save()
 end)
 
 T.step("BOUT: saved as JSON in script storage", function()
@@ -200,6 +237,8 @@ T.step("BOUT: who can fire on whom", function()
     T.check("row: both sides' mobility", row.my_speed > 0 and row.en_speed > 0 and row.speed_ratio and row.turn_ratio,
         string.format("%s / %s", tostring(row.speed_ratio), tostring(row.turn_ratio)))
     T.check("row: the model's damage rates beside what landed", row.my_dps_model and row.enemy_dps_model)
+    T.check("row: realized over predicted (theirs landed)", (row.land_ratio_enemy or 0) > 0, tostring(row.land_ratio_enemy))
+    T.check("row: realized over predicted (ours: none landed)", row.land_ratio_me == 0, tostring(row.land_ratio_me))
     T.check("row text: arcs", BOUT.rowText(row):find("in their arcs", 1, true) ~= nil, BOUT.rowText(row))
     BOUT.clearRating(A)
 end)
