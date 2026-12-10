@@ -153,7 +153,10 @@ Gull", "Return to Vesper"); arc objectives are one short line each too.
   fighting ring, a 15U loop of dense asteroids with one opening on the west, by the pit boss's station. Rumors point
   crews at it roughly. Tier 2 ships only (1,000 cr of upgrades). Relay talks to the pit boss and picks one of three
   opponents (easy, a good match, hard: the Drift's own enemy types, matched by time-to-kill), each with a purse that
-  grows with how tough they are (roughly 450 / 750 / 1,100 cr for a tier-2 ship; `PIT.PURSE_RATE`). The opponents
+  grows with how tough they are: the opponents' threat × `PIT.PURSE_RATE` (1.0) × the card's premium (`PIT.PREMIUM`:
+  easy 1.0, good match 1.3, hard 1.7), within 300–9,000 cr; roughly 450 / 1,000 / 1,000+ cr for a new tier-2
+  ship, more as its Pit skill brings tougher cards (lowered 2026-12-10: bouts were paying several times what jobs
+  do). The opponents
   appear across the ring, hostile, holding their ground (eight luxury yachts, Independent and Concord, parked in
   small parties of three, two, two and one round the outside, watch: scans say they are there to watch and bet; they can't be destroyed); the crew has 60 s to get in through the opening. Lose by
   not getting in, leaving the ring, yielding or being destroyed; win when every opponent is down or one leaves the

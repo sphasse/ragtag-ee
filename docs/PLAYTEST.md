@@ -209,7 +209,7 @@ Details: [scenarios/arena/README.md](../scenarios/arena/README.md).
 - [ ] 60 s to get in through the opening: enough from the station? Is the rock dense enough that going over it
       hurts (35 a rock)?
 - [ ] The fights: do the easy / good / hard labels feel right? (The pit boss's hail asks Relay to rate each one: it goes in the fight log. Does every bout get rated?) Do
-      the opponents stay in the ring? Purses worth the risk (about 450 / 750 / 1,100 cr)? Docking at the Pit between bouts: repair, energy, missiles
+      the opponents stay in the ring? Purses worth the risk (lowered 2026-12-10: rate 1.0, premiums 1.0 / 1.3 / 1.7; about 450 / 1,000 / 1,000+ cr)? Do crews now pick the harder cards? Docking at the Pit between bouts: repair, energy, missiles
 - [ ] Losing: leaving the ring, yielding (hail the station: "We yield."), the 2-minute wait before the next bout
 
 ## 4b. The world

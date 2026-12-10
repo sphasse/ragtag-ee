@@ -155,6 +155,13 @@ T.step("three offers, with purses", function()
     T.check("offers: worth the risk (the easy one pays 300+)", o[1].purse >= 300, o[1].purse)
     T.check("offers: the hard one pays more than the easy one", o[3].purse > o[1].purse,
         string.format("%d / %d / %d", o[1].purse, o[2].purse, o[3].purse))
+    -- The same group at each slot: the premium (PIT.PREMIUM, 1.0 / 1.3 / 1.7 since 2026-12-10) on the base rate.
+    local g = {"Atlantis X23", "Atlantis X23", "Atlantis X23"}
+    local e, m, h = PIT.purse({group = g, slot = "easy"}), PIT.purse({group = g, slot = "match"}), PIT.purse({group = g, slot = "hard"})
+    local function near(a, b) return math.abs(a - b) <= 25 end
+    T.check("purse: the good match pays 1.3x the easy", near(m, e * PIT.PREMIUM.match), string.format("%d / %d / %d", e, m, h))
+    T.check("purse: the hard card pays 1.7x the easy", near(h, e * PIT.PREMIUM.hard), string.format("%d / %d / %d", e, m, h))
+    T.eq("purse: the rate", PIT.PURSE_RATE, 1.0)
 end)
 T.talk(PIT.STATION, {"Talk to the pit boss", "Good match:", "Sign us up."})
 T.step("signed up: the opponents are in the ring", function()

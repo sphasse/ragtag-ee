@@ -61,12 +61,15 @@ PIT.MIN_TIER    = 2
 PIT.TYPES = {"MT52 Hornet", "Adder MK5", "Adder MK8", "Piranha F12", "Phobos T3", "Phobos M3P", "Nirvana R5",
              "WX-Lindworm", "Stalker Q7", "Stalker R7", "Atlantis X23"}
 -- The purse: PURSE_RATE x the opponents' threat (EHP + 30 x DPS, MATCH.typePower), times the slot's
--- premium for the risk, rounded to 25 and kept within PURSE_MIN..PURSE_MAX. About 450 / 750 / 1,100 cr
--- for a tier-2 ship (raised x3 2026-11-27: the risk, and missiles at 15 cr each to restock).
+-- premium for the risk, rounded to 25 and kept within PURSE_MIN..PURSE_MAX.
+-- History: raised x3 on 2026-11-27 (the risk, and missiles at 15 cr each to restock) to rate 1.5 and premiums
+-- 1.0 / 1.15 / 1.35. Lowered 2026-12-10 (the user: bouts paid several times what jobs do, and were rated easy):
+-- rate 1.0, and a wider premium (1.0 / 1.3 / 1.7) so the harder cards are worth taking. The first logged
+-- bouts would now pay about 450 (easy), 1,075 (good match) and 1,000 (hard; a lighter group) cr.
 -- Docked at the pit boss's station a ship is repaired (1 hull a second), recharged and sold missiles,
 -- like at any port.
-PIT.PURSE_RATE  = 1.5
-PIT.PREMIUM     = {easy = 1.0, match = 1.15, hard = 1.35}
+PIT.PURSE_RATE  = 1.0
+PIT.PREMIUM     = {easy = 1.0, match = 1.3, hard = 1.7}
 PIT.PURSE_MIN, PIT.PURSE_MAX = 300, 9000
 
 -- Skill: each ship's own rating for the Pit (its record's pit_skill: MATCH's r, the crews' damage scaled
