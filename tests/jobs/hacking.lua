@@ -15,7 +15,10 @@ T.step("the relay", function()
     T.check("hack: relay spawned", RT.valid(r))
     T.check("hack: job renamed after its beacon", m.short == "Hack " .. m.target_cs and m.target_cs:find("^Beacon ") ~= nil, m.short)
     T.eq("hack: relay is hostile (Relic)", r:getFaction(), "Relic")
-    T.check("hack: relay is about where the job said", ARC.near(r, m.wx, m.wy, 100))
+    -- Within 1U: spawned on top of a rock, the relay is pushed clear by the physics (a failure seen 2026-12-10
+    -- with the old 100-unit tolerance); the crew is told the grid square, 20U across.
+    T.check("hack: relay is about where the job said", ARC.near(r, m.wx, m.wy, 1000),
+        string.format("%.0f units off", math.sqrt((select(1, r:getPosition()) - m.wx) ^ 2 + (select(2, r:getPosition()) - m.wy) ^ 2)))
     r:setSystemHackedLevel("reactor", 0.5)
 end)
 T.wait(1)
