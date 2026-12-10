@@ -13,8 +13,9 @@ Ragtag is a custom scenario script for [Empty Epsilon](https://github.com/daid/E
 Three scenarios: **The Drift**, the persistent campaign; **The Short Haul**, a timed race between
 crews to make the most money (15, 30 or 60 minutes; nothing saved); and the **Combat Arena**, a GM's
 balancing range: fit the crews' upgrades, pick the enemies and their distance, spawn them frozen and start
-the fight when everyone is ready ([scenarios/arena/README.md](scenarios/arena/README.md)). Player and GM
-guides are in [docs/](docs/).
+the fight when everyone is ready ([scenarios/arena/README.md](scenarios/arena/README.md)). A fourth, the
+**Maw Lab**, is a test bed for one of the campaign's set pieces ([scenarios/mawlab/README.md](scenarios/mawlab/README.md);
+spoilers). Player and GM guides are in [docs/](docs/).
 
 ![The Drift](docs/verse_map.svg)
 
@@ -24,19 +25,24 @@ guides are in [docs/](docs/).
 
 ### A Rich Sandbox Universe
 **The Drift** — a persistent, data-driven universe with:
-- **16 stations** across 5 suns, from rich Concord Core worlds to lawless Rim outposts
-- **21 regions** with varying danger levels (safe, risky, dangerous, deadly)
+- **18 stations** across 5 suns, from rich Concord Core worlds to lawless Rim outposts
+- **23 regions** with varying danger levels (safe, risky, dangerous, deadly)
 - **Dynamic trade traffic**: AI freighters following trade routes, docking and departing
 - **Salvage economy**: 25+ salvage clusters (credits, missiles, hull patches) respawn each session
 - **Progressive upgrades**: 35 upgrades in 11 lines (hull, shields, beams, missiles, tubes, engines, thrusters, reactor and coolant, engineering crew, sensors, probes), each line sold at the shipwrights that specialise in it, plus a fake transponder code (a 500 cr consumable; availability earned in-game)
 - **Proximity spawn system**: faction patrols that scale with player strength, region danger, and reputation (see below)
 - **Gun platforms** (contributed by Kuri148): old Relic guns standing in the Boneyard
-- **Four story arcs** for the campaign ship, unlocked by standing and upgrade investment (Rezkov, then the Ledger, the Boneyard and the Corsairs)
+- **The Pit**: a fighting ring south of the Deep Shroud, where crews fight matched opponents for a purse
+- **A Science database** that grows with the campaign: maps of every region, ports and their shipwrights, the ship
+  upgrades, the people the crew has met, mission briefings, achievements, and a field guide to Concord patrols
+- **Fifteen story arcs** for the campaign ship, unlocked by standing, upgrade investment and earlier arcs, building to
+  a two-part finale (the flowchart: [docs/MISSION_FLOW.md](docs/MISSION_FLOW.md); spoilers)
 
-### Five Factions
+### Six Factions
 - **Concord**: Government military. Patrol the trade lanes, enforce the law, winners of the Settlement War
 - **Independents**: Traders, salvagers, drifters—people making their way
-- **Corsairs**: Pirates and raiders. Fast ships, ambush tactics, fortified haven
+- **Corsairs**: Pirates and raiders out of Blackwater Reach. Fast ships, ambush tactics, fortified haven
+- **Shroud Raiders**: Corsair crews who never answered to Blackwater. Always hostile, no standing to win
 - **Relic Drones**: Automated war machines from 20 years ago, still guarding the Boneyard (with its old gun platforms)
 - **The Hollow**: Unknown faction from the Maw. Extremely hostile. Don't go there.
 
@@ -74,7 +80,7 @@ Combined tier maps to a ship group: scout → light → medium → heavy (capped
 | Region | Faction | Behavior | Cooldown |
 |---|---|---|---|
 | Concord Core | Concord | Comms-first shake-down (see below) | 10 min |
-| Arbiter Line | Concord | Comms-first shake-down | 12 min |
+| Arbiter Line, Escrow Marches | Concord | Comms-first shake-down | 12 min |
 | the Shroud, Halcyon Rest, the Deep Shroud | Shroud Raiders (hostile whatever the Corsair standing; no standing of their own) | Attack | 4 min |
 | the Gauntlet, Blackwater Reach | Corsairs | Attack | 3 min |
 | the Boneyard | Relic | Attack on sight, don't negotiate, WX-Lindworm/Stalker templates | 3 min |
@@ -85,7 +91,7 @@ the zone's cooldown (halved on High, doubled on Low) · a cap on patrol ships al
 (6 / 12 / 24; Concord zones: 1) · no spawn when enough hostiles are already within 10U (3 / 6 / 12)
 · one patrol per 18U map cell · no spawn within 15U of any station.
 
-**Leash system (station safety):** Spawned ships are leashed to their region. When the player exits a region, the group is ordered back to its spawn point; after 120s without the player returning it despawns. Any patrol ship that comes within 15U of a friendly station is despawned immediately.
+**Leash system (station safety):** Spawned ships are leashed to their region. When no player ship is left in the region, the group is ordered back to its spawn point; after 120s without one returning it despawns. Any patrol ship that comes within 15U of a friendly station is despawned immediately.
 
 **Concord shake-down:** the patrol approaches without attacking. Within 5U it drops a warp jammer behind the ship (1U range, 10 hull), brakes it to a stop, and hails. Relay has one minute to answer; each of two stalling replies buys another minute. What happens next depends on Concord standing:
 

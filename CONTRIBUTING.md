@@ -6,6 +6,7 @@ There are three ways to contribute, and they're deliberately independent:
 |---|---|---|
 | **Add to the universe** (stations, regions, hazards, pirate zones, salvage, rumours) | a new file in `ee/ragtag/verse/extensions/` | scenarios, `drift.lua` |
 | **Write a scenario or campaign** | a folder in `scenarios/` | the universe |
+| **Add a story arc, job type or world plugin** to The Drift | a file in `ee/ragtag/missions/`, `jobs/` or `world/`, its test in `tests/` | core and the universe (register what you need: below) |
 | **Improve the framework or director** | `ee/ragtag/*.lua`, `director/`, `tools/` | — (but keep the contracts below) |
 
 Using Claude Code? The repo's `CLAUDE.md` and the project skill in `.claude/skills/` give it the
@@ -13,7 +14,7 @@ context; ask it things like "add a universe extension with a smugglers' moon nea
 "add a new mission type to the sandbox campaign".
 
 ## Setup
-- EmptyEpsilon 2024 or newer (the ECS engine).
+- EmptyEpsilon EE-2026.09.22PR or newer (only tested on that pre-release).
 - Python 3.11+, and Lua 5.4 for the tools (`apt install lua5.4`, `brew install lua`, `scoop install lua`).
 - `python tools/install.py --ee <your EmptyEpsilon folder> --link` installs everything as symlinks, so edits show up after restarting the scenario.
 
@@ -54,6 +55,18 @@ Taken: 65 (the Combat Arena), 66 (the Maw Lab), 80 (The Drift), 81 (The Short Ha
 purpose, listed in `STOCK_NUMBER_OK` in `check.py`; a new scenario should still avoid stock numbers). The parked
 labs in `scenarios/_battlelab/` hold 63, 64 and 89.
 
+## Adding a story arc, job type or world plugin
+- A story arc: `.claude/skills/sandbox-missions/SKILL.md` (the steps) and its `references/missions_api.md`. Every arc
+  has a test (`tests/arcs/<arc>.lua`) and a GM guide (`docs/GM_<ARC>_MISSION.md`); a new arc or a changed gate also
+  updates `docs/MISSION_FLOW.md`.
+- A job type or world plugin: `.claude/skills/empty-epsilon-scenarios/references/jobs_api.md` / `world_api.md`, with
+  a test in `tests/jobs/` or `tests/world/`.
+- Story content is registered, not added to the layers below: a faction with `VERSE.addFaction`, a gift upgrade with
+  `RT.registerUpgrade`, a person or secret in the Science database in `missions/_people.lua` / `_lore.lua`, an arc's
+  aftermath news as `M.news`. Use other modules' public calls, never their `_private` tables (`check.py` enforces it
+  for arcs). The table is in `docs/architecture.md`.
+- `python tools/check.py` and `python3 tools/game_tests.py --ee <EmptyEpsilon dir>` before the PR.
+
 ## Framework and director changes
 - Director actions live in two places that must match: `DIR.ACTIONS` in `ee/ragtag/director/actions/*.lua` (the
   safety boundary: validate and clamp everything) and `director/actions.py` (what the model is told). The director
@@ -68,5 +81,6 @@ labs in `scenarios/_battlelab/` hold 63, 64 and 89.
   this project hit are listed there.
 
 ## Pull requests
-CI runs `tools/check.py`, starts the director against a mock game, and runs a headless EmptyEpsilon
-smoke test. Say in your PR what you tested by hand and what you didn't.
+CI runs `tools/check.py`, starts the director against a mock game, and builds EmptyEpsilon to run a headless
+smoke test and the in-game regression tests (`tools/game_tests.py`). Say in your PR what you tested by hand and
+what you didn't.

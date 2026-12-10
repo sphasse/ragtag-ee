@@ -41,7 +41,9 @@ Five suns span the Drift. The same map every session — learn it, because navig
 
 **Independents** — Traders, salvagers, drifters. People like you.
 
-**Corsairs** — Pirates. Fast ships, light armor. They want your cargo. Avoid the Gauntlet if you can. If they close on you: run, fight (if you're upgraded), or drop cargo and hope.
+**Corsairs** — Pirates out of Blackwater Reach. Fast ships, light armor. They want your cargo. Avoid the Gauntlet if you can. If they close on you: run, fight (if you're upgraded), or drop cargo and hope. Blackwater keeps score, though: a crew that does right by them may find the Corsairs easier to live with.
+
+**Shroud Raiders** — Corsair crews who never answered to Blackwater, hiding in the Shroud's nebulae. No deals, no standing, no friends. If they see you, they come for you.
 
 **Relic Drones** — Automated warships from the Settlement War, still running combat protocols twenty years later, along with the old gun platforms that never stood down. They don't negotiate. Stay out of the Boneyard until you're ready.
 
@@ -66,18 +68,24 @@ Your starting ship is a Light Freighter — decent shields, basic weapons, warp 
 Some things are for sale only once you have earned them in the story (availability earned in-game): a
 fake transponder code, for one, which lets a ship the Concord wants slip past it for ten minutes.
 
+Short of cash and long on nerve? **The Pit**, a fight promoter's station south of the Deep Shroud, books
+bouts against other crews for a purse. Ask the pit boss what's on the card.
+
 ---
 
 ## Survival Tips
 
 - **Start near the Core and Border.** Learn the ship before the Rim eats you.
 - **Scan everything.** Science can tell you what's worth chasing and what to run from.
+- **Read the database.** Science's database has a map of every region, every port and what its shipwright fits, and
+  *The Bootlegger's Guide to Concord Patrols*: where the Concord stops ships, what it fines, and how to stay on its
+  good side.
 - **The Gauntlet has Corsairs, and the Shroud has worse ones.** The Boneyard has war drones. The Maw has things worse than both.
 - **If a region says dangerous, believe it.**
 - **Don't go to the Maw.**
 
 ---
 
-If you hear the Shroud singing, maybe don't answer.
+If a tow crew you didn't call turns up while you're hauling something home, they're not there to help.
 
 Fly safe.

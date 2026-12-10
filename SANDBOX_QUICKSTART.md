@@ -2,9 +2,12 @@
 
 ## What Is This?
 
-An **open-play EmptyEpsilon scenario** for exploring the ragtag universe with no fixed story. Perfect for:
-- First-time crews learning EmptyEpsilon
-- Getting oriented to the Drift setting before starting story campaigns
+**The Drift**: an open-play EmptyEpsilon campaign. The crew goes where it likes and takes the work it likes,
+and its credits, upgrades and standing carry over from session to session. Story arcs turn up on their own as the
+crew earns standing and upgrades its ship (fifteen of them, building to a two-part finale), so there is no fixed
+plot to follow, but there is a story to find. Good for:
+- First-time crews learning EmptyEpsilon (the early sessions are jobs, salvage and the odd patrol)
+- A long-running group that wants a campaign
 - Trying the AI director as a GM's note-taker
 - Just having fun flying a spaceship with friends
 
@@ -60,7 +63,8 @@ Crew connects to stations as usual. Start docked at Port Vesper with a modest sh
 - Credits and upgrades carry over
 - Explore more dangerous regions (better salvage)
 - The AI director (if you run it) keeps a summary of each session for the GM
-- Build your own narrative through actions
+- Story arcs start as the crew grows: a fixer's job first, then rescues, heists, fleet battles, and a finale
+- Fight for purses at the Pit once the ship is well upgraded
 - Get powerful enough to visit deadly zones
 
 ## Files Created
@@ -100,8 +104,9 @@ or use **Say** to speak to the crew as a station yourself.
 
 **Risky Zones** (2-3 upgrades needed):
 - The Gauntlet: Corsair ambush territory, good salvage
-- The Shroud: Nebula with mysteries, and Shroud Raiders
-- The Deep Shroud: the biggest nebula, blind sensors, Shroud Raiders
+- The Shroud: nebula, blind sensors, and Shroud Raiders (always hostile)
+- The Deep Shroud: the biggest nebula, blinder still, Shroud Raiders
+- The Pit (south of the Deep Shroud): a fighting ring; bouts for a purse once the ship has 1,000 cr of upgrades
 
 **Dangerous Zones** (5+ upgrades needed):
 - Blackwater Reach: Corsair haven
@@ -114,24 +119,30 @@ or use **Say** to speak to the crew as a station yourself.
 
 Server's `scriptstorage.json`, key: `ragtag.campaign.sandbox`
 
-Director keeps a backup in `director/director_memory.json`
+The GM's **Backup campaign** keeps up to six restore points in the same storage. The director keeps its own
+session summaries in `director/director_memory.json`.
 
-## Next Steps After Sandbox
+## Next Steps
 
-1. **Story Arc**: Try a story arc (GM "Missions..." button: Rezkov, Boneyard, Ledger, Corsair)
-2. **Create Your Own**: Use sandbox as a template
-3. **Contribute**: Add universe extensions or new scenarios (see CONTRIBUTING.md)
+1. **The story arcs**: they start by themselves; the GM's **Missions...** button shows each one, what it waits
+   for, and lets you start, skip or replay it (the arcs and their GM guides: `docs/GM_GUIDE.md`)
+2. **The Short Haul**: a one-evening race between crews, in the same release
+3. **Create Your Own**: use the sandbox as a template
+4. **Contribute**: add universe extensions or new scenarios (see CONTRIBUTING.md)
 
 ## Need Help?
 
-- **GM Guide**: `scenarios/sandbox/GM_GUIDE.md` (detailed reference)
+- **GM Guides**: `docs/GM_GUIDE.md` (running a session, the story arcs) and `scenarios/sandbox/GM_GUIDE.md`
+  (every button and setting in detail)
+- **Player Guide**: `docs/PLAYER_INTRO.md` (spoiler-free; hand it to the crew)
 - **Framework docs**: `.claude/skills/empty-epsilon-scenarios/references/`
 - **Architecture**: `docs/architecture.md`
 - **Main README**: `README.md`
 
 ## Known Limitations
 
-- No fixed plot: story arcs start when their conditions are met (or from the GM "Missions..." menu)
+- No fixed plot: story arcs start when their conditions are met (or from the GM "Missions..." menu), and they
+  belong to the campaign's primary ship (the Magpie); other crews' ships work the job boards
 - The director is optional and does not create content
 - Sessions are as long/short as you want (no fixed length)
 - Universe is large—players might feel lost at first (the Science database and station rumours help)

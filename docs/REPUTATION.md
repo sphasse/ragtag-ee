@@ -58,14 +58,7 @@ Every reputation change logs three lines to the Relay console:
 | Escalate inspection to hostile (cut channel / refuse) | Concord | −150 |
 | Donate $100 at Saint Brennan's Mission | Independent | +100 |
 | Donate $100 at Concord Waypoint Galen | Concord | +50 |
-| Rezkov Arc M3: destroy CWS Meridian | Concord | −1000 |
-| Rezkov Arc M3: destroy CWS Meridian | Independent | +200 |
-| Rezkov Arc M3: let Concord go with data | Independent | −1000 |
-| Rezkov Arc M3: let Concord go with data | Concord | +500 |
-| Rezkov Arc M3: seize data from Meridian | Concord | −1000 |
-| Rezkov Arc M3: deliver seized data to Thresh | Independent | +200 |
-| Rezkov Arc M3: Meridian reaches Concord space | Concord | −1000 |
-| Rezkov Arc M3: Meridian reaches Concord space | Independent | −500 |
+| A story arc's outcome | Independent, Concord, Corsairs | Each arc's own (its GM guide, `docs/GM_<ARC>_MISSION.md`, lists them). The largest: the Rezkov arc's ending (up to ±1000 Concord and Independent), the Corsair arc (Corsairs to at least +500, Concord −300), and the Road to Ostia's victory (Concord set to +1000) |
 
 **Mission reward formula** (affects how much rep moves per job):
 
@@ -86,6 +79,7 @@ reward = base × type_mult
 |---|---|
 | Delivery | 1.0× |
 | Salvage | 1.2× |
+| Tow | 1.2× (+15% per raider expected, plus 100 cr for missiles) |
 | Hacking | 1.4× |
 | Tailing | 1.4× |
 | Escort | 1.5× (plus a 90 cr munitions allowance) |
@@ -139,7 +133,7 @@ Two stations offer a way to rebuild standing outside of jobs:
 
 | Station | Faction | Location | Donation | Rep gained |
 |---|---|---|---|---|
-| Saint Brennan's Mission | Independent | Border, x=72 y=−62 | $100 | +100 Independent |
+| Saint Brennan's Mission | Independent | North of the Shroud, x=72 y=−62 | $100 | +100 Independent |
 | Concord Waypoint Galen | Concord | Arbiter Line, x=−75 y=−52 | $100 | +50 Concord |
 
 Requires docking. No limit on number of donations per session.
@@ -164,4 +158,8 @@ Shroud Raider zone cooldowns (the Shroud, Halcyon Rest, the Deep Shroud): 240s. 
 Corsair crews who never answered to Blackwater: hostile whatever the crew's Corsair standing, and not a
 faction with standing (destroying one costs nothing, and Corsair standing does not change their rate).
 
-**In session:** Watch for the Relay console logging a threshold crossing — it's the right moment to have the Director lean in with flavour (a Concord patrol commenting on your record, a Corsair backing off after a job goes wrong). The rep logging happens immediately when the trigger fires, so the crew will see it before you do if you're not watching.
+**In session:** Watch for the Relay console logging a threshold crossing — it's the right moment to lean in with some flavour of your own (a GM hail from a Concord patrol commenting on your record, a Corsair backing off after a job goes wrong; the director console's **Say** works too). The rep logging happens immediately when the trigger fires, so the crew will see it before you do if you're not watching.
+
+The crew can read most of the Concord side of this in Science's database: *The Bootlegger's Guide to Concord
+Patrols* (where the patrols are, what they fine, the donations at Galen). Its numbers are checked against the
+game by `tests/world/sciencedb.lua`.

@@ -40,8 +40,9 @@ crew) before its own upgrades go on. Details: `docs/GM_SHIP_MANAGEMENT.md`.
 ## What Players Can Do
 
 ### Explore
-- **16 stations** across 5 suns (The Drift universe map is in `docs/verse_map.svg`)
-- **Regions**: Safe (Core, Border, Rim) → Risky (Gauntlet, Deep Shroud) → Dangerous (Blackwater, Boneyard) → Deadly (Maw)
+- **18 stations** across 5 suns (The Drift universe map is in `docs/verse_map.svg`)
+- **Regions**: Safe (Core, Border, Rim) → Risky (Gauntlet, Deep Shroud, the Pit) → Dangerous (Blackwater, Boneyard) → Deadly (Maw).
+  The Shroud and Halcyon Rest are rated safe (no danger pay) but Shroud Raiders patrol them.
 - Scanning objects reveals salvage, derelicts, interesting details
 
 ### Trade
@@ -83,7 +84,11 @@ crew) before its own upgrades go on. Details: `docs/GM_SHIP_MANAGEMENT.md`.
   complement") are *hired*, 150 cr for two, up to 8. **Probes**: 60 → 120 → 180 U a minute (200, 250 cr): level 1 keeps pace with the ship at warp 4 (120 U a minute), level 2 outruns it.
 - **Hob's Landing (the Hob Works)** is the independent science and engineering port: sensors,
   engines, thrusters, reactor, shields and probes, everything Ostia Highport's yard fits, with no
-  Concord papers. No upgrade is sold only at Concord ports. (In the planned finale it builds the broadcast beacon.)
+  Concord papers. No upgrade is sold only at Concord ports. (In the Hob Works arc it builds Lullaby, the
+  beacon the Maw arc tows in.)
+- **Gifts**: two upgrades are never sold. The Road to Ostia's Republic fits them when the crew takes a port: the
+  heavy bow tube at Arbiter (kept) and military-grade fuel and coolant at Galen (until the mission ends). The GM can
+  grant either from **Ship Upgrades...**.
 - **Fake transponder code** (availability earned in-game): 500 cr, sold only at the Hob Works once the
   crew has paid for Lullaby (Marchetti offers it at the end of the Hob Works arc). A consumable, not a
   component: each code is one press of Engineering's "Change transponder", and for 10 minutes the
@@ -94,7 +99,7 @@ crew) before its own upgrades go on. Details: `docs/GM_SHIP_MANAGEMENT.md`.
 - Upgrades belong to the ship that bought them: a second player ship has its own credits,
   standing, upgrades and job tier
 - **Mission tiers are gated by a ship's total upgrade investment**, not upgrade count:
-  - **<500cr invested** — delivery, salvage and towing only (tier 0; tows get rarer at higher tiers)
+  - **<500cr invested** — delivery, salvage, escort and towing only (tier 0; tows get rarer at higher tiers)
   - **500–999cr invested** — hacking and tailing unlock (tier 1)
   - **1000cr+ invested** — boarding and destroy unlock (tier 2)
 - Check current investment in the **Campaign Status** GM button
@@ -139,7 +144,9 @@ Gull", "Return to Vesper"); arc objectives are one short line each too.
 - **Relic drones** guard the Boneyard (war machines, hostile to all), with three old **gun platforms**
   (two lances, one barrage) well away from the Ashgrave Annex. The platforms fire HVLI shells at any
   crew in range (6-7U), can be destroyed, and come back each session. The Boneyard arc's Annex hack
-  quiets them with the drones. Hailed, drones and platforms answer in base64 (decode it).
+  quiets them with the drones for the rest of the arc; once the crew has left after it, the Boneyard turns
+  hostile again, drones and guns alike (`docs/GM_BONEYARD_MISSION.md`). Hailed, drones and platforms answer in
+  base64 (decode it).
 - **Hollow ships** in the Maw (deadly — avoid early game)
 - **Concord patrols** do inspections when rep ≥ −200; below that threshold they spawn as hostile and attack on sight
 - **The Pit** (south of the Deep Shroud, nearer it than the Maw; `ee/ragtag/world/pit.lua`): an unsanctioned
@@ -194,11 +201,12 @@ The GM screen's buttons, top to bottom:
     A GM job is never re-offered after it is delivered or fails. Posted jobs last for the session only.
 - **Ship Upgrades...**: pick a ship, then grant or revoke upgrades on **that ship** and view its
   status sheet (see `docs/GM_SHIP_MANAGEMENT.md`)
-- **Missions...**: the story arcs (Rezkov, Boneyard, Ledger, Corsair, Hob Works): trigger conditions, state,
-  "→" buttons to jump an arc to any phase, and phase helpers (e.g. the Ledger's "+100 energy", and
-  "Satisfy done jobs" while it waits for its two board jobs). Each arc's buttons are in its GM guide:
-  `docs/GM_REZKOV_MISSION.md`, `GM_LEDGER_MISSION.md`, `GM_BONEYARD_MISSION.md`,
-  `GM_CORSAIR_MISSION.md` and `GM_HOB_WORKS_MISSION.md`. **Mission criteria** shows what the arc is,
+- **Missions...**: the fifteen story arcs (listed, with when each starts and a link to its GM guide, in
+  `docs/GM_GUIDE.md`; the order as a flowchart in `docs/MISSION_FLOW.md`), each marked ■ finished, ▶ running,
+  □ available or × not available: trigger conditions, state, "→" buttons to jump an arc to any phase, phase
+  helpers (e.g. the Ledger's "+100 energy", and "Satisfy done jobs" while it waits for its two board jobs) and
+  "Ship → <place>" travel shortcuts. Each arc's buttons are in its GM guide
+  (`docs/GM_<ARC>_MISSION.md`). **Mission criteria** shows what the arc is,
   each condition, "Result: ALL MET" or "do not start", and once the arc is over "Mission completed" and
   its outcome. The state the arc is in now shows "▶" instead of "→" (none while waiting or disabled).
   **Disable / Enable** (on any arc, running or finished) first resets the
@@ -267,7 +275,7 @@ Crew decides what to do: jobs from the station boards, salvage, exploration. Enc
 
 | Investment | Typical point | Mission tier | Notes |
 |---|---|---|---|
-| 0–499cr | Session 1 | Tier 0 | Delivery and salvage only |
+| 0–499cr | Session 1 | Tier 0 | Delivery, salvage, escort and towing |
 | 500–999cr | Session 2–3 | Tier 1 | Hacking and tailing available |
 | 1000cr+ | Session 3–4 | Tier 2 | Boarding and destroy available |
 
@@ -275,7 +283,7 @@ Crew decides what to do: jobs from the station boards, salvage, exploration. Enc
 - **Stock / <300cr**: Core, Border, Rim safe zones
 - **300–600cr**: Gauntlet (risky but good salvage), Shroud edge
 - **600–1000cr**: Deep Shroud, Boneyard (dangerous but valuable)
-- **1000cr+**: Blackwater Reach, Maw approaches (deadly)
+- **1000cr+**: Blackwater Reach, the Pit (tier 2 only), Maw approaches (deadly)
 
 ## Troubleshooting
 

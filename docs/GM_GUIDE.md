@@ -67,7 +67,7 @@ The order at a glance, as a flowchart of what opens when and what depends on wha
 |---|---|---|---|
 | Rezkov | Independent standing 500+ and 600 cr of upgrades | A fixer's job that turns political | [GM_REZKOV_MISSION.md](GM_REZKOV_MISSION.md) |
 | Ledger | Rezkov over (or declined), 800 cr of upgrades, 2 board jobs since | A data heist in Concord space, and an audit | [GM_LEDGER_MISSION.md](GM_LEDGER_MISSION.md) |
-| Boneyard | Rezkov over, 800 cr of upgrades | A rescue that leads to a Concord archive and a fleet battle | [GM_BONEYARD_MISSION.md](GM_BONEYARD_MISSION.md) |
+| Boneyard | Rezkov over (or declined), 800 cr of upgrades | A rescue that leads to a Concord archive and a fleet battle | [GM_BONEYARD_MISSION.md](GM_BONEYARD_MISSION.md) |
 | Corsair | Rezkov over, 1000 cr of upgrades | Blackwater asks for help against a Concord fleet | [GM_CORSAIR_MISSION.md](GM_CORSAIR_MISSION.md) |
 | Hob Works | Ledger, Boneyard (survivors rescued) and Corsair over, then 5 board jobs | The cure gets designed; the crew robs a Treasury convoy to pay for it | [GM_HOB_WORKS_MISSION.md](GM_HOB_WORKS_MISSION.md) |
 | Cold Chain | The Hob Works funded, then 3 board jobs | One-off money job: lift the Tamsin fever cure from Ostia's depot (3,000 cr) | [GM_COLD_CHAIN_MISSION.md](GM_COLD_CHAIN_MISSION.md) |
@@ -119,7 +119,7 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 
 | Investment | Mission tier | Unlocks |
 |---|---|---|
-| 0–499 cr | Tier 0 | Delivery, salvage, towing (fewer tows as the tier rises) |
+| 0–499 cr | Tier 0 | Delivery, salvage, escort, towing (fewer tows as the tier rises) |
 | 500–999 cr | Tier 1 | Hacking, tailing |
 | 1000 cr+ | Tier 2 | Boarding, destroy |
 

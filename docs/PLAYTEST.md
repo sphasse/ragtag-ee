@@ -2,9 +2,10 @@
 
 Covers what the headless tests (`tools/game_tests.py`) cannot play: real fights and hacks, several
 clients, and the numbers left for a playtest. Tick items off, and note what felt wrong and *where*
-(grid, phase, which station). Last updated 2026-11-25: everything built since the RC2 checklist (2026-11-19),
-in the order to play it. Sessions 1–4 are new work; the sections after them were played in RC1/RC2 and are
-regression checks if time allows.
+(grid, phase, which station). Last updated 2026-12-09: Session 5 (the finale and the latest world changes) is
+the new, unplayed work. Sessions 1–4 cover what was built from 2026-11-19 to 2026-11-25; the sections after them
+were played in RC1/RC2 and are regression checks if time allows. The List, the Maw, the Collection and Repo were
+played in early December; their GM guides keep their open questions ("Open for playtest" / Design notes).
 
 GM shortcuts: **Missions...** → an arc → `→ <phase>` jumps straight to a phase; the helper buttons
 (e.g. **Kill fleet**) skip a fight. In any phase that sends the crew somewhere, **Ship → <place>** (e.g.
@@ -18,8 +19,9 @@ section, then play the section for real.
 | 1 | The Hob Works heist, with fake transponder codes | 1a, 1b |
 | 2 | Tow jobs at tier 0 and tier 2 (raiders), then Ice Haul with its raiders | 2a, 2b |
 | 3 | The one-off jobs: Cold Chain, The Bounty (and the asteroid ring), The Holdout | 3a–3d |
-| 4 | The sniper beam, the faction-zone tint and the other world changes | 4a, 4b |
-| Later | Regression: two ships, the older arcs, every job type | R1–R7 |
+| 4 | The sniper beam, the Combat Arena, the Pit, the faction-zone tint and the other world changes | 4a–4d |
+| 5 | The finale (The Broadcast, then the Road to Ostia) and the latest world changes | 5a–5c |
+| Later | Regression: two ships, the older arcs, every job type | R1–R6 |
 
 Already flown in spot checks: the tow line itself (it played well), the faction-zone tint, Ice Haul before its raiders
 and the half-warp limit, the Boneyard fixes.
@@ -231,6 +233,57 @@ Details: [scenarios/arena/README.md](../scenarios/arena/README.md).
       hidden story ones show as ??? until earned
 - [ ] An empty job board says "check back in a while / a few / a bit"
 - [ ] GM **Enable / Disable** on a finished arc resets it (its done flag too)
+
+---
+
+# Session 5: the finale
+
+Both parts were built without a lab (2026-12-09): the GM screen is the playtest. Every number below is a first
+guess. Get there with **Missions... → The Broadcast → → Hook** (or finish the Maw for real), and use a backup
+before each part.
+
+## 5a. The Broadcast (the Maw done and celebrated at Hob's; or GM jump)
+
+Details: [GM_BROADCAST_MISSION.md](GM_BROADCAST_MISSION.md).
+- [ ] Thresh's hail 10U out from Hob's Landing; Rezkov's station is back in its nebula (it went away after the
+      Ledger); the meeting with Rezkov and Kael (or Haddad, if Kael died: her People entry and portrait appear
+      only then)
+- [ ] The evidence: what the crew kept (the Ledger's accounts, the Boneyard archive) is named, and the broadcast's
+      strength (1–3) is clear before they go
+- [ ] The three relays: the guards (two Phobos / one Atlantis / an Atlantis and a Phobos) — too much, too little?
+      Do 20-damage lasers with the guards about leave Relay room to hack? No patrols spawn by a relay
+- [ ] The flights between relays (the Core relay is ~250U from Rezkov's station): too long?
+- [ ] The broadcast going out, then the ending; the Concord Republic shows teal on the GM screen
+- [ ] Pay: none now. Should Rezkov cover expenses?
+
+## 5b. Road to Ostia (the Broadcast aired; report at the forward base)
+
+Details: [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md).
+- [ ] Kael's briefing at the forward base, and her lines before each port ("I know some of these crews…"). Is the
+      next objective after each win clear?
+- [ ] The road: Arbiter → Galen → Ostia on a strong broadcast; Lumen too on a weak one. Lumen sits neutral on a
+      strong one, and comes over when Ostia falls
+- [ ] The jammers, reaching halfway back to the previous stop: how does running into one feel?
+- [ ] The gun emplacements: hacking one quiets it for about 2 minutes. Does Relay get the idea, and is 2 minutes right?
+- [ ] Turning ships: Science's dossiers and Relay's hails. Do crews use them? Lane pickets turn more easily
+      (under 90% hull) than the port guards (under 50%): does it read?
+- [ ] Each port taken: its hail, free missiles there only, the supply drop, the saved checkpoint
+- [ ] The gifts: the heavy bow tube at Arbiter (large missiles: double damage, slow; fitted even on a ship with no
+      bow tube) and military fuel and coolant at Galen. Noticeable? Too strong?
+- [ ] Kael's ship never dies, and flies with guard ships of her own. Losing the Magpie: it comes back at Port Vesper and the port
+      under attack resets. Pulling back mid-siege: the enemies stay, unrepaired
+- [ ] Ostia: Vane and the Sovereign Will; the victory (5,000 cr, Concord standing to +1000, the victory screen,
+      play goes on); the military fuel is taken back
+- [ ] The guard groups (MATCH's hard offer) and the guns' count and range: three or four hard fights, or a grind?
+
+## 5c. The world after the latest changes
+
+- [ ] Vane before the finale: the rumors about him in the background pool and after the Boneyard and Corsair arcs
+- [ ] The Boneyard after its arc: once the Magpie leaves it, drones and guns go hostile again, with the Science
+      line and the many-voiced hail. The drone rumors (thinking, circling the Annex, "their god")
+- [ ] The Bootlegger's Guide to Concord Patrols (Science DB, top level): does the crew find and use it?
+- [ ] Science DB People: every portrait shows; Lore unlocks (the Maw, the Hollow, Ashgrave, the Ledger) arrive
+      when the story reveals them, and **Test: unlock all / relock all** (GM, Science Database) work
 
 ---
 

@@ -90,6 +90,9 @@ The menu lists every player ship in the game. Pick one; everything on the next s
   undone by buying the lower level again. The ship's log names each upgrade removed.
 - Repair-crew upgrades are special: pressing one the ship already owns re-applies it (to restore
   crew that died), up to 8 crew.
+- Two upgrades are **gifts**, never sold: the heavy bow tube (Tubes) and military-grade fuel and coolant
+  (Reactor). The Road to Ostia fits them when the crew takes Arbiter and Galen (and takes the fuel back when the
+  mission ends); the GM can grant or revoke either here, like any other.
 
 To let a crew re-spend its money, revoke the upgrades and give the credits back with
 that ship's Credits +50 — there is no automatic refund.

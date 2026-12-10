@@ -152,6 +152,12 @@ Contributors add **universe extensions** and **scenarios** independently.
     changes) bumps `RT.SAVE_VERSION` and adds `RT.MIGRATIONS[n] = function(c, say)` turning a version n-1 save into n; loading
     runs the missing steps in order and saves. Adding a field needs nothing (`defaultCampaign()` fills it). A save from a newer
     framework is loaded read-only. Pattern and test: `tests/core/save_version.lua`.
+12. **Story content lives with the story.** Core, the universe, world plugins and `world/shared/` hold none of the
+    story's factions, upgrades, people, lore, news or set pieces; they offer a registration call (`VERSE.addFaction`,
+    `RT.registerUpgrade`, `SCIDB.defineProfile` / `defineLore` / `defineReveal`, `M.news`) and the missions layer
+    registers its own at load (`missions/_factions.lua`, `_people.lua`, `_lore.lua`, `missions/<arc>/`). Arcs use other
+    modules only through public calls (`MISSIONS.stateOf`, `SCIDB.has`, ...), never a `_private` table (`check.py`:
+    `ARC_PRIVATE`). Table and details: `docs/architecture.md`, the sandbox-missions skill.
 
 ## Engine gotchas that have bitten this project
 (Details in the skill's `references/api_notes.md`.)
@@ -197,7 +203,7 @@ Say plainly in PR descriptions what was and wasn't tested.
 8. **Tow** (1.2x): Bring a broken-down ship home on a tow line (`TOW`, `ee/ragtag/world/shared/tow.lua`: a tow beam; the broken-down ship is kept off Relay's map, `RT.hideFromRelay`). Basic work: common at tier 0, rarer as the tier rises; after the first upgrade tier some tows draw Shroud Raiders (up to one at tier 1, two at tier 2).
 
 **Dynamic scaling**:
-- Distance bonus: +1% per U beyond 10U
+- Distance bonus: 0–30%, scaled across the board's distance range (`JOBS.calcReward`)
 - Danger bonus: +15% per danger level (0-4: safe/risky/dangerous/deadly)
 - Final reward rounded to nearest 5 credits
 
