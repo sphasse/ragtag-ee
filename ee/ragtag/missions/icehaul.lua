@@ -390,4 +390,11 @@ if ACH and ACH.define then
         check = function(s) return RT.flag("icehaul_arc_done") == "delivered" end}
 end
 
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+M.news = {
+    {id = "aftermath_icehaul_water",
+     when = function() return RT.flag("icehaul_arc_done") == "delivered" end,
+     text = "Hob's Landing lifted the water rationing. Somebody towed in a whole chunk of the Kestrel comet, and the Landing's drinking it."},
+}
+
 MISSIONS.register(M)

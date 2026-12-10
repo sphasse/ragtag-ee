@@ -42,7 +42,7 @@ Two Lua libraries that every campaign session requires (RT, VERSE), the optional
 | `RT.update(delta)` | Call every frame: timers, autosave every 60 s, hull threshold events |
 | `RT.addCampaignGMFunctions()` | GM buttons: Backup campaign / Restore campaign (6 numbered slots, no text input on the GM console; restore writes the slot over the live save and freezes saving until the scenario is restarted and Continue chosen) and the Sounds submenu. Add it last in the main menu so every route back looks the same. The campaign autosaves every 60 s and on every flag, rep, credit and job event, so there is no manual save button |
 
-Upgrades are re-applied in purchase order at every session start, so each `apply(p)` must work on a fresh stock ship. To add one, append to `RT.UPGRADES`; the shipwright menu picks it up automatically.
+Upgrades are re-applied in purchase order at every session start, so each `apply(p)` must work on a fresh stock ship. To add one sold by the shipwrights, append to `RT.UPGRADES` in `core/upgrades.lua`; the shipwright menu picks it up automatically. A story gift (never sold) is registered from the missions layer instead: `RT.registerUpgrade{..., gift = true}` (`missions/ostia/gifts.lua`), with `RT.onTubesRebuilt(fn)` if it changes a tube.
 
 ### Stats and achievements (`ee/ragtag/stats.lua`)
 
@@ -79,7 +79,8 @@ Required order in `init()`: `VERSE.setupFactions()` first (before any entity use
 
 | Function / table | What it does |
 |---|---|
-| `VERSE.setupFactions()` | Creates Concord, Corsairs, Shroud Raiders, Hollow, Relic, Unknown, Derelict and their relations |
+| `VERSE.setupFactions()` | Creates Concord, Corsairs, Shroud Raiders, Hollow, Relic, Unknown, Derelict and their relations, then every faction registered with `VERSE.addFaction` |
+| `VERSE.addFaction{name, color = {r, g, b}, desc, enemies = {...}, friends = {...}}` | A faction from another layer (the story's: `missions/_factions.lua`, `maw/cure.lua`, `boneyard/annex.lua`). Call at load, before `setupFactions` |
 | `VERSE.build({session, transports})` | Builds everything; `transports = false` skips traffic (testing) |
 | `VERSE.at(name, dx_u, dy_u)` | World position of a named station/planet/star plus an offset in units. Use this instead of hard-coded coordinates |
 | `VERSE.places[name]` | `{x, y}` of every named place |

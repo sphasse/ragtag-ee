@@ -689,4 +689,20 @@ ARC.briefing("ledger_brief_carry", {
     }, "\n") end,
 })
 
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+M.news = {
+    {id = "aftermath_ledger_audit_stopped",
+     when = function() return RT.flag("ledger_arc_done") == "full" end,
+     text = "Concord's audit at Lumen just stopped. Nobody closed it. Nobody explains it. The auditors look scared."},
+    {id = "aftermath_ledger_resignations",
+     when = function() return RT.flag("ledger_arc_done") == "full" end,
+     text = "Two senior Treasury clerks at Lumen resigned the same morning. Word is Deputy Secretary Voss has stopped taking meetings."},
+    {id = "aftermath_ledger_audit_closed",
+     when = function() return RT.flag("ledger_arc_done") == "lost" end,
+     text = "Concord closed its audit at Lumen. Official word: an accounting error, corrected."},
+    {id = "aftermath_ledger_commendation",
+     when = function() return RT.flag("ledger_arc_done") == "lost" end,
+     text = "The Audit Service got a commendation and a bigger budget after Lumen. Whatever they caught, the Treasury's very pleased about it."},
+}
+
 MISSIONS.register(M)

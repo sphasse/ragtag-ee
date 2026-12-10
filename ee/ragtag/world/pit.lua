@@ -23,6 +23,23 @@ require("ragtag/world/combat/match.lua")
 PIT = PIT or {}
 local U = 1000
 
+-- The pit boss's People entry (met the first time a crew talks to him; flag pit_met_pitboss).
+if SCIDB and SCIDB.defineProfile then
+    SCIDB.defineProfile("pitboss_profile", {
+        who  = "pitboss",
+        image = "ragtag/img/people/pitboss.png",   -- tools/make_portraits.py
+        name = "Sione Taufa",
+        desc = "The pit boss at the Pit, the fighting ring south of the Deep Shroud.\n\n" ..
+               "A dockyard prize fighter before the Settlement War, and built like one still. Books the bouts, " ..
+               "keeps the odds on a battered slate and pays every purse in clean credits, the same day, every " ..
+               "time. Unhurried, friendly, and always sizing up the crew in front of him as if he might have " ..
+               "to fight them.\n\n" ..
+               "He has three rules for the ring and enforces all of them himself.",
+        kv = {["Role"] = "Pit boss, the Pit", ["Formerly"] = "Dockyard prize fighter",
+              ["Manner"] = "Easy-going, watchful", ["Known for"] = "Paying every purse"},
+    })
+end
+
 PIT.REGION      = "the Pit"
 PIT.STATION     = "The Pit"
 PIT.BOSS        = "Sione Taufa"   -- the pit boss (tools/portraits: pitboss)

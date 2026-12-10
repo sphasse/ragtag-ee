@@ -683,4 +683,18 @@ if ACH and ACH.define then
         check = function(s) return RT.flag("broadcast_arc_done") ~= nil end}
 end
 
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome): by how much the broadcast
+-- carried (broadcast_strength) ───────────────────────────────────────────────────────────────────────
+M.news = {
+    {id = "aftermath_broadcast_3",
+     when = function() return RT.flag("broadcast_arc_done") ~= nil and (RT.flag("broadcast_strength") or 1) >= 3 end,
+     text = "Did you see it? Every Concord channel at once: the accounts, the Ashgrave files, the Pale Sun. Whole crews are walking off their ships in the Core, and the Concord's not saying anything."},
+    {id = "aftermath_broadcast_2",
+     when = function() return RT.flag("broadcast_arc_done") ~= nil and RT.flag("broadcast_strength") == 2 end,
+     text = "That broadcast's all anyone in the Concord talks about. Half of them believe it. The other half are being told not to."},
+    {id = "aftermath_broadcast_1",
+     when = function() return RT.flag("broadcast_arc_done") ~= nil and (RT.flag("broadcast_strength") or 1) <= 1 end,
+     text = "Somebody hijacked every Concord channel to show the Pale Sun waking. The Concord calls it a hoax. Some of its own crews have stopped saying so."},
+}
+
 MISSIONS.register(M)

@@ -60,6 +60,8 @@ function MISSIONS.register(M)
         end
         assert(ok, "mission " .. M.id .. ": flag '" .. name .. "' does not start with one of its gm_flag_prefixes")
     end
+    -- The arc's aftermath news (M.news): told once each, after its outcome (missions/_aftermath.lua).
+    if M.news and AFTERMATH and AFTERMATH.add then AFTERMATH.add(M.id, M.news) end
 end
 
 -- ── Flag declarations ─────────────────────────────────────────────────────────

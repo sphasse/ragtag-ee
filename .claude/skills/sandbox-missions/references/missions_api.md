@@ -85,6 +85,12 @@ Arc-dependent Science DB entries are derived from campaign flags, so a GM jump (
 to an end state, or `→ Inactive`) leaves the database matching the state it lands in.
 `MISSIONS.gmJump` and `gmDeactivate` call `SCIDB.sync()`, and so does every session start.
 
+- **The story's content lives in the missions layer, not the plugin.** `world/sciencedb.lua` knows only what any
+  spacer knows. The story's people are registered in `missions/_people.lua` (`SCIDB.defineProfile(key, {who, name,
+  desc, kv, image})`), its secrets in `missions/_lore.lua`: `SCIDB.defineLore{key, section, name, locked, text, kv,
+  lock}` (a whole entry behind a placeholder) and `SCIDB.defineReveal(lock, entry_key, text, kv)` (what one of the
+  database's own entries, the Maw region or the Hollow faction, reveals). A new person or secret goes there; a
+  save migration for them is a `SCIDB.onSync(fn)` hook (run before every sync).
 - **People**: `SCIDB.meet(arc_id, "thresh_profile")` when the crew meets someone. It sets
   `<arc_id>_met_<who>` and adds the profile, returning true the first time.
   The profile exists while any arc's met-flag is set, so it disappears when the arcs that met the
@@ -464,6 +470,16 @@ Each mission must be **self-contained and decoupled**:
 - Do not add arc logic to scenario `update()` or `init()` beyond the MISSIONS wiring calls.
 - Design and state machine details go in a **per-mission GM guide** (`docs/GM_<NAME>_MISSION.md`);
   not in CLAUDE.md or this reference file.
+- Story content lives with the story. The lower layers (core, the universe, world plugins) offer a
+  registration call and hold none of the story's content; the missions layer registers it at load:
+
+  | What | Call | Where the story's are |
+  |---|---|---|
+  | A faction | `VERSE.addFaction{name, color = {r, g, b}, desc, enemies = {...}, friends = {...}}` | `missions/_factions.lua` (shared); `maw/cure.lua` (Pale Sun); `boneyard/annex.lua` (Relic Active) |
+  | An upgrade (a gift: `gift = true`, never sold) | `RT.registerUpgrade{id, line, name, gm_name, cost, desc, apply}`; `RT.onTubesRebuilt(fn)` to redo a tube change after a tube upgrade | `missions/ostia/gifts.lua` |
+  | A person, a secret | `SCIDB.defineProfile`, `SCIDB.defineLore`, `SCIDB.defineReveal`, `SCIDB.onSync` | `missions/_people.lua`, `missions/_lore.lua` |
+  | News after the outcome | `M.news` (the engine calls `AFTERMATH.add`) | each arc |
+  | An arc-specific battle | built on `BATTLE.new` | `missions/boneyard/annex.lua` (`BATTLE.annex`) |
 
 This makes arcs easy to disable, restart, skip, or test independently.
 
@@ -709,19 +725,28 @@ The hook itself decides whether to offer anything:
 
 ## Aftermath rumors (news of an arc's outcome)
 
-The news that follows an arc's ending is not added by the arc. It lives in one list, `AFTERMATH.ENTRIES` in
-`ee/ragtag/missions/_aftermath.lua`: each entry has a fixed `id`, the arc's `<ARC>_DONE` category and a `when`
-condition on saved flags. `AFTERMATH.sync()` (every second from `MISSIONS.update`, and called by the arc's
+The news that follows an arc's ending is declared by the arc, as data, and told by `AFTERMATH`
+(`ee/ragtag/missions/_aftermath.lua`):
+
+```lua
+M.news = {
+    {id = "aftermath_myarc_won", when = function() return RT.flag("myarc_arc_done") == "won" end,
+     text = "Word's out: ..."},
+}
+MISSIONS.register(M)   -- hands M.news to AFTERMATH.add(M.id, M.news)
+```
+
+Each entry has a fixed `id`, a `when` condition on the arc's saved flags and its `text`; its category is the
+arc's `<ARC>_DONE`. `AFTERMATH.sync()` (every second from `MISSIONS.update`, and called by the arc's
 `M.resolve`) puts on the pool every entry whose condition holds and takes off the rest, so the news is back every
 session and follows a GM rewind. News is told once: a heard entry is marked in the campaign save
 (`campaign.rumors_heard`) and leaves the pool at once (`once`): it is not told again that session or any later
-one; a rewind (the
-condition false) clears the mark.
+one; a rewind (the condition false) clears the mark.
 
-- To add news for an arc: an entry with a condition on its saved outcome flag (save one at resolve if the outcome
-  only lives in `st`, as the Boneyard does with `boneyard_fleet_beaten`), and `AFTERMATH.sync()` in `M.resolve`.
-- News that needs two arcs: one entry whose condition reads both arcs' flags. Don't check other arcs' flags inside
-  an arc.
+- To add news for an arc: an `M.news` entry with a condition on its saved outcome flag (save one at resolve if the
+  outcome only lives in `st`, as the Boneyard does with `boneyard_fleet_beaten`), and `AFTERMATH.sync()` in `M.resolve`.
+- News that needs two arcs: one entry in `AFTERMATH.ENTRIES` (in `_aftermath.lua`, with the `category` of the arc
+  whose reset should take it off) whose condition reads both arcs' flags. Don't check other arcs' flags inside an arc.
 - News is priority 3 (the news tier). Never a hook priority: a hook replaces every other rumor.
 - The arc's `M.gm_reset` still removes its `<ARC>_DONE` category; clearing its flags keeps it off.
 

@@ -1214,4 +1214,23 @@ ARC.briefing("corsair_brief_battle", {
     }, "\n") end,
 })
 
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+M.news = {
+    {id = "aftermath_corsair_second_settlement",
+     when = function() return RT.flag("corsair_arc_done") == "defended" end,
+     text = "A whole Concord battle group died off Blackwater. The Corsairs are calling it the Second Settlement."},
+    {id = "aftermath_corsair_squadrons",
+     when = function() return RT.flag("corsair_arc_done") == "defended" end,
+     text = "Fleet Command pulled two squadrons off the Arbiter Line to cover the hole Blackwater left. Border captains say they're stretched thin, and the tariff collectors are nervous."},
+    {id = "aftermath_corsair_vane",
+     when = function() return RT.flag("corsair_arc_done") == "defended" end,
+     text = "Marshal Vane told the Senate Blackwater was a setback, not a defeat. He wants a new battle group, and he wants it built at Sentinel."},
+    {id = "aftermath_corsair_burning",
+     when = function() return RT.flag("corsair_arc_done") == "failed" end,
+     text = "Blackwater's burning, they say. The Concord calls it a clean-up. The Corsair families scattered into the Gauntlet."},
+    {id = "aftermath_corsair_medals",
+     when = function() return RT.flag("corsair_arc_done") == "failed" end,
+     text = "Marshal Vane's handing out medals for Blackwater. Half the Border stations wouldn't fly the flag for the ceremony."},
+}
+
 MISSIONS.register(M)

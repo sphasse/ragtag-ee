@@ -388,4 +388,14 @@ if ACH and ACH.define then
         check = function(s) return RT.flag("collection_arc_done") == "defended" end}
 end
 
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+M.news = {
+    {id = "aftermath_collection_held",
+     when = function() return RT.flag("collection_arc_done") == "defended" end,
+     text = "A Concord collection crew came to Calder's Reach and didn't leave. Ostrander says the Reach's taxes are paid, and the Concord can come and argue about it."},
+    {id = "aftermath_collection_collected",
+     when = function() local d = RT.flag("collection_arc_done") return d == "fled" or d == "lost" end,
+     text = "The Concord collected at Calder's Reach. Twice, the miners say. Ostrander's keeping the receipts."},
+}
+
 MISSIONS.register(M)

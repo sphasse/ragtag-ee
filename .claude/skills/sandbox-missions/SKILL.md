@@ -13,13 +13,38 @@ The reference implementation is `ee/ragtag/missions/rezkov.lua`; its GM guide is
 
 ## Quick start
 
-1. Create `ee/ragtag/missions/<name>.lua`.
+1. Create `ee/ragtag/missions/<name>.lua`. If it grows big or needs pieces of its own (a battle, a gift upgrade, a
+   faction only it uses), put them in `ee/ragtag/missions/<name>/` and `require` them from the top of the arc file
+   (as `boneyard/annex.lua`, `ostia/gifts.lua`, `maw/cure.lua` do).
 2. Create `docs/GM_<NAME>_MISSION.md`, the arc's GM guide, from `references/gm_guide_template.md`. See "The arc's GM guide" below.
 3. Add `require("ragtag/missions/<name>.lua")` to `ee/ragtag/missions.lua`.
 4. Create `tests/arcs/<name>.lua` — the arc's regression test (`check.py` errors without it). See "Testing an arc" below.
 5. Run `python3 tools/check.py` after any change, and `python3 tools/game_tests.py --ee <EmptyEpsilon dir> <name>` after any change to the arc.
 
 That's the entire integration surface. The arc is self-contained; core gameplay (jobs board, proximity spawns, reputation) keeps working while it's inactive.
+
+---
+
+## Where the story's content goes (registration, not edits below)
+
+The lower layers (core `RT`, the universe `VERSE`, world plugins like `SCIDB`, shared modules like `BATTLE`) hold
+**none of the story's content**. They offer a registration call; the missions layer registers its content at load.
+A new arc never edits `core/upgrades.lua`, `verse.lua`, `world/sciencedb.lua`, `_aftermath.lua` or `battle.lua` to
+add its own things. Full table: `missions_api.md`, "Mission modularity principle".
+
+| The arc needs | Do this | Not this |
+|---|---|---|
+| A new person (People entry) | `SCIDB.defineProfile(key, {who, name, desc, kv, image})` in `missions/_people.lua`, then `ARC.meet(arc_id, key, "Name")` in the arc | a profile in `world/sciencedb.lua` |
+| A secret the arc reveals | `SCIDB.defineLore{key, section, name, locked, text, kv, lock}` (a new locked entry) or `SCIDB.defineReveal(lock, entry_key, text, kv)` (unlocking an existing one) in `missions/_lore.lua`; `SCIDB.unlock(lock)` / `SCIDB.rule` in the arc | a `_locked(...)` entry in `SCIDB._build` |
+| News after its outcome | `M.news = {{id = "aftermath_<arc>_...", when = fn, text = "..."}, ...}` just before `MISSIONS.register(M)`; `AFTERMATH.sync()` in `M.resolve` | an entry in `AFTERMATH.ENTRIES` (that list is only for news needing two arcs) |
+| A faction | `VERSE.addFaction{name, color = {r, g, b}, desc, enemies, friends}`: in the arc's folder if only it uses it, in `missions/_factions.lua` if several arcs do | a `make(...)` in `VERSE.setupFactions` |
+| A gift upgrade (never sold) | `RT.registerUpgrade{id, line, name, gm_name, cost = 0, gift = true, desc, apply}` in `missions/<arc>/`; `RT.onTubesRebuilt(fn)` if it changes a tube; add it to `GMCONSOLE.UPGRADE_GROUPS` | an entry in `RT.UPGRADES` in `core/upgrades.lua` |
+| A set-piece battle | build on `BATTLE.new` in `missions/<arc>/` | arc-specific code in `world/shared/battle.lua` |
+| Another arc's state | `MISSIONS.stateOf/phaseOf/statusOf/isActive/isEnabled(id)`; other modules' public calls (`SCIDB.has`, `SCIDB.lockState`, `RUMORS.has`, `HOLLOW.isWoken`, `TOW.isTowing`, `DEFENDERS.picketShips`) | `MISSIONS._state[...]`, `SCIDB._entries`, any `X._private` (`check.py` rejects it: `ARC_PRIVATE`) |
+
+If the call you need doesn't exist, add a small public one to the lower layer (no story content in it) and use that.
+Registration runs at load: `missions.lua` loads `_factions`, `_people` and `_lore` before the arcs, and every
+scenario requires `verse.lua` before the missions, so it all exists before `VERSE.setupFactions` and the Science DB build.
 
 ---
 
@@ -98,6 +123,9 @@ prefix (`<id>_`). Details: `missions_api.md`, "Flags".
 - World objects spawned in `enter`, cleaned up in `on_cancel`
 - State mutations via `RT.flag`, `RT.addReputation`, `RT.addCredits`
 - The arc's own achievements (`ACH.define{...}` in the arc file, not in `stats.lua`) and Science DB rules (`SCIDB.rule`)
+- The arc's aftermath news, `M.news`, just before `MISSIONS.register(M)`
+- Registrations only this arc uses (a faction, a gift upgrade, a battle), in the arc file or its `missions/<arc>/` folder
+  (people and secrets go in `missions/_people.lua` / `_lore.lua`, shared by every arc that meets or reveals them)
 
 ## What does NOT belong in the arc module
 
@@ -106,6 +134,9 @@ prefix (`<id>_`). Details: `missions_api.md`, "Flags".
 - Changes to `verse/drift.lua` or extensions — use a verse extension
 - Logic in scenario `update()` or `init()` beyond the three MISSIONS wiring calls
 - Mission-only helpers in `ee/ragtag/core.lua` — shared arc code goes in `ee/ragtag/missions/_helpers.lua` (`ARC`)
+- Story content in a lower layer: a faction in `verse.lua`, an upgrade in `core/upgrades.lua`, a person or secret in
+  `world/sciencedb.lua`, news in `_aftermath.lua`'s list, arc code in `world/shared/` — register it instead (above)
+- Another module's internals (`MISSIONS._state`, `SCIDB._entries`, `TOW._lines`, ...) — use its public calls
 
 ---
 
@@ -117,7 +148,7 @@ prefix (`<id>_`). Details: `missions_api.md`, "Flags".
 - **Seed jobs on the station boards**: `JOBS.inject{category, priority 3|5, origin, when, record}` from `M.on_load` (priority-3 filler deliveries) and the hook phase (one priority-5 `story = true` contract, e.g. a special salvage job whose `on_found` reveals the lead). Remove by category in `on_unload`/`exit`/`_clearState`. See `references/missions_api.md` → "Seeding jobs from an arc" and `jobs_api.md` → "Injected jobs".
 - **Add a rumor as an arc hook**: inject in the hook phase's `enter` (call `RUMORS.removeCategory` first so GM re-entry doesn't duplicate), remove the category in `exit` and in `_clearState`. Do NOT gate injection on a persistent `RT.flag` — injected rumors reset every session, so a persistent "already injected" flag silently kills the hook in session 2.
 - **Proximity spawn suspension**: call `PROX.suspendZone("zone name")` to block new spawns in a region while your arc controls it, and `PROX.resumeZone("zone name")` in both `M.resolve` and `M.on_cancel`. Zone names match the keys in `PROX.zones`. Call suspend again in any GM skip action that jumps to a post-suspend phase.
-- **Battles between groups of ships** (a fleet against the crew's allies, a set piece): use `BATTLE` (`ee/ragtag/world/shared/battle.lua`): combat points, normalized speeds, no warp, retargeting. **Read `references/set_piece_battles.md` first**: what the stock AI does wrong with big groups and what playtests taught. Tune it in the Battle Lab (scenario 63; parked in `scenarios/_battlelab/`: rename the folder to `battlelab` and reinstall to use it).
+- **Battles between groups of ships** (a fleet against the crew's allies, a set piece): use `BATTLE` (`ee/ragtag/world/shared/battle.lua`), and put the arc's own battle code in `missions/<arc>/` built on `BATTLE.new` (as `missions/boneyard/annex.lua` builds `BATTLE.annex`): combat points, normalized speeds, no warp, retargeting. **Read `references/set_piece_battles.md` first**: what the stock AI does wrong with big groups and what playtests taught. Tune it in the Battle Lab (scenario 63; parked in `scenarios/_battlelab/`: rename the folder to `battlelab` and reinstall to use it).
 - **Cross-session state**: `RT.flag(name, true)` to persist, `RT.clearFlag(name)` to clear. Never use `RT.flag(name, nil)` to clear — that is a read, not a write.
 
 ---
@@ -156,6 +187,13 @@ crash in `enter`, `gm_reset` or a `completed` hook.
 - **`MISSIONS.goto()` doesn't exist** — `goto` is a Lua 5.4 reserved keyword. Use `MISSIONS.phase()`.
 - **`RT.flag("x", nil)` is a no-op read** — it does not clear the flag. Use `RT.clearFlag("x")`.
 - **Not cleaning up in `on_cancel`** — world objects persist across GM restarts.
+- **Adding story content to a lower layer** — a faction in `VERSE.setupFactions`, an upgrade in `RT.UPGRADES`, a
+  profile in `world/sciencedb.lua`, an `AFTERMATH.ENTRIES` line for one arc. It works, but it ties core to the story
+  and was all moved out (2026-12-09). Register it from the missions layer ("Where the story's content goes").
+- **Registering too late** — `VERSE.addFaction`, `RT.registerUpgrade`, `SCIDB.define*` run at file load (top level),
+  never in a phase `enter`: the factions and the database are built at scenario init, before any arc starts.
+- **Reaching into another module** — `MISSIONS._status["x"]`, `SCIDB._entries[k]`, `HOLLOW._woken`. Use the public
+  call (`MISSIONS.statusOf`, `SCIDB.has`, `HOLLOW.isWoken`); if none exists, add one. `check.py` (`ARC_PRIVATE`) rejects it.
 - **Double-registering station hooks** — if the GM restarts the arc in the same session, hooks fire twice. Register with `ARC.stationHook(callsign, fn)`, which ignores the repeat.
 - **Undeclared or misspelled flags** — `RT.flag("myarc_acepted")` used to fail silently. Declare flags in `M.flags`; `check.py` catches the rest.
 - **Writing another arc's flag** — flags listed in `M.reads` are read-only. If two arcs need to agree, the owner sets the flag.
@@ -177,6 +215,10 @@ crash in `enter`, `gm_reset` or a `completed` hook.
 
 - [ ] The arc is linear: each phase goes to the next phase, `done`, or back to an earlier phase (no branching; see "Linear arcs" in the reference)
 - [ ] Science DB entries the arc reveals follow its flags (`SCIDB.meet` for people, `SCIDB.rule` for lore/runtime entries)
+- [ ] New people and secrets registered in `missions/_people.lua` / `_lore.lua`; news in `M.news`; any faction, gift
+      upgrade or battle of its own registered from the arc or `missions/<arc>/`. No story content added to `core/`,
+      `verse.lua`, `world/` or `world/shared/`
+- [ ] Reads other arcs and modules only through public calls (`MISSIONS.stateOf`, `SCIDB.has`, ...); `check.py` passes `ARC_PRIVATE`
 - [ ] `M.on_cancel` destroys all spawned objects (`ARC.kill`)
 - [ ] `M.flags` declares every flag the arc sets, with its meaning; `M.reads` lists other arcs' flags it reads
 - [ ] Reacts to the arc ship only: no `RT.players` / `RT.forEachPlayer` / `RT.shipLog` / `RT.hail`; choice-bearing comms wrapped in `ARC.comms`

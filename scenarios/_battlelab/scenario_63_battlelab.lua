@@ -3,12 +3,14 @@
 ---
 --- Built on the ragtag framework (scripts/ragtag/). Install with tools/install.py.
 --- For balancing the Boneyard and Corsair battles. The battle rules live in ragtag/world/shared/battle.lua
---- (BATTLE, and BATTLE.annex for the Annex fight), shared with the arcs, so tuning found here carries over.
+--- (BATTLE) and ragtag/missions/boneyard/annex.lua (BATTLE.annex, the Annex fight), shared with the arcs, so
+--- tuning found here carries over.
 -- Type: The Drift Universe
 
 require("utils.lua")
 require("ragtag/core.lua")        -- also loads ragtag/world/shared/battle.lua
 require("ragtag/verse.lua")
+require("ragtag/missions/boneyard/annex.lua")   -- BATTLE.annex and the Relic Active faction (after verse.lua)
 require("ragtag/ship_templates.lua")   -- the Light Freighter
 
 local U = 1000

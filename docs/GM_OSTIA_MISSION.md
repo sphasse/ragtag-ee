@@ -159,7 +159,8 @@ Achievement (hidden): **The Concord Republic**.
 - Hackable guns: `PLATFORMS.spawn{body = "ship", hack_secs = ...}` (`world/shared/platforms.lua`): a "Defense
   platform" body without beams, aimed and fired by the PLATFORMS gun logic; `PLATFORMS.checkHack`.
 - Free missiles: `RT.setMissilePrice(callsign, 0)` (`core/stations.lua`); a jump or Disable sets it back.
-- The heavy bow tube re-applies the large size after any tube rebuild (`_heavyBow` in `core/upgrades.lua`).
+- The gifts are registered by the arc (`missions/ostia/gifts.lua`, `RT.registerUpgrade`). The heavy bow tube
+  re-applies the large size after any tube rebuild (an `RT.onTubesRebuilt` hook there).
 - The ports are the universe's (indestructible): only their faction changes, and back on a reset. In a new
   session the taken ports are made Republic again.
 
@@ -168,7 +169,7 @@ Achievement (hidden): **The Concord Republic**.
 `HACK_SECS` 120, `GUN_RING_U` 5, `GUN_RANGE_U` 7, `GUARD_RING_U` 3, `ENGAGE_U` 14, `TURN_HULL` 0.5,
 `PICKET_TURN_HULL` 0.9, `TURN_WAIT`
 60, `SUPPLY_CLOSE` 1.5U, `SUPPLY_HULL` 0.3, `PAY` 5,000 (the fuel's 2/3, 2/3 and 1.5 are in the `military_fuel`
-upgrade, `core/upgrades.lua`), `GUARD_TYPES`, `PORTS` (jammers,
+upgrade, `missions/ostia/gifts.lua`), `GUARD_TYPES`, `PORTS` (jammers,
 guns, fallback guards), `DOSSIERS` (weights: pay 3, home 3, the broadcast 1 x 1.5 x strength, loyal 2).
 
 ### Open for playtest

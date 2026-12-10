@@ -15,6 +15,8 @@
 --           defended (st.port). Every guard ship gone (destroyed or turned) and every emplacement destroyed:
 --           the port is taken (ostia_taken_<key>), and the next one's defences go up. Ostia taken: done.
 
+require("ragtag/missions/ostia/gifts.lua")   -- the heavy bow tube and the military fuel (gift upgrades)
+
 local M = {}
 M.id             = "ostia"
 M.name           = "Road to Ostia"   -- (the Missions list's GM button: 18 characters with its mark)
@@ -912,5 +914,18 @@ if ACH and ACH.define then
         desc = "Take Ostia for the Republic.",
         check = function(s) return RT.flag("ostia_arc_done") == "victory" end}
 end
+
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+M.news = {
+    {id = "aftermath_ostia_republic",
+     when = function() return RT.flag("ostia_arc_done") == "victory" end,
+     text = "Ostia's flying the Republic's colours. They say Kael's going to open the Senate's doors and let the Border in to watch."},
+    {id = "aftermath_ostia_vane",
+     when = function() return RT.flag("ostia_arc_done") == "victory" end,
+     text = "Marshal Vane went down with the Sovereign Will. Half the Core's mourning him. The other half's dancing in the corridors."},
+    {id = "aftermath_ostia_magpie",
+     when = function() return RT.flag("ostia_arc_done") == "victory" end,
+     text = "Every port from Arbiter to Ostia has a free round waiting for the crew of the Magpie. Most of them have a plaque, too."},
+}
 
 MISSIONS.register(M)

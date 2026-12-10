@@ -186,7 +186,8 @@ later session the arc is settled and nothing respawns the base: the final missio
 
 - No-spawn zones round the relays: `PROX.noSpawnZone(id, x, y, r)` / `PROX.clearNoSpawn(id)` (added for this
   arc; kept apart from the station exclusions, which the plugin rebuilds at init).
-- The Concord Republic faction is made in `VERSE.setupFactions` (`verse.lua`).
+- The Concord Republic faction is registered in `missions/_factions.lua` (`VERSE.addFaction`; made by
+  `VERSE.setupFactions`).
 - Lasers off: `setBeamWeapon(i, 0, 0, 0, 0, 0)` on all six.
 
 ### Tuning (top of `broadcast.lua`)

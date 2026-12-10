@@ -1212,4 +1212,14 @@ if ACH and ACH.define then
         check = function(s) return RT.flag("maw_arc_done") ~= nil and RT.flag("maw_dead") == nil end}
 end
 
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+M.news = {
+    {id = "aftermath_maw_liberation",
+     when = function() return RT.flag("maw_arc_done") == "liberation" end,
+     text = "Ships are coming out of the Maw with their running lights on, asking the way to Lastchance. They say they're from the Pale Sun. They say they've been asleep."},
+    {id = "aftermath_maw_mercy",
+     when = function() return RT.flag("maw_arc_done") == "mercy" end,
+     text = "The Hollow are gone. Woke up as people, the ones that were left. There are wrecks all through the Maw, and Lastchance is reading every registry."},
+}
+
 MISSIONS.register(M)

@@ -493,4 +493,21 @@ if ACH and ACH.define then
         end}
 end
 
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+local function _over() local d = RT.flag("coldchain_arc_done") return d == "delivered" or d == "spoiled" end
+M.news = {
+    {id = "aftermath_coldchain_broke",
+     when = function() return RT.flag("coldchain_arc_done") == "delivered" end,
+     text = "Tamsin's fever broke. Dr. Varga's sending fresh bread to every crew that docks there."},
+    {id = "aftermath_coldchain_half",
+     when = function() return RT.flag("coldchain_arc_done") == "spoiled" end,
+     text = "Half of Tamsin's sick are back on their feet. The other half are still waiting on the Concord's proper channels."},
+    {id = "aftermath_coldchain_ghost",
+     when = function() return RT.flag("coldchain_seen") == "code" and _over() end,
+     text = "Somebody walked into Ostia's medical depot with an approved order and walked out with a case of fever cure. The Concord says it never happened."},
+    {id = "aftermath_coldchain_notice",
+     when = function() return RT.flag("coldchain_seen") == "seen" and _over() end,
+     text = "The Concord's posted a notice on a freighter that robbed its own medical depot at Ostia. Border captains keep buying that crew drinks."},
+}
+
 MISSIONS.register(M)

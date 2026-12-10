@@ -439,4 +439,17 @@ if ACH and ACH.define then
         check = function(s) return RT.flag("holdout_arc_done") == "defended" end}
 end
 
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+M.news = {
+    {id = "aftermath_holdout_held",
+     when = function() return RT.flag("holdout_arc_done") == "defended" end,
+     text = "Breaker's Claim held off the Shroud Raiders. Calloway's crews are back on the rocks, and they've put a new name on their wall."},
+    {id = "aftermath_holdout_fog",
+     when = function() return RT.flag("holdout_arc_done") == "defended" end,
+     text = "The Shroud Raiders lost three waves of ships at Breaker's Claim. They're quieter in the fog these days."},
+    {id = "aftermath_holdout_fallen",
+     when = function() local d = RT.flag("holdout_arc_done") return d == "fallen" or d == "lost" end,
+     text = "The Shroud Raiders burned Breaker's Claim. Calloway's crews got out in the lifeboats. She says they'll be back on the rocks by spring."},
+}
+
 MISSIONS.register(M)

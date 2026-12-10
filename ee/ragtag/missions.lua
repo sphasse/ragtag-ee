@@ -7,6 +7,9 @@ require("ragtag/world/rumors.lua")
 require("ragtag/missions/_engine.lua")
 require("ragtag/missions/_helpers.lua")   -- ARC: helpers shared by the arcs below
 require("ragtag/missions/_aftermath.lua") -- AFTERMATH: the rumors that follow the arcs' outcomes
+require("ragtag/missions/_factions.lua")  -- the story's factions (Concord Republic, Concord Surrendered)
+require("ragtag/missions/_people.lua")    -- the story's people (Science DB profiles)
+require("ragtag/missions/_lore.lua")      -- the story's secrets (Science DB lore the arcs unlock)
 require("ragtag/missions/rezkov.lua")
 require("ragtag/missions/boneyard.lua")
 require("ragtag/missions/ledger.lua")

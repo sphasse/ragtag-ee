@@ -1110,4 +1110,21 @@ if ACH and ACH.define then
         check = function(s) return s.arcs.hob ~= nil and (s.arcs.hob.completed or 0) > 0 and RT.flag("hob_arc_done") == "funded" end}
 end
 
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+local function _hit() local h = RT.flag("hob_heist") return h == "boarded" or h == "destroyed" end
+M.news = {
+    {id = "aftermath_hob_robbed",
+     when = function() return RT.flag("hob_heist") == "boarded" end,
+     text = "A Treasury transport was stopped and stripped inside the Core, two Navy escorts and all. The Concord says it was a training exercise."},
+    {id = "aftermath_hob_wreck",
+     when = function() return RT.flag("hob_heist") == "destroyed" end,
+     text = "A Treasury convoy blew up on the lane to Sentinel. Fleet Command says an accident; the Senate wants to know why a payroll needed warships."},
+    {id = "aftermath_hob_yard",
+     when = _hit,
+     text = "Sentinel Fleet Yard laid off half its yard crews this week. The pay from Lumen never arrived, and Marshal Vane's new hulls are sitting unfinished."},
+    {id = "aftermath_hob_senate",
+     when = _hit,
+     text = "Two senators are asking how the Treasury lost a convoy inside the Core. Somebody at Lumen is going to lose their job over it."},
+}
+
 MISSIONS.register(M)

@@ -102,11 +102,6 @@ function VERSE.setupFactions()
         "No transponder. No registry. No voice. Seen only deep in the Shroud.")
     local derelict = make("Derelict", 120, 120, 120,
         "Dead hulls. Nobody aboard, nothing powered.")
-    -- Pale Sun: Hollow ships the Lullaby has put to sleep (the Maw finale, ee/ragtag/missions/maw/cure.lua): the
-    -- Pale Sun colonists they were. Enemy of nobody: they drift, and nothing fires on them unless a
-    -- script orders it.
-    make("Pale Sun", 170, 190, 230,
-        "Ships of the Pale Sun colonies, the Hollow that were. The Lullaby's broadcast put them to sleep, and its wake brought their crews back as themselves: weak, bewildered, and human. Up close, they look less like warships than they did.")
 
     local concord_hostile = make("Concord Hostile", 80, 120, 220,
         "Concord enforcement operating off-manifest. Hostile to Independent traffic.")
@@ -154,34 +149,33 @@ function VERSE.setupFactions()
     corsair_friendly:setEnemy(hollow)
     corsair_friendly:setEnemy(relic)
 
-    -- Relic Active: war drones with IFF override.  Hostile to Concord forces only;
-    -- neutral to Independent and Corsairs so the player can observe without being targeted.
-    local relic_active = make("Relic Active", 230, 210, 70,
-        "Relic war drones with targeting override active. Concord transponders designated hostile.")
-    relic_active:setEnemy(concord)
-    relic_active:setEnemy(concord_hostile)
-
-    -- Concord Surrendered: a Concord post whose crew has given up (the Corsair arc's Forward Depot
-    -- Anvil once its guards are down). Enemy of nobody, so nothing keeps firing on it and the
-    -- Corsair ships can dock and board it. (Plain Concord would do, but the Corsairs are its
-    -- enemies and their ships fire on it whenever they are near it and not docking.)
-    make("Concord Surrendered", 140, 160, 200,
-        "Concord personnel who have surrendered their post. Not fighting anyone.")
-
-    -- Concord Republic: Kael's side of the Concord (The Broadcast, missions/broadcast.lua, and the
-    -- finale after it). Friendly to Independent ships; the rest of the Concord is its enemy.
-    -- Teal on the GM screen: of the Concord family, but plainly not its blue (the user, 2026-12-08).
-    local republic = make("Concord Republic", 90, 220, 190,
-        "Concord officers and crews who sided with Commander Kael for a Concord that answers to its citizens. "
-        .. "The rest of the Concord calls them mutineers.")
-    republic:setFriendly(ind)
-    republic:setEnemy(concord)
-    republic:setEnemy(concord_hostile)
-    republic:setEnemy(hollow)
-    republic:setEnemy(relic)
-    republic:setEnemy(shroud)
+    -- Factions registered by other layers (VERSE.addFaction): the story's own, made after the universe's.
+    for _, spec in ipairs(VERSE._factions) do
+        local f = make(spec.name, spec.color[1], spec.color[2], spec.color[3], spec.desc)
+        for _, other in ipairs(spec.enemies or {}) do
+            local o = getFactionInfo(other)
+            if o then f:setEnemy(o) else log("[VERSE] faction " .. spec.name .. ": no faction " .. other) end
+        end
+        for _, other in ipairs(spec.friends or {}) do
+            local o = getFactionInfo(other)
+            if o then f:setFriendly(o) else log("[VERSE] faction " .. spec.name .. ": no faction " .. other) end
+        end
+    end
 
     VERSE.factions_ready = true
+end
+
+-- A faction from another layer (the story's: missions/_factions.lua, the Maw's cure, the Boneyard's Annex),
+-- made by VERSE.setupFactions after the universe's own. Register at load, before setupFactions runs.
+--   VERSE.addFaction{name = "Concord Republic", color = {90, 220, 190}, desc = "...",
+--                    enemies = {"Concord", ...}, friends = {"Independent"}}
+-- Registering a name twice replaces the first.
+VERSE._factions = VERSE._factions or {}
+function VERSE.addFaction(spec)
+    for i, f in ipairs(VERSE._factions) do
+        if f.name == spec.name then VERSE._factions[i] = spec; return end
+    end
+    VERSE._factions[#VERSE._factions + 1] = spec
 end
 
 --------------------------------------------------------------------------------

@@ -9,6 +9,8 @@
 --
 -- Saved flags: M.flags, below.
 
+require("ragtag/missions/boneyard/annex.lua")   -- BATTLE.annex: the Annex fight (and the Relic Active faction)
+
 local M = {}
 M.id          = "boneyard"
 M.name        = "Boneyard Arc"
@@ -198,7 +200,7 @@ local function _alertCrew(id, text)
     end)
 end
 
--- The Annex fight is BATTLE.annex (ragtag/world/shared/battle.lua; the Battle Lab's Annex mode runs the same
+-- The Annex fight is BATTLE.annex (ragtag/missions/boneyard/annex.lua; the Battle Lab's Annex mode runs the same
 -- code): when the crew first docks, a seven-ship Concord battle group jumps in on a line 15U
 -- north-west of the Annex (no warp, the Battle Lab's speeds) and heads for five combat points 3U
 -- north-west of it, engaging the crew there. The drone flip launches 24 small, fast Relic drones
@@ -1057,5 +1059,42 @@ ARC.briefing("boneyard_brief_annex", {
         }, "\n")
     end,
 })
+
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+-- The fight: won (with or without the drones) or the fleet left alive. boneyard_fleet_beaten is set at
+-- resolve; saves from before it have only the command ship flag.
+local function _beaten() return RT.flag("boneyard_fleet_beaten") or RT.flag("boneyard_battlegroup_destroyed") end
+local function _done() return RT.flag("boneyard_arc_done") end
+M.news = {
+    {id = "aftermath_boneyard_torn_apart",
+     when = function() return _done() and _beaten() and RT.flag("boneyard_drone_flip") end,
+     text = "Word's out — a Concord battle group got torn apart in the Boneyard. Something woke those drones up. Official Concord statement: none."},
+    {id = "aftermath_boneyard_lost_group",
+     when = function() return _done() and _beaten() and not RT.flag("boneyard_drone_flip") end,
+     text = "A Concord battle group went into the Boneyard and didn't come out. Official Concord statement: none."},
+    {id = "aftermath_boneyard_swept",
+     when = function() return _done() and not _beaten() end,
+     text = "Concord swept the Boneyard. Called it a routine security operation. Nobody's buying it."},
+    {id = "aftermath_boneyard_pale_sun",
+     when = _done,
+     text = "Whatever Concord had locked in the Boneyard, someone got to it. The rumors about the Pale Sun are getting louder."},
+    {id = "aftermath_boneyard_senate",
+     when = function() return _done() and _beaten() end,
+     text = "The Senate's defence committee wants to know how a full battle group was lost on a 'routine security operation'. Marshal Vane has asked for the hearing to be held in closed session."},
+    {id = "aftermath_boneyard_recalled",
+     when = function() return _done() and not _beaten() end,
+     text = "The battle group that swept the Boneyard went straight back to Ostia. No shore leave, no comms, and a Senate aide says nobody will tell them what it was guarding."},
+    -- The drones after the arc (the user, 2026-12-09): awake, thinking, the Annex their god, hostile to all
+    -- (so no ally against the Concord). Whatever the outcome; the arc turns the Boneyard hostile again.
+    {id = "aftermath_boneyard_drones_think",
+     when = _done,
+     text = "A Hob's Landing engineer listened in on the Boneyard drones for a week. Says they're not running war code any more. They're thinking. Talking to each other, and not about us."},
+    {id = "aftermath_boneyard_drones_annex",
+     when = _done,
+     text = "Scavenger crew got close to the Ashgrave Annex. The drones were circling it in slow rings, like a procession. Then every one of them turned and came for the scavengers."},
+    {id = "aftermath_boneyard_drones_god",
+     when = _done,
+     text = "The Boneyard drones don't answer to the Concord, or the Corsairs, or anyone. Old spacers say they've made the Annex their god, and they don't want visitors at the shrine."},
+}
 
 MISSIONS.register(M)

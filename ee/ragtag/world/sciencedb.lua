@@ -187,184 +187,19 @@ function SCIDB.addEntry(parent_key, name, desc, kv, lock_key, locked_desc)
     return entry
 end
 
--- Character profiles under People, added when the crew first meets someone. Deliberately
--- character sketches: what a person is like, not what they will do later. Each has a portrait
--- (`image`), made from tools/portraits/portraits.json, whose `look` is how the person appears.
+-- Character profiles under People, added when the crew first meets someone. The plugin holds no
+-- people of its own: the story's are registered by the missions layer (missions/_people.lua) with
+-- SCIDB.defineProfile, and a world plugin can register its own (the Pit's pit boss).
 -- Arcs call SCIDB.meet(arc_id, key): it sets the flag "<arc_id>_met_<who>" (cleared by that
 -- arc's GM resets like any of its flags) and adds the entry, returning true only the first time
 -- (so callers can log "records added"). A profile exists while any arc's met-flag is set.
-SCIDB.PROFILES = {
-    thresh_profile = {
-        who  = "thresh",
-        image = "ragtag/img/people/thresh.png",   -- tools/make_portraits.py
-        name = "Thresh",
-        desc = "Proprietor of Dustmote Salvage, and the usual way to reach people who don't answer " ..
-               "hails.\n\n" ..
-               "Runs the yard's books, its lines out to the Rim, and a steady trade in work that " ..
-               "never reaches the posted boards. Dry, sparing with words, and careful about " ..
-               "what he is asked and by whom. He pays on time and expects the same discretion " ..
-               "in return.\n\n" ..
-               "Known to act for an associate he has never named in public. Nobody in the Drift " ..
-               "can say how long he has worked for them, or whether he is the one who chose it.",
-        kv = {["Role"] = "Fixer, Dustmote Salvage", ["Works for"] = "An unnamed associate",
-              ["Manner"] = "Dry, discreet, punctual", ["Standing"] = "Pays on time"},
-    },
-    rezkov_profile = {
-        who  = "rezkov",
-        image = "ragtag/img/people/rezkov.png",   -- tools/make_portraits.py
-        name = "Orlan Rezkov",
-        desc = "Independent operator, and the head of a small network of couriers, salvagers and " ..
-               "informants working the lanes around Dustmote.\n\n" ..
-               "Keeps a station in a nebula cloud that is hard to find and harder to find twice: " ..
-               "it is not always where it was. Does business in person, and has no patience for " ..
-               "go-betweens other than the one he trusts. Said to remember everything anyone " ..
-               "has ever said to him, and to hold a grudge exactly as long as the memory lasts.\n\n" ..
-               "Concord patrols have never been seen to trouble his people, and he is careful " ..
-               "to keep it that way.",
-        kv = {["Role"] = "Independent operator", ["Base"] = "Nebula station near Dustmote",
-              ["Method"] = "In person, no go-betweens", ["Memory"] = "Total"},
-    },
-    reva_profile = {
-        who  = "reva",
-        image = "ragtag/img/people/reva.png",   -- tools/make_portraits.py
-        name = "Reva Okonkwo",
-        desc = "Quartermaster of Blackwater, which in practice means she runs it.\n\n" ..
-               "Served as a gunnery chief on Free Ship cruisers in the Settlement War and was still " ..
-               "at her station when the surrender order came through. She did not surrender; she " ..
-               "took her crew and two damaged hulls into the Gauntlet instead, and most of " ..
-               "Blackwater's first families came with her.\n\n" ..
-               "Keeps the books, the guns and the peace among people who do not like being told " ..
-               "what to do. Blunt, fair, and slow to trust anyone flying a clean transponder. " ..
-               "Her crews follow her because she has never once asked them to do something she " ..
-               "would not do first.",
-        kv = {["Role"] = "Quartermaster, Blackwater", ["War record"] = "Free Ship gunnery chief",
-              ["Manner"] = "Blunt, fair, wary", ["Known for"] = "Never asks what she won't do"},
-    },
-    kael_profile = {
-        who  = "kael",
-        image = "ragtag/img/people/kael.png",   -- tools/make_portraits.py
-        name = "Commander Kael",
-        desc = "Concord Intelligence, Special Operations Investigations.\n\n" ..
-               "Flew for the Concord in the Settlement War, and was one of a handful of officers " ..
-               "who put their doubts about their orders in writing. She was not punished; she was " ..
-               "moved. After the war she transferred to special-operations investigation, where she " ..
-               "has spent twenty years following the gaps in the official record.\n\n" ..
-               "Colleagues describe her as patient, precise and unwilling to let a file close. " ..
-               "She commands CWS Meridian with a small, steady crew who are said to follow her " ..
-               "without needing to be told twice, and she is considered one of Concord " ..
-               "Intelligence's most capable field officers. She does not bluff.",
-        kv = {["Service"] = "Concord Intelligence", ["War record"] = "Settlement War fighter pilot",
-              ["Current post"] = "Special Ops Investigations", ["Vessel"] = "CWS Meridian",
-              ["Reputation"] = "Asks what nobody else will"},
-    },
-    -- Kael's deputy: met in The Broadcast only when Kael is dead (kael_alive false).
-    haddad_profile = {
-        who  = "haddad",
-        image = "ragtag/img/people/haddad.png",   -- tools/make_portraits.py
-        name = "Lt. Commander Noor Haddad",
-        desc = "Concord Intelligence, Special Operations Investigations.\n\n" ..
-               "Commander Kael's analyst and deputy for eight years, and the keeper of her files. A desk " ..
-               "officer, not a pilot, with a reputation for reading everything twice.\n\n" ..
-               "Since the loss of CWS Meridian she has been moved to a records post and is, by her own " ..
-               "account, being watched. Kael never sailed without leaving a copy of her files with someone " ..
-               "she trusted. She left them with Haddad.",
-        kv = {["Service"] = "Concord Intelligence", ["Post"] = "Records (reassigned)",
-              ["Formerly"] = "Deputy to Cmdr. Kael", ["Reputation"] = "Reads everything twice"},
-    },
-    quill_profile = {
-        who  = "quill",
-        image = "ragtag/img/people/quill.png",   -- tools/make_portraits.py
-        name = "Dr. Mara Quill",
-        desc = "Former senior researcher at the Ashgrave Annex, now working out of the Hob Works at " ..
-               "Hob's Landing.\n\n" ..
-               "Worked on the Concord's Phase II reversal program until it was shut down, and was one " ..
-               "of four Annex staff who escaped the Boneyard in a lifeboat. Precise, tired, and " ..
-               "stubborn in the way of someone who has decided a thing will get done whatever it " ..
-               "costs her.\n\n" ..
-               "Speaks for the survivors, and for the people she believes the Concord abandoned in " ..
-               "the Maw.",
-        kv = {["Role"] = "Researcher, the Hob Works", ["Formerly"] = "Ashgrave Annex",
-              ["Field"] = "Phase II reversal", ["Manner"] = "Precise, relentless"},
-    },
-    varga_profile = {
-        who  = "varga",
-        image = "ragtag/img/people/varga.png",   -- tools/make_portraits.py
-        name = "Dr. Nell Varga",
-        desc = "The doctor at Tamsin Hollow, the farm depot that feeds half the Border.\n\n" ..
-               "Keeps the depot's crews alive on a clinic budget and a lot of stubbornness. Applies through " ..
-               "the proper channels first, every time, and keeps the paperwork to prove she did. When the " ..
-               "channels fail, she stops waiting for them.",
-        kv = {["Role"] = "Doctor, Tamsin Hollow", ["Manner"] = "Tired, direct, kind",
-              ["Known for"] = "Never giving up a patient"},
-    },
-    calloway_profile = {
-        who  = "calloway",
-        image = "ragtag/img/people/calloway.png",   -- tools/make_portraits.py
-        name = "Ines Calloway",
-        desc = "Foreman of Breaker's Claim, the mining camp on the southern edge of the Shroud.\n\n" ..
-               "Worked other people's claims for twenty years before she filed her own. Pays her crews " ..
-               "first and herself last, keeps the claim's papers in order, and has run off two raider " ..
-               "crews with nothing but cutting lasers and bad language. Doesn't ask for help often. " ..
-               "Remembers who gave it.",
-        kv = {["Role"] = "Foreman, Breaker's Claim", ["Manner"] = "Gruff, fair, unafraid",
-              ["Known for"] = "Never giving up the claim"},
-    },
-    ostrander_profile = {
-        who  = "ostrander",
-        image = "ragtag/img/people/ostrander.png",   -- tools/make_portraits.py
-        name = "Bram Ostrander",
-        desc = "Foreman of Calder's Reach, the refinery working the asteroids round the dead moon Shale.\n\n" ..
-               "Has run three shifts a day for thirty years and never missed a quota. Keeps the Reach's " ..
-               "accounts himself, to the last credit, because he remembers the Concord surveyors who came " ..
-               "to 'assess' the miners' claims. Tolerates outsiders who aren't buying ore, barely. Pays his " ..
-               "debts, and expects the same.",
-        kv = {["Role"] = "Foreman, Calder's Reach", ["Manner"] = "Blunt, exact, stubborn",
-              ["Known for"] = "Never missing a quota"},
-    },
-    marchetti_profile = {
-        who  = "marchetti",
-        image = "ragtag/img/people/marchetti.png",   -- tools/make_portraits.py
-        name = "Anton Marchetti",
-        desc = "Chief engineer of the Hob Works at Hob's Landing, and young for it.\n\n" ..
-               "His father, an engineer on the Free Ships, was killed in the last year of the Settlement " ..
-               "War. The Works took the boy in, and he grew up in its test bays. He runs the yard now: " ..
-               "builds things other yards say cannot be built, usually on time and rarely on budget. " ..
-               "Talks fast, swears in three languages, and treats his crew like family. He has never " ..
-               "worked for the Concord, and never will.",
-        kv = {["Role"] = "Chief engineer, Hob Works", ["Age"] = "About thirty",
-              ["Father"] = "Killed in the war",
-              ["Manner"] = "Fast, blunt, warm", ["Known for"] = "Building the impossible"},
-    },
-    -- Met in the List arc (missions/list.lua: she offers the first job at Lastchance).
-    sauvola_profile = {
-        who  = "sauvola",
-        image = "ragtag/img/people/sauvola.png",   -- tools/make_portraits.py
-        name = "Marit Sauvola",
-        desc = "Stationmaster of Lastchance Outpost, the last inhabited station before the Maw.\n\n" ..
-               "Twenty years ago she was sixteen, on the last shuttle out of the Pale Sun before it went " ..
-               "quiet. Her parents, Ilse and Tomas, stayed aboard the colony tender Kittiwake (registry " ..
-               "PSC-0417) to get the last families out. The Kittiwake is in no wreck report.\n\n" ..
-               "She runs the outpost like a frontier fort, tells every crew to turn back, and keeps a list: " ..
-               "the registry of every Hollow ship anyone has ever brought her, matched one by one against " ..
-               "the Pale Sun's colony rolls.",
-        kv = {["Role"] = "Stationmaster, Lastchance", ["From"] = "The Pale Sun colonies",
-              ["Looking for"] = "The Kittiwake, PSC-0417", ["Manner"] = "Dry, guarded, relentless"},
-    },
-    -- Met at the Pit (world/pit.lua: the first time a crew talks to the pit boss; flag pit_met_pitboss).
-    pitboss_profile = {
-        who  = "pitboss",
-        image = "ragtag/img/people/pitboss.png",   -- tools/make_portraits.py
-        name = "Sione Taufa",
-        desc = "The pit boss at the Pit, the fighting ring south of the Deep Shroud.\n\n" ..
-               "A dockyard prize fighter before the Settlement War, and built like one still. Books the bouts, " ..
-               "keeps the odds on a battered slate and pays every purse in clean credits, the same day, every " ..
-               "time. Unhurried, friendly, and always sizing up the crew in front of him as if he might have " ..
-               "to fight them.\n\n" ..
-               "He has three rules for the ring and enforces all of them himself.",
-        kv = {["Role"] = "Pit boss, the Pit", ["Formerly"] = "Dockyard prize fighter",
-              ["Manner"] = "Easy-going, watchful", ["Known for"] = "Paying every purse"},
-    },
-}
+SCIDB.PROFILES = SCIDB.PROFILES or {}
+
+-- Register a profile (the missions layer's _people.lua; a world plugin's own, e.g. the Pit's pit boss).
+-- def: {who, name, desc, kv, image}. Registered at load, before the database is built.
+function SCIDB.defineProfile(key, def)
+    SCIDB.PROFILES[key] = def
+end
 
 -- Add a profile entry (no flag). Returns true if it was newly added.
 function SCIDB.addProfile(key)
@@ -487,14 +322,26 @@ function SCIDB.tickLive()
     end
 end
 
--- Old saves recorded profiles as "<key>_known"; those meetings all happened in the Rezkov arc.
-local function _migrateProfileFlags()
-    for key, p in pairs(SCIDB.PROFILES) do
-        if RT.flag(key .. "_known") then
-            RT.flag("rezkov_met_" .. p.who, true)
-            RT.clearFlag(key .. "_known")
-        end
-    end
+-- Functions run at the start of every sync (SCIDB.onSync): a layer above that owns some of the content
+-- puts things right first (missions/_people.lua: old saves' profile flags).
+SCIDB._sync_hooks = SCIDB._sync_hooks or {}
+function SCIDB.onSync(fn)
+    SCIDB._sync_hooks[#SCIDB._sync_hooks + 1] = fn
+end
+
+-- Story lore the database itself doesn't know (registered by the missions layer, missions/_lore.lua):
+--   SCIDB.defineLore{key, section, name, locked, text, kv, lock}
+--       a whole entry under a section ("records", ...), behind a placeholder (`locked`) until
+--       SCIDB.unlock(lock) reveals `text` and `kv`
+--   SCIDB.defineReveal(lock, entry_key, text, kv)
+--       what one of the database's own entries (the Maw region, the Hollow faction: what any spacer
+--       knows) reveals when SCIDB.unlock(lock) is called
+-- Registered at load; the database applies them when it is built, in the order registered.
+SCIDB._lore    = SCIDB._lore or {}
+SCIDB._reveals = SCIDB._reveals or {}
+function SCIDB.defineLore(spec) SCIDB._lore[#SCIDB._lore + 1] = spec end
+function SCIDB.defineReveal(lock, entry_key, text, kv)
+    SCIDB._reveals[#SCIDB._reveals + 1] = {lock = lock, entry = entry_key, text = text, kv = kv}
 end
 
 -- Make the database match the campaign flags. Quiet (server log only): it restores what the
@@ -505,7 +352,10 @@ end
 
 function SCIDB._sync()
     if not (RT and RT.campaign and SCIDB._entries["people"]) then return end
-    pcall(_migrateProfileFlags)
+    for _, fn in ipairs(SCIDB._sync_hooks) do
+        local ok, err = pcall(fn)
+        if not ok then log("[SCIDB] sync hook error: " .. tostring(err)) end
+    end
     for key in pairs(SCIDB.PROFILES) do
         if SCIDB.known(key) then SCIDB.addProfile(key)
         elseif SCIDB._entries[key] then SCIDB.removeEntry(key) end
@@ -896,17 +746,10 @@ local function _build()
         { ["Hazard"] = "Active Relic war drones", ["Danger"] = "High — no warning given" }
     )
 
-    SCIDB._entries["region_maw"] = _locked(regions, "The Maw",
+    -- What any spacer knows; the story's reveal (lock "maw_full") is registered by missions/_lore.lua.
+    SCIDB._entries["region_maw"] = _entry(regions, "The Maw",
         "Pale Sun sector. Access restricted by Concord order. No authorised traffic. " ..
-        "Ships that enter do not return. Reason for restriction: classified.",
-        "The innermost region, orbiting the blue-white Pale Sun. Home to the Hollow. " ..
-        "Concord sealed access twenty years ago without public explanation. " ..
-        "Expeditions have a near-total loss rate. The ones who come back don't talk about it. " ..
-        "Long-range scans show no stations, no debris fields — only Hollow ship signatures " ..
-        "and electromagnetic anomalies consistent with large-scale biological activity.",
-        { ["Star"] = "Pale Sun (blue-white)", ["Law"] = "Concord-restricted", ["Danger"] = "Extreme" },
-        "maw_full"
-    )
+        "Ships that enter do not return. Reason for restriction: classified.")
 
     -- Maps: the whole Drift on the section, one region on each entry. tools/make_region_maps.py draws them
     -- from the universe data (its MAPS table matches this one); check.py fails when one is stale.
@@ -965,22 +808,11 @@ local function _build()
         { ["Location"] = "Boneyard", ["Attitude"] = "Hostile to all — no comms", ["IFF"] = "Unknown — codes classified" }
     )
 
-    SCIDB._entries["faction_hollow"] = _locked(factions, "Hollow",
+    -- What any spacer knows; the story's reveal (lock "hollow_true_nature") is in missions/_lore.lua.
+    SCIDB._entries["faction_hollow"] = _entry(factions, "Hollow",
         "Unknown faction. Encountered only in Maw sector. No communications established. " ..
         "Ships do not match any known template. Extreme aggression toward intruders. " ..
-        "Origin: unknown.",
-        "Former human colonists from Pale Sun settlements. Subjects of Concord " ..
-        "Project Ashgrave Synthesis — a neural cohesion compound administered without " ..
-        "consent in Maw-adjacent colonial water supplies approximately 20 years ago. " ..
-        "Compound caused progressive cognitive transformation: initial compliance effects " ..
-        "followed by catastrophic cascade. Subjects developed collective behavior, " ..
-        "loss of individual cognition, and extreme aggression toward outsiders. " ..
-        "Concord withdrew and sealed the sector. The Hollow are what remained. " ..
-        "Phase II reversal protocols were developed but abandoned when Phase III " ..
-        "subjects proved unresponsive. Protocol data exists in Ashgrave research archives.",
-        { ["Origin"] = "Human: Concord test subjects", ["Status"] = "Ongoing — self-sustaining", ["Reversal"] = "Phase II protocol (theory)" },
-        "hollow_true_nature"
-    )
+        "Origin: unknown.")
 
     -- ── The Bootlegger's Guide to Concord Patrols ────────────────────────────
     -- A top-level field guide (the user, 2026-12-07): how the Concord's patrols (world/proximity.lua, PROX)
@@ -1058,66 +890,25 @@ local function _build()
         { ["Duration"] = "~4 years, ended 20 years ago", ["Outcome"] = "Concord victory", ["Unresolved"] = "Drones active; Maw sealed" }
     )
 
-    SCIDB._entries["lore_ashgrave"] = _locked(lore, "Ashgrave Research",
-        "[ CLASSIFIED — Concord security clearance required ]",
-        "Project Ashgrave Synthesis. Concord applied research division, " ..
-        "active during and immediately after the Settlement War.\n\n" ..
-        "Objective: develop a neural cohesion compound to increase social compliance " ..
-        "and reduce resistance behaviors in difficult colonial environments.\n\n" ..
-        "Phase I–II results: compound administered via water supply to Pale Sun " ..
-        "colonial settlements without subject consent. Initial results exceeded " ..
-        "projections. Populations became cooperative, conflict rates dropped, " ..
-        "Concord administrative efficiency improved.\n\n" ..
-        "Phase III: catastrophic cascade. Compound continued transforming subjects " ..
-        "beyond target threshold. Progressive loss of individual cognition. " ..
-        "Emergence of collective behavior and extreme aggression toward outsiders. " ..
-        "Electromagnetic hypersensitivity. Self-sustaining and transmissible.\n\n" ..
-        "Resolution: research station sealed, population quarantined, sector access " ..
-        "restricted by emergency order. Phase II reversal protocols shelved — " ..
-        "Phase III subjects unresponsive in initial trials. Data archived at Ashgrave Annex.",
-        { ["Classification"] = "Destroy on intercept", ["Status"] = "Research discontinued", ["Reversal"] = "Archived, not destroyed" },
-        "ashgrave_research"
-    )
-
-    SCIDB._entries["lore_synthesis"] = _locked(lore, "The Synthesis",
-        "[ CLASSIFIED — Concord security clearance required ]",
-        "The Ashgrave Synthesis compound. Developed by Concord applied research " ..
-        "as a population management tool during the Settlement War.\n\n" ..
-        "Key properties:\n" ..
-        "- Self-sustaining after Phase II threshold: does not require continued dosing\n" ..
-        "- Transmissible through close proximity exposure (Phase III subjects)\n" ..
-        "- Responds to specific electromagnetic frequencies — basis for Phase II reversal protocol\n" ..
-        "- Not alien in origin. Entirely Concord-developed. Peer-reviewed within " ..
-        "Concord research division and approved at senior level.\n\n" ..
-        "Phase II reversal: a targeted electromagnetic broadcast at the documented " ..
-        "frequency induces Synthesis dormancy. Effective on Phase I and II subjects. " ..
-        "Phase III efficacy untested due to research termination. " ..
-        "Broadcast source must be within range of the subject population. " ..
-        "Duration: 90 seconds minimum for dormancy cascade to initiate.",
-        { ["Type"] = "Engineered bio-compound", ["Reversible"] = "Phase II broadcast protocol", ["Broadcast freq."] = "Ashgrave archive, Phase II" },
-        "synthesis_details"
-    )
-
-    -- Ledger arc: the AI's findings, unlocked when the AI reaches Rezkov (lock key ledger_findings).
-    SCIDB._entries["lore_ledger"] = _locked(lore, "The Containment Ledger",
-        "[ ENCRYPTED — no matching records recovered ]",
-        "Twenty years of Concord Treasury transfers through one account that never closed, " ..
-        "recovered by a program planted in the Concord accounting system at Waypoint Galen.\n\n" ..
-        "The account is coded CX-0, 'Contingent Reserve'. Its line items read 'Maw containment' " ..
-        "and 'Ashgrave remediation': maintenance for Relic drones that officially stood down " ..
-        "after the Settlement War, upkeep for an archive at Ashgrave that officially does not " ..
-        "exist, and patrol costs for a sector that is officially empty.\n\n" ..
-        "Every transfer is signed. The recurring signatories:\n" ..
-        "- Aurelian Voss, Deputy Secretary of the Treasury (authorising signatory, all twenty years)\n" ..
-        "- Rear Admiral Corin Hale, Fleet Logistics (drone maintenance and Boneyard patrols)\n" ..
-        "- Director Mireille Tan, Applied Research Division (Ashgrave archive upkeep)\n" ..
-        "The original appropriation was approved in closed session by the Concord Council's " ..
-        "Standing Committee on Security. The session minutes are sealed.\n\n" ..
-        "Orlan Rezkov holds the ledger. He has not released it.",
-        { ["Account"] = "CX-0 'Contingent Reserve'", ["Duration"] = "20 years, still open",
-          ["Signatories"] = "Voss, Hale, Tan", ["Status"] = "Held by Rezkov, unreleased" },
-        "ledger_findings"
-    )
+    -- The story's lore (missions/_lore.lua): whole entries behind a placeholder, and the reveals of the
+    -- database's own entries (the Maw, the Hollow). Without the missions layer, neither is there.
+    for _, spec in ipairs(SCIDB._lore) do
+        local parent = SCIDB._entries[spec.section]
+        if parent then
+            SCIDB._entries[spec.key] = _locked(parent, spec.name, spec.locked, spec.text, spec.kv, spec.lock)
+        else
+            log("[SCIDB] defineLore " .. tostring(spec.key) .. ": no section " .. tostring(spec.section))
+        end
+    end
+    for _, r in ipairs(SCIDB._reveals) do
+        local e = SCIDB._entries[r.entry]
+        if e then
+            SCIDB._locked[r.lock] = {entry = e, description = r.text, kv = r.kv,
+                                     locked_desc = e:getLongDescription()}
+        else
+            log("[SCIDB] defineReveal " .. tostring(r.lock) .. ": no entry " .. tostring(r.entry))
+        end
+    end
 
     -- Re-add entries earned in a previous session (the database is rebuilt every init).
     SCIDB.sync()
@@ -1277,17 +1068,13 @@ function _P.update(state, delta, now)
 end
 
 function _P.gmMenu(addButton, showSelf)
-    addButton("Test: unlock hollow", function()
-        SCIDB.unlock("hollow_true_nature")
+    -- Test buttons: every locked entry at once, whatever layer registered it.
+    addButton("Test: unlock all", function()
+        for key in pairs(SCIDB._locked) do SCIDB.unlock(key) end
         showSelf()
     end)
-    addButton("Test: unlock ashgrave", function()
-        SCIDB.unlock("ashgrave_research")
-        SCIDB.unlock("synthesis_details")
-        showSelf()
-    end)
-    addButton("Test: unlock maw", function()
-        SCIDB.unlock("maw_full")
+    addButton("Test: relock all", function()
+        SCIDB.sync()   -- back to what the campaign's flags have earned
         showSelf()
     end)
 end

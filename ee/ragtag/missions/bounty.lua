@@ -534,4 +534,20 @@ if ACH and ACH.define then
         check = function(s) return RT.flag("bounty_arc_done") == "released" end}
 end
 
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+M.news = {
+    {id = "aftermath_bounty_trial",
+     when = function() return RT.flag("bounty_arc_done") == "bounty" end,
+     text = "The Rimward Haulers Guild got its bookkeeper back. Nobody's seen him since, and nobody's seen the payroll either."},
+    {id = "aftermath_bounty_books",
+     when = function() return RT.flag("bounty_arc_done") == "bounty" end,
+     text = "Rimward Haulers' crews are asking why the guild wanted that bookkeeper alive so badly. Somebody's going through the old pay slips."},
+    {id = "aftermath_bounty_sanctuary",
+     when = function() return RT.flag("bounty_arc_done") == "released" end,
+     text = "Pell Ashby was seen at Saint Brennan's, sweeping the chapel floor. The guild's bounty is still posted. Nobody's collecting."},
+    {id = "aftermath_bounty_backpay",
+     when = function() return RT.flag("bounty_arc_done") == "released" end,
+     text = "Some Rimward Haulers crews got back pay this month from an account nobody can trace. The guild says it wasn't them."},
+}
+
 MISSIONS.register(M)

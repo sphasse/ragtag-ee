@@ -518,4 +518,17 @@ if ACH and ACH.define then
         check = function(s) return RT.flag("repo_arc_done") == "freed" end}
 end
 
+-- ── Aftermath news (missions/_aftermath.lua: told once each, after the outcome) ─────────────────
+M.news = {
+    {id = "aftermath_repo_freed",
+     when = function() return RT.flag("repo_arc_done") == "freed" end,
+     text = "The Grey Heron came home to Halcyon with every one of her crew. Somebody stopped a Concord customs cutter dead and didn't scratch the people aboard."},
+    {id = "aftermath_repo_killed",
+     when = function() return RT.flag("repo_arc_done") == "killed" end,
+     text = "Halcyon Rest put a new name on its wall: the Grey Heron's crew. They died aboard a Concord cutter. The Concord says pirates did it."},
+    {id = "aftermath_repo_seized",
+     when = function() local d = RT.flag("repo_arc_done") return d == "seized" or d == "lost" end,
+     text = "The Grey Heron's in a Concord impound yard at Arbiter, and her crew in a Concord cell. Halcyon's still asking for them."},
+}
+
 MISSIONS.register(M)

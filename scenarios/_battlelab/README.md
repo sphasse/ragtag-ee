@@ -12,7 +12,7 @@ save (`battlelab`), never the campaign's; no universe beyond what each mode need
 ## Annex mode (the default): the Boneyard arc's climax
 Ashgrave, the Ashgrave Annex and the Boneyard's six nebulae, at their real places in the Drift (the
 nebulae come from the universe's seed, so they are the campaign's clouds). The crew's Light Freighter
-starts 2U south-east of the Annex. The fight is `BATTLE.annex` in `ee/ragtag/world/shared/battle.lua`, the same code
+starts 2U south-east of the Annex. The fight is `BATTLE.annex` in `ee/ragtag/missions/boneyard/annex.lua`, the same code
 the Boneyard arc runs, tuned by `BATTLE.ANNEX`:
 
 - **Concord** (`Concord Hostile`, default 7): spawns active on a line 15U north-west of the Annex,

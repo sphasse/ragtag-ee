@@ -7,7 +7,7 @@
 
 require("utils.lua")
 require("ragtag/core.lua")
-require("ragtag/verse.lua")           -- the factions (Hollow, Pale Sun)
+require("ragtag/verse.lua")           -- the factions (Hollow; Pale Sun is registered by cure.lua below)
 require("ragtag/ship_templates.lua")  -- custom playership templates; must load before init
 require("ragtag/missions/maw/cure.lua")   -- the Maw arc's own files: the lab tunes them
 require("ragtag/missions/maw/hunt.lua")

@@ -38,6 +38,14 @@ CURE = CURE or {}
 
 local U = 1000
 
+-- Pale Sun: Hollow ships the Lullaby has put to sleep: the Pale Sun colonists they were. Enemy of nobody:
+-- they drift, and nothing fires on them unless a script orders it. Made by VERSE.setupFactions (the Maw
+-- arc and the Maw Lab both load this file first).
+VERSE.addFaction{name = "Pale Sun", color = {170, 190, 230},
+    desc = "Ships of the Pale Sun colonies, the Hollow that were. The Lullaby's broadcast put them to sleep, and its wake "
+        .. "brought their crews back as themselves: weak, bewildered, and human. Up close, they look less like warships "
+        .. "than they did."}
+
 CURE.cfg = CURE.cfg or {
     secs        = 180,                  -- seconds from the beacon to the full radius
     max_u       = 25,                   -- the full radius, in U
