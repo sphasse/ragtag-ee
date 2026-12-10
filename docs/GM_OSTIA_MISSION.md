@@ -17,8 +17,8 @@ Where it sits in the campaign:
 - **It is the end.** The crew coming into its own in the best five-station play, combat: three or four
   really tough fights they win themselves. No cavalry: the Corsairs only keep Sentinel Fleet Yard busy, and
   the Boneyard drones are out of it (they worship the Annex now).
-- **The broadcast decides the road** (`broadcast_strength`): all three pieces of evidence, and Lumen sits it
-  out; fewer, and Lumen must be taken too.
+- **The broadcast decides the road** (`broadcast_strength`): all three pieces of evidence, and Lumen comes over
+  to the Republic at the start; fewer, and Lumen must be taken too.
 - **It wraps the world up**: the Concord becomes the Republic, Concord standing is set to +1000, a victory
   screen shows and play goes on. Then ask the players if and how they want to go on.
 
@@ -36,12 +36,19 @@ hook ─► siege (Arbiter ─► Galen ─► [Lumen] ─► Ostia) ─► done
 
 Objective **"Report to Rezkov"**. The forward base ~10U from Port Vesper (6, -8): The Broadcast's Rezkov's
 station if it is there, or one of this arc's own; Kael's ship (CWS Meridian, or Haddad's CWS Quiet Hours) and
-two Republic guards (**CWS Vigil**, **CWS Constant**), all indestructible. Docked, hail the station: Kael's
-briefing names the road, says whether Lumen will fight, and says why Sentinel stays home:
-- Corsair arc defended: "Once they heard the Magpie was involved, they were in."
-- Otherwise: "I negotiated that myself. They stand to be treated a lot better under a Concord Republic."
+two Republic guards (**CWS Vigil**, **CWS Constant**), all indestructible. Docked, hail the station: the
+briefing comes a page at a time (each at most `M.PAGE_MAX`, 520 characters; the arc test checks every variant):
 
-**"We're ready."** starts the siege (the road is fixed now: `ostia_road`).
+| Page | Who | What | Reply |
+|---|---|---|---|
+| 1 | Rezkov | "The broadcast hit home, and the Concord is in civil war: the Imperial forces against Kael's Republic. Kael is ready to take charge, but she needs to make it to Ostia, the capital port, in one piece. We don't have a navy to speak of, so once again we're asking you to act on our behalf. You will be well rewarded." (Haddad: "...against the Republic Commander Kael died for. Haddad is ready to take charge...") | **"Go on."** |
+| 2 | Rezkov | The road: "We start by taking Arbiter, then Galen, then Ostia. Our broadcast hit hard enough that Lumen already came over to our side." (weak: "...then Lumen, then Ostia. Our broadcast didn't hit hard enough to bring Lumen over: it's still Vane's, and we take it too.") "Our intelligence shows that Vane is digging in and intends to stay in power at Ostia. Every port is jammed solid and ringed with guns." | **"And then?"** |
+| 3 | Rezkov | "Clear a port's defences and they should come over to our side and help us on our way: free missiles and repairs. Once a port is clear, let us know, and Kael's meager forces can move up. The Corsairs are tying up Sentinel Fleet Yard, so Vane won't be able to make reinforcements." Then: Corsair arc defended, "Once they heard the Magpie was involved, they were in."; otherwise "Kael negotiated that herself. They stand to be treated a lot better under a Concord Republic." | **"Anything else?"** |
+| 4 | Kael | "One more thing. Not every crew on Vane's side wants to be there. Some may come over to us with focused persuasion: have Science scan them for what they care about, and Relay hail them with it. A ship that's hurting listens better." | **"We're ready."** |
+
+**"We're ready."** starts the siege (the road is fixed now: `ostia_road`). On the strong road **Lumen comes over
+at once**: Republic, free missiles (a GM reset puts it back). A port that falls hails the crew, and Kael's forces
+move up by themselves; the crew need not report.
 
 ### Siege
 
@@ -187,6 +194,10 @@ the supply drop, the fuel's 50%.
   0 cr from the first session (gifts aren't listed).
 - 2026-12-09, the user: Galen's fuel and coolant became a gift upgrade (`military_fuel`) in the GM's menu, like the
   tube; the lane pickets fight as Concord but turn far more easily (90% hull) than a port's own defence.
+- 2026-12-09, the user: the forward-base briefing rewritten in the user's words, Rezkov speaking (the civil war,
+  Kael to Ostia in one piece, the road, Vane digging in, cleared ports come over, the Corsairs keep Sentinel from
+  sending reinforcements), four pages with Kael's note on turning crews on the last. On the strong road Lumen
+  comes over at the start (it had sat out until Ostia fell), as the briefing now says.
 
 ### Testing
 

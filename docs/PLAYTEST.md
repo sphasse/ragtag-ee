@@ -259,10 +259,10 @@ Details: [GM_BROADCAST_MISSION.md](GM_BROADCAST_MISSION.md).
 ## 5b. Road to Ostia (the Broadcast aired; report at the forward base)
 
 Details: [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md).
-- [ ] Kael's briefing at the forward base, and her lines before each port ("I know some of these crews…"). Is the
-      next objective after each win clear?
-- [ ] The road: Arbiter → Galen → Ostia on a strong broadcast; Lumen too on a weak one. Lumen sits neutral on a
-      strong one, and comes over when Ostia falls
+- [ ] Rezkov's briefing at the forward base (four pages, none scrolling; Kael's note on turning crews last), and
+      Kael's lines before each port ("I know some of these crews…"). Is the next objective after each win clear?
+- [ ] The road: Arbiter → Galen → Ostia on a strong broadcast, with Lumen Republic from the start (free missiles
+      there); Lumen fought for too on a weak one
 - [ ] The jammers, reaching halfway back to the previous stop: how does running into one feel?
 - [ ] The gun emplacements: hacking one quiets it for about 2 minutes. Does Relay get the idea, and is 2 minutes right?
 - [ ] Turning ships: Science's dossiers and Relay's hails. Do crews use them? Lane pickets turn more easily

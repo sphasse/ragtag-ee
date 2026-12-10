@@ -551,39 +551,79 @@ end
 -- ── Station comms: the briefing, the supply drop ────────────────────────────
 
 local function _corsairLine()
+    local s = "The Corsairs are tying up Sentinel Fleet Yard, so Vane won't be able to make reinforcements."
     if RT.flag("corsair_arc_done") == "defended" then
-        return "The Corsairs are tying up Sentinel Fleet Yard, so Vane's main fleet stays home. Once they heard the "
-            .. "Magpie was involved, they were in."
+        return s .. " Once they heard the Magpie was involved, they were in."
     end
-    return "The Corsairs are tying up Sentinel Fleet Yard, so Vane's main fleet stays home. I negotiated that myself. "
-        .. "They stand to be treated a lot better under a Concord Republic."
+    return s .. " " .. _she() .. " negotiated that " .. (M.kaelAlive() and "herself" or "with them") .. ". They stand "
+        .. "to be treated a lot better under a Concord Republic."
 end
 
-function M.briefing()
+-- Rezkov's briefing at the forward base, a page at a time (each at most M.PAGE_MAX characters: the arc test checks
+-- every variant), each {text, the crew's reply}; the last reply accepts. Rezkov speaks, Kael (or Haddad) closes on
+-- turning crews. The user's words, 2026-12-09.
+M.PAGE_MAX = 520
+
+function M.briefingPages()
     local road, kind = M.road()
     local names = {}
     for _, k in ipairs(road) do names[#names + 1] = M.PORTS[k].name end
-    local strong = kind == "strong"
-    return '"' .. (M.kaelAlive() and "" or "Commander Kael would have wanted to do this herself. ")
-        .. "We go for Ostia, and we go through Vane's own ports: " .. table.concat(names, ", then ") .. ". "
-        .. (strong and "The broadcast hit hard enough that Lumen won't fight for him: it'll sit this out. "
-            or "Lumen is still Vane's: we take it too. ")
-        .. "Every port is jammed solid and ringed with guns. Take one and it's ours: free missiles, repairs, and my "
-        .. "people move up behind you. " .. _corsairLine() .. '"'
+    local she = _she()
+    local leader = M.kaelAlive()
+        and "the Imperial forces against Kael's Republic. Kael is ready to take charge, but she needs"
+        or "the Imperial forces against the Republic Commander Kael died for. Haddad is ready to take charge, but she needs"
+    local lumen = kind == "strong"
+        and "Our broadcast hit hard enough that Lumen already came over to our side."
+        or "Our broadcast didn't hit hard enough to bring Lumen over: it's still Vane's, and we take it too."
+    return {
+        {'Rezkov: "The broadcast hit home, and the Concord is in civil war: ' .. leader .. ' to make it to Ostia, the '
+            .. 'capital port, in one piece. We don\'t have a navy to speak of, so once again we\'re asking you to act on '
+            .. 'our behalf. You will be well rewarded."', "Go on."},
+        {'Rezkov: "We start by taking ' .. table.concat(names, ", then ") .. ". " .. lumen .. " Our intelligence "
+            .. 'shows that Vane is digging in and intends to stay in power at Ostia. Every port is jammed solid and ringed '
+            .. 'with guns."', "And then?"},
+        {'Rezkov: "Clear a port\'s defences and they should come over to our side and help us on our way: free missiles '
+            .. 'and repairs. Once a port is clear, let us know, and ' .. she .. '\'s meager forces can move up. '
+            .. _corsairLine() .. '"', "Anything else?"},
+        {she .. ': "One more thing. Not every crew on Vane\'s side wants to be there. Some may come over to us with '
+            .. 'focused persuasion: have Science scan them for what they care about, and Relay hail them with it. A '
+            .. 'ship that\'s hurting listens better."', "We're ready."},
+    }
+end
+
+-- The whole briefing in one text (the test's and the GM guide's view of it).
+function M.briefing()
+    local t = {}
+    for _, p in ipairs(M.briefingPages()) do t[#t + 1] = p[1] end
+    return table.concat(t, "\n\n")
+end
+
+-- A strong broadcast brought Lumen over before the fighting started: Republic, free missiles (a reset puts it back,
+-- _resetPorts). On the weak road it is fought for like the others.
+local function _lumenCameOver()
+    if select(2, M.road()) ~= "strong" then return end
+    local l = _portEnt("lumen")
+    if l then l:setFaction("Concord Republic") end
+    RT.setMissilePrice(M.PORTS.lumen.cs, 0)
 end
 
 _stationComms = function(src, tgt)
     if _active("hook") then
         if not ARC.docked(src, tgt, '"Dock. We\'re planning a war."') then return end
-        setCommsMessage(M.briefing())
-        addCommsReply("We're ready.", function()
-            if not _active("hook") then return end
-            RT.flag("ostia_road", (select(2, M.road())))
-            RT.flag("ostia_accepted", true)
-            RT.clearObjective("broadcast")   -- The Broadcast's "Report to Rezkov": reported (this arc took the base's comms)
-            MISSIONS.phase("ostia", "siege")
-            setCommsMessage('"Then let\'s go and get our Concord back."')
-        end)
+        local function page(i)
+            local pages = M.briefingPages()
+            setCommsMessage(pages[i][1])
+            addCommsReply(pages[i][2], function()
+                if i < #pages then return page(i + 1) end
+                if not _active("hook") then return end
+                RT.flag("ostia_road", (select(2, M.road())))
+                RT.flag("ostia_accepted", true)
+                RT.clearObjective("broadcast")   -- The Broadcast's "Report to Rezkov": reported (this arc took the base's comms)
+                MISSIONS.phase("ostia", "siege")
+                setCommsMessage('"Then let\'s go and get our Concord back."')
+            end)
+        end
+        page(1)
         return
     end
     if _active("siege") then
@@ -795,6 +835,7 @@ M.phases.siege = {
                 RT.setMissilePrice(M.PORTS[key].cs, 0)
             end
         end
+        _lumenCameOver()
         local last = M.lastTaken()
         if last then _kaelTo(st, last) end
         if _taken("galen") then _grantFuel() end   -- (a cancel took it back: the siege goes on with it)
