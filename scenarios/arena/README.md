@@ -4,6 +4,9 @@ A balancing range for multiplayer sessions: what is a fair fight for one, two or
 of upgrades? Open space, no universe, no jobs or arcs, nothing saved. The rules are in `ee/ragtag/experiments/arena/arena.lua`
 (`ARENA`); its test is `tests/core/arena.lua`.
 
+A lab: not in releases, and installed only when asked for: `python3 tools/install.py --ee <EmptyEpsilon dir> --labs`
+(or `--only arena`). A plain install lists only The Drift and The Short Haul.
+
 ## Setting up
 - Crews join from the **Create player ship** list ("Light Freighter: Raven" ...), in a line at the centre.
   A ship lost in a fight and made again under the same name keeps the upgrades the GM gave it.

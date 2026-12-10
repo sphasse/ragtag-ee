@@ -11,8 +11,8 @@ The zip holds what tools/install.py copies, laid out from the EmptyEpsilon folde
   RAGTAG_README.txt                how to install
 Regenerates the generated files first (check.py --fix; --no-fix leaves the tree untouched and only
 checks), then runs check.py; refuses to build if it reports errors. Only files tracked by git go
-in. Tests, the template scenario, the developer scenarios (DEV_SCENARIOS: the Battle and Audit
-Labs) and the Python director are not included.
+in. Tests, the template scenario, the labs (install.py's LAB_SCENARIOS: the Combat Arena, the Maw Lab;
+the parked Battle and Audit Labs) and the Python director are not included.
 """
 from __future__ import annotations
 
@@ -69,14 +69,10 @@ same names; leave that folder out if you prefer the stock art.
 """
 
 
-# Scenario folders for developers (balancing test beds), installed by install.py but not released.
-# (The Battle and Audit Labs are parked in scenarios/_battlelab, skipped anyway; this keeps them
-# out of a release if the folder is renamed back to battlelab.)
-DEV_SCENARIOS = {"battlelab"}
-
-
+# The labs (developer test beds: install.py's LAB_SCENARIOS, the Combat Arena and the Maw Lab) are never
+# released: scenario_files leaves them out unless asked for.
 def release_scenarios() -> list[Path]:
-    return [f for f in scenario_files(None) if f.parent.name not in DEV_SCENARIOS]
+    return scenario_files(None)
 
 
 def tracked(folder: Path) -> list[Path]:

@@ -10,12 +10,14 @@ Ragtag is a custom scenario script for [Empty Epsilon](https://github.com/daid/E
 
 > **Requires Empty Epsilon EE-2026.09.22PR or newer.** It has only been tested on the EE-2026.09.22PR pre-release.
 
-Three scenarios: **The Drift**, the persistent campaign; **The Short Haul**, a timed race between
-crews to make the most money (15, 30 or 60 minutes; nothing saved); and the **Combat Arena**, a GM's
-balancing range: fit the crews' upgrades, pick the enemies and their distance, spawn them frozen and start
-the fight when everyone is ready ([scenarios/arena/README.md](scenarios/arena/README.md)). A fourth, the
-**Maw Lab**, is a test bed for one of the campaign's set pieces ([scenarios/mawlab/README.md](scenarios/mawlab/README.md);
-spoilers). Player and GM guides are in [docs/](docs/).
+Two scenarios: **The Drift**, the persistent campaign, and **The Short Haul**, a timed race between
+crews to make the most money (15, 30 or 60 minutes; nothing saved). Player and GM guides are in [docs/](docs/).
+
+For developers there are two labs, left out of releases and installed only with `install.py --labs`: the
+**Combat Arena**, a GM's balancing range (fit the crews' upgrades, pick the enemies and their distance, spawn
+them frozen and start the fight when everyone is ready; [scenarios/arena/README.md](scenarios/arena/README.md)),
+and the **Maw Lab**, a test bed for one of the campaign's set pieces
+([scenarios/mawlab/README.md](scenarios/mawlab/README.md); spoilers).
 
 ![The Drift](docs/verse_map.svg)
 
@@ -151,7 +153,8 @@ Standing with each faction, kept per ship (see [docs/REPUTATION.md](docs/REPUTAT
    ```bash
    python tools/install.py --ee /path/to/EmptyEpsilon
    ```
-   The path should contain the `scripts/` folder. Re-run after pulling updates.
+   The path should contain the `scripts/` folder. Re-run after pulling updates. This installs The Drift
+   and The Short Haul; add `--labs` for the Combat Arena and the Maw Lab.
 
 2. **Enable HTTP API** (required for AI director, optional otherwise):
    - Edit `options.ini` and set `httpserver=8080`

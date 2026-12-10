@@ -3,11 +3,15 @@
     python tools/install.py --ee "C:/Games/EmptyEpsilon"          # copy
     python tools/install.py --ee ~/EmptyEpsilon --link            # symlink (for development)
     python tools/install.py --ee ~/EmptyEpsilon --only longhaul   # just one scenario folder
+    python tools/install.py --ee ~/EmptyEpsilon --labs            # also the labs (Combat Arena, Maw Lab)
 
 --ee is the EmptyEpsilon folder that contains scripts/. Installs:
   ee/ragtag/                  -> scripts/ragtag/            (libraries + universe)
   scenarios/*/scenario_*.lua  -> scripts/                   (EE only lists top-level scenarios)
-Folders under scenarios/ whose name starts with "_" (templates) are skipped.
+Folders under scenarios/ whose name starts with "_" (templates, parked labs) are skipped. The labs
+(LAB_SCENARIOS: the Combat Arena, the Maw Lab) are developer test beds: skipped unless --labs (or named
+with --only), so the scenario list shows only The Drift and The Short Haul (the user, 2026-12-10).
+The game tests don't need them (they build their own scenario from The Drift).
 Re-running replaces what the previous install put there, including files from
 the old flat layout (ragtag_core.lua etc.).
 """
@@ -25,11 +29,18 @@ from check import write_extension_index  # noqa: E402
 
 LEGACY = ["ragtag_core.lua", "ragtag_director.lua", "ragtag_verse.lua", "scenario_70_longhaul_1.lua"]
 
+# Scenario folders that are developer test beds: not installed unless asked for (--labs, or --only <lab>),
+# never released (tools/package.py). battlelab is parked as scenarios/_battlelab; listed so it stays out if
+# the folder is renamed back.
+LAB_SCENARIOS = {"arena", "mawlab", "battlelab"}
 
-def scenario_files(only: str | None) -> list[Path]:
+
+def scenario_files(only: str | None, labs: bool = False) -> list[Path]:
     files = []
     for d in sorted((ROOT / "scenarios").iterdir()):
         if not d.is_dir() or d.name.startswith("_") or (only and d.name != only):
+            continue
+        if d.name in LAB_SCENARIOS and not labs and only != d.name:
             continue
         files += sorted(d.glob("scenario_*.lua"))
     return files
@@ -53,6 +64,8 @@ def main() -> int:
     ap.add_argument("--ee", required=True, help="EmptyEpsilon folder (the one containing scripts/)")
     ap.add_argument("--link", action="store_true", help="symlink instead of copying (edits show up without reinstalling)")
     ap.add_argument("--only", help="install just this scenarios/ folder")
+    ap.add_argument("--labs", action="store_true",
+                    help="also install the labs (" + ", ".join(sorted(LAB_SCENARIOS)) + "): developer test beds")
     args = ap.parse_args()
 
     scripts = Path(args.ee).expanduser() / "scripts"
@@ -72,13 +85,15 @@ def main() -> int:
 
     place(ROOT / "ee" / "ragtag", scripts / "ragtag", args.link)
     installed = []
-    for f in scenario_files(args.only):
+    for f in scenario_files(args.only, args.labs):
         place(f, scripts / f.name, args.link)
         installed.append(f.name)
     manifest_path.write_text(json.dumps({"scenarios": installed}, indent=2))
     print(f"Installed ragtag libraries and {len(installed)} scenario(s) into {scripts}:")
     for n in installed:
         print("  ", n)
+    if not args.labs and not args.only:
+        print("(The labs, " + ", ".join(sorted(LAB_SCENARIOS)) + ", are not installed: add --labs for them.)")
     return 0
 
 

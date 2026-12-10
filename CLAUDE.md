@@ -60,8 +60,8 @@ Contributors add **universe extensions** and **scenarios** independently.
 - `scenarios/shorthaul/scenario_81_shorthaul.lua` — The Short Haul: a one-shot, timed job-running competition between
   crews (no arcs, nothing saved, a taken job is replaced at once, short runs; see its `bible.md`). Number 81 is shared with
   stock EE's PvP scenario on purpose (`STOCK_NUMBER_OK` in `check.py`)
-- `scenarios/arena/scenario_65_arena.lua` — Combat Arena: a balancing range for multiplayer sessions (open space,
-  nothing saved). The GM fits the crews' upgrades (`GMCONSOLE.addUpgradesButton`), picks enemies (type and number,
+- `scenarios/arena/scenario_65_arena.lua` — Combat Arena (a lab: installed only with `install.py --labs`, never
+  released, like the Maw Lab): a balancing range for multiplayer sessions (open space, nothing saved). The GM fits the crews' upgrades (`GMCONSOLE.addUpgradesButton`), picks enemies (type and number,
   from `SCIDB.SHIPS_USED`), a spawn distance (2-10U) and faction, spawns them frozen, starts the fight and reads a
   strength/time/damage report; Restore refills the crews. Rules and GM screen: `ee/ragtag/experiments/arena/arena.lua` (`ARENA`,
   loaded by the scenario, not by core); see its README. Fights are logged by `ee/ragtag/world/combat/bout.lua` (`BOUT`: one row
@@ -109,7 +109,9 @@ Contributors add **universe extensions** and **scenarios** independently.
 
 ## Commands
 - `python3 tools/check.py` (add `--fix` to regenerate generated files) — run after every change
-- `python3 tools/install.py --ee <EmptyEpsilon dir> [--link]` — install into a game
+- `python3 tools/install.py --ee <EmptyEpsilon dir> [--link] [--labs]` — install into a game. Only The Drift and The Short
+  Haul by default; `--labs` adds the labs (`LAB_SCENARIOS` in `install.py`: the Combat Arena, the Maw Lab), which are never
+  released. The game tests don't need them
 - `python3 tools/package.py --version N [--radar-icons]` — player release zip in `dist/` (unzip into the EmptyEpsilon folder)
 - `python3 tools/release.py [--dry-run] [--radar-icons] [--notes FILE] [--draft]` — numbered GitHub release (next number after the
   highest numeric tag): builds the zip, tags, publishes with `gh`. Needs a clean, pushed main and `gh auth login`.

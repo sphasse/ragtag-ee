@@ -5,6 +5,9 @@ that hunt by electromagnetic energy, and what **the cure** looks like once it br
 Freighter and the beacon at the west edge of a field of 30 Hollow ships (up to 25U round the centre) with six
 nebulae in it. Nothing is saved.
 
+A lab: not in releases, and installed only when asked for: `python3 tools/install.py --ee <EmptyEpsilon dir> --labs`
+(or `--only mawlab`). A plain install lists only The Drift and The Short Haul.
+
 ## Playing it as the crew
 
 1. **Tow the beacon.** Within 2U, Engineering's "Attach tow beam" picks it up. Towing is loud.
