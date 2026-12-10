@@ -52,13 +52,26 @@ comms are free):
 removed it when it ended). Beside it: **CWS Meridian** (Kael) or **CWS Quiet Hours** (Haddad's courier),
 both **Concord Republic** now. Objective **"Meet Rezkov"**.
 
-Docked, hail the station. Rezkov:
+Docked, hail the station. The meeting comes a page at a time, one speaker a page, each short enough for the
+comms window without scrolling (`M.PAGE_MAX`, 520 characters; the arc test checks every variant):
+
+| Page | Who | What | Reply |
+|---|---|---|---|
+| 1 | Rezkov | The welcome, and who his guest is | **"Go on."** (Kael) or **"Lieutenant Commander?"** (Haddad) |
+| (Haddad only) | Haddad | "I kept Commander Kael's files..." | **"Go on."** |
+| 2 | Rezkov | The evidence, and how far it will go | **"What do you need from us?"** |
+| 3 | Rezkov | His remark on the Rezkov arc's ending (if any), then: she is here as an ally | **"How?"** |
+| 4 | Kael / Haddad | The three relays: where they are, how they are guarded | **"And then?"** |
+| 5 | Kael / Haddad | Load each relay; the third sends it out; "Marshal Vane will call it treason, and he holds Ostia and what remains of the fleet. The broadcast will cause him problems." | **"Go on."** |
+| 6 | Rezkov | "And that is where you come in..." | **"We're in."** → the relays |
+
+Page 1:
 
 > "Welcome, my talented friends. You are probably surprised to see a Concord officer as my guest here. Let me
 > explain. This is Commander Kael. She has a close view of the corrupt Concord leadership. With all the lost
-> Concord ships creating economic and political pressure, things are at a critical inflection point. ..."
+> Concord ships creating economic and political pressure, things are at a critical inflection point."
 
-then the evidence, a piece at a time, each with a line for having it or not:
+Page 2, the evidence, a piece at a time, each with a line for having it or not:
 
 | Piece | Have it | Don't |
 |---|---|---|
@@ -70,7 +83,7 @@ With the Maw's **Mercy** ending: "Not all of them woke. The leadership will say 
 put them there." Then by strength: **3** "It will be enough." / **2** "It may be enough." / **1** "It's what
 we have."
 
-And a line on how the Rezkov arc ended: **sided with the Concord** (`concord_won`): "Yes, I know whose side
+Page 3 opens with a line on how the Rezkov arc ended: **sided with the Concord** (`concord_won`): "Yes, I know whose side
 you took at Dustmote. So does she. It turns out the three of us wanted the same thing." **The Meridian
 destroyed**: "I'm sorry about the Meridian. We all are. Her deputy came to me." **Declined** Thresh: "You
 turned Thresh down once. I'm glad you didn't twice." Otherwise nothing.
@@ -79,9 +92,10 @@ With Kael dead, "This is Lieutenant Commander Haddad. She served with Commander 
 files.", and a reply **"Lieutenant Commander?"**: "Lieutenant Commander Haddad. I kept Commander Kael's files.
 She told me that if anything happened to her I would know who to give them to. I didn't expect it to be you."
 
-**"Go on."** → Kael's plan (three relays, guarded, lasers harder than a hacking job's) and Rezkov: "And that is
-where you come in. We need you to sneak through Concord lines, hack each of those relays, and initiate the
-broadcast. Your database has been updated with where they are." **"We're in."** → the relays.
+Then Kael's plan over pages 4 and 5 (three relays, guarded, lasers harder than a hacking job's; Vane), and
+Rezkov on page 6: "And that is where you come in. We need you to sneak through Concord lines, hack each of those
+relays, and initiate the broadcast. Your database has been updated with where they are." **"We're in."** → the
+relays.
 
 The People entry for Kael (or Haddad) appears here.
 
@@ -207,6 +221,10 @@ guards).
 - 2026-12-03: designed with the user (Thresh's hail, Rezkov's speech, three relays one per Concord region,
   guards that differ, lasers at 2x, no patrols near the relays, one transponder code in all, the forward
   base near Vesper, the Concord Republic) and built.
+- 2026-12-09 (the user): the meeting's pages scrolled (one held Rezkov's welcome and all the evidence, another
+  Rezkov, Kael's whole plan and Rezkov again). Split into six pages of one speaker each, at most 520 characters
+  (`M.PAGE_MAX`, checked by the test); Rezkov's remark on the crew's past moved to the head of page 3. Vane "holds
+  Ostia and what remains of the fleet. The broadcast will cause him problems." (was "...and the fleet. Let him.").
 
 ### Testing
 

@@ -390,34 +390,63 @@ function M.evidenceLines()
     return table.concat(t, " ")
 end
 
+-- The meeting comes a page at a time, each short enough for the comms window without scrolling (the user,
+-- 2026-12-09: one page holding Rezkov's and Kael's whole speeches scrolled). M.PAGE_MAX is the length the arc test
+-- holds every page to.
+M.PAGE_MAX = 520
+
+-- Page 1: Rezkov's welcome, and who his guest is.
 function M.greeting()
     local who = M.kaelAlive()
         and "This is Commander Kael."
         or "This is Lieutenant Commander Haddad. She served with Commander Kael, and she has Kael's files."
-    local t = {'Rezkov spreads his hands. "Welcome, my talented friends. You are probably surprised to see a Concord '
+    return 'Rezkov spreads his hands. "Welcome, my talented friends. You are probably surprised to see a Concord '
         .. 'officer as my guest here. Let me explain. ' .. who .. ' She has a close view of the corrupt Concord '
         .. 'leadership. With all the lost Concord ships creating economic and political pressure, things are at a '
-        .. 'critical inflection point. ' .. M.evidenceLines() .. '"'}
-    local past = M.pastLine()
-    if past then t[#t + 1] = past end
-    return table.concat(t, "\n\n")
+        .. 'critical inflection point."'
+end
+
+-- Page 2: the evidence, and how far it will go.
+function M.evidenceText()
+    return 'Rezkov: "' .. M.evidenceLines() .. '"'
 end
 
 local _HADDAD_FIRST = '"Lieutenant Commander Haddad. I kept Commander Kael\'s files. She told me that if anything '
     .. 'happened to her I would know who to give them to. I didn\'t expect it to be you."'
 
+-- Pages 3-6, each {text, the crew's reply}: Rezkov (with his remark on the crew's past, if any), Kael on the
+-- relays, Kael on the broadcast and Vane, Rezkov on the job. The last reply accepts.
+function M.planPages()
+    local she, past = _she(), M.pastLine()
+    return {
+        {(past and (past .. "\n\n") or "") .. 'Rezkov: "' .. she .. ' is here as an ally of ours, interested in seeing '
+            .. 'the Concord become a force for good in the Drift. She\'s brought key information about how best to '
+            .. 'broadcast the damning information we have to all of the citizens of the Concord."', "How?"},
+        {she .. ': "Three broadcast relays carry every public channel in the Concord, one in each region: the Arbiter '
+            .. 'Line, the Escrow Marches and the Core. They sit away from the main ports, so the traffic doesn\'t see '
+            .. 'them, and they\'re guarded: a few warships each, and the relays defend themselves with lasers, harder '
+            .. 'than anything you\'ve met on a hacking job."', "And then?"},
+        {she .. ': "Break into each one and load the broadcast. When the third has it, it goes out everywhere at once. '
+            .. 'Marshal Vane will call it treason, and he holds Ostia and what remains of the fleet. The broadcast will '
+            .. 'cause him problems."', "Go on."},
+        {'Rezkov: "And that is where you come in. We need you to sneak through Concord lines, hack each of those '
+            .. 'relays, and initiate the broadcast. Your database has been updated with where they are."', "We're in."},
+    }
+end
+
+-- The whole plan in one text (the GM guide's and the test's view of it).
 function M.planText()
-    return '"' .. _she() .. ' is here as an ally of ours, interested in seeing the Concord become a force for good in '
-        .. 'the Drift. She\'s brought key information about how best to broadcast the damning information we have to '
-        .. 'all of the citizens of the Concord."\n\n'
-        .. _she() .. ': "Three broadcast relays carry every public channel in the Concord, one in each region: the '
-        .. 'Arbiter Line, the Escrow Marches and the Core. They sit away from the main ports, so the traffic doesn\'t '
-        .. 'see them, and they\'re guarded: a few warships each, and the relays defend themselves with lasers, harder '
-        .. 'than anything you\'ve met on a hacking job. Break into each one and load the broadcast. When the third '
-        .. 'has it, it goes out everywhere at once. Marshal Vane will call it treason, and he holds Ostia and the '
-        .. 'fleet. Let him."\n\n'
-        .. 'Rezkov: "And that is where you come in. We need you to sneak through Concord lines, hack each of those '
-        .. 'relays, and initiate the broadcast. Your database has been updated with where they are."'
+    local t = {}
+    for _, p in ipairs(M.planPages()) do t[#t + 1] = p[1] end
+    return table.concat(t, "\n\n")
+end
+
+-- Every page of the meeting, in order (the arc test checks each fits).
+function M.meetingPages()
+    local out = {M.greeting(), M.evidenceText()}
+    if not M.kaelAlive() then table.insert(out, 2, _HADDAD_FIRST) end
+    for _, p in ipairs(M.planPages()) do out[#out + 1] = p[1] end
+    return out
 end
 
 local function _accept(st)
@@ -433,20 +462,30 @@ _stationComms = function(src, tgt)
         if M.kaelAlive() then ARC.meet("broadcast", "kael_profile", "Kael")
         else ARC.meet("broadcast", "haddad_profile", "Haddad") end
         setCommsMessage(M.greeting())
-        local function plan()
-            setCommsMessage(M.planText())
-            addCommsReply("We're in.", function()
-                _accept(st)
-                setCommsMessage('"Then go. Quietly, where you can. ' .. _she() .. ' and I will be ready."')
+        -- Pages 3-6 in turn; the last reply ("We're in.") accepts.
+        local function page(i)
+            local pages = M.planPages()
+            setCommsMessage(pages[i][1])
+            addCommsReply(pages[i][2], function()
+                if i < #pages then
+                    page(i + 1)
+                else
+                    _accept(st)
+                    setCommsMessage('"Then go. Quietly, where you can. ' .. _she() .. ' and I will be ready."')
+                end
             end)
+        end
+        local function evidence()
+            setCommsMessage(M.evidenceText())
+            addCommsReply("What do you need from us?", function() page(1) end)
         end
         if not M.kaelAlive() then
             addCommsReply("Lieutenant Commander?", function()
                 setCommsMessage(_HADDAD_FIRST)
-                addCommsReply("Go on.", plan)
+                addCommsReply("Go on.", evidence)
             end)
         else
-            addCommsReply("Go on.", plan)
+            addCommsReply("Go on.", evidence)
         end
         return
     end
