@@ -1220,6 +1220,39 @@ M.news = {
     {id = "aftermath_maw_mercy",
      when = function() return RT.flag("maw_arc_done") == "mercy" end,
      text = "The Hollow are gone. Woke up as people, the ones that were left. There are wrecks all through the Maw, and Lastchance is reading every registry."},
+    -- The food shortage's end (the chatter below sets it up; the user, 2026-12-10).
+    {id = "aftermath_maw_grain",
+     when = function() return RT.flag("maw_arc_done") ~= nil end,
+     text = "Grain prices at Port Vesper are falling for the first time in years. They're saying it's Pale Sun wheat, out of the old colony domes."},
+    {id = "aftermath_maw_barges",
+     when = function() local d = RT.flag("maw_arc_done") return d == "liberation" or d == "mercy" end,
+     text = "First grain barges from the Pale Sun docked at Lastchance this week. Bread's cheaper at Hob's Landing already, and Tamsin's farmers say they can finally rest a field."},
+}
+
+-- ── Background chatter (missions/_aftermath.lua: told like any background line while it holds) ─────
+-- The Drift is short of food until the Pale Sun wakes (the user, 2026-12-10): the old colonies fed half the
+-- Drift before the Concord sealed the Maw. The talk stops the moment the Maw is done; its news (above) and the
+-- finale's epilogue tell of the farms coming back.
+local function _hungry() return RT.flag("maw_arc_done") == nil end
+M.chatter = {
+    {id = "chatter_maw_grain_price", when = _hungry,
+     text = "Grain's up a third at Port Vesper this month. Tamsin can't grow it fast enough for the whole Border."},
+    {id = "chatter_maw_rationing", when = _hungry,
+     text = "Hob's Landing is rationing protein again. Third time this year."},
+    {id = "chatter_maw_stockpiling", when = _hungry,
+     text = "Border stations are stockpiling food. They know something we don't."},
+    {id = "chatter_maw_tariff", when = _hungry,
+     text = "Word is the Concord put a tariff on Rim grain. Border stations aren't happy."},
+    {id = "chatter_maw_flour", when = _hungry,
+     text = "Lastchance trades ammunition for flour now. Says flour's harder to come by."},
+    {id = "chatter_maw_old_colonies", when = _hungry,
+     text = "Old-timers say the Pale Sun colonies used to feed half the Drift. Twenty years since anyone ate their grain."},
+    {id = "chatter_maw_fleet_harvest", when = _hungry,
+     text = "The Concord's buying the Cinder Fields' harvest for the fleet. Border families get what's left."},
+    {id = "chatter_maw_soy_fight", when = _hungry,
+     text = "Saw a fight on the docks at Calder's Reach over a crate of soy meal. Over food. That's where we are."},
+    {id = "chatter_maw_double_shifts", when = _hungry,
+     text = "Breaker's Claim miners are pulling double shifts just to cover the grocery bill."},
 }
 
 MISSIONS.register(M)

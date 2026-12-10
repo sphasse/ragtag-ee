@@ -62,6 +62,8 @@ function MISSIONS.register(M)
     end
     -- The arc's aftermath news (M.news): told once each, after its outcome (missions/_aftermath.lua).
     if M.news and AFTERMATH and AFTERMATH.add then AFTERMATH.add(M.id, M.news) end
+    -- Its background chatter (M.chatter): the world before the arc changes it, while its condition holds.
+    if M.chatter and AFTERMATH and AFTERMATH.add then AFTERMATH.add(M.id, M.chatter, "chatter") end
 end
 
 -- ── Flag declarations ─────────────────────────────────────────────────────────

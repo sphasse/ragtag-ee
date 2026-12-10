@@ -201,8 +201,15 @@ killed), both hidden.
 - The thanks: a 2 s timer (`maw_thanks`) while the arc is done and `maw_thanked` unset; with `list_arc_done = "found"`
   it arms once the Magpie is seen away from Lastchance, then fires when it is docked there.
 - State also keeps `st.posts` (each field ship's post and patrol route), so a stood-down field can listen again.
-- Rumor categories `MAW_HOOK` (priority 5, the hook only), `MAW_DONE` (the aftermath news, `_aftermath.lua`: one
-  line for Liberation, one for Mercy).
+- Rumor categories `MAW_HOOK` (priority 5, the hook only), `MAW_DONE` (the aftermath news, `M.news`: one line for
+  Liberation or one for Mercy, then the grain: prices falling at Port Vesper, the first Pale Sun grain barges at
+  Lastchance), `MAW_CHATTER` (`M.chatter`, background priority: nine lines of food shortages across the Drift,
+  "Grain's up a third at Port Vesper...", "the Pale Sun colonies used to feed half the Drift", from the campaign's
+  start until the Maw is done, and off while the arc is disabled). The shortage sets up the Pale Sun as the Drift's
+  breadbasket again; the finale's epilogue closes it (the farms feeding the Rim and half the Border).
+- History (2026-12-10, the user): the food shortage. The two food lines in the background pool ("Border stations are
+  stockpiling food", "a tariff on Rim grain") moved into the arc's chatter with seven new ones, and two grain news
+  lines added for after the wake.
 - Decided in the Maw Lab and `scenarios/sandbox/plan.md` (2026-12-01): no Concord strike, no drones; waking is always
   the goal; endings by kills only (the Ledger is its own mission).
 - History (2026-12-03, playtest): the centre was hard enough but the way in was not: the outer third held about 8

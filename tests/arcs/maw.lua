@@ -61,6 +61,18 @@ T.step("the gate", function()
 end)
 T.waitFor("gate: the arc starts on its own", function() return T.status() == "active" end, 3)
 
+-- The food shortage (M.chatter): background talk from the start until the Pale Sun wakes.
+T.step("the shortage: talked about while the Maw sleeps", function()
+    T.eq("shortage: every line on the pool", T.rumors("MAW_CHATTER"), #M_m.chatter)
+    local tier
+    for _, r in ipairs(RUMORS._injected) do if r.category == "MAW_CHATTER" then tier = r.priority end end
+    T.eq("shortage: background priority", tier, RUMORS.BACKGROUND_PRIORITY)
+    T.check("shortage: not in the world's own pool", not (function()
+        for _, t in ipairs(RUMORS.pool) do if t:find("stockpiling food", 1, true) then return true end end
+        return false
+    end)())
+end)
+
 -- ── Hook ─────────────────────────────────────────────────────────────────────
 T.step("hook", function()
     T.jump("hook")
@@ -285,8 +297,10 @@ T.step("the Pale Sun awake", function()
     T.check("done: the Maw's patrols stay off", PROX._suspended_zones["the Maw"])
     T.check("done: no heart marker", CURE.heart.marker == nil)
     T.check("done: Lullaby stays", RT.valid(lull()))
-    T.eq("done: the news", T.rumors("MAW_DONE"), 1)
 end)
+-- The news: the wake, the grain prices falling, the first barges (AFTERMATH syncs every second).
+T.waitFor("done: the news", function() return T.rumors("MAW_DONE") == 3 end, 3)
+T.waitFor("done: the shortage talk stops", function() return T.rumors("MAW_CHATTER") == 0 end, 3)
 T.waitFor("done: the Maw's entry rewritten", function() return SCIDB._locked["maw_full"].rewritten ~= nil end, 4)
 T.step("the Science DB after the wake", function()
     T.check("Hollow entry: rewritten", SCIDB._locked["hollow_true_nature"].rewritten ~= nil)

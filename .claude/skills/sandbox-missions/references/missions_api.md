@@ -752,6 +752,10 @@ one; a rewind (the condition false) clears the mark.
 - News that needs two arcs: one entry in `AFTERMATH.ENTRIES` (in `_aftermath.lua`, with the `category` of the arc
   whose reset should take it off) whose condition reads both arcs' flags. Don't check other arcs' flags inside an arc.
 - News is priority 3 (the news tier). Never a hook priority: a hook replaces every other rumor.
+- **Chatter** (`M.chatter = {{id, when, text}, ...}`): background talk about the world *before* the arc changes it
+  (the Maw: food shortages until the Pale Sun wakes). On the pool at background priority (0) while `when` holds and
+  the arc is enabled, told as often as any background line (not once), off the moment either stops (category
+  `<ARC>_CHATTER`). Pair it with `M.news` for the change itself (the Maw: grain prices falling, the first barges).
 - The arc's `M.gm_reset` still removes its `<ARC>_DONE` category; clearing its flags keeps it off.
 
 ## Rumor tiers (RUMORS.add priority)

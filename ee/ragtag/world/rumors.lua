@@ -34,12 +34,11 @@ RUMORS = RUMORS or {}
 -- ─── Background pool ──────────────────────────────────────────────────────────
 
 RUMORS.pool = {
-    -- General trade & economy (20)
+    -- General trade & economy (18; the food-shortage talk is the Maw arc's M.chatter, gone once the Pale Sun wakes)
     "Fuel hauler rates are up 15% this quarter. Someone's squeezing the margins.",
     "Port Vesper's been turning away ore shipments. Storage is full and prices are tanking.",
     "Heard Lumen Exchange is buying hull plating at double rate. Military contract, maybe.",
     "Freighters are running empty from Kestrel to the Core. Nothing worth hauling back.",
-    "Word is the Concord put a tariff on Rim grain. Border stations aren't happy.",
     "Salvage prices dropped hard after that Boneyard find last month. Market's flooded.",
     "Equipment haulers can't keep missile stocks. Somebody's buying them all up.",
     "Calder's Reach hit a new vein. Nickel's cheap if you can haul it.",
@@ -49,7 +48,6 @@ RUMORS.pool = {
     "Concord fleet's buying up all the titanium they can find. Building something big.",
     "Freight rates to Saint Brennan's are through the roof. Somebody needs supplies bad.",
     "Heard a prospector found something valuable in the Gauntlet. Keeping it quiet though.",
-    "Border stations are stockpiling food. They know something we don't.",
     "Luxury goods are moving slow. Rich folk on Lumen are tightening their belts.",
     "Fuel prices spiked after that hauler went missing near Blackwater. Insurance costs.",
     "Old-timer said platinum's been cheap for months. Somebody's dumping reserves.",

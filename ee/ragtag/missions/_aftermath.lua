@@ -17,8 +17,13 @@
 -- any later one. A rumor whose condition stops holding loses its mark, so a GM replay of an arc
 -- brings its news back.
 --
--- All entries are priority 3 (news tier, weight 13: above arc seeds): they share the rumor cooldown with
+-- News entries are priority 3 (news tier, weight 13: above arc seeds): they share the rumor cooldown with
 -- the other weighted tiers; never use a hook priority (>= 5) for news, it drowns out everything else.
+--
+-- Chatter: an arc's M.chatter = {{id, when, text}, ...} is background talk (priority 0, in with the background
+-- pool) while `when` holds, told as often as any background line (not once), and taken off the moment it stops
+-- holding. For the world as it is before an arc changes it (the Maw: food shortages until the Pale Sun wakes).
+-- Category "<ARC>_CHATTER".
 
 AFTERMATH = AFTERMATH or {}
 
@@ -26,13 +31,19 @@ AFTERMATH = AFTERMATH or {}
 -- should take it off. Each arc's own news is its M.news, added below by the engine.
 AFTERMATH.ENTRIES = AFTERMATH.ENTRIES or {}
 
--- An arc's news (the engine calls this for M.news when the arc registers). entries: {{id, when, text}, ...};
--- the category defaults to "<ARC_ID>_DONE". Adding an id again replaces it (a reloaded arc).
-function AFTERMATH.add(arc_id, entries)
+-- An arc's news (the engine calls this for M.news when the arc registers) or chatter (M.chatter, with
+-- kind = "chatter"). entries: {{id, when, text}, ...}; the category defaults to "<ARC_ID>_DONE" (news) or
+-- "<ARC_ID>_CHATTER". Adding an id again replaces it (a reloaded arc).
+function AFTERMATH.add(arc_id, entries, kind)
     local index = {}
     for i, e in ipairs(AFTERMATH.ENTRIES) do index[e.id] = i end
     for _, e in ipairs(entries) do
         assert(e.id and e.when and e.text, "AFTERMATH.add(" .. tostring(arc_id) .. "): an entry needs id, when, text")
+        if kind == "chatter" then
+            e.chatter = true
+            e.arc = arc_id   -- off while the arc is disabled (like its seed rumors)
+            e.category = e.category or (arc_id:upper() .. "_CHATTER")
+        end
         e.category = e.category or (arc_id:upper() .. "_DONE")
         if index[e.id] then
             AFTERMATH.ENTRIES[index[e.id]] = e
@@ -74,7 +85,15 @@ function AFTERMATH.sync()
     for _, e in ipairs(AFTERMATH.ENTRIES) do
         local ok, holds = pcall(e.when)
         holds = ok and holds and true or false
-        if holds then
+        if e.chatter then
+            -- Background talk: on the pool while it holds and its arc is enabled, told like any background line.
+            if holds and e.arc and MISSIONS and MISSIONS.isEnabled and not MISSIONS.isEnabled(e.arc) then holds = false end
+            if holds and not _onPool(e.id) then
+                RUMORS.add({id = e.id, text = e.text, priority = RUMORS.BACKGROUND_PRIORITY, category = e.category})
+            elseif not holds and _onPool(e.id) then
+                RUMORS.remove(e.id)
+            end
+        elseif holds then
             -- Told once (this session or an earlier one, saved or not): retired.
             local retired = saved[e.id] or AFTERMATH._session_heard[e.id]
             if not retired and not _onPool(e.id) then

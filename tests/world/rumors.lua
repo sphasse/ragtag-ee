@@ -22,6 +22,12 @@ T.step("setup", function()
     T.eq("setup: one Rumors entry in World Plugins (the file is required twice)", listed, 1)
     T.eq("setup: the Pit's four seeds", T.rumors("PIT"), 4)
     RUMORS.removeCategory("PIT")
+    -- The Maw's food-shortage chatter (M.chatter) is on from the start too: disabling the arc takes it off and
+    -- keeps it off (AFTERMATH.sync leaves a disabled arc's chatter out).
+    T.check("setup: the Maw's shortage talk is on from the start", T.rumors("MAW_CHATTER") > 0, T.rumors("MAW_CHATTER"))
+    MISSIONS._enabled["maw"] = false
+    AFTERMATH.sync()
+    T.eq("setup: a disabled arc's chatter is off", T.rumors("MAW_CHATTER"), 0)
     T.eq("setup: nothing else injected (every arc is off)", #RUMORS._injected, 0)
 end)
 
