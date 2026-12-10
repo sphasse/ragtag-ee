@@ -948,6 +948,7 @@ require("ragtag/core/upgrades.lua")     -- RT.UPGRADES, RT.applyUpgrade, RT.gran
 require("ragtag/core/stations.lua")     -- RT.station, station hooks, RT.stationComms, shipwright, restock
 require("ragtag/core/transponder.lua")  -- the fake transponder code: sold at the Hob Works, RT.concordSees
 require("ragtag/core/gm_tools.lua")     -- RT.addCampaignGMFunctions, campaign backup / restore
+require("ragtag/core/names.lua")        -- RT.pickName: ship names dealt from a shuffled deck, no quick repeats
 
 -- Helpers that extend RT. Loaded last: they only use RT at call time.
 require("ragtag/stats.lua")

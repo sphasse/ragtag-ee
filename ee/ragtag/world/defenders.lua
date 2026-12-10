@@ -71,6 +71,10 @@ local _IND_NAMES = {
     "Running Tab", "Split Second", "Long Shot", "Dead Weight","Silver Tongue",
     "Bad Penny", "Far Cry",    "Rough Trade", "Dry Dock",     "Sunburn",
     "Ironweed",  "Cinder Walk", "Odd Job",    "Slow Burn",    "Stray Volt",
+    "Hardpan",   "Long Haul",  "Scrap Iron",  "Tumbleweed",   "Sidecar",
+    "Ironbark",  "Saddle Sore", "Brush Fire", "Gravel Pit",   "Gunsmoke",
+    "Last Light", "Hitchpost", "Coyote",      "Prairie Dog",  "Rawhide",
+    "Sagebrush", "High Noon",  "Dry Gulch",   "Deadwood",     "Dust Storm",
 }
 
 -- Concord defenders: orderly, patrol-designation callsigns.
@@ -79,17 +83,24 @@ local _CCD_NAMES = {
     "CPV Sure Hand", "CPV Clear Sky","CPV Bright Sword","CPV High Ground","CPV Watch Fire",
     "CPV Even Keel", "CPV True Course","CPV Standing Order","CPV Lawkeeper","CPV Still Water",
     "CPV Safeguard", "CPV First Light","CPV Surefire",  "CPV Rampart",    "CPV Outpost",
+    "CPV Watchful",  "CPV Ever Ready", "CPV Upright",   "CPV Fair Wind",  "CPV Good Order",
+    "CPV Patience",  "CPV Resolute",   "CPV Faithful",  "CPV Sentry",     "CPV Warden",
+    "CPV Keystone",  "CPV Plumb Line", "CPV Lodestar",  "CPV Cornerstone","CPV Guardian",
+    "CPV Steady",    "CPV Probity",    "CPV Integrity",
 }
 
 -- ── Helpers ─────────────────────────────────────────────────────────────────
 
+-- The next defender name from the pool's deck (RT.pickName: none again until the pool has gone round, none a
+-- live ship has), passing over any held by a defender post (`used`: a post's name while its fighter is away).
 local function _pickName(pool, used)
-    local avail = {}
-    for _, n in ipairs(pool) do
-        if not used[n] then avail[#avail + 1] = n end
+    local key = pool == _CCD_NAMES and "defenders:concord" or "defenders:independent"
+    local name
+    for _ = 1, #pool do
+        name = RT.pickName(key, pool)
+        if not used[name] then return name end
     end
-    if #avail == 0 then return pool[math.random(#pool)] end
-    return avail[math.random(#avail)]
+    return name
 end
 
 local function _nearestEnemy(ship, radius)

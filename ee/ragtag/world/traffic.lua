@@ -163,12 +163,8 @@ local function _spawnTransport(route, rng, near_station)
     local dx, dy = vectorFromAngle(bearing, rng.float(2500, 4000), true)
     local s = CpuShip():setTemplate(tmpl):setFaction(route.fac):setPosition(ox + dx, oy + dy)
     s:setHeading(bearing)
-    -- Pick a name not already in use.
-    local name = nil
-    for _ = 1, 12 do
-        local n = rng.pick(route.names)
-        if RT.find(n) == nil then name = n; break end
-    end
+    -- The route's next name (RT.pickName: none again until the route's list has gone round, none in use).
+    local name = route.names and RT.pickName("traffic:" .. tostring(route.id), route.names) or nil
     if name then s:setCallSign(name) end
     -- Freighter impulse is ~0.05u/s, far too slow for a map this size, so every
     -- freighter gets a modest warp drive (the AI uses it on long legs).

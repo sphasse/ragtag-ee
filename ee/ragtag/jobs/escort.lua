@@ -22,6 +22,10 @@ local _ESCORT_NAMES = {
     "Low Rider",  "Flat Spin",  "Slip Draft", "Dead Air",   "Quick Burn",
     "Knife Edge", "Short Hop",  "Belly Down", "Wide Open",  "Hard Bank",
     "Mudlark",    "Guillemot",  "Puffin",     "Curlew",     "Redshank",
+    "Sparrowhawk","Kite",       "Osprey",     "Petrel",     "Gannet",
+    "Shearwater", "Plover",     "Godwit",     "Lapwing",    "Avocet",
+    "Swift",      "Nightjar",   "Wagtail",    "Bunting",    "Pipit",
+    "Barn Owl",   "Top Cover",  "Tail End",   "Wingman",    "Crosscheck",
 }
 
 -- Ships leaving after the job (the fighters, the convoy) are removed `delay` seconds later, out
@@ -433,20 +437,9 @@ function M.spawn(m)
         convoy_name, ox + math.cos(dock_angle) * 800, oy + math.sin(dock_angle) * 800,
         m.dx, m.dy, tostring(m._spawned)))
 
-    -- Two escort fighters: impulse-only (~1/3 warp), standing by at origin.
-    -- Pick two distinct names from the pool.
-    local name_pool = {}
-    for _, n in ipairs(_ESCORT_NAMES) do name_pool[#name_pool + 1] = n end
-    local function _pickEscortName()
-        -- Not a name a live ship already has (an earlier job's fighters may still be around).
-        for _ = 1, #name_pool do
-            local idx = math.random(#name_pool)
-            local n = name_pool[idx]
-            table.remove(name_pool, idx)
-            if not RT.valid(RT.find(n)) then return n end
-        end
-        return JOBS.uniqueName(_ESCORT_NAMES)
-    end
+    -- Two escort fighters: impulse-only (~1/3 warp), standing by at origin. Their names are dealt from the
+    -- pool's deck (JOBS.uniqueName): two different ones, none a live ship has, none again until the pool goes round.
+    local function _pickEscortName() return JOBS.uniqueName(_ESCORT_NAMES) end
 
     local fighters, fighter_names = {}, {}
     for i = 1, 2 do

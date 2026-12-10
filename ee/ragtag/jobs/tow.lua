@@ -61,10 +61,15 @@ local _ARCHETYPES = {
      recv_msg = '"Tender recovered. The quartermaster will pretend this never happened, but the pay\'s real."'},
 }
 
+-- The broken-down ships (JOBS.uniqueName: dealt from a shuffled deck, no repeats until the pool goes round).
 local _NAMES = {
     "Old Reliable", "Second Chance", "Hard Luck", "Last Legs", "Patchwork", "Dust Devil", "Lemon Twist",
     "Busted Flush", "Low Gear", "Stuck Throttle", "Good Enough", "Almost There", "Sputter", "Loose Bolt",
     "Blown Gasket", "Spare Change", "Long Shot", "Tin Can", "Rattletrap", "Never Again",
+    "Wheezer", "Sore Thumb", "Junk Bond", "Bent Axle", "Rusty Bucket", "Fixer Upper", "Coughing Fit",
+    "Half Measures", "Bad Idea", "Stall Out", "Dead Battery", "Limp Home", "Clunker", "Old Banger",
+    "Wonky Wheel", "Last Gasp", "Duct Tape", "Bailing Wire", "Hope & Prayer", "Coffee Break", "Flatline",
+    "Hiccup", "Out of Luck", "Overdue", "Running Late", "Leaky Tub",
 }
 
 local M = {}

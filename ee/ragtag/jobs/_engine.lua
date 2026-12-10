@@ -296,7 +296,9 @@ function JOBS.calcReward(base, type_mult, distance_u, danger_level, distance_min
     return math.floor(reward / 5 + 0.5) * 5
 end
 
--- ── Ship name pools used by boarding, destroy, and tailing modules. ──────────
+-- ── Ship name pools used by boarding, destroy, and tailing modules (and the Pit's opponents). ──
+-- The Corsair names are job targets: "Destroy <name>" must fit Relay's 20-character line, so new ones are
+-- 12 characters or fewer.
 local _CORSAIR_NAMES = {
     "Blackjack", "Cutthroat", "Rogue Star", "Night Runner", "Silent Edge",
     "Red Drift", "Ghost Hound", "Dark Current", "Bone Cutter", "Scarlet Wake",
@@ -304,26 +306,34 @@ local _CORSAIR_NAMES = {
     "Wild Card", "Blood Money", "Fast Poison", "Dead Reckoning", "Sharp Practice",
     "Quick Silver", "Bad Penny", "Loose Cannon", "Dirty Business", "Hard Bargain",
     "Last Chance", "Cold Comfort", "Rough Justice", "Dark Horse", "Free Radical",
+    "Brass Neck", "Black Flag", "Snake Eyes", "Cut Purse", "Pay Dirt",
+    "Grave Robber", "Marauder", "Hellcat", "Wolfsbane", "Nightshade",
+    "Hangman", "Sidewinder", "Copperhead", "Barracuda", "Moray",
+    "Stingray", "Jackal", "Hyena", "Carrion", "Vulture",
+    "Sharp Tongue", "Fat Purse", "Long Knife", "Short Temper", "Bad Blood",
+    "Ill Wind", "Foul Play", "Sucker Punch", "Low Blow", "Cheap Shot",
+    "Gut Check", "Blind Luck", "Hard Cash", "Quick Draw", "Back Alley",
+    "Brigand", "Freebooter", "Buccaneer", "Privateer", "Plunder",
+    "Ransom", "Swindle", "Grifter", "Hustler", "Pickpocket",
+    "Wrecker", "Ripsaw", "Hacksaw", "Buzzsaw", "Skullduggery",
 }
 local _FREIGHTER_NAMES = {
     "Quiet Trade", "Long Run", "Far Margin", "Still Water", "Low Profile",
     "Unmarked", "Grey Cargo", "Clean Manifest", "Third Party", "No Questions",
     "Standard Rate", "Passing Through", "Brief Stop", "Short Notice", "Slow Moving",
     "Common Carriage", "Side Channel", "Dark Freight", "Off The Books", "Thin Air",
+    "Plain Wrapper", "Bonded Goods", "Sealed Bid", "Drop Shipment", "Mixed Lot",
+    "Bulk Rate", "Back Order", "Dead Drop", "Fine Goods", "Nothing Doing",
+    "Tax Free", "Duty Paid", "Slow Boat", "Small Print", "Odd Lot",
+    "Grey Market", "Way Station", "Night Shift", "Shell Company", "Blind Trust",
+    "Cold Storage", "Fair Weather", "Light Load", "Ballast", "Second Shift",
 }
--- A name from the pool that no live object is using, so the crew never sees two ships with one
--- name. (Only for the crew's sake: jobs keep the ENTITIES they spawn, m.target / m.convoy / ...,
--- and never find them again by callsign.)
+-- A name from the pool: dealt from a shuffled deck (RT.pickName, core/names.lua), so every name comes up
+-- before any repeats, and never one a live object is using: the crew never sees two ships with one name.
+-- (Only for the crew's sake: jobs keep the ENTITIES they spawn, m.target / m.convoy / ..., and never find
+-- them again by callsign.) The pool table is its own deck's key.
 function JOBS.uniqueName(pool)
-    for _ = 1, 40 do
-        local name = pool[math.random(#pool)]
-        if not RT.valid(RT.find(name)) then return name end
-    end
-    for n = 2, 99 do   -- every name is taken: number one
-        local name = pool[math.random(#pool)] .. " " .. n
-        if not RT.valid(RT.find(name)) then return name end
-    end
-    return pool[1] .. " " .. math.random(100, 999)
+    return RT.pickName(pool, pool)
 end
 function JOBS.corsairName()   return JOBS.uniqueName(_CORSAIR_NAMES)   end
 function JOBS.freighterName() return JOBS.uniqueName(_FREIGHTER_NAMES) end

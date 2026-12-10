@@ -318,13 +318,19 @@ VERSE.extend({
     routes = {
         {id = "core", fac = "Concord", count = 4,
          stations = {"Ostia Highport", "Lumen Exchange", "Sentinel Fleet Yard", "Concord Waypoint Galen", "Concord Station Arbiter", "Port Vesper"},
-         names = {"CTS Provision", "CTS Steadfast", "CTS Tribute", "CTS Ordinance", "CTS Plenty", "CTS Accord"}},
+         names = {"CTS Provision", "CTS Steadfast", "CTS Tribute", "CTS Ordinance", "CTS Plenty", "CTS Accord",
+                  "CTS Abundance", "CTS Dividend", "CTS Revenue", "CTS Surplus", "CTS Endowment", "CTS Largesse",
+                  "CTS Harvest", "CTS Commonweal", "CTS Prosperity"}},
         {id = "border", fac = "Independent", count = 6,
          stations = {"Port Vesper", "Calder's Reach", "Tamsin Hollow", "Greywater Depot", "Halcyon Rest", "Concord Station Arbiter"},
-         names = {"Tin Kettle", "Molly Brannock", "Slow Dancer", "Three Wishes", "Bad Penny", "Good Intentions", "Iron Mule", "Halfmoon Rose"}},
+         names = {"Tin Kettle", "Molly Brannock", "Slow Dancer", "Three Wishes", "Bad Penny", "Good Intentions", "Iron Mule", "Halfmoon Rose",
+                  "Dusty Rose", "Fair Shake", "Ma's Pride", "Gravy Train", "Peach Fuzz", "Copper Kettle", "Busy Bee",
+                  "Plain Jane", "Mule Train"}},
         {id = "rim", fac = "Independent", count = 5,
          stations = {"Halcyon Rest", "Hob's Landing", "Dustmote Salvage", "Saint Brennan's Mission", "Lastchance Outpost", "Greywater Depot"},
-         names = {"Borrowed Time", "Hardscrabble", "Pilgrim's Due", "Dandelion", "Old Faithful", "Kettle Black", "Cassowary"}},
+         names = {"Borrowed Time", "Hardscrabble", "Pilgrim's Due", "Dandelion", "Old Faithful", "Kettle Black", "Cassowary",
+                  "Far Horizon", "Saddleback", "Coyote Moon", "Tumbledown", "Lonesome Pine", "Rattlesnake", "Thistle",
+                  "Burnt Toast", "Hob Nob"}},
     },
 
     rumors = {

@@ -42,24 +42,40 @@ _P.defaults = {
 
 -- ── Static data ──────────────────────────────────────────────────────────────
 
+-- Drawn with RT.pickName (core/names.lua): every name in a faction's pool comes up before any repeats.
 local _PATROL_NAMES = {
     Concord = {
         "Dortmunder",   "Long Arm",      "Due Process",   "Standing Order", "Iron Mandate",
         "Hard Line",    "Last Warning",  "Quiet Authority","Fine Print",    "Common Law",
         "By The Book",  "Public Order",  "Clear Channel", "The Compact",   "Right of Way",
         "Warrant Served","No Exception", "Border Notice", "Terms of Service","The Arbiter",
+        "Due Diligence","Writ of Seizure","Subpoena",     "Cease & Desist", "Final Notice",
+        "Audit Trail",  "In Triplicate", "Probable Cause","Burden of Proof","Rule of Law",
+        "Chain of Custody","Executive Order","Code of Conduct","Lawful Order","Civil Order",
+        "Penalty Clause","Interim Measure","Under Review","Public Notice",  "Field Inspector",
+        "Duty Roster",  "Customs Hold",  "Impound",       "Due Course",     "Hold Fast",
     },
     Corsairs = {
         "Iron Hand",    "Toll Taker",    "Night Watch",   "Knife's Edge",  "Dead Weight",
         "Rough Rider",  "Bloodhound",    "Dark Passage",  "Last Stop",     "The Collector",
         "Chain Breaker","Gravel Voice",  "Broken Wing",   "Rust & Bone",   "Border Watch",
         "Razorbill",    "Red Watch",     "Scar Tissue",   "Grim Patrol",   "Hard Collection",
+        "Hard Tack",    "Iron Lung",     "Sawtooth",      "Gravedigger",   "Brass Knuckle",
+        "Short Shrift", "Black Powder",  "Loan Shark",    "Debt Collector","Fair Share",
+        "Pound of Flesh","Protection Money","Night Toll", "Bridge Fee",    "Gate Keeper",
+        "Cutwater",     "Hull Breaker",  "Grapple Hook",  "Boarding Party","Skull & Bones",
+        "Rum Runner",   "Blackwater Pride","Gauntlet Run","Toll Road",     "Pressgang",
     },
     -- The Shroud's own crews, who never took Blackwater's terms.
     ["Shroud Raiders"] = {
         "Fog Bank",     "Blind Corner",  "No Return Fare","Grey Wolf",     "Low Visibility",
         "Smoke Signal", "Lost Bearing",  "Static Bite",   "The Undertow",  "Pale Rider",
         "Wrong Turn",   "Cold Wake",     "Mist Walker",   "Silent Partner","Dead Reckoning",
+        "Murk",         "Ghost Light",   "Grey Veil",     "Haze Runner",   "Blind Spot",
+        "Whiteout",     "Pea Souper",    "Will-o'-Wisp",  "Fogbound",      "Drift Ice",
+        "Cold Fog",     "Lantern Thief", "Lost Signal",   "Black Ice",     "Shroudborn",
+        "Nowhere Man",  "Vanishing Act", "Sleight of Hand","Long Silence", "Hush",
+        "Half Seen",    "Phantom Limb",  "Shade",         "Sea Fret",      "Wraith",
     },
     -- Hollow patrols carry colony registries instead (HOLLOW.poolPick, ee/ragtag/world/shared/hollow.lua).
 }
@@ -658,7 +674,6 @@ local function _spawnGroup(st, region_name, player, px, py)
 
     local ships = {}   -- the entities of this group
     local _name_pool  = _PATROL_NAMES[zone.faction]
-    local _used_names = {}
     -- Hollow patrols are colony ships with registries from a fixed pool (HOLLOW): when every one is
     -- out, the Maw sends no more until one dies or despawns (the List can't be farmed).
     local hollow_regs
@@ -681,15 +696,10 @@ local function _spawnGroup(st, region_name, player, px, py)
             HOLLOW.dress(s, hollow_regs[ti])
             HOLLOW.take(hollow_regs[ti], s)
         elseif _name_pool then
-            local avail = {}
-            for _, n in ipairs(_name_pool) do
-                if not _used_names[n] then avail[#avail+1] = n end
-            end
-            if #avail > 0 then
-                local picked = avail[math.random(#avail)]
-                s:setCallSign(picked)
-                _used_names[picked] = true
-            end
+            -- The next from the faction's deck: no name again until the pool has gone round, none a ship
+            -- on the map has (this group's earlier ships included).
+            local picked = RT.pickName("patrol:" .. zone.faction, _name_pool)
+            if picked then s:setCallSign(picked) end
         end
         if zone.faction == "Concord" then
             if is_shakedown then

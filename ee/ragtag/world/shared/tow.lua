@@ -55,6 +55,9 @@ TOW.INTERCEPT_NAMES = {
     "Honest Abe's Salvage", "Repo Rick's", "Grab & Go Recovery", "Second Owner Salvage",
     "24-Hour Hook & Haul", "Bargain Bin Recovery", "Totally Legit Towing", "Lien Machine",
     "Midnight Recovery Co.", "Dibs Salvage", "Cut Rate Towing", "Big Earl's Roadside",
+    "Ace Salvage Bros.", "Pick-A-Wreck", "Fast Eddie's Towing", "Repo Depot", "Salvage Rights Inc.",
+    "Snatch & Haul", "Claim Jumpers Co.", "Possession Is Nine", "Scrapyard Sal's", "Last Resort Towing",
+    "Nobody's Recovery", "Free Lunch Salvage", "Tow Truck Tess", "Dent & Dash Salvage", "Cheap Charlie's",
 }
 
 TOW._offers = TOW._offers or {}   -- obj -> offer {obj, ship, name, on_attach, on_release}
@@ -311,13 +314,12 @@ end
 
 -- ── Raiders ──────────────────────────────────────────────────────────────────
 
+-- `count` outfit names, dealt from one deck for every tow (RT.pickName): no outfit comes back until the
+-- list has gone round.
 local function _raiderNames(count)
-    local pool = {}
-    for _, n in ipairs(TOW.INTERCEPT_NAMES) do pool[#pool + 1] = n end
-    for i = #pool, 2, -1 do
-        local j = math.random(i); pool[i], pool[j] = pool[j], pool[i]
-    end
-    return pool
+    local out = {}
+    for i = 1, count do out[i] = RT.pickName("tow_raiders", TOW.INTERCEPT_NAMES) end
+    return out
 end
 
 -- `count` raiders come for `obj` on `ship`'s line: INTERCEPT_DIST out on a random bearing, attacking at
