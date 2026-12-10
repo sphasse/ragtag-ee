@@ -258,7 +258,9 @@ T.step("weights taper with tier", function()
     local function share(tier)
         local saved = JOBS.maxTier
         JOBS.maxTier = function() return tier end
-        local n, tows = 400, 0
+        -- 3,000 draws: the shares differ by about 0.07 a tier, ten times the sampling noise (400 draws let the
+        -- tier-1 and tier-0 counts meet by chance: a CI failure, 2026-12-10, "0.17 vs 0.17").
+        local n, tows = 3000, 0
         for _ = 1, n do if JOBS.pickType(T.P()) == "tow" then tows = tows + 1 end end
         JOBS.maxTier = saved
         return tows / n
