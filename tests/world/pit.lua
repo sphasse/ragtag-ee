@@ -3,6 +3,8 @@
 -- (opponents across the ring, hostile, a countdown), and every way a bout ends: not getting in (lost),
 -- every opponent down (won, the purse, no standing lost), an opponent leaving the ring (won), the crew
 -- leaving it (lost), and yielding (lost). Each bout leaves a row in the fight log. The ring refills.
+-- After a fought bout the pit boss's hail asks the crew to rate it (five replies); unanswered, the question opens
+-- their next call; a yield mid-fight is asked on the same channel; a bout never fought is not asked.
 --
 -- Not covered: a real fight (opponents are destroyed or moved by script; the crew is moved by teleport).
 
@@ -229,8 +231,22 @@ T.step("won: the purse, and no standing lost", function()
     T.check("won: in the fight log", r and r.source == "pit" and r.outcome == "won" and r.slot == "easy", r and BOUT.rowText(r))
 end)
 T.talk(PIT.STATION, {}, {answer = true, name = "the pit boss"})
+local won_row
 T.step("the pit boss hails: a fight well won, and the purse", function()
     T.check("hail: a fight well won, and the purse", T.msg():find('credits on your account', 1, true) ~= nil, T.msg())
+    -- The same hail asks how the fight was, with the five ratings as replies.
+    T.check("rate: the hail asks how the fight was", T.msg():find(PIT.ASK, 1, true) ~= nil, T.msg())
+    for _, r in ipairs(BOUT.RATINGS) do T.check("rate: offered '" .. r[2] .. "'", T.hasReply(r[2]), table.concat(T.replies(), " | ")) end
+    won_row = lastRow()
+    T.check("rate: not rated yet", won_row and won_row.rating == nil and PIT.pendingAsk(A) ~= nil)
+end)
+T.reply({"3 Good fight"})
+T.step("rated in the hail", function()
+    T.eq("rate: the rating is in the fight log", won_row.rating, 3)
+    T.eq("rate: rated by the crew", won_row.rated_by, "crew")
+    T.check("rate: the pit boss thanks them", T.msg():find(PIT.THANKS[3], 1, true) ~= nil, T.msg())
+    T.check("rate: the question is answered", PIT.pendingAsk(A) == nil)
+    T.check("rate: the skill learned from it", won_row.skill_after ~= nil, won_row.skill_after)
 end)
 T.closeComms()
 
@@ -255,6 +271,8 @@ T.talk(PIT.STATION, {}, {answer = true, name = "the pit boss"})
 T.step("the pit boss hails: the runner, and the purse", function()
     T.check("hail: the runner, and the purse", T.msg():find('ran out of my ring', 1, true) ~= nil, T.msg())
 end)
+T.reply({"4 Hard"})
+T.step("the runner's bout rated", function() T.eq("rate: rated 4", lastRow().rating, 4) end)
 T.closeComms()
 
 -- ── The crew leaves the ring: lost ───────────────────────────────────────────
@@ -274,6 +292,26 @@ T.talk(PIT.STATION, {}, {answer = true, name = "the pit boss"})
 T.step("the pit boss hails: leaving the ring is a forfeit", function()
     T.check("hail: leaving the ring is a forfeit", T.msg():find('You left the ring', 1, true) ~= nil, T.msg())
 end)
+-- Closed without an answer: the question waits, and opens the crew's next call to the pit boss.
+T.closeComms()
+T.step("unanswered: the question waits", function()
+    T.check("rate: still waiting", PIT.pendingAsk(A) ~= nil and lastRow().rating == nil)
+end)
+T.talk(PIT.STATION, {})
+T.step("the next call opens with the question", function()
+    T.check("rate: asked again", T.msg():find(PIT.ASK, 1, true) ~= nil, T.msg())
+    T.check("rate: the result is not told twice", T.msg():find('You left the ring', 1, true) == nil, T.msg())
+    T.check("rate: the ratings on offer", T.hasReply("2 Easy"), table.concat(T.replies(), " | "))
+end)
+T.reply({"2 Easy"})
+T.step("rated on the next call", function()
+    T.eq("rate: rated 2", lastRow().rating, 2)
+    T.check("rate: nothing waiting", PIT.pendingAsk(A) == nil)
+end)
+T.talk(PIT.STATION, {})
+T.step("rated: the pit boss's usual talk is back", function()
+    T.check("rate: the usual menu", T.hasReply("Talk to the pit boss"), table.concat(T.replies(), " | "))
+end)
 T.closeComms()
 
 -- ── Yield ────────────────────────────────────────────────────────────────────
@@ -285,6 +323,26 @@ T.talk(PIT.STATION, {"We yield."})
 T.step("yielded", function()
     T.check("yield: the bout is over", st.bout == nil)
     T.check("yield: the pit boss says so", T.msg():find("No purse", 1, true) ~= nil, T.msg())
+    T.check("yield: before the fight, nothing to rate", T.msg():find(PIT.ASK, 1, true) == nil and PIT.pendingAsk(A) == nil, T.msg())
+end)
+T.closeComms()
+
+-- Yielding mid-fight: the pit boss asks on the same channel.
+T.step("book, go in, and yield mid-fight", function()
+    T.check("yield (fighting): booked", book("easy"))
+    T.moveTo(cx, cy)
+end)
+T.waitFor("yield (fighting): fighting", function() return st.bout and st.bout.phase == "fighting" end, 3)
+T.talk(PIT.STATION, {"We yield."})
+T.step("yielded mid-fight: asked how it was", function()
+    T.check("yield (fighting): the bout is over", st.bout == nil)
+    T.check("yield (fighting): no purse, and the question", T.msg():find("No purse", 1, true) ~= nil
+        and T.msg():find(PIT.ASK, 1, true) ~= nil, T.msg())
+end)
+T.reply({"5 Far too hard"})
+T.step("yielded mid-fight: rated", function()
+    T.eq("yield (fighting): rated 5", lastRow().rating, 5)
+    T.eq("yield (fighting): lost", lastRow().outcome, "lost")
 end)
 T.closeComms()
 

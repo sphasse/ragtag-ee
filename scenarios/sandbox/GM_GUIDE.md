@@ -158,12 +158,16 @@ Gull", "Return to Vesper"); arc objectives are one short line each too.
   small parties of three, two, two and one round the outside, watch: scans say they are there to watch and bet; they can't be destroyed); the crew has 60 s to get in through the opening. Lose by
   not getting in, leaving the ring, yielding or being destroyed; win when every opponent is down or one leaves the
   ring. When it's over, the pit boss hails the crew with the result (a win and its purse, a runner, a forfeit for
-  leaving the ring or never coming in; held until Relay's channel is free). No standing is lost for anything that
+  leaving the ring or never coming in; held until Relay's channel is free). After a bout that was fought, the same
+  hail asks the crew how it was, with the five ratings (1 far too easy ... 5 far too hard) as replies, so every fight
+  is rated. Left unanswered, the question opens the crew's next call to the pit boss (and he hails once more about
+  1.5 minutes later); a yield mid-fight is asked on the same channel. The rating goes in the fight log and sets the
+  ship's skill, so the next card follows it. No standing is lost for anything that
   dies in there. One bout at a time; 2 min before the same ship fights
   again. The pit boss's station is a port: docked there a ship is repaired (1 hull a second),
   recharged and sold missiles (15 cr each). Every bout is logged in the fight log (`BOUT`, source "pit"). GM: World Plugins... → The Pit...: the bout
   in progress, End bout (no result), Refill the ring, crew numbers for the fight log, and each ship's **skill** with
-  a 1-5 rating for its last fight (for a GM playing alone; the crew has the same five buttons on Relay). Skill is
+  a 1-5 rating for its last fight (for a GM playing alone; the crew is asked by the pit boss's hail, and Relay also keeps five rating buttons until the fight is rated). Skill is
   each ship's own rating for the Pit (saved with the ship): wins that cost little raise it and the next three
   cards get tougher (and pay more); hard fights and losses lower it. It learns from the 1-5 rating when given,
   else from hull lost (above all), the lowest shields and energy. The pit boss is Sione Taufa.

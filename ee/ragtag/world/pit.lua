@@ -474,6 +474,68 @@ function PIT.hailResult(b, reason, name)
     return true
 end
 
+-- After a bout that was fought, the pit boss asks the crew how it was: his result hail carries the question and the
+-- five ratings as replies (BOUT.RATINGS), so the fight log gets the crew's verdict every time (the user,
+-- 2026-12-09). The hail is an openCommsTo: answering it runs the station's comms, where PIT.hook puts the result
+-- and the question first. It is tried every second while the crew's comms are busy; after PIT.ASK_RETRY_SECS a log
+-- line asks the crew to call him. Until rated, the question opens every talk with the pit boss. Rated on Relay's
+-- buttons or by the GM instead, it is dropped. The rating teaches the ship's Pit skill (BOUT.on_rated, PIT.learn).
+PIT.ASK_RETRY_SECS = 60
+PIT.ASK_REMIND_SECS = 30   -- unrated this long after the first hail's window: he hails once more
+PIT.ASK ='"Before you patch up: how was that fight, honestly? I set your next card by it."'
+PIT.THANKS = {
+    [1] = '"Too easy? Then I\'ve wasted your time. The next card has teeth."',
+    [2] = '"Easy, huh. I\'ll push you a bit harder next time."',
+    [3] = '"That\'s what the yachts pay for. More like that, then."',
+    [4] = '"A hard one. Good. I won\'t go much harder."',
+    [5] = '"Too much? Fair enough. I\'ll find you a fairer fight."',
+}
+PIT._asks = PIT._asks or {}   -- ship -> {row, said, give_up, next_try, hailed}
+
+-- The crew's question, if any: nil once the fight is rated (here, on Relay's buttons or by the GM).
+function PIT.pendingAsk(ship)
+    local a = PIT._asks[ship]
+    if a and a.row and a.row.rating == nil then return a end
+    PIT._asks[ship] = nil
+    return nil
+end
+
+local function _tryAsk(ship)
+    local boss = RT.find(PIT.STATION)
+    if not (RT.valid(boss) and RT.valid(ship)) then return false end
+    local ok, opened = pcall(function() return boss:openCommsTo(ship) end)
+    return ok and opened == true
+end
+
+-- Ask the crew of `ship` to rate the bout in `row`, after the result `said` (the pit boss's words, or nil).
+function PIT.askRating(ship, row, said)
+    if not (RT.valid(ship) and row) then return false end
+    local a = {row = row, said = said, give_up = getScenarioTime() + PIT.ASK_RETRY_SECS}
+    PIT._asks[ship] = a
+    a.hailed = _tryAsk(ship)
+    a.next_try = getScenarioTime() + 1
+    return true
+end
+
+-- The question's page in a talk with the pit boss: the result (once), the question and the five ratings.
+function PIT.askPage(ship, a)
+    local text = PIT.ASK
+    if a.said and not a.said_shown then text = a.said .. "\n\n" .. PIT.ASK end
+    a.said_shown = true
+    setCommsMessage(text)
+    for _, r in ipairs(BOUT.RATINGS) do
+        local n, label = r[1], r[2]
+        addCommsReply(label, function()
+            BOUT.rate(a.row, n, "crew")
+            BOUT.clearRating(ship)
+            PIT._asks[ship] = nil
+            _log(ship, "Fight rated: " .. label .. ". The pit boss has it.", "#C0C0C0")
+            setCommsMessage(PIT.THANKS[n] or '"Noted."')
+            addCommsReply("Back", function(s2, t2) RT.stationComms(s2, t2) end)
+        end)
+    end
+end
+
 -- Every frame: the hails still waiting for the crew's comms to be free.
 function PIT.tickHails(now)
     for i = #PIT._hails, 1, -1 do
@@ -487,6 +549,26 @@ function PIT.tickHails(now)
             elseif now >= h.give_up then
                 _log(h.ship, "Pit boss: " .. h.text, "#E0A060")
                 table.remove(PIT._hails, i)
+            end
+        end
+    end
+    -- The questions not yet put to the crew.
+    for ship, a in pairs(PIT._asks) do
+        if not RT.valid(ship) or not PIT.pendingAsk(ship) then
+            PIT._asks[ship] = nil
+        elseif a.hailed and not a.reminded and now >= (a.give_up or 0) + PIT.ASK_REMIND_SECS then
+            -- Still unrated (the hail declined or closed): one reminder hail, tried like the first.
+            a.reminded, a.hailed = true, false
+            a.give_up, a.next_try = now + PIT.ASK_RETRY_SECS, now
+        elseif not a.hailed and now >= (a.next_try or 0) then
+            a.next_try = now + 1
+            if _tryAsk(ship) then
+                a.hailed = true
+            elseif now >= a.give_up then
+                a.hailed = true   -- stop trying: the question waits for the crew's next call
+                _log(ship, (a.said and ("Pit boss: " .. a.said .. " ") or "")
+                    .. "He wants a word about the fight: hail the Pit.", "#E0A060")
+                a.said_shown = true
             end
         end
     end
@@ -504,18 +586,28 @@ function PIT.finish(st, outcome, why, reason, name)
     st.leaving = st.leaving or {}
     st.leaving[#st.leaving + 1] = b
     _shipLines(b.ship, nil)
+    local ask_row   -- a bout that was fought: the pit boss asks the crew to rate it
     if b.rec then
         -- The fight log, and the ship's skill moves by it (a bout never fought, or ended by the GM, teaches nothing).
         for _, row in ipairs(BOUT.finish(b.rec, outcome)) do
-            if RT.valid(b.ship) and (outcome == "won" or outcome == "lost") then PIT.learn(b.ship, row) end
+            if RT.valid(b.ship) and (outcome == "won" or outcome == "lost") then
+                PIT.learn(b.ship, row)
+                ask_row = row
+            end
         end
     end
     if outcome == "won" then
         RT.addCredits(b.purse, "the Pit: purse", b.ship)
         if ACH and ACH.award then ACH.award("pit_winner") end
     end
-    -- The pit boss hails with the result (the hail is in the ship log too); without a hail, a log line.
-    if not PIT.hailResult(b, reason, name) and not PIT.BOSS_SAYS[reason] then
+    -- A yield is answered on the channel already open (PIT.hook asks there); otherwise the pit boss hails with the
+    -- result and the question. A bout never fought gets the plain result hail (in the ship log too); no hail, a log line.
+    if ask_row and reason ~= "yield" then
+        local say = PIT.BOSS_SAYS[reason]
+        PIT.askRating(b.ship, ask_row, say and say(b, name) or nil)
+    elseif ask_row then
+        PIT._asks[b.ship] = {row = ask_row, hailed = true, give_up = getScenarioTime()}
+    elseif not PIT.hailResult(b, reason, name) and not PIT.BOSS_SAYS[reason] then
         if outcome == "won" then _log(b.ship, why .. string.format(" The purse is yours: %d cr.", b.purse), "#80FF80")
         else _log(b.ship, why .. " No purse.", "#FF8080") end
     end
@@ -588,9 +680,21 @@ function PIT.hook(source, target)
     if st.bout and st.bout.ship == ship then
         addCommsReply("We yield.", function()
             PIT.finish(st, "lost", "You yielded.", "yield")
-            setCommsMessage('"Smart. Live to fight another day. No purse, mind."')
-            addCommsReply("Back", function(s2, t2) RT.stationComms(s2, t2) end)
+            local a = PIT.pendingAsk(ship)
+            if a then
+                a.said = '"Smart. Live to fight another day. No purse, mind."'
+                PIT.askPage(ship, a)
+            else
+                setCommsMessage('"Smart. Live to fight another day. No purse, mind."')
+                addCommsReply("Back", function(s2, t2) RT.stationComms(s2, t2) end)
+            end
         end)
+        return
+    end
+    -- A fight not yet rated: the pit boss asks first (his result hail, or any later call).
+    local a = PIT.pendingAsk(ship)
+    if a then
+        PIT.askPage(ship, a)
         return
     end
     addCommsReply("Talk to the pit boss", function()
@@ -753,6 +857,7 @@ function P.cleanup(st)
     if st.bout then PIT.finish(st, "lost", "The Pit closed.", "closed") end
     if RUMORS and RUMORS.removeCategory then RUMORS.removeCategory("PIT") end
     PIT._hails = {}
+    PIT._asks = {}
     _clearWorld(st)
 end
 

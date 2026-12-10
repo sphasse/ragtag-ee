@@ -208,7 +208,7 @@ Details: [scenarios/arena/README.md](../scenarios/arena/README.md).
 - [ ] The spectators: eight yachts round the ring (Science scans: there to watch and bet; Relay can hail them)
 - [ ] 60 s to get in through the opening: enough from the station? Is the rock dense enough that going over it
       hurts (35 a rock)?
-- [ ] The fights: do the easy / good / hard labels feel right? (Rate each on Relay: it goes in the fight log.) Do
+- [ ] The fights: do the easy / good / hard labels feel right? (The pit boss's hail asks Relay to rate each one: it goes in the fight log. Does every bout get rated?) Do
       the opponents stay in the ring? Purses worth the risk (about 450 / 750 / 1,100 cr)? Docking at the Pit between bouts: repair, energy, missiles
 - [ ] Losing: leaving the ring, yielding (hail the station: "We yield."), the 2-minute wait before the next bout
 
