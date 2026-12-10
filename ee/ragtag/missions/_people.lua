@@ -180,7 +180,7 @@ SCIDB.defineProfile("sauvola_profile", {
 SCIDB.defineProfile("vane_profile", {
     who   = "vane",
     known = true,
-    portrait_pending = true,   -- the look is in portraits.json; add the image line (people/vane.png) once it is made
+    image = "ragtag/img/people/vane.png",   -- tools/make_portraits.py (scaled from the user's image, 2026-12-10)
     name  = "Marshal Irenaeus Vane",
     desc  = "Marshal of the Fleet and head of Fleet Command, at Ostia.\n\n"
         .. "Commanded the Concord line at Ashgrave in the Settlement War, and has never said what happened there. "
