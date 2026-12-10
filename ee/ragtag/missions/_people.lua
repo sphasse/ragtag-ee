@@ -174,6 +174,34 @@ SCIDB.defineProfile("sauvola_profile", {
           ["Looking for"] = "The Kittiwake, PSC-0417", ["Manner"] = "Dry, guarded, relentless"},
 })
 
+-- The finale's villain, seeded from session one (rumors, news, the Hob Works convoy). A public figure: known from
+-- the start (known = true: the crew knows the face from the newsfeeds), and his entry changes once the Road to
+-- Ostia is won (later). The portrait's look: tools/portraits/portraits.json ("vane").
+SCIDB.defineProfile("vane_profile", {
+    who   = "vane",
+    known = true,
+    portrait_pending = true,   -- the look is in portraits.json; add the image line (people/vane.png) once it is made
+    name  = "Marshal Irenaeus Vane",
+    desc  = "Marshal of the Fleet and head of Fleet Command, at Ostia.\n\n"
+        .. "Commanded the Concord line at Ashgrave in the Settlement War, and has never said what happened there. "
+        .. "Picks every escort captain himself, and wins the arguments in the Senate he doesn't simply ignore. He "
+        .. "wanted the tariff collectors armed. They are.\n\n"
+        .. "In his own words, the Border \"isn't a frontier. It's unfinished business.\" The Core cheers him. Border "
+        .. "spacers spit when they hear his name.",
+    kv = {["Rank"] = "Marshal of the Fleet", ["Post"] = "Fleet Command, Ostia",
+          ["War record"] = "Commanded at Ashgrave", ["Known for"] = "\"Unfinished business\""},
+    later = {
+        when = function() return RT.flag("ostia_arc_done") == "victory" end,
+        desc = "Marshal of the Fleet and head of Fleet Command, to the end.\n\n"
+            .. "When the broadcast split the Concord, Vane held Ostia for the old order and called the Republic "
+            .. "mutineers. He did not turn and he did not surrender. He died aboard his flagship, CNS Sovereign "
+            .. "Will, when the Republic took Ostia.\n\n"
+            .. "The Core is divided on how to remember him. The Border is not.",
+        kv = {["Rank"] = "Marshal of the Fleet", ["Status"] = "Deceased", ["Last command"] = "CNS Sovereign Will",
+              ["Died"] = "The fall of Ostia", ["Known for"] = "\"Unfinished business\""},
+    },
+})
+
 -- Old saves recorded profiles as "<key>_known"; those meetings all happened in the Rezkov arc. Run before
 -- every sync (SCIDB.onSync), so an old save's people come back.
 SCIDB.onSync(function()

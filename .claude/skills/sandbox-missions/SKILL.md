@@ -34,7 +34,7 @@ add its own things. Full table: `missions_api.md`, "Mission modularity principle
 
 | The arc needs | Do this | Not this |
 |---|---|---|
-| A new person (People entry) | `SCIDB.defineProfile(key, {who, name, desc, kv, image})` in `missions/_people.lua`, then `ARC.meet(arc_id, key, "Name")` in the arc | a profile in `world/sciencedb.lua` |
+| A new person (People entry) | `SCIDB.defineProfile(key, {who, name, desc, kv, image})` in `missions/_people.lua`, then `ARC.meet(arc_id, key, "Name")` in the arc (a public figure: `known = true`, no meeting; a later chapter: `later = {when, desc, kv}`) | a profile in `world/sciencedb.lua` |
 | A secret the arc reveals | `SCIDB.defineLore{key, section, name, locked, text, kv, lock}` (a new locked entry) or `SCIDB.defineReveal(lock, entry_key, text, kv)` (unlocking an existing one) in `missions/_lore.lua`; `SCIDB.unlock(lock)` / `SCIDB.rule` in the arc | a `_locked(...)` entry in `SCIDB._build` |
 | News after its outcome | `M.news = {{id = "aftermath_<arc>_...", when = fn, text = "..."}, ...}` just before `MISSIONS.register(M)`; `AFTERMATH.sync()` in `M.resolve` | an entry in `AFTERMATH.ENTRIES` (that list is only for news needing two arcs) |
 | A faction | `VERSE.addFaction{name, color = {r, g, b}, desc, enemies, friends}`: in the arc's folder if only it uses it, in `missions/_factions.lua` if several arcs do | a `make(...)` in `VERSE.setupFactions` |

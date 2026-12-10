@@ -196,19 +196,52 @@ end
 SCIDB.PROFILES = SCIDB.PROFILES or {}
 
 -- Register a profile (the missions layer's _people.lua; a world plugin's own, e.g. the Pit's pit boss).
--- def: {who, name, desc, kv, image}. Registered at load, before the database is built.
+-- def: {who, name, desc, kv, image, known, later}. Registered at load, before the database is built.
+--   known = true   a public figure: in the database from the start, no meeting needed (SCIDB.known)
+--   later = {when = fn, desc = "...", kv = {...}}   a later chapter: shown instead of desc/kv while when()
+--                  holds (announced as "updated" when it turns true in play; a GM rewind puts the first back)
 function SCIDB.defineProfile(key, def)
     SCIDB.PROFILES[key] = def
+end
+
+SCIDB._profile_ch = SCIDB._profile_ch or {}   -- key -> "first" | "later": the chapter the entry shows
+
+-- The chapter a profile should show now, with its text and keys.
+local function _profileChapter(p)
+    if p.later and p.later.when then
+        local ok, now = pcall(p.later.when)
+        if ok and now then return "later", p.later.desc, p.later.kv end
+    end
+    return "first", p.desc, p.kv
 end
 
 -- Add a profile entry (no flag). Returns true if it was newly added.
 function SCIDB.addProfile(key)
     local p = SCIDB.PROFILES[key]
     if not p or SCIDB._entries[key] or not SCIDB._entries["people"] then return false end
-    local e = SCIDB.addEntry("people", p.name, p.desc, p.kv)
+    local ch, desc, kv = _profileChapter(p)
+    local e = SCIDB.addEntry("people", p.name, desc, kv)
     SCIDB._entries[key] = e
+    SCIDB._profile_ch[key] = ch
     -- The portrait (tools/portraits/: one style for all, 512x512) beside the description.
     if e and p.image then pcall(function() e:setImage(p.image) end) end
+    return true
+end
+
+-- Bring a shown profile to the chapter it should show (its `later`). Announced as "updated" unless quiet
+-- (SCIDB.sync). Returns true if it changed.
+function SCIDB.updateProfile(key)
+    local p, e = SCIDB.PROFILES[key], SCIDB._entries[key]
+    if not (p and e and p.later) then return false end
+    local ch, desc, kv = _profileChapter(p)
+    if SCIDB._profile_ch[key] == ch then return false end
+    local old = SCIDB._profile_ch[key] == "later" and p.later.kv or p.kv
+    for name in pairs(old or {}) do pcall(function() e:removeKey(name) end) end
+    e:setLongDescription(desc)
+    for name, v in pairs(kv or {}) do SCIDB.setKV(e, name, v) end
+    SCIDB._profile_ch[key] = ch
+    log("[SCIDB] profile " .. key .. ": " .. ch)
+    _announce(e, "updated")
     return true
 end
 
@@ -224,6 +257,7 @@ end
 function SCIDB.known(key)
     local p = SCIDB.PROFILES[key]
     if not p then return false end
+    if p.known then return true end   -- a public figure: always
     local suffix = "_met_" .. p.who
     for name, v in pairs((RT.campaign and RT.campaign.flags) or {}) do
         if v and name:sub(-#suffix) == suffix then return true end
@@ -302,6 +336,13 @@ end
 
 function SCIDB.tickLive()
     if not (RT and RT.campaign) then return end
+    -- A profile's later chapter, as soon as it comes true in play (announced).
+    for key, p in pairs(SCIDB.PROFILES) do
+        if p.later and SCIDB._entries[key] then
+            local ok, err = pcall(SCIDB.updateProfile, key)
+            if not ok then log("[SCIDB] " .. key .. " update error: " .. tostring(err)) end
+        end
+    end
     for key, spec in pairs(SCIDB._rules) do
         if spec.live and spec.rewrite then
             local L = SCIDB._locked[spec.rewrite[1]]
@@ -357,8 +398,13 @@ function SCIDB._sync()
         if not ok then log("[SCIDB] sync hook error: " .. tostring(err)) end
     end
     for key in pairs(SCIDB.PROFILES) do
-        if SCIDB.known(key) then SCIDB.addProfile(key)
-        elseif SCIDB._entries[key] then SCIDB.removeEntry(key) end
+        if SCIDB.known(key) then
+            SCIDB.addProfile(key)
+            SCIDB.updateProfile(key)   -- the chapter the campaign has reached (or back to the first)
+        elseif SCIDB._entries[key] then
+            SCIDB.removeEntry(key)
+            SCIDB._profile_ch[key] = nil
+        end
     end
     for key, spec in pairs(SCIDB._rules) do
         local ok, want = pcall(spec.want)

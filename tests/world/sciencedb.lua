@@ -300,6 +300,41 @@ T.step("the database follows the flags", function()
     SCIDB.sync()
 end)
 
+-- A public figure (known = true) is there from the start, with no meeting; a later chapter (later) replaces the
+-- text and keys once it comes true in play (announced), and a rewind puts the first back (quietly).
+T.step("a public figure: Marshal Vane", function()
+    local v = SCIDB.get("vane_profile")
+    T.check("vane: in People from the start", v ~= nil and child_names("people")["Marshal Irenaeus Vane"])
+    T.check("vane: known with no meeting", SCIDB.known("vane_profile") and not T.flag("rezkov_met_vane"))
+    T.check("vane: the first chapter", v and v:getLongDescription():find("Commanded the Concord line at Ashgrave", 1, true) ~= nil,
+        v and v:getLongDescription())
+    T.eq("vane: the rank", v and v:getKeyValue("Rank"), "Marshal of the Fleet")
+    SCIDB.sync()
+    T.check("vane: a sync keeps him", SCIDB.get("vane_profile") ~= nil)
+end)
+T.step("a later chapter: Ostia falls", function()
+    local n = count()
+    RT.flag("ostia_arc_done", "victory")
+    SCIDB.tickLive()
+    local v = SCIDB.get("vane_profile")
+    T.check("vane: the later chapter in play", v:getLongDescription():find("He died aboard his flagship", 1, true) ~= nil,
+        v:getLongDescription())
+    T.eq("vane: the later keys", v:getKeyValue("Status"), "Deceased")
+    T.check("vane: a key the first chapter had, gone", (v:getKeyValue("Post") or "") == "", tostring(v:getKeyValue("Post")))
+    T.eq("vane: announced as updated", last(), "[Science] Database entry updated: People > Marshal Irenaeus Vane.")
+    T.check("vane: once", count() == n + 1, count() - n)
+    SCIDB.tickLive()
+    T.eq("vane: not announced again", count(), n + 1)
+    RT.clearFlag("ostia_arc_done")
+    SCIDB.sync()
+    v = SCIDB.get("vane_profile")
+    T.check("vane: a rewind puts the first chapter back", v:getLongDescription():find("Commanded the Concord line", 1, true) ~= nil,
+        v:getLongDescription())
+    T.eq("vane: the first keys back", v:getKeyValue("Post"), "Fleet Command, Ostia")
+    T.check("vane: the later key gone", (v:getKeyValue("Status") or "") == "", tostring(v:getKeyValue("Status")))
+    T.eq("vane: the rewind is quiet", count(), n + 1)
+end)
+
 -- ── Rules ────────────────────────────────────────────────────────────────────
 local on = false
 T.step("a rule ties an entry to a condition", function()

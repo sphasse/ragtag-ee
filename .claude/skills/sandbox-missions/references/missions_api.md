@@ -95,6 +95,10 @@ to an end state, or `→ Inactive`) leaves the database matching the state it la
   `<arc_id>_met_<who>` and adds the profile, returning true the first time.
   The profile exists while any arc's met-flag is set, so it disappears when the arcs that met the
   person are reset, and stays while another arc still has met them.
+- **A public figure** (`known = true` in the profile: Marshal Vane) is in People from the start, with no meeting.
+  **A later chapter** (`later = {when = fn, desc = "...", kv = {...}}`) replaces the profile's text and keys while
+  `when()` holds: announced as "updated" the moment it turns true in play, put back quietly by a sync (a GM rewind).
+  A profile whose portrait isn't made yet sets `portrait_pending = true` (the Science DB test allows one).
 - **Where an entry goes**: `SCIDB.addEntry(section, ...)` with `"records"` (history, research, recovered
   documents, a device's specification) or `"briefings"` (Mission Briefings: what the crew was told about
   a job: the task, where, pay, what to expect). Profiles go to People by themselves (`SCIDB.meet`).
