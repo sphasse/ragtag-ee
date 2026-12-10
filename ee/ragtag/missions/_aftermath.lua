@@ -203,10 +203,7 @@ local function _saved()
     return c.rumors_heard
 end
 
-local function _onPool(id)
-    for _, r in ipairs(RUMORS._injected) do if r.id == id then return true end end
-    return false
-end
+local function _onPool(id) return RUMORS.has(id) end
 
 local function _heard(e)
     AFTERMATH._session_heard[e.id] = true

@@ -65,7 +65,7 @@ end
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
 local function _active(phase)
-    return MISSIONS._status["holdout"] == "active" and (phase == nil or MISSIONS._cur_phase["holdout"] == phase)
+    return MISSIONS.statusOf("holdout") == "active" and (phase == nil or MISSIONS.phaseOf("holdout") == phase)
 end
 
 local function _cr(n)
@@ -269,8 +269,8 @@ end)
 -- ── Science database ────────────────────────────────────────────────────────
 
 function M._addRaidEntry()
-    if not SCIDB or not SCIDB.addEntry or SCIDB._entries["holdout_raid"] then return end
-    SCIDB._entries["holdout_raid"] = SCIDB.addEntry("briefings", "The raid on Breaker's Claim", table.concat({
+    if not (SCIDB and SCIDB.addEntryOnce) or SCIDB.has("holdout_raid") then return end
+    SCIDB.addEntryOnce("holdout_raid", "briefings", "The raid on Breaker's Claim", table.concat({
         "THE JOB",
         "Stand with Breaker's Claim until the Shroud Raiders give up. Foreman Ines Calloway pays " .. _cr(M.PAY) .. " cr: everything the camp has.",
         "",
@@ -311,7 +311,7 @@ function M.resolve(st)
         r:orderFlyTowards(x, y - 30 * U)
     end
     RT.after(90, function()
-        local cur = MISSIONS._state["holdout"]
+        local cur = MISSIONS.stateOf("holdout")
         if cur then ARC.kill(cur.raiders); cur.raiders = {} end
     end, "holdout_cleanup")
     AFTERMATH.sync()
@@ -379,15 +379,15 @@ M.flags = {
 M.reads = {"rezkov_arc_done", "rezkov_declined"}
 
 M.gm_state_fn = function()
-    local st = MISSIONS._state["holdout"] or {}
-    local ph = MISSIONS._cur_phase["holdout"]
-    if MISSIONS._status["holdout"] == "done" then return "Complete (" .. tostring(RT.flag("holdout_arc_done")) .. ")" end
+    local st = MISSIONS.stateOf("holdout") or {}
+    local ph = MISSIONS.phaseOf("holdout")
+    if MISSIONS.statusOf("holdout") == "done" then return "Complete (" .. tostring(RT.flag("holdout_arc_done")) .. ")" end
     if ph == "defend" then
         local hull = math.floor(M.claimHull() * 100 + 0.5)
         if st.next_at then return string.format("Wave %d next, Claim %d%%", (st.wave or 0) + 1, hull) end
         return string.format("Wave %d: %d left, Claim %d%%", st.wave or 0, #ARC.alive(st.raiders or {}), hull)
     end
-    return ph or MISSIONS._status["holdout"]
+    return ph or MISSIONS.statusOf("holdout")
 end
 
 M.gm_reset = function(st, target)

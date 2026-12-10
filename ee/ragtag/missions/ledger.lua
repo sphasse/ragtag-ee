@@ -147,9 +147,7 @@ local function _relayObjective()
 end
 
 local function _unlockLedger(quiet)
-    if not (SCIDB and SCIDB._locked) then return end
-    local L = SCIDB._locked["ledger_findings"]
-    if not L or L.unlocked then return end
+    if not (SCIDB and SCIDB.lockState) or SCIDB.lockState("ledger_findings") ~= "locked" then return end
     if quiet then
         SCIDB.quietly(SCIDB.unlock, "ledger_findings")
     else
@@ -197,12 +195,12 @@ end
 local function _onFragment(n)
     if RT.flag("ledger_frag_" .. n) then return end
     RT.flag("ledger_frag_" .. n, true)
-    local st = MISSIONS._state["ledger"]
+    local st = MISSIONS.stateOf("ledger")
     if st then st.frags[n] = nil end
     local got = _fragCount()
     ARC.log(string.format("[Ledger Arc] AI fragment %d recovered (%d/3).", n, got), "#80FF80")
     if got >= 3 then
-        if MISSIONS._status["ledger"] == "active" and MISSIONS._cur_phase["ledger"] == "relay_run" then
+        if MISSIONS.statusOf("ledger") == "active" and MISSIONS.phaseOf("ledger") == "relay_run" then
             MISSIONS.phase("ledger", "carry")
         end
     else
@@ -274,7 +272,7 @@ local function _loseAI(st, reason, ...)
 end
 
 local function _carrying()
-    return MISSIONS._status["ledger"] == "active" and MISSIONS._cur_phase["ledger"] == "carry"
+    return MISSIONS.statusOf("ledger") == "active" and MISSIONS.phaseOf("ledger") == "carry"
 end
 
 -- How the carry ends, for AUDIT (ledger/audit.lua).
@@ -287,7 +285,7 @@ local _HOOKS = {
         MISSIONS.phase("ledger", "done")
     end,
     lost = function(reason, ...)
-        local st = MISSIONS._state["ledger"]
+        local st = MISSIONS.stateOf("ledger")
         if st then _loseAI(st, reason, ...) end
     end,
     objective = function(text) RT.setObjective(text, true, "ledger") end,
@@ -296,7 +294,7 @@ local _HOOKS = {
 -- What the Engineering button does (tests press it): one press arms, a second within
 -- EJECT_CONFIRM seconds ejects the AI.
 M.ejectPressed = function()
-    local st = MISSIONS._state["ledger"]
+    local st = MISSIONS.stateOf("ledger")
     if st then AUDIT.eject(st, _HOOKS) end
 end
 
@@ -304,7 +302,7 @@ end
 -- (RT.chargeLoss), which also runs when the crew's only ship is lost and the session ends.
 RT.on(function(ev)
     if ev.type ~= "ship_lost" or not ev.data.primary or not _carrying() then return end
-    local st = MISSIONS._state["ledger"]
+    local st = MISSIONS.stateOf("ledger")
     if st then
         _loseAI(st, "destroyed", "[Ledger Arc] The ship is gone, and the AI with it.")
     end
@@ -331,7 +329,7 @@ local function _accept()
 end
 
 _stationComms = function(src, tgt)
-    local phase = MISSIONS._cur_phase["ledger"]
+    local phase = MISSIONS.phaseOf("ledger")
     if phase == "meet" then
         if not ARC.docked(src, tgt, '"Dock. We do not do business at a distance."') then return end
         ARC.meet("ledger", "rezkov_profile", "Orlan Rezkov")
@@ -360,7 +358,7 @@ _stationComms = function(src, tgt)
         setCommsMessage('"Rezkov watches the transfer finish, then sits back.\n\nTwenty years of it. Names, dates, signatures."')
         -- He is already looking at it: no "hand it over", just the crew's reply.
         addCommsReply("You were right, this thing runs hot.", function()
-            local st = MISSIONS._state["ledger"]
+            local st = MISSIONS.stateOf("ledger")
             if st then AUDIT.drainOff(st) end
             RT.flag("ledger_arc_done", "full")
             MISSIONS.phase("ledger", "done")
@@ -376,7 +374,7 @@ _stationComms = function(src, tgt)
             setCommsMessage('"It is safe now. So is what it carries.\n\nI will not release this yet. Put it out today and they bury it by the end of the week. '
                 .. 'I will release it when it cannot be buried.' .. kael .. '\n\nYou did well, Magpie. Go and charge your reactor."')
         end)
-    elseif phase == "done" or MISSIONS._status["ledger"] == "done" then
+    elseif phase == "done" or MISSIONS.statusOf("ledger") == "done" then
         setCommsMessage('"It is safe. When the time comes, the whole Drift will hear it."')
     else
         setCommsMessage("[Rezkov's station] No response on this frequency.")
@@ -385,7 +383,7 @@ end
 
 local function _dustmoteHook(src, tgt, info)
     if not ARC.docked(src, tgt) then return end
-    if MISSIONS._status["ledger"] ~= "active" or MISSIONS._cur_phase["ledger"] ~= "hook" then return end
+    if MISSIONS.statusOf("ledger") ~= "active" or MISSIONS.phaseOf("ledger") ~= "hook" then return end
     -- A crew that already knows Thresh (the Rezkov arc introduces him) asks for him by name.
     local knows = SCIDB and SCIDB.known and SCIDB.known("thresh_profile")
     addCommsReply(knows and "Heard Thresh was looking for us again." or "Heard someone here was asking about us.", function()
@@ -463,7 +461,7 @@ function M.resolve(st)
     AFTERMATH.sync()   -- the aftermath rumors follow ledger_arc_done (missions/_aftermath.lua)
     -- The audit fleet and Rezkov's station leave the board a little later.
     RT.after(90, function()
-        local cur = MISSIONS._state["ledger"]
+        local cur = MISSIONS.stateOf("ledger")
         if cur then AUDIT.despawnFleet(cur); _despawnStation(cur) end
     end, "ledger_cleanup")
 end
@@ -554,12 +552,12 @@ M.reads = {"rezkov_ai_planted", "rezkov_m2_done", "rezkov_arc_done", "rezkov_dec
 M.keep_flags = {"ledger_jobs_base"}
 
 M.gm_state_fn = function()
-    local ph = MISSIONS._cur_phase["ledger"]
-    if MISSIONS._status["ledger"] == "done" then
+    local ph = MISSIONS.phaseOf("ledger")
+    if MISSIONS.statusOf("ledger") == "done" then
         return "Complete (" .. tostring(RT.flag("ledger_arc_done")) .. ")"
     end
     if ph == "relay_run" then return string.format("Relay run (%d/3)", _fragCount()) end
-    return ph or MISSIONS._status["ledger"]
+    return ph or MISSIONS.statusOf("ledger")
 end
 
 M.gm_reset = function(st, target)

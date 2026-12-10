@@ -83,6 +83,9 @@ local function _warping(p)
     return ok and (cur or 0) > 0.01
 end
 
+-- Is this ship towing something now?
+function TOW.isTowing(p) return p ~= nil and TOW._lines[p] ~= nil end
+
 -- The ship's speed (world units/s).
 function TOW.speed(p)
     local ok, vx, vy = pcall(function() return p:getVelocity() end)

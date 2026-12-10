@@ -13,6 +13,18 @@ MISSIONS._order      = {}   -- insertion order for consistent GM display
 MISSIONS._enabled    = {}   -- id -> bool (false = GM-disabled: no triggers, no seeds)
 MISSIONS._loaded     = {}   -- id -> bool (M.on_load has run and M.on_unload has not)
 
+-- ── Public read access (arcs use these, never the tables above: check.py) ──────
+-- An arc reads its own state, phase and status through these; reading another arc's is allowed
+-- (a phase or status is public), writing them is the engine's job only.
+function MISSIONS.stateOf(id)  return MISSIONS._state[id] end
+function MISSIONS.phaseOf(id)  return MISSIONS._cur_phase[id] end
+function MISSIONS.statusOf(id) return MISSIONS._status[id] end
+-- Is the arc running (status "active"), and in `phase` when one is given?
+function MISSIONS.isActive(id, phase)
+    return MISSIONS._status[id] == "active" and (phase == nil or MISSIONS._cur_phase[id] == phase)
+end
+function MISSIONS.isEnabled(id) return MISSIONS._enabled[id] == true end
+
 -- The statistics report lists every arc with its live status. Stats (core) does not read this
 -- engine; the engine hands it a source instead.
 if STATS then

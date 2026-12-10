@@ -102,7 +102,7 @@ end
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
 local function _active(phase)
-    return MISSIONS._status["ostia"] == "active" and (phase == nil or MISSIONS._cur_phase["ostia"] == phase)
+    return MISSIONS.statusOf("ostia") == "active" and (phase == nil or MISSIONS.phaseOf("ostia") == phase)
 end
 
 local function _cr(n)
@@ -274,10 +274,9 @@ local _guardComms   -- forward (below)
 local function _enlistPickets(st, now)
     if now < (st.next_picket or 0) then return end
     st.next_picket = now + M.PICKET_EVERY
-    local d = WORLD and WORLD._state and WORLD._state.defenders
-    for _, p in ipairs((d and d.pickets) or {}) do
-        for _, s in ipairs(p.ships or {}) do
-            if RT.valid(s) and not st.picket[s] and s:getFaction() ~= "Concord Republic" then
+    for _, s in ipairs((DEFENDERS and DEFENDERS.picketShips and DEFENDERS.picketShips()) or {}) do
+        do
+            if not st.picket[s] and s:getFaction() ~= "Concord Republic" then
                 local key = _dealDossier(true)
                 st.picket[s] = key
                 s:setDescriptionForScanState("fullscan", "A Concord lane picket, far from Ostia and Vane.\n\n"
@@ -411,7 +410,7 @@ function M.standDown(st, s)
 end
 
 _guardComms = function(src, tgt)
-    local st = MISSIONS._state["ostia"]
+    local st = MISSIONS.stateOf("ostia")
     local picket = st and st.picket and st.picket[tgt]
     local d = st and (st.dossier[tgt] or picket)
     if not (st and d and _active("siege")) then
@@ -595,7 +594,7 @@ end
 -- A taken port's menu: the supply drop, while the fight for the next port is on.
 local function _portHook(key)
     return function(src, tgt)
-        local st = MISSIONS._state["ostia"]
+        local st = MISSIONS.stateOf("ostia")
         if not st or not _active("siege") or not _taken(key) or not st.port then return end
         if st.supply_used[st.port] then return end
         addCommsReply("Send us a supply ship", function(s2, t2)
@@ -667,7 +666,7 @@ end
 -- Port Vesper, as ever.
 RT.on(function(ev)
     if ev.type ~= "ship_lost" or not ev.data.primary or not _active("siege") then return end
-    local st = MISSIONS._state["ostia"]
+    local st = MISSIONS.stateOf("ostia")
     if st and st.port then
         if st.rec and BOUT and BOUT.finish then pcall(BOUT.finish, st.rec, "lost") end
         st.rec = nil
@@ -827,9 +826,9 @@ M.flags = {
 M.reads = {"broadcast_arc_done", "broadcast_strength", "kael_alive", "corsair_arc_done"}
 
 M.gm_state_fn = function()
-    local st = MISSIONS._state["ostia"] or {}
-    local ph = MISSIONS._cur_phase["ostia"]
-    if MISSIONS._status["ostia"] == "done" then return "Victory" end
+    local st = MISSIONS.stateOf("ostia") or {}
+    local ph = MISSIONS.phaseOf("ostia")
+    if MISSIONS.statusOf("ostia") == "done" then return "Victory" end
     if ph == "siege" then
         local key = M.nextPort()
         if not key then return "Ostia taken" end
@@ -838,7 +837,7 @@ M.gm_state_fn = function()
             #ARC.alive(st.guns or {}), st.rec and ", fighting" or "")
     end
     if ph == "hook" then return "Report at the forward base" end
-    return ph or MISSIONS._status["ostia"]
+    return ph or MISSIONS.statusOf("ostia")
 end
 
 M.gm_reset = function(st, target)

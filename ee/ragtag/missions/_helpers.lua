@@ -175,8 +175,8 @@ function ARC.briefing(key, spec)
     if not (SCIDB and SCIDB.rule) then return end
     local function val(v) if type(v) == "function" then return v() end return v end
     SCIDB.rule(key, {live = true, want = spec.want, add = function()
-        if not SCIDB.addEntry or SCIDB._entries[key] then return end
-        SCIDB._entries[key] = SCIDB.addEntry("briefings", spec.title, val(spec.text), val(spec.kv))
+        if not SCIDB.addEntryOnce or SCIDB.has(key) then return end
+        SCIDB.addEntryOnce(key, "briefings", spec.title, val(spec.text), val(spec.kv))
     end})
 end
 

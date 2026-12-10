@@ -132,6 +132,28 @@ function SCIDB.get(key)
     return SCIDB._entries[key]
 end
 
+-- Is there an entry under this key?
+function SCIDB.has(key)
+    return SCIDB._entries[key] ~= nil
+end
+
+-- A locked entry's state: "locked", "unlocked", or nil when there is no locked entry by that key.
+function SCIDB.lockState(key)
+    local L = SCIDB._locked[key]
+    if not L then return nil end
+    return L.unlocked and "unlocked" or "locked"
+end
+
+-- Add an entry under `key`, once: SCIDB.addEntry, remembered so SCIDB.get / SCIDB.has / SCIDB.sync know
+-- it. Returns the entry (the existing one when it is already there). For arcs that add their own runtime
+-- entries (ARC.briefing is the usual way, for Mission Briefings tied to a flag).
+function SCIDB.addEntryOnce(key, parent_key, name, desc, kv)
+    if SCIDB._entries[key] then return SCIDB._entries[key] end
+    local e = SCIDB.addEntry(parent_key, name, desc, kv)
+    SCIDB._entries[key] = e
+    return e
+end
+
 -- Add a child entry under an existing parent at runtime.
 -- parent_key : SCIDB key of the parent ("people", "records", "briefings", ...)
 -- name       : display name

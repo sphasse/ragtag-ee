@@ -66,7 +66,7 @@ end
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
 local function _active(phase)
-    return MISSIONS._status["bounty"] == "active" and (phase == nil or MISSIONS._cur_phase["bounty"] == phase)
+    return MISSIONS.statusOf("bounty") == "active" and (phase == nil or MISSIONS.phaseOf("bounty") == phase)
 end
 
 local function _cr(n)
@@ -290,9 +290,9 @@ end
 
 local function _dustmoteHook(src, tgt, info)
     if not ARC.docked(src, tgt) then return end
-    if MISSIONS._status["bounty"] ~= "active" then return end
-    local phase = MISSIONS._cur_phase["bounty"]
-    local st = MISSIONS._state["bounty"]
+    if MISSIONS.statusOf("bounty") ~= "active" then return end
+    local phase = MISSIONS.phaseOf("bounty")
+    local st = MISSIONS.stateOf("bounty")
     if phase == "hook" and st then
         addCommsReply("[SPECIAL] Bounty: Pell Ashby, alive", function() _notice(st) end)
     elseif phase == "hunt" and st then
@@ -344,14 +344,14 @@ local function _noticeText()
 end
 
 local function _addNoticeEntry()
-    if not SCIDB or not SCIDB.addEntry or SCIDB._entries["bounty_notice"] then return end
-    SCIDB._entries["bounty_notice"] = SCIDB.addEntry("briefings", "Bounty: Pell Ashby", _noticeText(),
+    if not (SCIDB and SCIDB.addEntryOnce) or SCIDB.has("bounty_notice") then return end
+    SCIDB.addEntryOnce("bounty_notice", "briefings", "Bounty: Pell Ashby", _noticeText(),
         {["Wanted"] = "Alive", ["Reward"] = _cr(M.PAY_BOUNTY) .. " cr", ["Last seen"] = "The Deep Shroud"})
 end
 
 function M._addAshbyEntry()
-    if not SCIDB or not SCIDB.addEntry or SCIDB._entries["bounty_ashby"] then return end
-    SCIDB._entries["bounty_ashby"] = SCIDB.addEntry("briefings", "Pell Ashby's side", table.concat({
+    if not (SCIDB and SCIDB.addEntryOnce) or SCIDB.has("bounty_ashby") then return end
+    SCIDB.addEntryOnce("bounty_ashby", "briefings", "Pell Ashby's side", table.concat({
         "WHAT HE SAYS",
         "The Rimward Haulers Guild has been skimming its own crews' pay for years. Ashby kept the books, so he knows by how much, and he took the payroll.",
         "",
@@ -382,7 +382,7 @@ function M.resolve(st)
     end
     -- The empty Long Odds and anything left of its escorts leave the board a little later.
     RT.after(120, function()
-        local cur = MISSIONS._state["bounty"]
+        local cur = MISSIONS.stateOf("bounty")
         if cur then _despawn(cur) end
     end, "bounty_cleanup")
     AFTERMATH.sync()
@@ -427,7 +427,7 @@ M.phases.hunt = {
 M.phases.deliver = {
     enter = function(st)
         RT.setObjective("Deliver Ashby", true, "bounty")
-        RT.after(3, function() if _active("deliver") then _offer(MISSIONS._state["bounty"]) end end, "bounty_offer")
+        RT.after(3, function() if _active("deliver") then _offer(MISSIONS.stateOf("bounty")) end end, "bounty_offer")
     end,
     update = function(st, delta, now)
         -- The escorts that fled, and the empty Long Odds, leave once the Magpie is well away.
@@ -467,14 +467,14 @@ M.flags = {
 M.reads = {"rezkov_arc_done", "rezkov_declined"}
 
 M.gm_state_fn = function()
-    local st = MISSIONS._state["bounty"] or {}
-    local ph = MISSIONS._cur_phase["bounty"]
-    if MISSIONS._status["bounty"] == "done" then return "Complete (" .. tostring(RT.flag("bounty_arc_done")) .. ")" end
+    local st = MISSIONS.stateOf("bounty") or {}
+    local ph = MISSIONS.phaseOf("bounty")
+    if MISSIONS.statusOf("bounty") == "done" then return "Complete (" .. tostring(RT.flag("bounty_arc_done")) .. ")" end
     if ph == "hunt" then
         return (st.disabled and "Long Odds disabled" or (st.found and "Long Odds running" or "Hiding near " .. _hideSector(st)))
             .. string.format(", %d escort(s)", #ARC.alive(st.escorts or {}))
     end
-    return ph or MISSIONS._status["bounty"]
+    return ph or MISSIONS.statusOf("bounty")
 end
 
 M.gm_reset = function(st, target)

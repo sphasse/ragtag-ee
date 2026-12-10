@@ -95,10 +95,10 @@ end
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
 local function _active(phase)
-    return MISSIONS._status["maw"] == "active" and (phase == nil or MISSIONS._cur_phase["maw"] == phase)
+    return MISSIONS.statusOf("maw") == "active" and (phase == nil or MISSIONS.phaseOf("maw") == phase)
 end
-local function _st() return MISSIONS._state["maw"] end
-local function _phase() return MISSIONS._cur_phase["maw"] end
+local function _st() return MISSIONS.stateOf("maw") end
+local function _phase() return MISSIONS.phaseOf("maw") end
 
 local _WORDS = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
 local function _word(n) return _WORDS[n] or tostring(n) end
@@ -437,7 +437,7 @@ _lullabyComms = function(src, tgt)
     local docked = src:isDocked(tgt)
     local ph = _phase()
     local release_u = CURE.cfg.release_u
-    if MISSIONS._status["maw"] == "done" then
+    if MISSIONS.statusOf("maw") == "done" then
         setCommsMessage("Lullaby: the broadcast is off. Every ship it reached is awake.")
         return
     end
@@ -640,7 +640,7 @@ end
 
 local function _hobHook(src, tgt, info)
     if not ARC.docked(src, tgt) then return end
-    if MISSIONS._status["maw"] == "done" and _celebrationDue() then
+    if MISSIONS.statusOf("maw") == "done" and _celebrationDue() then
         addCommsReply("[SPECIAL] Celebrate with the Works", _celebrate)
         return
     end
@@ -1025,7 +1025,7 @@ end
 -- The crew has reported at least one set of scans to Sauvola (the List): they have met the Hollow as people
 -- with registries before the finale. Waived when the GM has disabled the List, so the finale can't be stuck.
 function M.listReported()
-    if MISSIONS._enabled["list"] == false then return true end
+    if not MISSIONS.isEnabled("list") then return true end
     return (RT.flag("list_paid") or "") ~= "" or RT.flag("list_arc_done") ~= nil
 end
 
@@ -1072,9 +1072,9 @@ M.reads = {"hob_arc_done", "list_arc_done", "list_paid"}
 M.keep_flags = {"maw_jobs_base"}
 
 M.gm_state_fn = function()
-    local st = MISSIONS._state["maw"] or {}
-    local ph = MISSIONS._cur_phase["maw"]
-    if MISSIONS._status["maw"] == "done" then
+    local st = MISSIONS.stateOf("maw") or {}
+    local ph = MISSIONS.phaseOf("maw")
+    if MISSIONS.statusOf("maw") == "done" then
         return "Complete (" .. tostring(RT.flag("maw_arc_done")) .. ", " .. M.killed() .. " killed)"
     end
     if ph == "haul" then
@@ -1087,7 +1087,7 @@ M.gm_state_fn = function()
     end
     if ph == "sample" then return string.format("Samples %d/%d", CURE.samples(), CURE.cfg.samples) end
     if ph == "wake" then return string.format("Waking %d%%, %d awake", math.floor(CURE.wakeProgress() * 100), CURE.state.woke or 0) end
-    return ph or MISSIONS._status["maw"]
+    return ph or MISSIONS.statusOf("maw")
 end
 
 M.gm_reset = function(st, target)

@@ -194,7 +194,7 @@ local function _guideLeaves(st, x, y)
         g:orderFlyTowards(x, y)
         RT.after(60, function()
             if RT.valid(g) then g:destroy() end
-            local cur = MISSIONS._state["corsair"]
+            local cur = MISSIONS.stateOf("corsair")
             if cur and cur.guide_leaving == g then cur.guide_leaving = nil end
         end, "corsair_guide_leave")
     end
@@ -214,7 +214,7 @@ local _HOOK_TEXT = '"Easy there. If we wanted you dead you\'d have noticed.\n\nW
     .. 'Somebody at Blackwater wants to talk to you. Follow us in, and nobody out here will touch you."'
 
 local function _guideComms(src, tgt)
-    local phase = MISSIONS._cur_phase["corsair"]
+    local phase = MISSIONS.phaseOf("corsair")
     if phase == "hook" then
         setCommsMessage(_HOOK_TEXT)
         addCommsReply("Lead the way.", function()
@@ -223,7 +223,7 @@ local function _guideComms(src, tgt)
             setCommsMessage('"Stay on my tail. Blackwater\'s through the Veil."')
         end)
         addCommsReply("Not right now.", function()
-            local st = MISSIONS._state["corsair"]
+            local st = MISSIONS.stateOf("corsair")
             if st then _deferHook(st) end
             setCommsMessage('"Fair enough. We\'ll be around. Ask at Greywater when you\'re ready."')
         end)
@@ -402,8 +402,8 @@ local function _orderAttack(st)
 end
 
 _escortComms = function(src, tgt)
-    local st = MISSIONS._state["corsair"]
-    if MISSIONS._cur_phase["corsair"] ~= "raid" or not st then
+    local st = MISSIONS.stateOf("corsair")
+    if MISSIONS.phaseOf("corsair") ~= "raid" or not st then
         setCommsMessage('"Heading home to Blackwater."')
         return
     end
@@ -557,7 +557,7 @@ local function _missileShare(p)
 end
 
 local function _tenderComms(src, tgt)
-    local st = MISSIONS._state["corsair"]
+    local st = MISSIONS.stateOf("corsair")
     if not st then return end
     if st.reloads <= 0 then
         setCommsMessage('"The haul is gone. Every round we took from Anvil is in a tube somewhere. Make them count."')
@@ -649,7 +649,7 @@ local function _briefing(src)
 end
 
 local function _returnDialog(src)
-    local st = MISSIONS._state["corsair"]
+    local st = MISSIONS.stateOf("corsair")
     if st then _spawnTrap(st) end
     setCommsMessage('"You did it. My crews came home singing, and the holds are full.\n\n'
         .. 'We\'ve already put the haul to work. Every mine we took is going into the ring round Blackwater, thick enough now that only a few lanes are open. '
@@ -676,7 +676,7 @@ local function _returnDialog(src)
 end
 
 _blackwaterComms = function(src, tgt)
-    local phase = MISSIONS._cur_phase["corsair"]
+    local phase = MISSIONS.phaseOf("corsair")
     local docked = ARC.docked(src, tgt)
     if phase == "briefing" then
         if not docked then setCommsMessage('"Dock and we\'ll talk. Reva\'s waiting."') return end
@@ -703,8 +703,8 @@ local _GREYWATER_MEET_X, _GREYWATER_MEET_Y = 24 * U, 45 * U   -- the Gauntlet's 
 
 local function _greywaterHook(src, tgt)
     if not ARC.docked(src, tgt) then return end
-    if MISSIONS._status["corsair"] ~= "active" or MISSIONS._cur_phase["corsair"] ~= "hook" then return end
-    local st = MISSIONS._state["corsair"]
+    if MISSIONS.statusOf("corsair") ~= "active" or MISSIONS.phaseOf("corsair") ~= "hook" then return end
+    local st = MISSIONS.stateOf("corsair")
     if not st or RT.valid(st.guide) then return end
     addCommsReply("Heard you're holding a message for us.", function()
         if getScenarioTime() < (st.deferred_until or 0) then
@@ -790,7 +790,7 @@ function M.resolve(st)
     ARC.kill(st.guide); st.guide = nil
     -- 5 minutes: time for the surviving Corsairs to fly home out of sight.
     RT.after(300, function()
-        local cur = MISSIONS._state["corsair"]
+        local cur = MISSIONS.stateOf("corsair")
         if cur then
             if cur.battle then cur.battle:clear(); cur.battle = nil end
             ARC.kill(cur.fleet); ARC.kill(cur.allies); ARC.kill(cur.escorts); ARC.kill(cur.tender); _clearTrap(cur)
@@ -1067,7 +1067,7 @@ M.phases.battle = {
 -- also runs when that was the crew's only ship. Losing Corsair ships, even all of them, is not defeat.
 RT.on(function(ev)
     if ev.type ~= "ship_lost" or not ev.data.primary then return end
-    if MISSIONS._status["corsair"] ~= "active" or MISSIONS._cur_phase["corsair"] ~= "battle" then return end
+    if MISSIONS.statusOf("corsair") ~= "active" or MISSIONS.phaseOf("corsair") ~= "battle" then return end
     RT.flag("corsair_arc_done", "failed")
     ARC.log("[Reva Okonkwo] We've lost them. Everyone, fall back inside the ring!", "#FF4040")
     MISSIONS.phase("corsair", "done")
@@ -1095,14 +1095,14 @@ M.flags = {
 M.reads = {"rezkov_arc_done", "rezkov_declined"}   -- the Phase II gate (M.triggers.requires)
 
 M.gm_state_fn = function()
-    if MISSIONS._status["corsair"] == "done" then
+    if MISSIONS.statusOf("corsair") == "done" then
         return "Complete (" .. tostring(RT.flag("corsair_arc_done")) .. ")"
     end
-    local st = MISSIONS._state["corsair"]
-    if MISSIONS._cur_phase["corsair"] == "battle" and st then
+    local st = MISSIONS.stateOf("corsair")
+    if MISSIONS.phaseOf("corsair") == "battle" and st then
         return string.format("Battle (%d Concord left)", #ARC.alive(st.fleet))
     end
-    return MISSIONS._cur_phase["corsair"] or MISSIONS._status["corsair"]
+    return MISSIONS.phaseOf("corsair") or MISSIONS.statusOf("corsair")
 end
 
 M.gm_reset = function(st, target)

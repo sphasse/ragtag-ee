@@ -75,7 +75,7 @@ end
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
 local function _active(phase)
-    return MISSIONS._status["repo"] == "active" and (phase == nil or MISSIONS._cur_phase["repo"] == phase)
+    return MISSIONS.statusOf("repo") == "active" and (phase == nil or MISSIONS.phaseOf("repo") == phase)
 end
 
 local function _cr(n)
@@ -387,7 +387,7 @@ function M.resolve(st)
     -- HERON_SECS first (the user, 2026-12-03), any other after the same while.
     local freed = outcome == "freed"
     RT.after(120, function()
-        local cur = MISSIONS._state["repo"]
+        local cur = MISSIONS.stateOf("repo")
         if cur then
             _beamOff(cur)
             ARC.kill({cur.cutter, cur.escort})
@@ -397,7 +397,7 @@ function M.resolve(st)
     end, "repo_cleanup")
     if freed then
         RT.after(M.HERON_SECS, function()
-            local cur = MISSIONS._state["repo"]
+            local cur = MISSIONS.stateOf("repo")
             if cur then ARC.kill(cur.freighter); cur.freighter = nil end
         end, "heron_home")
     end
@@ -468,9 +468,9 @@ M.flags = {
 M.reads = {"rezkov_arc_done", "rezkov_declined"}
 
 M.gm_state_fn = function()
-    local st = MISSIONS._state["repo"] or {}
-    local ph = MISSIONS._cur_phase["repo"]
-    if MISSIONS._status["repo"] == "done" then return "Complete (" .. tostring(RT.flag("repo_arc_done")) .. ")" end
+    local st = MISSIONS.stateOf("repo") or {}
+    local ph = MISSIONS.phaseOf("repo")
+    if MISSIONS.statusOf("repo") == "done" then return "Complete (" .. tostring(RT.flag("repo_arc_done")) .. ")" end
     if ph == "chase" and RT.valid(st.cutter) then
         if st.rescued then return "Crew aboard: dock with the Heron" end
         if st.disabled then return "Cutter surrendered: board it" end
@@ -479,7 +479,7 @@ M.gm_state_fn = function()
         return string.format("%s, %.0fU from Arbiter", st.engaged and "Cutter fighting" or "Cutter towing",
             ARC.dist(cx, cy, ax, ay) / U)
     end
-    return ph or MISSIONS._status["repo"]
+    return ph or MISSIONS.statusOf("repo")
 end
 
 M.gm_reset = function(st, target)

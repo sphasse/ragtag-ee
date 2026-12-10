@@ -172,7 +172,7 @@ function M.rewild(st)
 end
 
 local function _rewildWhenGone()
-    local st = MISSIONS._state["boneyard"]
+    local st = MISSIONS.stateOf("boneyard")
     if not st or st.rewilded then return end
     if not ARC.playerNear(_BONEYARD_CX, _BONEYARD_CY, _LEAVE_R) then
         M.rewild(st)
@@ -253,8 +253,7 @@ end
 -- Unlock the Ashgrave Science DB entries once the archive has been downloaded (idempotent: the
 -- log line fires only the first time, so resolve() can call it again for GM jumps to a done state).
 local function _indexAshgraveResearch()
-    local L = SCIDB._locked and SCIDB._locked["hollow_true_nature"]
-    if L and L.unlocked then return end
+    if SCIDB.lockState("hollow_true_nature") == "unlocked" then return end
     ARC.log("[Science] Ashgrave research files indexed.", "#00CCAA")   -- SCIDB announces each entry
     SCIDB.unlock("hollow_true_nature")
     SCIDB.unlock("ashgrave_research")
@@ -501,11 +500,10 @@ local function _survivorRecordsText()
 end
 
 local function _addSurvivorRecords()
-    if not SCIDB or not SCIDB.addEntry or SCIDB._entries["boneyard_survivors"] then return end
-    local e = SCIDB.addEntry("records", "Boneyard Survivor Records", _survivorRecordsText(),
+    if not (SCIDB and SCIDB.addEntryOnce) or SCIDB.has("boneyard_survivors") then return end
+    SCIDB.addEntryOnce("boneyard_survivors", "records", "Boneyard Survivor Records", _survivorRecordsText(),
         {["Source"] = "Dr. Mara Quill and staff", ["Reliability"] = "Unverified testimony",
          ["Hazards"] = "Relic drones; Concord fleet"})
-    SCIDB._entries["boneyard_survivors"] = e
 end
 
 -- The survivors hail the ship through an RT.voice (an Artifact with no position: never on radar,
@@ -540,7 +538,7 @@ local function _survivorsAt()
 end
 
 local function _survivorsThanks(ship)
-    local st = MISSIONS._state["boneyard"] or {}
+    local st = MISSIONS.stateOf("boneyard") or {}
     local opener = st.concord_beaten
         and '"You got the archive out, and a whole Concord battle group destroyed? That\'ll set them back. '
             .. 'Thank you. All of us, thank you."\n\n'
@@ -555,7 +553,7 @@ local function _survivorsThanks(ship)
 end
 
 local function _survivorsHook(src, tgt)
-    if MISSIONS._status["boneyard"] ~= "active" or MISSIONS._cur_phase["boneyard"] ~= "report" then return end
+    if MISSIONS.statusOf("boneyard") ~= "active" or MISSIONS.phaseOf("boneyard") ~= "report" then return end
     if tgt:getCallSign() ~= _survivorsAt() or not ARC.docked(src, tgt) then return end
     addCommsReply("Talk with the lifeboat survivors", function(s2)
         setCommsMessage(_survivorsThanks(s2:getCallSign()))
@@ -577,7 +575,7 @@ local _BUOY_X, _BUOY_Y = 22000, -72000
 local _REZKOV_ACTIVE = {m1_navigate = true, m2_active = true, m2_deliver = true,
                         m3_active = true, m3_deliver = true}
 local function _rezkovBusy()
-    return _REZKOV_ACTIVE[MISSIONS._cur_phase and MISSIONS._cur_phase["rezkov"] or ""] == true
+    return _REZKOV_ACTIVE[MISSIONS.phaseOf("rezkov") or ""] == true
 end
 
 local function _injectHookJob()
@@ -613,9 +611,9 @@ local function _injectHookJob()
                 -- Home at the rescue job's station: now the Annex can be found and hacked.
                 on_complete = function(m)
                     RT.flag("boneyard_survivors_home", true)
-                    local bst = MISSIONS._state["boneyard"]
-                    if bst and MISSIONS._status["boneyard"] == "active"
-                       and MISSIONS._cur_phase["boneyard"] == "hook" then
+                    local bst = MISSIONS.stateOf("boneyard")
+                    if bst and MISSIONS.statusOf("boneyard") == "active"
+                       and MISSIONS.phaseOf("boneyard") == "hook" then
                         RT.setObjective("Hack the Annex", true, "boneyard")
                         _annexSignal(bst, true)   -- the telemetry already named its grid
                     end
@@ -859,8 +857,8 @@ function M.resolve(st)
     PROX.resumeZone("the Boneyard")
 
     RT.after(120, function()
-        if MISSIONS._state["boneyard"] then
-            _cleanupCombat(MISSIONS._state["boneyard"])
+        if MISSIONS.stateOf("boneyard") then
+            _cleanupCombat(MISSIONS.stateOf("boneyard"))
         end
     end, "boneyard_cleanup")
     st.rewilded = false
@@ -922,8 +920,8 @@ M.outcome_fn = function()
 end
 
 M.gm_state_fn = function()
-    local st = MISSIONS._status["boneyard"]
-    local ph = MISSIONS._cur_phase["boneyard"]
+    local st = MISSIONS.statusOf("boneyard")
+    local ph = MISSIONS.phaseOf("boneyard")
     if st == "done" then
         return "Complete (hack=" .. tostring(RT.flag("boneyard_hack_done") and true or false)
             .. ", flip=" .. tostring(RT.flag("boneyard_drone_flip") and true or false) .. ")"

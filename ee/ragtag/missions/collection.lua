@@ -57,7 +57,7 @@ end
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
 local function _active(phase)
-    return MISSIONS._status["collection"] == "active" and (phase == nil or MISSIONS._cur_phase["collection"] == phase)
+    return MISSIONS.statusOf("collection") == "active" and (phase == nil or MISSIONS.phaseOf("collection") == phase)
 end
 
 local function _cr(n)
@@ -265,7 +265,7 @@ function M.resolve(st)
         pcall(function() s:orderFlyTowardsBlind(x - 40 * U, y - 40 * U) end)
     end
     RT.after(90, function()
-        local cur = MISSIONS._state["collection"]
+        local cur = MISSIONS.stateOf("collection")
         if cur then ARC.kill(cur.collectors); cur.collectors = {} end
     end, "collection_cleanup")
     AFTERMATH.sync()
@@ -338,14 +338,14 @@ M.flags = {
 M.reads = {"rezkov_arc_done", "rezkov_declined"}
 
 M.gm_state_fn = function()
-    local st = MISSIONS._state["collection"] or {}
-    local ph = MISSIONS._cur_phase["collection"]
-    if MISSIONS._status["collection"] == "done" then return "Complete (" .. tostring(RT.flag("collection_arc_done")) .. ")" end
+    local st = MISSIONS.stateOf("collection") or {}
+    local ph = MISSIONS.phaseOf("collection")
+    if MISSIONS.statusOf("collection") == "done" then return "Complete (" .. tostring(RT.flag("collection_arc_done")) .. ")" end
     if ph == "jammed" then
         if st.arrive_at then return string.format("Collectors in %ds", math.max(0, math.ceil(st.arrive_at - getScenarioTime()))) end
         return string.format("Fighting: %d of 3 left", #ARC.alive(st.collectors or {}))
     end
-    return ph or MISSIONS._status["collection"]
+    return ph or MISSIONS.statusOf("collection")
 end
 
 M.gm_reset = function(st, target)

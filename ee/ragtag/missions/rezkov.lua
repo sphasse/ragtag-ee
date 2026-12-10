@@ -96,8 +96,8 @@ local function _spawnWaypoint(st)
     -- of the station shows it turning.
     wp:setRotationMaxSpeed(0):setSpin(6)
     wp:setCommsFunction(ARC.comms(function(src, tgt)
-        local phase = MISSIONS._cur_phase["rezkov"]
-        local art = MISSIONS._state["rezkov"]
+        local phase = MISSIONS.phaseOf("rezkov")
+        local art = MISSIONS.stateOf("rezkov")
 
         -- Comms are phase-driven so GM can jump to any phase cleanly.
         if phase == "m1_navigate" then
@@ -229,7 +229,7 @@ local function _meridianSurrenderHail(st)
     if not RT.valid(m) then return end
     if ARC.hail(m, _MERIDIAN_SURRENDER, "CWS Meridian") then return end
     RT.after(15, function()
-        local cur = MISSIONS._state["rezkov"]
+        local cur = MISSIONS.stateOf("rezkov")
         if not (cur and RT.valid(cur.meridian)) or cur.m3_boarded then return end
         if not ARC.hail(cur.meridian, _MERIDIAN_SURRENDER, "CWS Meridian") then
             ARC.log("[CWS Meridian] " .. _MERIDIAN_SURRENDER, "#FFCC80")
@@ -273,7 +273,7 @@ local function _checkMeridianDisabled(st)
         ARC.log("[CWS Meridian] Ship disabled. Close to within 1U and dock to board.", "#FFCC80")
         RT.setObjective("Board CWS Meridian", true)
         RT.after(3, function()
-            local cur = MISSIONS._state["rezkov"]
+            local cur = MISSIONS.stateOf("rezkov")
             if cur and cur.m3_disabled and not cur.m3_boarded then _meridianSurrenderHail(cur) end
         end, "rezkov_meridian_hail")
     end
@@ -335,8 +335,8 @@ end
 
 local function _dustmoteHook(src, tgt, info)
     if not ARC.docked(src, tgt) then return end
-    local phase = MISSIONS._cur_phase["rezkov"]
-    local st = MISSIONS._state["rezkov"]
+    local phase = MISSIONS.phaseOf("rezkov")
+    local st = MISSIONS.stateOf("rezkov")
 
     -- M1 hook phase: The Fixer makes contact
     if phase == "hook" and not RT.flag("rezkov_declined") then
@@ -457,7 +457,7 @@ end
 -- ── GM actions ────────────────────────────────────────────────────────────
 
 local function _gmStateLabel()
-    local phase = MISSIONS._cur_phase["rezkov"]
+    local phase = MISSIONS.phaseOf("rezkov")
     if not phase or phase == "init" then
         return RT.flag("rezkov_declined") and "Declined" or "Waiting"
     elseif phase == "hook" then
@@ -569,7 +569,7 @@ end
 -- Rumors and Declined both land in the hook phase: which one is current depends on rezkov_declined.
 local function _hookCurrent(declined)
     return function()
-        return MISSIONS._status["rezkov"] == "active" and MISSIONS._cur_phase["rezkov"] == "hook"
+        return MISSIONS.statusOf("rezkov") == "active" and MISSIONS.phaseOf("rezkov") == "hook"
             and (RT.flag("rezkov_declined") ~= nil) == declined
     end
 end

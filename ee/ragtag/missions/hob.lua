@@ -92,7 +92,7 @@ end
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
 local function _active(phase)
-    return MISSIONS._status["hob"] == "active" and (phase == nil or MISSIONS._cur_phase["hob"] == phase)
+    return MISSIONS.statusOf("hob") == "active" and (phase == nil or MISSIONS.phaseOf("hob") == phase)
 end
 
 local function _price()
@@ -225,13 +225,13 @@ end
 -- The heist's code covers the arc ship like a bought one (RT.codeCovers): the Concord reads it as
 -- clean, and hostile patrols already after it break off until the code ends.
 RT.CODE_COVERS.hob = function(p)
-    local st = MISSIONS._state["hob"]
+    local st = MISSIONS.stateOf("hob")
     return st ~= nil and _active("heist") and p == ARC.player() and _codeValid(st)
 end
 
 -- Engineering's "Change transponder": immediate, one use, good for CODE_TIME seconds.
 function M.transponderPressed()
-    local st = MISSIONS._state["hob"]
+    local st = MISSIONS.stateOf("hob")
     if not st or not _active("heist") or st.code_used or st.departed then return end
     st.code_used = true
     st.code_until = getScenarioTime() + M.CODE_TIME
@@ -395,7 +395,7 @@ local function _board(st)
 end
 
 local function _onBox(n)
-    local st = MISSIONS._state["hob"]
+    local st = MISSIONS.stateOf("hob")
     if not st or not _active("heist") then return end
     st.boxes[n] = nil
     st.boxes_got = st.boxes_got + 1
@@ -409,7 +409,7 @@ end
 
 -- The transport destroyed (damage kill): three cash boxes in the wreck, the fourth lost.
 function M._transportDestroyed()
-    local st = MISSIONS._state["hob"]
+    local st = MISSIONS.stateOf("hob")
     if not st or not _active("heist") then return end
     st.transport = nil
     ARC.once("hob_penalized", function()
@@ -434,7 +434,7 @@ end
 -- The Magpie lost during the heist: the one chance is gone.
 RT.on(function(ev)
     if ev.type ~= "ship_lost" or not ev.data.primary or not _active("heist") then return end
-    local st = MISSIONS._state["hob"]
+    local st = MISSIONS.stateOf("hob")
     if st then
         ARC.kill(st.boxes); st.boxes = {}
         _heistOver(st, "lost", 0)
@@ -618,15 +618,15 @@ local function _deliverCash()
     RT.addCredits(haul, "Hob Works Arc: the Treasury cash")
     RT.flag("hob_delivered", true)
     RUMORS.removeCategory("HOB_SHAME")
-    local st = MISSIONS._state["hob"]
+    local st = MISSIONS.stateOf("hob")
     if st then st.deliver_due, st.pester_until = nil, nil; _timerLine(st, nil) end
     RT.setObjective("Pay the Works", true, "hob")
 end
 
 local function _hobHook(src, tgt, info)
     if not ARC.docked(src, tgt) then return end
-    local phase = MISSIONS._cur_phase["hob"]
-    if MISSIONS._status["hob"] ~= "active" then return end
+    local phase = MISSIONS.phaseOf("hob")
+    if MISSIONS.statusOf("hob") ~= "active" then return end
     if phase == "hook" then
         if not RT.flag("hob_met") then
             addCommsReply("We got Mara Quill's message.", function() _meeting() end)
@@ -720,16 +720,15 @@ local function _intelText()
 end
 
 function M._addLullabyEntry()
-    if not SCIDB or not SCIDB.addEntry or SCIDB._entries["hob_lullaby"] then return end
-    SCIDB._entries["hob_lullaby"] = SCIDB.addEntry("records", "Lullaby (Phase II reversal beacon)", M.lullabyText(),
+    if not (SCIDB and SCIDB.addEntryOnce) or SCIDB.has("hob_lullaby") then return end
+    SCIDB.addEntryOnce("hob_lullaby", "records", "Lullaby (Phase II reversal beacon)", M.lullabyText(),
         {["Builder"] = "The Hob Works", ["Effect"] = "Hollow dormancy, reversal", ["Status"] = "Stalled: parts"})
 end
 
 local function _addIntelEntry()
-    if not SCIDB or not SCIDB.addEntry or SCIDB._entries["hob_intel"] then return end
-    local e = SCIDB.addEntry("briefings", "Convoy intel: CTS Tithe", _intelText(),
+    if not (SCIDB and SCIDB.addEntryOnce) or SCIDB.has("hob_intel") then return end
+    local e = SCIDB.addEntryOnce("hob_intel", "briefings", "Convoy intel: CTS Tithe", _intelText(),
         {["Route"] = "Lumen to Sentinel", ["Ships"] = "1 transport, 2 escorts", ["Escort sensors"] = "About 15U"})
-    SCIDB._entries["hob_intel"] = e
     -- The route map (tools/make_convoy_map.py; EmptyEpsilon reads images from scripts/).
     if e then pcall(function() e:setImage(M.INTEL_MAP) end) end
 end
@@ -812,7 +811,7 @@ function M.resolve(st)
     AFTERMATH.sync()
     -- Whatever is left of the convoy leaves the board a little later.
     RT.after(120, function()
-        local cur = MISSIONS._state["hob"]
+        local cur = MISSIONS.stateOf("hob")
         if cur then _despawnConvoy(cur) end
     end, "hob_cleanup")
 end
@@ -1001,9 +1000,9 @@ M.reads = {"rezkov_arc_done", "rezkov_declined", "ledger_arc_done", "boneyard_ar
 M.keep_flags = {"hob_jobs_base"}
 
 M.gm_state_fn = function()
-    local st = MISSIONS._state["hob"] or {}
-    local ph = MISSIONS._cur_phase["hob"]
-    if MISSIONS._status["hob"] == "done" then return "Complete (" .. tostring(RT.flag("hob_arc_done")) .. ")" end
+    local st = MISSIONS.stateOf("hob") or {}
+    local ph = MISSIONS.phaseOf("hob")
+    if MISSIONS.statusOf("hob") == "done" then return "Complete (" .. tostring(RT.flag("hob_arc_done")) .. ")" end
     if ph == "heist" then
         if not st.departed then
             return string.format("Convoy departs in %s", _mmss((st.depart_at or 0) - getScenarioTime()))
@@ -1011,7 +1010,7 @@ M.gm_state_fn = function()
         return string.format("Convoy running, transport %d u/s%s", st.speed or 0, st.disabled and " (disabled)" or "")
     end
     if ph == "deliver" then return string.format("Deliver (haul %s cr)", _cr(RT.flag("hob_haul") or 0)) end
-    return ph or MISSIONS._status["hob"]
+    return ph or MISSIONS.statusOf("hob")
 end
 
 M.gm_reset = function(st, target)

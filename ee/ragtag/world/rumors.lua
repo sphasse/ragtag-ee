@@ -186,6 +186,12 @@ function RUMORS.add(r)
     return id
 end
 
+-- Is a rumor with this id on offer (injected and not yet removed)?
+function RUMORS.has(id)
+    for _, r in ipairs(RUMORS._injected) do if r.id == id then return true end end
+    return false
+end
+
 function RUMORS.remove(id)
     for i = #RUMORS._injected, 1, -1 do
         if RUMORS._injected[i].id == id then

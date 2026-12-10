@@ -57,10 +57,10 @@ end
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
 local function _active(phase)
-    return MISSIONS._status["list"] == "active" and (phase == nil or MISSIONS._cur_phase["list"] == phase)
+    return MISSIONS.statusOf("list") == "active" and (phase == nil or MISSIONS.phaseOf("list") == phase)
 end
 
-local function _st() return MISSIONS._state["list"] end
+local function _st() return MISSIONS.stateOf("list") end
 
 -- Saved registry sets as comma-separated strings (flags are plain values).
 local function _split(s)
@@ -136,7 +136,7 @@ local function _poll(st, now)
         local reg = HOLLOW.registryOf(o)
         -- A ship the Lullaby woke is scanned for everyone and can answer for itself: not the list's
         -- work (except the Kittiwake, which still ends it).
-        if reg and HOLLOW._woken[o] and reg ~= HOLLOW.KITTIWAKE then reg = nil end
+        if reg and HOLLOW.isWoken(o) and reg ~= HOLLOW.KITTIWAKE then reg = nil end
         if reg and isObjectType(o, "CpuShip") then
             local ok, yes = pcall(function() return o:isFullyScannedBy(p) end)
             if ok and yes then M.record(reg) end
@@ -405,7 +405,7 @@ M.phases.listing = {
     end,
     update = function(st, delta, now)
         _tickThanks(st, now)
-        if MISSIONS._cur_phase["list"] ~= "listing" then return end
+        if MISSIONS.phaseOf("list") ~= "listing" then return end
         _poll(st, now)
         if not M.job() and not st.open and st.reopen_at and now >= st.reopen_at then
             st.open, st.reopen_at = true, nil
@@ -440,9 +440,9 @@ M.flags = {
 M.reads = {"boneyard_arc_done", "maw_arc_done", "maw_kittiwake_lost"}
 
 M.gm_state_fn = function()
-    local st = MISSIONS._state["list"] or {}
-    local ph = MISSIONS._cur_phase["list"]
-    if MISSIONS._status["list"] == "done" then return "Complete (" .. tostring(RT.flag("list_arc_done")) .. ")" end
+    local st = MISSIONS.stateOf("list") or {}
+    local ph = MISSIONS.phaseOf("list")
+    if MISSIONS.statusOf("list") == "done" then return "Complete (" .. tostring(RT.flag("list_arc_done")) .. ")" end
     if ph == "listing" then
         local job = M.job()
         local paid = #M.paid()
@@ -451,7 +451,7 @@ M.gm_state_fn = function()
         local left = st.reopen_at and math.max(0, st.reopen_at - getScenarioTime()) or 0
         return string.format("Reopens %ds, %d paid", math.floor(left), paid)
     end
-    return ph or MISSIONS._status["list"]
+    return ph or MISSIONS.statusOf("list")
 end
 
 M.gm_reset = function(st, target)

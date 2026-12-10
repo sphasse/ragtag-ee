@@ -127,3 +127,6 @@ function HOLLOW.wakeName(ship)
     pcall(function() ship:setCallSign(name) end)
     return name
 end
+
+-- Has the wake reached this ship (HOLLOW.wakeName)?
+function HOLLOW.isWoken(ship) return HOLLOW._woken[ship] ~= nil end

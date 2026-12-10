@@ -108,7 +108,7 @@ to an end state, or `→ Inactive`) leaves the database matching the state it la
   {"maw_full", desc, kv}})` replaces the entry's text and keys while `want()` holds (announced as "updated"),
   whatever its lock state; when it stops holding, the lock state's text comes back (`SCIDB.rewrite`; the Maw arc).
 - **Runtime entries**: `SCIDB.rule("boneyard_survivors", {want = fn, add = fn})`. `add()` creates the
-  entry (store it in `SCIDB._entries[key]`) while `want()` is true. Otherwise it is removed
+  entry (`SCIDB.addEntryOnce(key, section, title, text, kv)`) while `want()` is true. Otherwise it is removed
   (`SCIDB.removeEntry`; entries are entities and `destroy()` removes them from the database).
 
 Register rules at the bottom of the arc module. Keep the arc's normal unlock/add calls (they
@@ -225,7 +225,21 @@ MISSIONS.gmToggleEnabled(id) -- the GM "Enable/Disable arc" button: gmResetArc, 
 MISSIONS.gmResetArc(id)       -- reset to "never happened" from any status: gm_reset, every arc flag cleared, fresh state
 MISSIONS.update(delta)       -- call every frame from scenario update()
 MISSIONS.addGMButton(backFn) -- single top-level GM button (self-labels when any triggered)
+
+-- Reading an arc's state (its own, or another's: a phase or status is public; writing is the engine's):
+MISSIONS.stateOf(id)         -- the arc's state table
+MISSIONS.phaseOf(id)         -- its current phase name, or nil
+MISSIONS.statusOf(id)        -- "inactive" | "triggered" | "active" | "done" | "cancelled"
+MISSIONS.isActive(id[, phase]) -- running, and in `phase` when given
+MISSIONS.isEnabled(id)       -- not GM-disabled
 ```
+
+**Arcs never touch another module's internals** (its `_` fields): not `MISSIONS._state` / `_status` /
+`_cur_phase` (use the calls above), not `SCIDB._entries` / `_locked` (`SCIDB.has`, `SCIDB.get`,
+`SCIDB.addEntryOnce`, `SCIDB.lockState`), not `RUMORS._injected` (`RUMORS.has`), not `WORLD._state`
+(a plugin's own public calls, e.g. `DEFENDERS.picketShips()`), not `TOW._lines` (`TOW.isTowing`), not
+`HOLLOW._woken` (`HOLLOW.isWoken`). `check.py` rejects it (`ARC_PRIVATE`); a missing public call is
+added to the module that owns the data.
 
 **Important**: the transition function is `MISSIONS.phase()`, NOT `MISSIONS.goto()`.
 `goto` is a reserved keyword in Lua 5.4 and will cause a syntax error.
@@ -236,7 +250,7 @@ MISSIONS.addGMButton(backFn) -- single top-level GM button (self-labels when any
 |---|---|
 | `"inactive"` | Not started; triggers not met (or no triggers defined) |
 | `"triggered"` | Triggers met; waiting for GM to start |
-| `"active"` | Running; current phase in `MISSIONS._cur_phase[id]` |
+| `"active"` | Running; current phase is `MISSIONS.phaseOf(id)` |
 | `"done"` | Resolved; `M.resolve(st)` has been called |
 | `"cancelled"` | Cancelled; `M.on_cancel(st)` has been called |
 
@@ -548,8 +562,8 @@ to `return RT.campaign.flags[name]` — no write happens. Any loop that calls
 ```lua
 RT.after(90, function()
     -- Guard: arc may have been cancelled before this fires
-    if MISSIONS._status["myarc"] ~= "active" then return end
-    local st = MISSIONS._state["myarc"]
+    if not MISSIONS.isActive("myarc") then return end
+    local st = MISSIONS.stateOf("myarc")
     if st then _doThing(st) end
 end, "myarc_timer_name")
 
@@ -560,13 +574,12 @@ RT.cancelTimer("myarc_timer_name")
 ### Checking active phase from outside the engine
 
 ```lua
-if MISSIONS._status["witness"] == "active"
-   and MISSIONS._cur_phase["witness"] == "broadcast" then
+if MISSIONS.isActive("witness", "broadcast") then
     -- ...
 end
 ```
 
-Use `RT.flag("witness_complete")` for cross-session state; `_status` is session-only and
+Use `RT.flag("witness_complete")` for cross-session state; the status is session-only and
 starts as `"inactive"` each run.
 
 ### Suspending proximity spawns in a named zone

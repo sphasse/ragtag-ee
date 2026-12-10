@@ -54,7 +54,7 @@ end
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
 local function _active(phase)
-    return MISSIONS._status["coldchain"] == "active" and (phase == nil or MISSIONS._cur_phase["coldchain"] == phase)
+    return MISSIONS.statusOf("coldchain") == "active" and (phase == nil or MISSIONS.phaseOf("coldchain") == phase)
 end
 
 local function _mmss(secs)
@@ -228,9 +228,9 @@ end
 
 local function _tamsinHook(src, tgt, info)
     if not ARC.docked(src, tgt) then return end
-    if MISSIONS._status["coldchain"] ~= "active" then return end
-    local phase = MISSIONS._cur_phase["coldchain"]
-    local st = MISSIONS._state["coldchain"]
+    if MISSIONS.statusOf("coldchain") ~= "active" then return end
+    local phase = MISSIONS.phaseOf("coldchain")
+    local st = MISSIONS.stateOf("coldchain")
     if phase == "hook" then
         addCommsReply("[SPECIAL] Dr. Varga's medical run", function() _brief() end)
     elseif phase == "approach" then
@@ -271,8 +271,8 @@ local function _feverText()
 end
 
 local function _addFeverEntry()
-    if not SCIDB or not SCIDB.addEntry or SCIDB._entries["coldchain_fever"] then return end
-    SCIDB._entries["coldchain_fever"] = SCIDB.addEntry("briefings", "The Tamsin fever", _feverText(),
+    if not (SCIDB and SCIDB.addEntryOnce) or SCIDB.has("coldchain_fever") then return end
+    SCIDB.addEntryOnce("coldchain_fever", "briefings", "The Tamsin fever", _feverText(),
         {["Where"] = "Tamsin Hollow", ["Cure held at"] = "Ostia Highport", ["Pay"] = _cr(M.PAY_FRESH) .. " cr"})
 end
 
@@ -417,9 +417,9 @@ M.reads = {"hob_arc_done"}
 M.keep_flags = {"coldchain_jobs_base"}
 
 M.gm_state_fn = function()
-    local st = MISSIONS._state["coldchain"] or {}
-    local ph = MISSIONS._cur_phase["coldchain"]
-    if MISSIONS._status["coldchain"] == "done" then return "Complete (" .. tostring(RT.flag("coldchain_arc_done")) .. ")" end
+    local st = MISSIONS.stateOf("coldchain") or {}
+    local ph = MISSIONS.phaseOf("coldchain")
+    if MISSIONS.statusOf("coldchain") == "done" then return "Complete (" .. tostring(RT.flag("coldchain_arc_done")) .. ")" end
     if ph == "approach" then
         return string.format("Port hack %d%%%s", math.floor(M.portHack() * 100 + 0.5), _dockedAtOstia() and " (docked)" or "")
     end
@@ -427,7 +427,7 @@ M.gm_state_fn = function()
         local left = st.spoil_at - getScenarioTime()
         return (left > 0 and ("Serum good for " .. _mmss(left)) or "Serum spoiling") .. (st.chase and ", hunted" or "")
     end
-    return ph or MISSIONS._status["coldchain"]
+    return ph or MISSIONS.statusOf("coldchain")
 end
 
 M.gm_reset = function(st, target)

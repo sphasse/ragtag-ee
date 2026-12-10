@@ -54,7 +54,7 @@ end
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
 local function _active(phase)
-    return MISSIONS._status["icehaul"] == "active" and (phase == nil or MISSIONS._cur_phase["icehaul"] == phase)
+    return MISSIONS.statusOf("icehaul") == "active" and (phase == nil or MISSIONS.phaseOf("icehaul") == phase)
 end
 
 local function _cr(n)
@@ -105,7 +105,7 @@ end
 
 -- The berg goes on TOW's list for the arc ship (ee/ragtag/world/shared/tow.lua: the line, the energy it costs,
 -- the speed limit, Engineering's button). The state mirrors whether it is on the line.
-local function _st() return MISSIONS._state["icehaul"] end
+local function _st() return MISSIONS.stateOf("icehaul") end
 
 local function _offerTow(st)
     if not RT.valid(st.berg) then return end
@@ -224,8 +224,8 @@ end)
 -- ── Science database ────────────────────────────────────────────────────────
 
 function M._addJobEntry()
-    if not SCIDB or not SCIDB.addEntry or SCIDB._entries["icehaul_job"] then return end
-    SCIDB._entries["icehaul_job"] = SCIDB.addEntry("briefings", "The Kestrel ice", table.concat({
+    if not (SCIDB and SCIDB.addEntryOnce) or SCIDB.has("icehaul_job") then return end
+    SCIDB.addEntryOnce("icehaul_job", "briefings", "The Kestrel ice", table.concat({
         "THE JOB",
         "Tow the biggest fragment of the Kestrel comet to Hob's Landing, whose water reclaimers are failing. The water office pays " .. _cr(M.PAY) .. " cr.",
         "",
@@ -259,7 +259,7 @@ function M.resolve(st)
     if RT.flag("icehaul_arc_done") == "delivered" then
         -- Hob's tugs take it in.
         RT.after(20, function()
-            local cur = MISSIONS._state["icehaul"]
+            local cur = MISSIONS.stateOf("icehaul")
             if cur then
                 ARC.kill(cur.berg); cur.berg = nil
                 TOW.removeRaiders(cur.raiders); cur.raiders = nil
@@ -332,15 +332,15 @@ M.flags = {
 M.reads = {"rezkov_arc_done", "rezkov_declined"}
 
 M.gm_state_fn = function()
-    local st = MISSIONS._state["icehaul"] or {}
-    local ph = MISSIONS._cur_phase["icehaul"]
-    if MISSIONS._status["icehaul"] == "done" then return "Complete (" .. tostring(RT.flag("icehaul_arc_done")) .. ")" end
+    local st = MISSIONS.stateOf("icehaul") or {}
+    local ph = MISSIONS.phaseOf("icehaul")
+    if MISSIONS.statusOf("icehaul") == "done" then return "Complete (" .. tostring(RT.flag("icehaul_arc_done")) .. ")" end
     if ph == "haul" then
         local h = _hob()
         local d = (h and RT.valid(st.berg)) and string.format("%.0fU", RT.dist(h, st.berg) / U) or "?"
         return (st.towing and "Towing, " or "Adrift, ") .. d
     end
-    return ph or MISSIONS._status["icehaul"]
+    return ph or MISSIONS.statusOf("icehaul")
 end
 
 M.gm_reset = function(st, target)

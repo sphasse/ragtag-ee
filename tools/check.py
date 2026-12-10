@@ -436,6 +436,28 @@ CORE_FILES = ["core.lua", "verse.lua", "stats.lua", "ship_templates.lua"]
 CORE_DIRS = ["core", "world/shared"]   # every file in these too (world/shared/: tow, hollow, platforms, battle, voice)
 
 
+# Other modules' internals (their `_` fields) that the missions layer must not read or write: it uses
+# their public calls (MISSIONS.stateOf / phaseOf / statusOf / isActive / isEnabled, SCIDB.has / get /
+# addEntryOnce / lockState, RUMORS.has, DEFENDERS.picketShips, ...).
+ARC_PRIVATE = re.compile(r'\b(MISSIONS|SCIDB|RUMORS|PROX|JOBS|TOW|HOLLOW|PLATFORMS)\._[A-Za-z]|\bWORLD\._state\b')
+# The engine and its helpers own MISSIONS' internals; attic/ arcs are not loaded.
+ARC_PRIVATE_EXEMPT = {"_engine.lua", "_helpers.lua"}
+
+
+def check_arc_private() -> None:
+    """The missions layer reaches other modules only through their public calls."""
+    arcs = ROOT / "ee" / "ragtag" / "missions"
+    for f in sorted(arcs.rglob("*.lua")):
+        rel = f.relative_to(arcs)
+        if f.name in ARC_PRIVATE_EXEMPT or rel.parts[0] == "attic" or f.name == "index.lua":
+            continue
+        code = _strip_lua_comments(f.read_text(encoding="utf-8"))
+        for m in ARC_PRIVATE.finditer(code):
+            line = code.count("\n", 0, m.start()) + 1
+            errors.append(f"ee/ragtag/missions/{rel}:{line}: `{m.group(0)}...` reaches into another module's "
+                          f"internals: use its public calls (see tools/check.py, ARC_PRIVATE)")
+
+
 def check_arc_helpers() -> None:
     """Arcs use the shared ARC helpers; core does not reach up into the missions layer."""
     arcs = ROOT / "ee" / "ragtag" / "missions"
@@ -652,6 +674,7 @@ def main() -> int:
     check_layers()
     check_director_actions()
     check_arc_helpers()
+    check_arc_private()
     check_arc_flags()
     check_objectives()
     check_api_md_sync()

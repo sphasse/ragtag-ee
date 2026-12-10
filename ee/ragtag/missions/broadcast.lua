@@ -87,7 +87,7 @@ end
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
 local function _active(phase)
-    return MISSIONS._status["broadcast"] == "active" and (phase == nil or MISSIONS._cur_phase["broadcast"] == phase)
+    return MISSIONS.statusOf("broadcast") == "active" and (phase == nil or MISSIONS.phaseOf("broadcast") == phase)
 end
 
 local function _station(cs)
@@ -299,7 +299,7 @@ local function _upload(st, key)
 end
 
 _relayComms = function(key, src, tgt)
-    local st = MISSIONS._state["broadcast"]
+    local st = MISSIONS.stateOf("broadcast")
     if not (st and _active("relays")) then
         setCommsMessage(_uploaded(key) and "Concord Broadcast Relay. Upload complete. Waiting."
             or "Concord Broadcast Relay. Access denied.")
@@ -427,7 +427,7 @@ local function _accept(st)
 end
 
 _stationComms = function(src, tgt)
-    local st = MISSIONS._state["broadcast"]
+    local st = MISSIONS.stateOf("broadcast")
     if _active("meet") then
         if not ARC.docked(src, tgt, '"Dock first. Some of what we have to say doesn\'t go over the air."') then return end
         if M.kaelAlive() then ARC.meet("broadcast", "kael_profile", "Kael")
@@ -611,9 +611,9 @@ M.reads = {"maw_celebrated", "maw_arc_done", "kael_alive", "rezkov_arc_done", "r
     "ledger_evidence", "boneyard_hack_done"}
 
 M.gm_state_fn = function()
-    local st = MISSIONS._state["broadcast"] or {}
-    local ph = MISSIONS._cur_phase["broadcast"]
-    if MISSIONS._status["broadcast"] == "done" then
+    local st = MISSIONS.stateOf("broadcast") or {}
+    local ph = MISSIONS.phaseOf("broadcast")
+    if MISSIONS.statusOf("broadcast") == "done" then
         return string.format("Aired (strength %s)%s", tostring(RT.flag("broadcast_strength")),
             RT.flag("broadcast_reported") and ", reported" or ": report at the base")
     end
@@ -627,7 +627,7 @@ M.gm_state_fn = function()
     end
     if ph == "hook" then return "Waiting: the Magpie " .. M.CALL_U .. "U from Hob's" end
     if ph == "meet" then return "Meet Rezkov (" .. _she() .. " aboard)" end
-    return ph or MISSIONS._status["broadcast"]
+    return ph or MISSIONS.statusOf("broadcast")
 end
 
 M.gm_reset = function(st, target)

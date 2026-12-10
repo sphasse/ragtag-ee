@@ -25,6 +25,19 @@ local _P = {}
 _P.id   = "defenders"
 _P.name = "Station Defenders"
 
+-- The plugin's public face (other layers never read WORLD._state.defenders):
+--   DEFENDERS.picketShips()   every lane picket ship still alive, on duty or not
+DEFENDERS = DEFENDERS or {}
+
+function DEFENDERS.picketShips()
+    local st = WORLD._state and WORLD._state[_P.id]
+    local out = {}
+    for _, p in ipairs((st and st.pickets) or {}) do
+        for _, s in ipairs(p.ships or {}) do if RT.valid(s) then out[#out + 1] = s end end
+    end
+    return out
+end
+
 _P.defaults = {
     template        = "MT52 Hornet",
     respawn_secs    = 120,          -- cooldown after death before respawn
@@ -218,9 +231,8 @@ local function _tickGuards(state)
     local radar = WORLD.get("defenders", "guard_radar_u", 5000)
     local leash = WORLD.get("defenders", "guard_leash_u", 10000)
     for cs, slot in pairs(state.slots) do
-        -- A Concord port that has changed hands (The Road to Ostia: held for Vane as "Concord Hostile" while
-        -- besieged, "Concord Republic" once taken): its guard is the port's now, defending it, and hunts no
-        -- wanted ships of its own.
+        -- A Concord port that some script has given other colours (an arc's siege or a change of hands): its
+        -- guard takes the port's colours, defends it, and hunts no wanted ships of its own.
         local port = slot.fac == "Concord" and RT.find(cs) or nil
         local port_fac = RT.valid(port) and port:getFaction() or "Concord"
         if slot.fac == "Concord" and RT.valid(slot.ship) and port_fac ~= "Concord" then
@@ -298,10 +310,12 @@ local function _initPickets(state)
     end
 end
 
--- A picket ship still on duty: alive, and not turned (The Road to Ostia: a picket persuaded to stand down
--- turns Concord Republic and withdraws on its own; its group carries on without it).
+-- A picket ship still on duty: alive, and still the Concord's (Concord, or Concord Hostile while it hunts).
+-- A ship some script has given other colours (an arc persuading it to change sides) is left to that
+-- script; its group carries on without it.
+local _PICKET_FACTIONS = {Concord = true, ["Concord Hostile"] = true}
 _onDuty = function(s)
-    return RT.valid(s) and s:getFaction() ~= "Concord Republic"
+    return RT.valid(s) and _PICKET_FACTIONS[s:getFaction()] == true
 end
 
 local function _tickPickets(state, now)

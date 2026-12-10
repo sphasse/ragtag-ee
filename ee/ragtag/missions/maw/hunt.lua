@@ -144,7 +144,7 @@ function HUNT.energyRate(p)
         if wd and (wd.current or 0) > 0 then
             parts.warp = (wd.energy_warp_per_second or 0) * _power(p, "warp") * (wd.current ^ 1.3) * (up and 1.7 or 1)
         end
-        if HUNT.cfg.count_tow and TOW and TOW._lines and TOW._lines[p] and TOW.drain then parts.tow = TOW.drain(p) end
+        if HUNT.cfg.count_tow and TOW and TOW.isTowing and TOW.isTowing(p) then parts.tow = TOW.drain(p) end
     end)
     local total = 0
     for k, v in pairs(parts) do parts[k] = v * 60; total = total + parts[k] end
