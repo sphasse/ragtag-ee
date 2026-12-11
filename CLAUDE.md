@@ -27,8 +27,11 @@ Contributors add **universe extensions** and **scenarios** independently.
     `core.lua`: `tow` (TOW), `hollow` (HOLLOW), `platforms` (PLATFORMS), `battle` (BATTLE), `voice` (RT.voice). Not
     world plugins (none registers with WORLD), so `check.py` does not ask for a test per file
   - `world/combat/` — what balances the combat experience, kept long-term: `bout` (BOUT: the fight log), `match`
-    (MATCH: opponents by a learned skill), `trim` (TRIM: enemy levers, mercy), `pilot` (PILOT: our own combat AI).
-    The `combat` world plugin (`world/combat.lua`) loads BOUT and MATCH for the sandbox and shows the GM their state
+    (MATCH: opponents by a learned skill), `trim` (TRIM: enemy levers, the difficulty dial, mercy), `tune` (TUNE:
+    the GM's live tuning of enemies within 20U of the crews or selected on the map: each one's dial and engine
+    combat AI, and a dial every new enemy gets when it first turns up hostile near the crews), `pilot` (PILOT: our
+    own combat AI). The `combat` world plugin (`world/combat.lua`) loads BOUT, MATCH, TRIM and TUNE for the
+    sandbox, ticks TUNE and shows the GM their state (Combat status, Combat tuning...)
   - `experiments/<experiment>/` — files only an experiment (a lab scenario) uses: `experiments/arena/` (`arena`, `sim`:
     the Combat Arena's range and its unattended series). A lab's scenario file stays in `scenarios/<lab>/`
   - `world/` — ambient plugins: `_engine.lua` (WORLD), `proximity`, `defenders`, `salvage`, `traffic`, `rumors`, `sciencedb`, `combat`, `pit` (the Pit: a fighting ring south of the Deep Shroud, the station and region in

@@ -126,8 +126,21 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 ### World Plugins: Rumors, Combat and the Pit
 
 - **Combat...**: **Combat status** pops up the fight log's size and, for each ship, its crew number, Pit skill and
-  the fights it had this run (won, rated). The fight log (BOUT) and the skill-based opponent offers (MATCH) live in
-  `ee/ragtag/world/combat/`, with TRIM and PILOT, which only the Combat Arena uses so far.
+  the fights it had this run (won, rated). **Combat tuning...** tunes the enemies near the crews while they fight:
+  - It lists every enemy ship within 20U of any player ship, nearest first (**Show:** switches to the ships you
+    have selected on the map). Each line: callsign, type, distance, its **dial** and its **AI**.
+  - **The dial** (0.8 to 1.5, 1 = as built) is how hard a ship fights: top speed, beam fire rate and missile
+    reload by the dial, acceleration by its square root, turn rate and missile agility by half its change. Beam
+    range and damage per hit never change, so nothing on the crews' screens gives it away.
+  - **The AI**: as built, base (closes to beam range and brawls), fighter (strafing passes), missile volley (lines
+    up missile shots from long range) or evasion (keeps its distance).
+  - Press a ship for **Dial - / Dial + / Dial 1** and **AI: ...** (cycles); **All: dial - / +** and **All: ... AI**
+    act on every ship listed.
+  - **New enemies: - / +** sets the dial every enemy gets the first time it turns up hostile near the crews
+    (patrols, the Pit's opponents, arc fleets, your own spawns). 1.00, the default, leaves them as built; a ship
+    you tuned by hand keeps its own. Fights in the fight log record the enemies' dial (`en_dial`).
+  The fight log (BOUT), the opponent offers (MATCH), the dial (TRIM) and the tuning (TUNE) live in
+  `ee/ragtag/world/combat/`, with PILOT, which only the Combat Arena uses so far.
 
 - **Rumors...**: **Rumors: ON/OFF**; **Rumor status** pops up every rumor an "any news?" can turn up now,
   by priority: its category, where it is told (any station, or one faction's stations), and its chance per

@@ -374,6 +374,16 @@ function BOUT.start(opts)
     end
     table.sort(types)
     b.enemy_types, b.enemy_strength = table.concat(types, "+"), e_str
+    -- The enemies' difficulty dial (TUNE, the GM's live tuning), when any differs from as built: the average.
+    if TUNE and TUNE.dialOf and #b.enemies > 0 then
+        local sum, tuned = 0, false
+        for _, e in ipairs(b.enemies) do
+            local d = TUNE.dialOf(e.ship)
+            sum = sum + d
+            if math.abs(d - 1) > 1e-9 then tuned = true end
+        end
+        if tuned and b.info.en_dial == nil then b.info.en_dial = math.floor(sum / #b.enemies * 100 + 0.5) / 100 end
+    end
     BOUT.current = b
     return b
 end
