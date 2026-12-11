@@ -33,9 +33,13 @@ MATCH.NEAR = 5                -- pick at random among this many groups nearest a
 MATCH.TOLERANCE = 0.15        -- ... that are within this of it (|log(R / target)|: about 15%)
 -- Damage per missile (EmptyEpsilon's missilesystem.cpp); EMP only hits shields, counted at half.
 MATCH.MISSILE_DAMAGE = {Homing = 35, HVLI = 10, Nuke = 160, Mine = 160, EMP = 80}
--- Measured per type: how much harder (above 1) or softer a type fights than its numbers. 1 until the
--- fight log says otherwise.
-MATCH.TYPE_FACTOR = {}
+-- Measured per type: how much harder (above 1) or softer a type fights than its numbers (its damage a second
+-- counts this many times). 1 until the fight log says otherwise. From the combat lab's PILOT Veteran series
+-- (2026-12-10, a decent-loadout Light Freighter against each type alone, 9 fights each at dials 1.0-1.5):
+--   Fiend G4      predicted R 3.4-5.3, yet the pilot lost 2 of 3 or won with 97-99% of its hull gone
+--                 (an effective R of about 1): about 4 times its numbers.
+--   Atlantis X23  predicted R 0.74-1.08, the pilot lost all 9: at least 1.5 times its numbers.
+MATCH.TYPE_FACTOR = {["Fiend G4"] = 4.0, ["Atlantis X23"] = 1.5}
 -- Agility (see the top): each ratio's weight in a ship's agility, and K, how much agility counts in the
 -- exchange (split evenly between landing hits and taking them). Each ratio is held within 1/AGILITY_CLAMP ..
 -- AGILITY_CLAMP (a ship that cannot move at all is not infinitely clumsy). First guesses (2026-12-10).

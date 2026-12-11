@@ -45,6 +45,8 @@ T.step("MATCH: one ship's numbers", function()
     MATCH.TYPE_FACTOR["Adder MK5"] = 2
     T.check("ratio: a type that fights above its numbers is harder", MATCH.ratio(crew, {"Adder MK5"}) < r1)
     MATCH.TYPE_FACTOR["Adder MK5"] = nil
+    T.check("type factors: the Fiend G4 and Atlantis X23 fight above their numbers (the lab's PILOT series)",
+        (MATCH.TYPE_FACTOR["Fiend G4"] or 1) > 1 and (MATCH.TYPE_FACTOR["Atlantis X23"] or 1) > 1)
     T.eq("groups: 1-4 ships from two types", #MATCH.groups({"A", "B"}), 2 + 3 + 4 + 5)
     -- Reach: relative, tapering, and less when the out-ranged side is faster.
     local function near(a, b, tol) return math.abs(a - b) < (tol or 1e-3) end

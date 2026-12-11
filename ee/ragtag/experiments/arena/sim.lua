@@ -242,8 +242,10 @@ function SIM.launch(entry)
         end})
     end
     -- A piloted stand-in fights above its numbers: its skill is the crews' skill rating r for MATCH's R.
+    -- A mirror match's twin fights above or below its numbers as the enemy does (MATCH.TYPE_FACTOR).
     local r0 = a.skill_r
     if st.pilot and MATCH and MATCH.PILOT_FACTOR[st.pilot] then a.skill_r = MATCH.PILOT_FACTOR[st.pilot] end
+    if entry.twin and MATCH then a.skill_r = (a.skill_r or 1) * (MATCH.TYPE_FACTOR[entry.twin] or 1) end
     local n, why = ARENA.spawn()
     a.skill_r = r0
     if not n then return false, why end
