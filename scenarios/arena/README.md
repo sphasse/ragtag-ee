@@ -29,6 +29,14 @@ A lab: not in releases, and installed only when asked for: `python3 tools/instal
    unhacked, at 100% power with no coolant. **Reset positions** puts the ships back at the centre, facing
    north. **Clear enemies** removes what is left.
 
+## Enemy AI
+**Enemy AI** (on the arena screen) sets the combat AI of every enemy the next spawn makes: **as built** (the ship
+type's own), **by hull** (the campaign's choice, `TUNE.HULL_AI` in `ee/ragtag/world/combat/tune.lua`: fighters for the
+Hornet, the Adders and the WX-Lindworm, the base AI for the rest), or one engine AI for all: **base** (closes to
+beam range and brawls), **fighter** (strafing passes), **missilevolley** (lines up missile shots from long range),
+**evasion** (keeps its distance). Logged as `enemy_ai`. In a mirror match the stand-in keeps its own AI, so
+`tools/combat_lab.py --enemy-ai fighter` measures whether a hull fights better as a fighter.
+
 ## Trim: how hard the enemies fight
 **Trim...** tunes the enemies without adding ships (hull, shields, beam arcs and beam range stay as the ship type
 has them: range is plain to see on every station and would give the tuning away).

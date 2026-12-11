@@ -5,7 +5,8 @@
 -- "[LAB] DONE" when the series ends; the tool reads them from the game's log. The rows go to their own
 -- script-storage key (BOUT.LOG_KEY below), never the real fight log.
 --   LAB_CONFIG = {kind = "mirror" | "singles" | "spread", repeats = 3, dials = {0.8, 1.0, 1.25, 1.5},
---                 pilot = nil | "rookie" | "veteran" | "ace", loadout = "decent", shard = {i, n}, max_secs = 240}
+--                 pilot = nil | "rookie" | "veteran" | "ace", loadout = "decent", shard = {i, n}, max_secs = 240,
+--                 enemy_ai = nil | "hull" | "default" | "fighter" | "missilevolley" | "evasion"}
 -- Test: tests/core/sim.lua.
 
 LAB = LAB or {}
@@ -23,6 +24,7 @@ function LAB.run(cfg)
     st.shard = cfg.shard
     if cfg.loadout then st.loadout = cfg.loadout end
     if cfg.max_secs then SIM.MAX_SECS = cfg.max_secs end
+    ARENA.state.enemy_ai = cfg.enemy_ai   -- nil: as built; "hull"; or an engine AI id (ARENA.applyEnemyAI)
     SIM.GAP_SECS = 1
     local n, why = SIM.start(cfg.kind or "mirror")
     if not n then

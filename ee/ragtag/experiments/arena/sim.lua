@@ -334,6 +334,7 @@ function SIM.summary(stopped)
         SIM.pilotLabel(), math.max(0, math.min(st.i, #st.queue)))}
     if ARENA.state.trim and TRIM then L[#L + 1] = "Trim: " .. TRIM.text(ARENA.state.trim) end
     if TRIM then L[#L + 1] = "Dials: " .. SIM.dialsText() end
+    L[#L + 1] = "Enemy AI: " .. ARENA.enemyAILabel()
     for _, label in ipairs(st.order) do
         local r = st.results[label]
         if r.n > 0 then

@@ -14,6 +14,7 @@ require("ragtag/ships_used.lua")      -- SCIDB.SHIPS_USED: the ship types the Dr
 require("ragtag/world/combat/bout.lua")    -- BOUT: the fight log (scriptstorage.json), crew numbers, the crews' rating
 require("ragtag/world/combat/match.lua")   -- MATCH: time-to-kill model, three opponents
 require("ragtag/world/combat/trim.lua")    -- TRIM: how hard enemies fight, and mercy as the crews' hull goes
+require("ragtag/world/combat/tune.lua")    -- TUNE: its AI-by-hull table (the arena's Enemy AI: by hull)
 require("ragtag/experiments/arena/arena.lua")  -- ARENA: the range itself and its GM screen
 require("ragtag/world/combat/pilot.lua")   -- PILOT: ships flown from Lua (the duelist, the sim's stand-in)
 require("ragtag/experiments/arena/sim.lua")   -- SIM: unattended series of fights with an AI stand-in (Sim series...)

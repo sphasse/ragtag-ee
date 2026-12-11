@@ -139,6 +139,10 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   - **New enemies: - / +** sets the dial every enemy gets the first time it turns up hostile near the crews
     (patrols, the Pit's opponents, arc fleets, your own spawns). 1.00, the default, leaves them as built; a ship
     you tuned by hand keeps its own. Fights in the fight log record the enemies' dial (`en_dial`).
+  - **AI by hull: ON/OFF** (on by default): at the same first sight, the fast, forward-armed light hulls (MT52
+    Hornet, Adder MK5 and MK8, WX-Lindworm) fly as fighters, making strafing passes; every other hull keeps the
+    base AI. The middle frigates (Phobos, Stalker, Nirvana) stay on the base AI until the combat lab says
+    otherwise. A ship you gave an AI by hand keeps it.
   The fight log (BOUT), the opponent offers (MATCH), the dial (TRIM) and the tuning (TUNE) live in
   `ee/ragtag/world/combat/`, with PILOT, which only the Combat Arena uses so far.
 

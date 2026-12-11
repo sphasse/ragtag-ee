@@ -5,6 +5,7 @@ EmptyEpsilon games at once, and a summary of what they showed.
     python3 tools/combat_lab.py --ee <EmptyEpsilon dir>                          # mirror matches, dials 0.8-1.5
     python3 tools/combat_lab.py --ee <dir> --kind mirror --dials 1.0 --repeats 10 # the natural noise only
     python3 tools/combat_lab.py --ee <dir> --kind singles --pilot veteran          # a PILOT-flown Light Freighter
+    python3 tools/combat_lab.py --ee <dir> --dials 1.0 --enemy-ai fighter --repeats 10  # fighter AI vs a base-AI twin
     python3 tools/combat_lab.py --summary lab_runs/<file>.json                     # read an earlier run again
 
 Kinds (SIM.KINDS in ee/ragtag/experiments/arena/sim.lua):
@@ -12,7 +13,9 @@ Kinds (SIM.KINDS in ee/ragtag/experiments/arena/sim.lua):
   singles  a Light Freighter stand-in (--loadout, --pilot) against each ship type alone
   spread   the stand-in against groups chosen across R 0.5 to 2.6
 Every matchup is fought --repeats times at each dial in --dials (the difficulty dial, TRIM.dialSettings, on
-the enemies only). The matchups are shared out over --jobs games (each its own HOME and port; the repo is
+the enemies only). --enemy-ai sets the enemies' combat AI (as built by default; "hull" is the campaign's
+AI by hull, TUNE.HULL_AI; or one engine AI for all): in mirror matches the stand-in keeps its own, so
+"--enemy-ai fighter" asks whether a hull fights better as a fighter. The matchups are shared out over --jobs games (each its own HOME and port; the repo is
 installed with --labs first). Fights run in real time, up to --max-secs each: plan on about two minutes a
 fight, divided by --jobs.
 
@@ -144,7 +147,8 @@ def _mean(xs: list) -> float | None:
 
 def matchup(r: dict) -> str:
     stand_in = r.get("sim_stand_in") or "Light Freighter"
-    return f"{stand_in} vs {r.get('enemy_types', '?')}"
+    ai = r.get("enemy_ai")
+    return f"{stand_in} vs {r.get('enemy_types', '?')}" + (f" ({ai} AI)" if ai and ai != "built" else "")
 
 
 def summary(rows: list[dict]) -> str:
@@ -178,7 +182,8 @@ def summary(rows: list[dict]) -> str:
                        f"hull lost {_mean_sd([r.get('hull_lost_pct') for r in rs])}%, "
                        f"{_mean_sd([r.get('secs') for r in rs])}s")
     # Mirror matches: the noise floor (a type against its twin should win half).
-    mirror = [r for r in rows if r.get("sim_kind") == "mirror" and r.get("sim_dial") in (None, 1, 1.0)]
+    mirror = [r for r in rows if r.get("sim_kind") == "mirror" and r.get("sim_dial") in (None, 1, 1.0)
+              and r.get("enemy_ai") in (None, "built")]
     if mirror:
         won = sum(1 for r in mirror if r.get("outcome") == "won")
         p = won / len(mirror)
@@ -197,6 +202,8 @@ def main() -> int:
     ap.add_argument("--repeats", type=int, default=3, help="fights per matchup and dial")
     ap.add_argument("--pilot", choices=["rookie", "veteran", "ace"], help="PILOT flies the stand-in (default: the engine's AI)")
     ap.add_argument("--loadout", default="decent", help="the Light Freighter stand-in's loadout (SIM.LOADOUTS)")
+    ap.add_argument("--enemy-ai", choices=["hull", "default", "fighter", "missilevolley", "evasion"],
+                    help="the enemies' combat AI (default: as built)")
     ap.add_argument("--max-secs", type=int, default=240, help="a fight not over by then is a timeout")
     ap.add_argument("--jobs", type=int, default=6, help="games at once")
     ap.add_argument("--port", type=int, default=35900, help="first game server port")
@@ -233,9 +240,11 @@ def main() -> int:
     try:
         for i, path in enumerate(generated):
             cfg = {"kind": args.kind, "repeats": args.repeats, "dials": dials, "pilot": args.pilot,
-                   "loadout": args.loadout, "shard": [i + 1, jobs], "max_secs": args.max_secs}
+                   "loadout": args.loadout, "shard": [i + 1, jobs], "max_secs": args.max_secs,
+                   "enemy_ai": args.enemy_ai}
             path.write_text(scenario_text(cfg, i + 1), encoding="utf-8")
-        print(f"Combat lab: {args.kind}, dials {dials or 'none'}, {args.repeats} each, {jobs} games "
+        print(f"Combat lab: {args.kind}, dials {dials or 'none'}, enemy AI {args.enemy_ai or 'as built'}, "
+              f"{args.repeats} each, {jobs} games "
               f"(EmptyEpsilon: {binary})", flush=True)
         with ThreadPoolExecutor(max_workers=jobs) as pool:
             futures = [pool.submit(run_game, n, res, binary, args.port + i, timeout, log_dir)
@@ -260,6 +269,7 @@ def main() -> int:
     out = Path(args.out) if args.out else RUNS / f"{args.kind}_{time.strftime('%Y%m%d_%H%M%S')}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"kind": args.kind, "dials": dials, "repeats": args.repeats, "pilot": args.pilot,
+                               "enemy_ai": args.enemy_ai,
                                "loadout": args.loadout, "rows": rows}, indent=1), encoding="utf-8")
     print(f"\n{len(rows)} fights saved to {out}\n")
     print(summary(rows))

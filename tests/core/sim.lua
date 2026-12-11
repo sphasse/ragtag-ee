@@ -165,10 +165,28 @@ T.step("mirror: logged per dial, the trim handed back", function()
 end)
 
 -- The lab driver (tools/combat_lab.py): a series from a config, every row printed, DONE at the end.
+T.step("the enemies' AI", function()
+    require("ragtag/world/combat/tune.lua")
+    ARENA.state.enemy_ai = "hull"
+    local a = CpuShip():setTemplate("Adder MK5"):setPosition(-640000, -600000)
+    local p = CpuShip():setTemplate("Phobos T3"):setPosition(-650000, -600000)
+    T.eq("by hull: an Adder a fighter", ARENA.applyEnemyAI(a), "fighter")
+    T.eq("by hull: a Phobos as built", ARENA.applyEnemyAI(p), nil)
+    ARENA.state.enemy_ai = "missilevolley"
+    T.eq("one AI for all", ARENA.applyEnemyAI(p), "missilevolley")
+    T.eq("handed to the engine", p.components.ai_controller.new_name, "missilevolley")
+    ARENA.state.enemy_ai = nil
+    T.eq("cycles: as built -> by hull", ARENA.cycleEnemyAI(), "hull")
+    T.eq("label", ARENA.enemyAILabel(), "by hull")
+    ARENA.state.enemy_ai = nil
+    a:destroy(); p:destroy()
+end)
+
 T.step("the lab driver", function()
     require("ragtag/experiments/arena/lab.lua")
     SIM.MAX_SECS = 4
-    local ok = LAB.run({kind = "mirror", repeats = 1, dials = {1.0}, shard = {1, 1000}, max_secs = 4})
+    local ok = LAB.run({kind = "mirror", repeats = 1, dials = {1.0}, shard = {1, 1000}, max_secs = 4,
+                        enemy_ai = "fighter"})
     T.check("lab: started", ok and SIM.running())
     T.eq("lab: its own log key", BOUT.LOG_KEY, "ragtag.fightlog.lab")
 end)
@@ -179,6 +197,8 @@ end, 20)
 T.step("lab: rows printed", function()
     T.eq("lab: every row printed", LAB.printed, #BOUT.rows())
     T.eq("lab: one fight", #BOUT.rows(), 1)
+    T.eq("lab: the enemies' AI in the row", BOUT.rows()[1] and BOUT.rows()[1].enemy_ai, "fighter")
+    ARENA.state.enemy_ai = nil
     BOUT.clearLog()
     BOUT.LOG_KEY = "ragtag.fightlog.test"
     BOUT._log = nil

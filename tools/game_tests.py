@@ -78,7 +78,24 @@ def scenario_text(arc: str) -> str:
     return "\n".join(header + [""] + body) + "\n"
 
 
+STARTUP_CRASH_SECS = 10   # a game that dies this soon, before any test output, crashed starting up
+
+
 def run_arc(arc: str, res: Path, binary: Path, port: int, timeout: float, log_dir: Path) -> dict:
+    """Run one test file. EmptyEpsilon now and then crashes (a signal) in its first second, before any
+    scenario Lua runs (seen on CI, a different test each time): such a run is tried once more, and the
+    result says so."""
+    r = _run_arc_once(arc, res, binary, port, timeout, log_dir)
+    crashed = (r["ended"].startswith("EmptyEpsilon exited (-") and r["seconds"] < STARTUP_CRASH_SECS
+               and not r["passed"] and not r["failed_checks"])
+    if crashed:
+        first = r["ended"]
+        r = _run_arc_once(arc, res, binary, port, timeout, log_dir)
+        r["retried"] = f"retried after a startup crash ({first})"
+    return r
+
+
+def _run_arc_once(arc: str, res: Path, binary: Path, port: int, timeout: float, log_dir: Path) -> dict:
     home = Path(tempfile.mkdtemp(prefix=f"arctest_{slug(arc)}_"))
     (home / ".emptyepsilon").mkdir()
     log_path = log_dir / f"{slug(arc)}.log"
@@ -116,10 +133,11 @@ def run_arc(arc: str, res: Path, binary: Path, port: int, timeout: float, log_di
             (passed if m.group(1) == "PASS" else failed).append(m.group(2))
         elif "LUA-Error" in line:
             lua_errors.append(" / ".join(s.strip() for s in lines[i:i + 3]))
+    failed_checks = list(failed)
     if ended != "done":
         failed.append(f"run did not finish: {ended} after {time.time() - started:.0f}s")
-    return {"arc": arc, "passed": passed, "failed": failed, "lua_errors": lua_errors,
-            "seconds": time.time() - started, "log": log_path}
+    return {"arc": arc, "passed": passed, "failed": failed, "failed_checks": failed_checks, "lua_errors": lua_errors,
+            "seconds": time.time() - started, "log": log_path, "ended": ended}
 
 
 def main() -> int:
@@ -196,7 +214,8 @@ def main() -> int:
         bad = len(r["failed"]) + len(r["lua_errors"])
         ok = ok and bad == 0
         print(f"\n{r['arc']}: {len(r['passed'])} passed, {len(r['failed'])} failed, "
-              f"{len(r['lua_errors'])} Lua errors  ({r['seconds']:.0f}s)")
+              f"{len(r['lua_errors'])} Lua errors  ({r['seconds']:.0f}s)"
+              + (f"  [{r['retried']}]" if r.get("retried") else ""))
         if args.verbose:
             for name in r["passed"]:
                 print(f"  PASS  {name}")

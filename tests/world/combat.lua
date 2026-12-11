@@ -2,7 +2,9 @@
 -- registered, loads BOUT, MATCH, TRIM and TUNE for the sandbox, and its GM menu and status show the fight log
 -- and each ship's crew number, Pit skill and fights this run. TUNE: the enemies within range listed (not
 -- neutrals, not far ones), a ship's dial and AI set (and only from its own values), the dial for new enemies
--- given to a hostile ship that turns up (and not to one tuned by hand), and the GM's Combat tuning screen.
+-- given to a hostile ship that turns up (and not to one tuned by hand), the AI by hull at the same first sight
+-- (an Adder a fighter, a Phobos as built, a hand-set AI kept, nothing when switched off), and the GM's Combat
+-- tuning screen.
 -- The fight log itself: tests/core/bout.lua; the dial's levers: tests/core/trim.lua; the Pit: tests/world/pit.lua.
 --
 -- Not covered: a tuned ship's missiles in flight (TRIM.onMissile itself is tested in tests/core/trim.lua).
@@ -85,6 +87,30 @@ T.step("TUNE: new enemies get the default dial", function()
     T.eq("default: a ship tuned by hand keeps its own", TUNE.dialOf(E), 1.2)
     T.eq("default: not the neutral", TUNE.dialOf(N), 1.0)
     TUNE.setDefaultDial(1.0)
+    -- AI by hull, at the same first sight: an Adder flies as a fighter; a Phobos keeps the base AI.
+    T.eq("hull AI: the new Adder a fighter", TUNE.aiOf(G), "fighter")
+    T.eq("hull AI: handed to the engine", G.components.ai_controller.new_name, "fighter")
+    T.eq("hull AI: by hull", TUNE.ships[G].ai_by, "hull")
+    local P2 = CpuShip():setTemplate("Phobos T3"):setFaction("Corsairs"):setPosition(320000, 314000)
+    P2:orderIdle()
+    TUNE._next_scan = 0
+    TUNE.tick(T.now())
+    T.eq("hull AI: a Phobos keeps the base AI", TUNE.aiOf(P2), nil)
+    P2:destroy()
+    local H = CpuShip():setTemplate("Adder MK8"):setFaction("Corsairs"):setPosition(314000, 320000)
+    H:orderIdle()
+    TUNE.setAI(H, "evasion")
+    T.eq("hull AI: a ship given an AI by hand keeps it", TUNE.applyHullAI(H), nil)
+    T.eq("hull AI: still evasion", TUNE.aiOf(H), "evasion")
+    H:destroy()
+    TUNE.hull_ai_on = false
+    local H2 = CpuShip():setTemplate("Adder MK8"):setFaction("Corsairs"):setPosition(314000, 322000)
+    H2:orderIdle()
+    TUNE._next_scan = 0
+    TUNE.tick(T.now())
+    T.eq("hull AI: off, as built", TUNE.aiOf(H2), nil)
+    H2:destroy()
+    TUNE.hull_ai_on = true
 end)
 
 T.step("TUNE: the GM screen", function()
@@ -114,6 +140,10 @@ T.step("TUNE: the GM screen", function()
         T.eq("gm: the default dial up", TUNE.default_dial, 1.1)
         press("New enemies: 1.10 -")
         T.eq("gm: and down", TUNE.default_dial, 1.0)
+        press("AI by hull: ON")
+        T.check("gm: AI by hull switched off", TUNE.hull_ai_on == false and has("AI by hull: OFF"))
+        press("AI by hull: OFF")
+        T.check("gm: and on", TUNE.hull_ai_on)
         pressStarting("Refresh (")
         T.check("gm: the list as text", said and said:find(E:getCallSign(), 1, true) ~= nil, said)
         press("All: dial -")

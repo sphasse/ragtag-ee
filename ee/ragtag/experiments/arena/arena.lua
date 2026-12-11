@@ -162,6 +162,36 @@ function ARENA.centre()
     return x / #ps, y / #ps
 end
 
+-- The enemies' combat AI (ARENA.state.enemy_ai): nil, as built (the template's); "hull", TUNE.HULL_AI's for the
+-- ship's hull (as built when it lists none); or an engine AI id ("default", "fighter", "missilevolley",
+-- "evasion") for every enemy. Returns the AI set, or nil (as built).
+ARENA.ENEMY_AIS = {nil, "hull", "default", "fighter", "missilevolley", "evasion"}
+ARENA.ENEMY_AI_N = 6
+function ARENA.applyEnemyAI(s)
+    local mode, id = ARENA.state.enemy_ai, nil
+    if mode == "hull" then
+        local ok, tn = pcall(function() return s:getTypeName() end)
+        id = TUNE and TUNE.HULL_AI and ok and TUNE.HULL_AI[tn] or nil
+    else
+        id = mode
+    end
+    if id then pcall(function() s:setAI(id) end) end
+    return id
+end
+
+function ARENA.cycleEnemyAI()
+    local i = 1
+    for k = 1, ARENA.ENEMY_AI_N do if ARENA.ENEMY_AIS[k] == ARENA.state.enemy_ai then i = k end end
+    ARENA.state.enemy_ai = ARENA.ENEMY_AIS[i % ARENA.ENEMY_AI_N + 1]
+    return ARENA.state.enemy_ai
+end
+
+function ARENA.enemyAILabel()
+    local m = ARENA.state.enemy_ai
+    if not m then return "as built" elseif m == "hull" then return "by hull" elseif m == "default" then return "base" end
+    return m
+end
+
 -- Spawn the roster, frozen (orderIdle: no moving, no targeting, no firing). Any earlier enemies are
 -- removed first. Returns the number spawned, or nil and why not.
 function ARENA.spawn()
@@ -187,6 +217,7 @@ function ARENA.spawn()
         s:setPosition(cx + fx * ahead + sx * across, cy + fy * ahead + sy * across)
         s:setHeading((heading + 180) % 360)
         s:orderIdle()
+        ARENA.applyEnemyAI(s)
         st.enemies[#st.enemies + 1] = {ship = s, template = name, strength = RT.shipStrength(s).total}
     end
     ARENA._spawned(list, ARENA.rosterText(), st.taken and st.taken.slot or "custom", crew)
@@ -297,7 +328,8 @@ function ARENA.start()
         local function r2(x) return x and math.floor(x * 100 + 0.5) / 100 or nil end
         st.bout = BOUT.start{source = st.source or "arena", enemies = ents, ships = _players(), info = {
             slot = st.spawn_slot, predicted_r = r2(st.predicted_r), predicted_r_built = r2(st.predicted_r_built),
-            skill_r = st.skill_r, dist_u = st.spawn_dist_u, faction = st.spawn_faction}}
+            skill_r = st.skill_r, dist_u = st.spawn_dist_u, faction = st.spawn_faction,
+            enemy_ai = st.enemy_ai or "built"}}
         for k, v in pairs(st.bout_info or {}) do st.bout.info[k] = v end
         for k, v in pairs(st.bout_info_duel or {}) do st.bout.info[k] = v end
         if TRIM and st.trim then TRIM.fields(st.trim, st.bout.info) end
@@ -750,6 +782,7 @@ showArena = function()
     addGMFunction(string.format("Distance - (%dU)", st.dist_u), function() ARENA.nudgeDistance(-1); showArena() end)
     addGMFunction(string.format("Distance + (%dU)", st.dist_u), function() ARENA.nudgeDistance(1); showArena() end)
     addGMFunction("Faction: " .. st.faction, function() ARENA.cycleFaction(); showArena() end)
+    addGMFunction("Enemy AI: " .. ARENA.enemyAILabel(), function() ARENA.cycleEnemyAI(); showArena() end)
     if TRIM and st.trim then addGMFunction("Trim... (" .. TRIM.text(st.trim) .. ")", showTrim) end
     addGMFunction("Spawn enemies (frozen)", function()
         local n, why = ARENA.spawn()
