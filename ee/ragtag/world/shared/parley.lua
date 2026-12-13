@@ -37,8 +37,9 @@ PARLEY.FACTION        = "Parley"
 PARLEY.TOLL_CHANCE    = {Corsairs = 0.7, ["Shroud Raiders"] = 0.5}
 PARLEY.CORSAIR_HUNT   = -400   -- at or below this Corsair standing, Corsair patrols demand nothing
 PARLEY.FRIEND_REP     = 200    -- Corsair standing that buys a free pass
-PARLEY.STOP_U         = 3      -- a toll gang stops this far from the ship
-PARLEY.RUN_U          = 10     -- a ship this far from a gang that is demanding has run
+PARLEY.STOP_U         = 7      -- a toll gang stops and hails this far from the ship (beyond beam range; the
+                               -- engine AI seldom got to 3U, 2026-12-12)
+PARLEY.RUN_U          = 12     -- a ship this far from a gang that is demanding has run
 PARLEY.ANSWER_SECS    = 45     -- seconds to answer a toll demand
 PARLEY.GRACE          = 4      -- seconds of shots in flight forgiven after a halt or a deal
 PARLEY.HALT_SECS      = 30     -- a mid-fight halt waits this long for an answer

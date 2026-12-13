@@ -273,7 +273,7 @@ with `JOBS.build("delivery"|"salvage", opts)`; remove by category in `M.on_unloa
 - **Shroud / Halcyon Rest / Deep Shroud**: Shroud Raiders (Corsairs who never answered to Blackwater: hostile whatever
   the Corsair standing, no standing of their own; 50% stop for a toll first, else attack)
 - Pirate gangs talk (`PARLEY`, `ee/ragtag/world/shared/parley.lua`, loaded by core; test `tests/core/parley.lua`; idea
-  from Frontier Reach, MIT): a toll gang flies over and stops 3U out under the "Parley" faction (a white flag at war
+  from Frontier Reach, MIT): a toll gang flies over and stops 7U out under the "Parley" faction (a white flag at war
   with nobody, `VERSE.setupFactions`), hails, and the crew pays, haggles, threatens (odds from MATCH's R), bluffs,
   calls in Blackwater's friendship (Corsairs 200+) or refuses; mid-fight a losing gang may offer to pay its way out,
   a winning one to leave for a price, and a hailed gang may surrender (prisoners for credits and Concord standing, or

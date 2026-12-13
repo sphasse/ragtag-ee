@@ -46,7 +46,7 @@ Crew runs jobs, explores regions, and accumulates credits and rep. Encounters co
 - **First combat** — a proximity spawn in the Shroud or Gauntlet. Good moment to let it breathe.
 - **Concord inspection** — if they wander into the Core, the Arbiter Line or the Escrow Marches (south of both) with middling rep, Concord will warp-jam and hail. The relay officer has 60 seconds to respond. Their choice.
 - **Pirates who talk** — Corsair gangs (Gauntlet, Blackwater) and Shroud Raiders often come in under a white flag
-  (the "Parley" faction: nobody's beams fire), stop 3U out and demand a toll. Relay has 45 seconds: pay, haggle once,
+  (the "Parley" faction: nobody's beams fire), stop 7U out and demand a toll. Relay has 45 seconds: pay, haggle once,
   threaten (works when the crew clearly outguns them), bluff that the Concord is coming (better near a Concord ship or
   port), say they're friends of Blackwater (Corsair standing 200+), or refuse and fight. Corsairs at -400 standing
   demand nothing: they attack. In any pirate fight, a gang that's losing may halt and offer to pay the crew to let it

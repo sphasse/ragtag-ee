@@ -20,12 +20,12 @@ local g, ship, c0, r0, rc0
 local _roll = PARLEY.roll
 local function always(v) PARLEY.roll = function() return v end end
 
--- A gang of n Adder MK5s 6U east of the crew, as PROX makes one.
+-- A gang of n Adder MK5s 10U east of the crew (beyond PARLEY.STOP_U), as PROX makes one.
 local function gang(n, faction, toll)
     local x, y = A:getPosition()
     local ships = {}
     for i = 1, n do
-        local s = CpuShip():setTemplate("Adder MK5"):setFaction(faction):setPosition(x + 6 * U, y + (i - 1) * 600)
+        local s = CpuShip():setTemplate("Adder MK5"):setFaction(faction):setPosition(x + 10 * U, y + (i - 1) * 600)
         s:orderIdle()
         ships[i] = s
     end
@@ -64,10 +64,11 @@ T.step("a toll gang flies over under the white flag", function()
     T.check("approach: not at war with the crew", not ship:isEnemy(A) and not A:isEnemy(ship))
     T.check("approach: PROX leaves its orders alone", PARLEY.holds(g))
     tick(g)
-    T.eq("approach: still flying (6U out)", g.parley.state, "approach")
-    closeIn(g, 2500)
+    T.eq("approach: still flying (10U out)", g.parley.state, "approach")
+    closeIn(g, 6500)
     tick(g)
-    T.eq("demand: stopped and demanding", g.parley.state, "demand")
+    T.eq("demand: stopped and demanding at 6.5U (beyond beam range)", g.parley.state, "demand")
+    T.eq("demand: from 7U out", PARLEY.STOP_U, 7)
     T.eq("demand: the toll", g.parley.toll, PARLEY.tollFor(g, A))
     T.check("demand: a toll worth paying", g.parley.toll >= 30, g.parley.toll)
 end)
