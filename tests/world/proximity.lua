@@ -133,6 +133,9 @@ end
 T.step("setup", function()
     A = T.P()
     st = T.world("proximity")
+    -- Pirate tolls are tested in tests/core/parley.lua: here every pirate patrol attacks at once.
+    T.check("setup: pirate gangs can parley", PARLEY ~= nil and PARLEY.TOLL_CHANCE.Corsairs > 0)
+    PARLEY.TOLL_CHANCE = {Corsairs = 0, ["Shroud Raiders"] = 0}
     T.check("setup: the plugin is running", WORLD.isEnabled("proximity") and st and st._initialized)
     for _, zone in ipairs({"the Concord Core", "the Arbiter Line", "the Escrow Marches", "the Shroud", "the Deep Shroud",
                            "the Gauntlet", "Blackwater Reach", "the Boneyard", "the Maw"}) do
@@ -629,6 +632,27 @@ T.step("back to normal", function()
     T.eq("chase over: no third patrol after 31 s", #groups(), 2)
     wipe()
     set_rep("Concord", 0, A)
+end)
+
+-- ── A Corsair gang that stops for a toll (PARLEY; the parley itself: tests/core/parley.lua) ──────
+local function gauntlet_group()
+    for _, gg in ipairs(groups()) do if gg.region_name == "the Gauntlet" then return gg end end
+end
+T.step("a toll gang", function()
+    PARLEY.TOLL_CHANCE = {Corsairs = 1, ["Shroud Raiders"] = 1}
+    set_rep("Corsairs", 0, A)
+    go("the Gauntlet"); reset_cooldowns(); check_now()
+end)
+T.waitFor("toll: a patrol spawns in the Gauntlet", function() return gauntlet_group() ~= nil end, 5)
+T.step("toll: under the white flag", function()
+    local gg = gauntlet_group()
+    T.check("toll: a parley", gg.parley ~= nil and gg.parley.state == "approach", gg.parley and gg.parley.state)
+    T.eq("toll: the white flag", gg.ships[1]:getFaction(), "Parley")
+    T.check("toll: not at war with the crew", not gg.ships[1]:isEnemy(A))
+    T.eq("toll: the gang's own faction kept", gg.faction, "Corsairs")
+    T.check("toll: PROX does not send it to attack", PARLEY.holds(gg))
+    wipe()
+    PARLEY.TOLL_CHANCE = {Corsairs = 0, ["Shroud Raiders"] = 0}
 end)
 
 -- ── Switching the plugin off removes everything ──────────────────────────────

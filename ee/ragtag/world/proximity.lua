@@ -223,6 +223,7 @@ end
 local function _engage(group)
     local t = _target(group)
     if not t or group.despawn_at then return end
+    if PARLEY and PARLEY.holds(group) then return end   -- talking terms, a deal, or surrendered
     if group.covered then
         for _, s in ipairs(group.ships) do
             if RT.valid(s) then s:orderFlyTowards(group.spawn_x, group.spawn_y) end
@@ -759,13 +760,16 @@ local function _spawnGroup(st, region_name, player, px, py)
         table.insert(ships, s)
     end
 
+    -- Pirate gangs talk (PARLEY, world/shared/parley.lua): some stop for a toll first, all can halt mid-fight.
+    local pirates = PARLEY and (zone.faction == "Corsairs" or zone.faction == "Shroud Raiders")
+    local toll = pirates and PARLEY.wantsToll(zone.faction, player)
     if is_shakedown then
         local ppx, ppy = player:getPosition()
         for _, s in ipairs(ships) do
             if RT.valid(s) then s:orderFlyTowards(ppx, ppy) end
         end
         player:addToShipLog("[Concord] Patrol detected in sector.", "#8888FF")
-    else
+    elseif not toll then
         for _, s in ipairs(ships) do
             if RT.valid(s) then s:orderAttack(player) end
         end
@@ -790,7 +794,12 @@ local function _spawnGroup(st, region_name, player, px, py)
         shakedown_hostile  = false,
         shakedown_state    = is_shakedown and "approaching" or nil,
         shakedown_start    = nil,
+        faction            = zone.faction,
     }
+    if pirates then
+        PARLEY.attach(group, toll)
+        if toll then player:addToShipLog("[" .. region_name .. "] Ships approaching under a white flag.", "#FFC080") end
+    end
 
     if is_shakedown then
         for _, s in ipairs(ships) do
@@ -1307,6 +1316,13 @@ function _P.update(state, delta, now)
     -- when it ends.
     for _, group in ipairs(state.active) do PROX.tickCover(group) end
 
+    -- Pirate gangs that talk (PARLEY): tolls, mid-fight halts, surrenders. Not while recalled.
+    if PARLEY then
+        for _, group in ipairs(state.active) do
+            if group.parley and not group.recalled then PARLEY.tick(group, now) end
+        end
+    end
+
     -- Hostile Concord groups drop combat warp jammers on the ship they hunt (every tick: the
     -- brake needs it).
     do
@@ -1403,6 +1419,12 @@ function _P.gmMenu(addButton, showSelf)
         PROX.showControl(not PROX.controlShown())
         showSelf()
     end)
+    if PARLEY then
+        addButton("Pirate parley: " .. (PARLEY.enabled and "ON" or "OFF"), function()
+            PARLEY.enabled = not PARLEY.enabled
+            showSelf()
+        end)
+    end
     addButton("Trigger Spawn Now", function()
         local st = WORLD._state["proximity"]
         if not st then return end

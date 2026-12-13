@@ -41,9 +41,9 @@ Five suns span the Drift. The same map every session — learn it, because navig
 
 **Independents** — Traders, salvagers, drifters. People like you.
 
-**Corsairs** — Pirates out of Blackwater Reach. Fast ships, light armor. They want your cargo. Avoid the Gauntlet if you can. If they close on you: run, fight (if you're upgraded), or drop cargo and hope. Blackwater keeps score, though: a crew that does right by them may find the Corsairs easier to live with.
+**Corsairs** — Pirates out of Blackwater Reach. Fast ships, light armor. They want your cargo. Avoid the Gauntlet if you can. Often they come in under a white flag and hail first with a toll: answer on Relay. Pay, haggle, threaten them if you clearly outgun them, bluff, or refuse and fight. Mid-fight they may call a halt to make a deal, and a beaten crew may surrender if you demand it. Blackwater keeps score, though: a crew that does right by them may find the Corsairs easier to live with.
 
-**Shroud Raiders** — Corsair crews who never answered to Blackwater, hiding in the Shroud's nebulae. No deals, no standing, no friends. If they see you, they come for you.
+**Shroud Raiders** — Corsair crews who never answered to Blackwater, hiding in the Shroud's nebulae. No standing, no friends: they'll take a toll if you pay it, and come for you if you don't.
 
 **Relic Drones** — Automated warships from the Settlement War, still running combat protocols twenty years later, along with the old gun platforms that never stood down. They don't negotiate. Stay out of the Boneyard until you're ready.
 

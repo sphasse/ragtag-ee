@@ -958,3 +958,4 @@ require("ragtag/world/shared/battle.lua")      -- BATTLE: set-piece battles over
 require("ragtag/world/shared/platforms.lua")   -- PLATFORMS: gun platforms (the universe places them; Kuri148, PR #1)
 require("ragtag/world/shared/tow.lua")         -- TOW: the tow beam (Ice Haul, the tow job, the Maw's Lullaby)
 require("ragtag/world/shared/hollow.lua")      -- HOLLOW: Hollow ships' registries (the verse, the Maw's patrols, the Maw arc)
+require("ragtag/world/shared/parley.lua")      -- PARLEY: pirate tolls, mid-fight ceasefires and surrender (proximity patrols)

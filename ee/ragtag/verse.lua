@@ -116,6 +116,9 @@ function VERSE.setupFactions()
     -- these can't), and not a faction with standing: destroying one costs nothing.
     local shroud = make("Shroud Raiders", 230, 110, 50,
         "Corsair crews who never answered to Blackwater. They hide in the Shroud's nebulae and take whatever comes through.")
+    -- Parley: ships flying a white flag (PARLEY, world/shared/parley.lua): a pirate gang talking terms, holding to a
+    -- deal or surrendered. At war with nobody, so nobody's beams fire on them by themselves.
+    make("Parley", 235, 235, 235, "Flying a white flag: talking, not shooting. For now.")
 
     fugitive:setEnemy(ind)
     shroud:setEnemy(ind)
