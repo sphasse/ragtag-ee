@@ -1,7 +1,7 @@
 -- Ice Haul: the gate (Rezkov over), the seed rumor (it sets the objective), the water office's two
 -- pages at Hob's Landing, the berg drifting round Kestrel, Engineering's tow button (only within reach),
 -- the line (the berg trails at TOW_LENGTH, impulse unchanged, flying it costs energy), two raiders coming 10U out on the first hook-up (and no more after), breaking off
--- on delivery and gone with the ice, removed when the Magpie is lost; warp 1 at half power holding (Science's tow speed), warp 1 at full power snapping it, casting off, the
+-- on delivery and gone with the ice, removed when the Magpie is lost; warp 1 at half power holding (the tow speed on Helm's screen), warp 1 at full power snapping it, casting off, the
 -- delivery at Hob's Landing (2,000 cr, Independent +75), the Magpie lost, every GM state and
 -- "-> Inactive".
 -- Not covered: flying the tow by hand (the ship is teleported; the berg trailing a ship on impulse
@@ -192,8 +192,12 @@ T.step("warp 1 at half power: the line holds", function()
     local v = TOW.speed(T.P())
     T.eq("the limit: half of stock warp 1", TOW.MAX_SPEED, 250)
     T.check("warp 1 at half power: about 15U a minute", math.abs(v - TOW.MAX_SPEED) < 10, string.format("%.0f", v))
-    T.check("science: the tow speed", (TOW._speed_shown[T.P()] or ""):find("of 15 U/min", 1, true) ~= nil,
+    T.check("the tow speed shown", (TOW._speed_shown[T.P()] or ""):find("of 15 U/min", 1, true) ~= nil,
         tostring(TOW._speed_shown[T.P()]))
+    local on = {}
+    local f = T.P().components.custom_ship_functions
+    for i = 1, #f do on[tostring(f[i].name)] = true end
+    T.check("helm: the tow speed on Helm's screen (and still on Science's)", on["tow_speed_helms"] and on["tow_speed_science"])
     T.check("warp 1: still towing", T.st().towing)
     T.check("warp 1: the ice on the line", math.abs(dist(T.P(), berg()) - TOW.LENGTH) < 60,
         string.format("%.0f", dist(T.P(), berg())))

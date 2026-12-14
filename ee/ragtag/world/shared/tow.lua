@@ -10,7 +10,7 @@
 --   * moving costs energy: up to DRAIN a second at full impulse or at warp (scaled by the throttle);
 --   * the line holds up to MAX_SPEED (half of stock warp 1, 15U a minute) and snaps above it,
 --     measured as speed: warp 1 is only safe with Engineering's warp power turned down to about half,
---     and Science reads the tow speed off its own screen ("Tow speed"), so the two tune it together.
+--     and Helm reads the tow speed off its own screen ("Tow speed"; Science has it too), so they tune it together.
 --     The object is left where it is.
 -- Used by the Ice Haul arc and the tow job (jobs/tow.lua). Loaded by core.lua; RT.update runs
 -- TOW.update. Test: tests/core/orbit.lua (the line itself), tests/jobs/tow.lua, tests/arcs/icehaul.lua.
@@ -67,7 +67,9 @@ TOW._beams  = TOW._beams or {}    -- ship -> the beam entities drawing its beam:
 
 local _BUTTON_STATIONS = {"engineering", "engineering+", "singlepilot"}
 local _INFO_STATIONS = {"engineering", "engineering+"}
-local _SPEED_STATIONS = {"science", "operations", "singlepilot"}   -- the tow speed readout
+-- The tow speed readout: Helm flies to it (the playtest, 2026-12-13: Helm, not Science, should watch the speed),
+-- Tactical and Single Pilot fly too, Science and Operations keep it.
+local _SPEED_STATIONS = {"helms", "tactical", "singlepilot", "science", "operations"}
 
 local function _valid(e) return e ~= nil and RT.valid(e) end
 
@@ -250,7 +252,7 @@ function TOW.attach(ship, obj)
     _beamOn(ship, obj)
     _info(ship, true)
     _log(ship, string.format("[Engineering] Tow beam locked: %s trails %.1fU behind. Hauling costs up to %d energy a second. "
-        .. "The beam holds up to %s: warp 1 only with the warp drive's power at about half. Science has the tow speed. "
+        .. "The beam holds up to %s: warp 1 only with the warp drive's power at about half. Helm has the tow speed. "
         .. "Any faster and it breaks.", o.name, TOW.LENGTH / 1000, TOW.DRAIN, TOW.LIMIT_TEXT))
     if o.on_attach then
         local ok, err = pcall(o.on_attach, ship, obj)

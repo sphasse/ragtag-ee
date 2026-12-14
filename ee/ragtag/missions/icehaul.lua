@@ -195,7 +195,7 @@ local function _offer()
     addCommsReply("How do we tow it?", function()
         setCommsMessage('"We\'ll fit a tow rig before you leave. Get within ' .. math.floor(TOW.REACH / U)
             .. 'U of the ice and your engineer makes it fast. Hauling it eats power, and the line takes ' .. TOW.LIMIT_TEXT
-            .. ', no more: warp 1 with your warp drive at half power, about. Have your science officer watch the speed. '
+            .. ', no more: warp 1 with your warp drive at half power, about. Have your helm officer watch the speed. '
             .. 'Any faster and it snaps, and you go back for the ice."\n\n"And watch yourselves. Every scavenger '
             .. 'in the Rim saw that comet break up. Once the ice is on your beam, somebody\'s going to want it."')
         addCommsReply("We'll fetch it.", function()
@@ -234,7 +234,7 @@ function M._addJobEntry()
         "",
         "THE TOW",
         "Within " .. math.floor(TOW.REACH / U) .. "U of the ice, Engineering locks the tow beam on. The ice trails " .. (TOW.LENGTH / U)
-            .. "U behind; moving it costs up to " .. TOW.DRAIN .. " energy a second at full impulse. The beam's limit is " .. TOW.LIMIT_TEXT .. ": warp 1 with the warp drive at about half power, Science watching the tow speed. Anything faster breaks it. "
+            .. "U behind; moving it costs up to " .. TOW.DRAIN .. " energy a second at full impulse. The beam's limit is " .. TOW.LIMIT_TEXT .. ": warp 1 with the warp drive at about half power, Helm watching the tow speed. Anything faster breaks it. "
             .. "Bring the ice within " .. math.floor(M.DELIVER_R / U) .. "U of Hob's Landing.",
     }, "\n"), {["Pay"] = _cr(M.PAY) .. " cr", ["Where"] = "Round Kestrel", ["Deliver to"] = _HOB})
 end

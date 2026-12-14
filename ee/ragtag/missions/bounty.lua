@@ -249,7 +249,8 @@ local function _notice(st)
     addCommsReply("Go on.", function()
         setCommsMessage('"His ship\'s the Long Odds. He bought two hired guns on the way out, and the three of them went into the Deep Shroud. '
             .. 'Last ping was near ' .. _hideSector(st) .. '. Sensors are no good in there: you\'ll want probes, and your Science officer awake.\n\n'
-            .. 'His ship\'s tougher than it looks. Take out its engines and its rear shield together and it\'ll stop. Then dock and collect him. '
+            .. 'His ship\'s tougher than it looks. Take out its engines and its rear shield together and it\'ll stop: shoot them to pieces, '
+            .. 'or have your Relay officer hack them, either works. Then dock and collect him. '
             .. 'Bring him here breathing. The guild wants him alive. They didn\'t say in what condition."')
         addCommsReply("We'll take it.", function()
             _accept()

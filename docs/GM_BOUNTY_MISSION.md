@@ -49,7 +49,8 @@ Science DB profile is added):
    take their money."
 2. The trail: the Long Odds and two hired guns went into the Deep Shroud, "last ping was near
    <sector>" (where it really is); probes and Science; "take out its engines and its rear shield
-   together and it'll stop. Then dock and collect him."
+   together and it'll stop: shoot them to pieces, or have your Relay officer hack them, either works. Then dock
+   and collect him." (Each system 90% hacked or under 10% health; the 2026-12-13 crew shot them, a good tough fight.)
 
 **We'll take it.** goes to Hunt; **Not right now.** leaves the notice up.
 

@@ -39,7 +39,7 @@ Docked at **Hob's Landing**, **"[SPECIAL] The water office"** opens two pages:
    and our tugs take it from there. 2,000 credits."
 2. **How do we tow it?**: "Get within 2U of the ice and your engineer makes it fast. Hauling it eats
    power, and the line takes half of warp 1, 15U a minute, no more: warp 1 with your warp drive at half
-   power, about. Have your science officer watch the speed. Any faster and it snaps, and you go back
+   power, about. Have your helm officer watch the speed. Any faster and it snaps, and you go back
    for the ice." "And watch yourselves. Every scavenger in the Rim saw that comet break up. Once the
    ice is on your line, somebody's going to want it."
 

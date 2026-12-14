@@ -164,7 +164,7 @@ function M.generate(opts)
         brief        = '"We got a call. ' .. arch.call .. '"\n\n"She\'s ' .. name .. ', dead in space in ' .. where
             .. ', grid ' .. grid .. '. Get a line on her and bring her back here, within '
             .. math.floor(DELIVER_R / 1000) .. 'U of the port. A tow line takes ' .. TOW.LIMIT_TEXT .. ', no faster: '
-            .. 'warp 1 with the drive at half power, and have Science watch the speed."' .. warning,
+            .. 'warp 1 with the drive at half power, and have Helm watch the speed."' .. warning,
         complete_msg = arch.recv_msg,
         distance_u   = opts.distance_u or 0,
         region_name  = opts.region_name,
