@@ -913,6 +913,7 @@ function RT.update(delta)
     end
 
     RT.updateCredits()
+    if RT.PRESETS then RT.PRESETS.update() end   -- Engineering's preset buttons on every ship
 
     local now = getScenarioTime()
     if RT.anyPlayerAlive() then
@@ -949,6 +950,7 @@ require("ragtag/core/stations.lua")     -- RT.station, station hooks, RT.station
 require("ragtag/core/transponder.lua")  -- the fake transponder code: sold at the Hob Works, RT.concordSees
 require("ragtag/core/gm_tools.lua")     -- RT.addCampaignGMFunctions, campaign backup / restore
 require("ragtag/core/names.lua")        -- RT.pickName: ship names dealt from a shuffled deck, no quick repeats
+require("ragtag/core/presets.lua")      -- RT.PRESETS: Engineering's Save / Restore A, B, C (power and coolant)
 
 -- Helpers that extend RT. Loaded last: they only use RT at call time.
 require("ragtag/stats.lua")
