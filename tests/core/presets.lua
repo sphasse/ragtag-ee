@@ -30,6 +30,23 @@ T.step("the buttons", function()
         end
     end
     T.check("buttons: the captions", captions["Save A"] and captions["Restore C"])
+    -- Restore A, B, C first, then Save A, B, C.
+    local order = {}
+    for i = 1, #f do
+        local n = tostring(f[i].name)
+        if n:sub(-12) == "_engineering" then
+            local ok, o = pcall(function() return f[i].order end)
+            order[#order + 1] = {name = n, order = ok and o or 0}
+        end
+    end
+    table.sort(order, function(a, b) return a.order < b.order end)
+    local seq = {}
+    for _, o in ipairs(order) do
+        local kind, slot = o.name:match("^rt_preset_(%a+)_(%a)_engineering$")
+        if kind then seq[#seq + 1] = (kind == "restore" and "Restore " or "Save ") .. slot end
+    end
+    T.eq("buttons: restores first, then saves", table.concat(seq, ", "),
+        "Restore A, Restore B, Restore C, Save A, Save B, Save C")
 end)
 
 T.step("save A", function()
@@ -52,7 +69,14 @@ T.step("move the sliders, restore A", function()
     A:commandSetSystemPowerRequest("beamweapons", 1.0)
     A:commandSetSystemCoolantRequest("impulse", 0)
     T.check("moved", near((P.request(A, "impulse")), 0.5))
+    local function messages()
+        local n, f = 0, A.components.custom_ship_functions
+        for i = 1, #f do if tostring(f[i].name):find("rt_preset_msg", 1, true) then n = n + 1 end end
+        return n
+    end
+    local before = messages()
     T.check("restore: done", P.restore(A, "A"))
+    T.eq("restore: no pop-up", messages(), before)
     local pw, cl = P.request(A, "impulse")
     T.check("restore: impulse back to 150%, coolant 4", near(pw, 1.5) and near(cl, 4), pw .. " / " .. cl)
     T.check("restore: beams back to 120%", near((P.request(A, "beamweapons")), 1.2))

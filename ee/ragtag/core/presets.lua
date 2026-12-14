@@ -1,6 +1,7 @@
 -- ee/ragtag/core/presets.lua
 -- Engineering presets: three named settings (A, B, C) of every system's power and coolant, saved and
--- restored with six buttons on Engineering and Engineering+ ("Save A", "Restore A", ...). Saving records each
+-- restored with six buttons on Engineering and Engineering+ ("Restore A", "Restore B", "Restore C", then "Save A",
+-- "Save B", "Save C"). Saving (with a pop-up of what was kept) records each
 -- system's requested power (0-300%) and coolant (the sliders); restoring sends the same requests the sliders
 -- do, so power and coolant move at the engine's usual rate (no instant jump, heat as normal).
 --
@@ -123,8 +124,7 @@ function P.restore(ship, slot)
         end
     end
     for _, r in ipairs(raise) do pcall(function() ship:commandSetSystemCoolantRequest(r[1], r[2]) end) end
-    _say(ship, string.format("Preset %s: %s.", slot, P.summary(preset)))
-    return true
+    return true   -- no pop-up: the sliders moving say it (the playtest, 2026-12-13)
 end
 
 -- ── The buttons ──────────────────────────────────────────────────────────────
@@ -134,10 +134,11 @@ function P.addButtons(ship)
         for i, slot in ipairs(P.SLOTS) do
             local s = slot
             pcall(function()
-                ship:addCustomButton(st, "rt_preset_save_" .. s .. "_" .. st, "Save " .. s,
-                    function() P.save(ship, s) end, P.ORDER + i * 2 - 1)
+                -- Restore A, B, C first, then Save A, B, C (the playtest, 2026-12-13).
                 ship:addCustomButton(st, "rt_preset_restore_" .. s .. "_" .. st, "Restore " .. s,
-                    function() P.restore(ship, s) end, P.ORDER + i * 2)
+                    function() P.restore(ship, s) end, P.ORDER + i)
+                ship:addCustomButton(st, "rt_preset_save_" .. s .. "_" .. st, "Save " .. s,
+                    function() P.save(ship, s) end, P.ORDER + #P.SLOTS + i)
             end)
         end
     end
