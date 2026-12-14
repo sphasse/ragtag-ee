@@ -342,7 +342,9 @@ _stationComms = function(src, tgt)
                 .. 'Bring the assembled AI to me here."\n')   -- the trailing line keeps the last line clear of the dialog's bottom edge
             addCommsReply("We'll bring it home.", function()
                 _accept()
-                setCommsMessage('"Good. You will want full energy when the AI is assembled. It runs hot.\n\nDo not linger in Concord space."\n')
+                setCommsMessage('"Good. You will want full energy when the AI is assembled. It runs hot.\n\nDo not linger in Concord space. '
+                    .. 'If you do not have a copy of The Bootlegger\'s Guide to Concord Patrols, you might want to pick one up '
+                    .. 'and review it on the way. Your science officer will know where to find it."\n')
             end)
             addCommsReply("Not yet.", function()
                 setCommsMessage('"It will keep. Not forever."')

@@ -69,6 +69,45 @@ T.step("the Bootlegger's Guide to Concord Patrols", function()
     T.eq("guide: Galen is a Concord port", T.find("Concord Waypoint Galen") and T.find("Concord Waypoint Galen"):getFaction(), "Concord")
 end)
 
+-- Its companion, The Bootlegger's Guide to Shroud Raiders: the gangs (PROX) and how they talk (PARLEY).
+T.step("the Bootlegger's Guide to Shroud Raiders", function()
+    T.eq("raider guide: top level, once", top_names()["The Bootlegger's Guide to Shroud Raiders"], 1)
+    local d = desc("raider_guide") or ""
+    local function says(text) return d:find(text, 1, true) ~= nil end
+    local P = PARLEY
+    T.check("raider guide: where", says("the Shroud, Halcyon Rest and the Deep Shroud"))
+    for _, z in ipairs({"the Shroud", "Halcyon Rest", "the Deep Shroud"}) do
+        T.eq("raider guide: " .. z .. " sends Shroud Raiders", PROX.zones[z] and PROX.zones[z].faction, "Shroud Raiders")
+    end
+    T.eq("raider guide: every four minutes (the zones' cooldown)", PROX.zones["the Shroud"].cooldown, 240)
+    T.check("raider guide: about half come under a white flag", says("About half the time") and P.TOLL_CHANCE["Shroud Raiders"] == 0.5)
+    T.check("raider guide: hail range", says(P.STOP_U .. "U out and hail"), P.STOP_U)
+    T.check("raider guide: time to answer", says(P.ANSWER_SECS .. " seconds to answer"), P.ANSWER_SECS)
+    T.check("raider guide: running", says(P.RUN_U .. "U clear"), P.RUN_U)
+    T.check("raider guide: the grace", says(P.GRACE .. " seconds"), P.GRACE)
+    T.check("raider guide: prisoners", says("within " .. P.PRISONER_U .. "U"), P.PRISONER_U)
+    -- The toll by job tier (30 / 60 / 90 a hull) and the prisoners' bounty (20 / 40 / 60 a hull): PARLEY's formulas.
+    local g = {ships = {}}
+    local s = CpuShip():setTemplate("Adder MK5"):setPosition(-880000, -880000)
+    g.ships[1] = s
+    local _tier = JOBS.maxTier
+    for tier, want in pairs({[0] = 30, [1] = 60, [2] = 90}) do
+        JOBS.maxTier = function() return tier end
+        T.eq("raider guide: the toll at tier " .. tier, P.tollFor(g, T.P()), want)
+        T.check("raider guide: says " .. want, says(tostring(want)))
+    end
+    JOBS.maxTier = function() return 0 end
+    T.eq("raider guide: the bounty, small crew", P.bountyFor(T.P()), 20)
+    JOBS.maxTier = function() return 2 end
+    T.eq("raider guide: the bounty, big crew", P.bountyFor(T.P()), 60)
+    JOBS.maxTier = _tier
+    s:destroy()
+    T.check("raider guide: the odds", P.bluffOdds ~= nil and says("seven in ten") and says("one in five")
+        and P.surrenderOdds ~= nil and says("about one try in ten"))
+    T.eq("raider guide: the threat odds cap (about six in seven)", P.threatOdds({ships = {}}, T.P()) <= 0.85, true)
+    T.check("raider guide: no friends in the Shroud", says("Blackwater's name buys nothing here"))
+end)
+
 T.step("People, Records and Mission Briefings replace Lore", function()
     local tops = top_names()
     T.check("sections: no Lore any more", tops["Lore"] == nil)

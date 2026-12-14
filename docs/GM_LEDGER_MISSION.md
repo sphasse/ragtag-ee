@@ -62,7 +62,10 @@ Rezkov's station is back in the nebula at about (115, −72). Docked, the real b
 twenty-year account and the AI's three fragments. Rezkov gives the fragments' grid references and
 warns the crew to "stay off the patrol lanes. The Concord accounting unit has a notorious strike force
 that you really don't want to run across. Bring the assembled AI to me here." On accepting: "You will
-want full energy when the AI is assembled. It runs hot."
+want full energy when the AI is assembled. It runs hot. Do not linger in Concord space. If you do not have
+a copy of The Bootlegger's Guide to Concord Patrols, you might want to pick one up and review it on the way.
+Your science officer will know where to find it." (The guide is a top-level Science database entry from the
+start: how Concord patrols stop you, and what each choice costs. Added after the 2026-12-13 playtest.)
 
 The briefing changes with the Rezkov arc: "The card you carried had a second payload" if the crew did
 the Galen hack, else "I had a crew put a program into the Concord accounting system at Waypoint Galen".

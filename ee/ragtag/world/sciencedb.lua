@@ -904,6 +904,60 @@ local function _build()
          ["Jammer reach"] = "1U", ["Answer within"] = "60 seconds", ["Inspection fee"] = "100 cr",
          ["Shoots on sight"] = "Below -200 standing", ["Jammer hull"] = "10"})
 
+    -- ── The Bootlegger's Guide to Shroud Raiders ─────────────────────────────
+    -- Its companion (the user, 2026-12-14): the Shroud Raider gangs (world/proximity.lua) and how they talk
+    -- (PARLEY, world/shared/parley.lua): the toll, the choices, a halt mid-fight, surrender. The numbers are
+    -- the code's (formatted from PARLEY here, and checked again in tests/world/sciencedb.lua).
+    local PY = PARLEY or {}
+    local stop_u, answer_s = PY.STOP_U or 7, PY.ANSWER_SECS or 45
+    local run_u, grace = PY.RUN_U or 12, PY.GRACE or 4
+    local prison_u = PY.PRISONER_U or 3
+    SCIDB._entries["raider_guide"] = _entry(nil, "The Bootlegger's Guide to Shroud Raiders",
+        "WHO THEY ARE\n" ..
+        "Corsair crews who never answered to Blackwater. They hide in the Shroud's nebulae: the Shroud, Halcyon " ..
+        "Rest and the Deep Shroud (tinted on the long-range radar). No standing to win with them, no friends to " ..
+        "call on, and nobody mourns one you kill. A region sends a gang every four minutes or so while you're in " ..
+        "it: a lone Hornet for a small crew in quiet water, up to Phobos frigates and a Nirvana for a crew with " ..
+        "a name in the deep places. Like everyone else, they don't work within 15U of a station.\n\n" ..
+        "THE WHITE FLAG\n" ..
+        "About half the time they come in under a white flag: neither side's beams fire while it flies. They stop " ..
+        stop_u .. "U out and hail with a toll. You have " .. answer_s .. " seconds to answer, and talking buys " ..
+        "time. Go quiet, or get " .. run_u .. "U clear, and they fight. The other half skip the talk and come in " ..
+        "shooting.\n\n" ..
+        "THE TOLL\n" ..
+        "They price you by the work you take and the ships they brought: 30 credits a hull for a crew running " ..
+        "deliveries, 60 for one doing hacking work, 90 for a crew taking boarding contracts.\n\n" ..
+        "YOUR CHOICES\n" ..
+        "Pay: they fly home, and that's the end of it.\n" ..
+        "Haggle, once: they knock it down by half, or take offence and want half again.\n" ..
+        "Threaten them: it works when you clearly outgun them. Against an even match, about one try in ten; " ..
+        "three times their strength, about half; never better than about six in seven. Fail and they open fire.\n" ..
+        "Bluff that the Concord is on its way: seven in ten with a Concord ship or port within 20U to make it " ..
+        "ring true, one in five without. Fail and they open fire.\n" ..
+        "Refuse: they open fire.\n" ..
+        "Blackwater's name buys nothing here. That works on Blackwater's own crews in the Gauntlet, not on these.\n\n" ..
+        "A DEAL HOLDS\n" ..
+        "Paid, talked down or bluffed, they head home under the white flag. Shots already in flight are forgiven " ..
+        "for " .. grace .. " seconds. Open fire after that and the deal is off.\n\n" ..
+        "WHEN IT COMES TO SHOOTING\n" ..
+        "A gang that's lost half its strength will often run up the white flag and offer to pay you to let it go: " ..
+        "take the money, demand their surrender, or fight on. A gang that has you under half your hull, while it " ..
+        "still has most of its own, may offer to leave you be for half again the toll. Either way, the flag holds " ..
+        "while you talk, and you have half a minute to answer.\n" ..
+        "You can hail them mid-fight too: demand their surrender (the harder you've hit them, the likelier they " ..
+        "yield) or pay them to break off.\n\n" ..
+        "SURRENDER\n" ..
+        "A crew that yields stops dead and waits. Bring the ship within " .. prison_u .. "U and hail them: take " ..
+        "them prisoner for the bounty on Shroud Raiders (20 credits a hull for a small crew, up to 60 for a big " ..
+        "one), and the Concord thinks better of you for it. Or let them go. Firing on a ship that has surrendered " ..
+        "is murder, and the Concord hears about that too.\n\n" ..
+        "WHERE ELSE YOU'LL MEET THEM\n" ..
+        "On a tow: once a crew has a few upgrades, some recovery jobs draw raiders posing as a rival outfit. They " ..
+        "come for the prize as the tow beam locks on, hail to warn you off, then fire. They don't parley.",
+        {["Where"] = "The Shroud's nebulae", ["Hail from"] = stop_u .. "U",
+         ["Answer within"] = answer_s .. " seconds", ["Toll"] = "30-90 cr a hull", ["Friends"] = "None",
+         ["Prisoners"] = "Within " .. prison_u .. "U"})
+
     -- ── People, Records, Mission Briefings ───────────────────────────────────
     -- What used to be one Lore section (split 2026-11-26): People are the profiles (SCIDB.PROFILES, added as
     -- the crew meets them), Records the history and recovered documents, Mission Briefings what an arc gives

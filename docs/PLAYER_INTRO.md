@@ -81,7 +81,8 @@ bouts against other crews for a purse. Ask the pit boss what's on the card.
 - **Scan everything.** Science can tell you what's worth chasing and what to run from.
 - **Read the database.** Science's database has a map of every region, every port and what its shipwright fits, and
   *The Bootlegger's Guide to Concord Patrols*: where the Concord stops ships, what it fines, and how to stay on its
-  good side.
+  good side. Its companion, *The Bootlegger's Guide to Shroud Raiders*, covers the raiders' tolls and your choices:
+  pay, haggle, threaten, bluff, or fight, and what to do when a gang surrenders.
 - **The Gauntlet has Corsairs, and the Shroud has worse ones.** The Boneyard has war drones. The Maw has things worse than both.
 - **If a region says dangerous, believe it.**
 - **Don't go to the Maw.**
