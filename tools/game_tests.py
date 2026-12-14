@@ -15,6 +15,10 @@ start from a fresh campaign and never touch a real save. The repo is installed i
 EmptyEpsilon first (same as tools/install.py); the test files are copied in for the run and
 removed afterwards.
 
+A game that crashes in its first seconds (an occasional EmptyEpsilon startup crash, seen on CI) is run once
+more; its log is kept as <test>.crash.log. With EE_WRAPPER set (CI sets it to gdb in batch mode), every game
+runs under that command, and a crash's backtrace (every thread) is printed and kept in the log.
+
 How it works: for each test file a scenario is generated that loads the real sandbox
 scenario, then tests/_harness.lua, then the test. The harness drives the game from inside
 (GM jumps, teleports, real comms) and prints "[ARCTEST] PASS|FAIL ..." lines, which this script
@@ -27,7 +31,9 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -79,20 +85,67 @@ def scenario_text(arc: str) -> str:
 
 
 STARTUP_CRASH_SECS = 10   # a game that dies this soon, before any test output, crashed starting up
+# A crash as gdb reports it (EE_WRAPPER runs the game under gdb: it exits normally, but says so in the log).
+# gdb: 'Program received signal SIGSEGV' or 'Thread 1 "EmptyEpsilon" received signal SIGSEGV'.
+_SIGNAL_RE = re.compile(r"^.*received signal (SIGSEGV|SIGABRT|SIGBUS|SIGFPE|SIGILL)", re.MULTILINE)
+# EE_WRAPPER: a command the game is run under, e.g. CI's
+#   gdb -batch -ex "set pagination off" -ex run -ex bt -ex "thread apply all bt" --args
+# so a crash leaves every thread's backtrace in the test's log. Unset (the default): the game runs bare.
+WRAPPER = shlex.split(os.environ.get("EE_WRAPPER", ""))
+
+
+def _crash(r: dict) -> str | None:
+    """Why the game died, if it crashed: a signal number from the OS, or the one gdb reported."""
+    if r["ended"].startswith("EmptyEpsilon exited (-"):
+        return r["ended"]
+    m = _SIGNAL_RE.search(r["text"])
+    if m and r["ended"].startswith("EmptyEpsilon exited"):
+        return f"EmptyEpsilon crashed: {m.group(1)}"
+    return None
+
+
+def backtrace(text: str, limit: int = 60) -> str:
+    """The lines from gdb's 'received signal' on (its backtraces), or '' when there are none."""
+    m = _SIGNAL_RE.search(text)
+    if not m:
+        return ""
+    lines = text[m.start():].splitlines()
+    return "\n".join(lines[:limit])
 
 
 def run_arc(arc: str, res: Path, binary: Path, port: int, timeout: float, log_dir: Path) -> dict:
     """Run one test file. EmptyEpsilon now and then crashes (a signal) in its first second, before any
     scenario Lua runs (seen on CI, a different test each time): such a run is tried once more, and the
-    result says so."""
+    result says so. The crashed run's log is kept beside the retry's (<test>.crash.log), with gdb's
+    backtrace in it when EE_WRAPPER runs the game under gdb."""
     r = _run_arc_once(arc, res, binary, port, timeout, log_dir)
-    crashed = (r["ended"].startswith("EmptyEpsilon exited (-") and r["seconds"] < STARTUP_CRASH_SECS
-               and not r["passed"] and not r["failed_checks"])
-    if crashed:
-        first = r["ended"]
-        r = _run_arc_once(arc, res, binary, port, timeout, log_dir)
-        r["retried"] = f"retried after a startup crash ({first})"
+    why = _crash(r)
+    if why and r["seconds"] < STARTUP_CRASH_SECS and not r["passed"] and not r["failed_checks"]:
+        crash_log = r["log"].with_suffix(".crash.log")
+        shutil.move(str(r["log"]), str(crash_log))
+        r2 = _run_arc_once(arc, res, binary, port, timeout, log_dir)
+        r2["retried"] = f"retried after a startup crash ({why}; log: {crash_log})"
+        r2["crash_log"], r2["crash_trace"] = crash_log, backtrace(r["text"])
+        return r2
+    if why:
+        r["crash_trace"] = backtrace(r["text"])
     return r
+
+
+def _stop(proc: subprocess.Popen) -> None:
+    """Stop the game and anything it runs under (its own process group: gdb and the game in it)."""
+    if proc.poll() is not None:
+        return
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(proc.pid, sig)
+        except ProcessLookupError:
+            return
+        try:
+            proc.wait(5)
+            return
+        except subprocess.TimeoutExpired:
+            continue
 
 
 def _run_arc_once(arc: str, res: Path, binary: Path, port: int, timeout: float, log_dir: Path) -> dict:
@@ -103,7 +156,7 @@ def _run_arc_once(arc: str, res: Path, binary: Path, port: int, timeout: float, 
     started = time.time()
     with open(log_path, "wb") as log:
         proc = subprocess.Popen(
-            [str(binary), f"headless={SCENARIO_PREFIX}{slug(arc)}.lua", f"server_port={port}"],
+            WRAPPER + [str(binary), f"headless={SCENARIO_PREFIX}{slug(arc)}.lua", f"server_port={port}"],
             cwd=res, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         ended = "timeout"
         try:
@@ -117,15 +170,11 @@ def _run_arc_once(arc: str, res: Path, binary: Path, port: int, timeout: float, 
                     ended = f"EmptyEpsilon exited ({proc.returncode})"
                     break
         finally:
-            if proc.poll() is None:
-                proc.terminate()
-                try:
-                    proc.wait(5)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
+            _stop(proc)
     shutil.rmtree(home, ignore_errors=True)
 
-    lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    text = log_path.read_text(encoding="utf-8", errors="replace")
+    lines = text.splitlines()
     passed, failed, lua_errors = [], [], []
     for i, line in enumerate(lines):
         m = re.search(r"\[ARCTEST\] (PASS|FAIL) (.*)", line)
@@ -137,7 +186,7 @@ def _run_arc_once(arc: str, res: Path, binary: Path, port: int, timeout: float, 
     if ended != "done":
         failed.append(f"run did not finish: {ended} after {time.time() - started:.0f}s")
     return {"arc": arc, "passed": passed, "failed": failed, "failed_checks": failed_checks, "lua_errors": lua_errors,
-            "seconds": time.time() - started, "log": log_path, "ended": ended}
+            "seconds": time.time() - started, "log": log_path, "ended": ended, "text": text}
 
 
 def main() -> int:
@@ -225,8 +274,15 @@ def main() -> int:
             print(f"  LUA   {err[:300]}")
         if bad:
             print(f"  log: {r['log']}")
-    if ok and not args.logs:
+        if r.get("crash_trace"):
+            print("  CRASH: gdb's backtrace (the whole log: " + str(r.get("crash_log") or r["log"]) + ")")
+            for line in r["crash_trace"].splitlines():
+                print("    " + line)
+    crashed = any(r.get("retried") or r.get("crash_trace") for r in results)
+    if ok and not args.logs and not crashed:   # a crash's logs are kept even when the retry passed
         shutil.rmtree(log_dir, ignore_errors=True)
+    elif crashed and not args.logs:
+        print(f"\nLogs, with the crash: {log_dir}")
     print("\nAll game tests passed." if ok else "\nGame tests FAILED.")
     return 0 if ok else 1
 

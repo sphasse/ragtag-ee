@@ -7,7 +7,12 @@
 #   EE_DIR=~/src/EmptyEpsilon tools/ci_headless.sh   # use an existing build (needs _build/EmptyEpsilon)
 #   SCENARIO=scenario_80_ragtag.lua tools/ci_headless.sh
 #
-# Linux only. Needs: git cmake ninja-build g++ libsdl2-dev python3.
+# Diagnosing EmptyEpsilon's occasional startup crash (CI): the build has debug symbols (RelWithDebInfo:
+# optimised, with function names and lines in backtraces), core dumps are allowed, EE_WRAPPER (CI sets it to
+# gdb) runs every game test under a debugger that prints the crash's backtrace, and GAME_LOGS keeps every
+# game test's log in that folder (CI uploads it).
+#
+# Linux only. Needs: git cmake ninja-build g++ libsdl2-dev python3 (and gdb for EE_WRAPPER).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 EE_COMMIT="${EE_COMMIT:-310bebd12f14d82239070445ad190d13680f124b}"  # EE-2026.09.22PR
@@ -24,12 +29,14 @@ if [ -z "${EE_DIR:-}" ]; then
     [ -d "$SP_DIR" ] || git clone https://github.com/daid/SeriousProton.git "$SP_DIR"
     git -C "$EE_DIR" fetch -q origin "$EE_COMMIT" && git -C "$EE_DIR" checkout -q "$EE_COMMIT"
     git -C "$SP_DIR" fetch -q origin "$SP_COMMIT" && git -C "$SP_DIR" checkout -q "$SP_COMMIT"
-    cmake -S "$EE_DIR" -B "$EE_DIR/_build" -G Ninja -DSERIOUS_PROTON_DIR="$SP_DIR" -DCMAKE_BUILD_TYPE=Release
+    cmake -S "$EE_DIR" -B "$EE_DIR/_build" -G Ninja -DSERIOUS_PROTON_DIR="$SP_DIR" \
+      -DCMAKE_BUILD_TYPE="${EE_BUILD_TYPE:-RelWithDebInfo}"
     ninja -C "$EE_DIR/_build"
   fi
 fi
 
 python3 "$ROOT/tools/install.py" --ee "$EE_DIR"
+ulimit -c unlimited 2>/dev/null || true         # a crash leaves a core file (where the kernel's core_pattern says)
 export HOME="${CI_HOME:-$(mktemp -d)}"          # isolated scriptstorage.json
 mkdir -p "$HOME/.emptyepsilon"
 
@@ -56,6 +63,8 @@ kill $EE_PID 2>/dev/null || true
 
 # Story arcs: one EmptyEpsilon per arc, each with its own empty HOME. ARC_TESTS=0 skips them.
 if [ "${ARC_TESTS:-1}" = "1" ]; then
-  python3 "$ROOT/tools/game_tests.py" --ee "$EE_DIR" --no-install || status=1
+  LOG_ARGS=()
+  if [ -n "${GAME_LOGS:-}" ]; then mkdir -p "$GAME_LOGS"; LOG_ARGS=(--logs "$GAME_LOGS"); fi
+  python3 "$ROOT/tools/game_tests.py" --ee "$EE_DIR" --no-install "${LOG_ARGS[@]}" || status=1
 fi
 exit $status

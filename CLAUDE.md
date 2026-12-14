@@ -140,6 +140,9 @@ Contributors add **universe extensions** and **scenarios** independently.
   in-game regression tests: each story arc, job type and world plugin, and the core systems, played headless through
   their real comms (a couple of minutes, in parallel). `salvage` is in two folders: say `jobs/salvage` or `world/salvage`.
   Run after any change to an arc, a job, a world plugin, the missions or jobs engine, `core.lua` / `core/*.lua` or `director.lua`.
+  A game that crashes in its first seconds (EmptyEpsilon's occasional startup segfault, seen on CI) is retried once and its log
+  kept as `<test>.crash.log`; `EE_WRAPPER="gdb -batch ... --args"` runs every game under gdb and prints a crash's backtrace.
+  CI does that, builds EE with debug symbols (`RelWithDebInfo`), and uploads every game's log (artifact `game-logs`).
 - `cd director && python3 main.py --mock --mock-llm` — director + GM console without game or model
 - Requires `lua5.4`/`luac5.4` for the tools (`check.py` also accepts a plain `luac`, and falls back to a pure-Python
   parser for the universe data).

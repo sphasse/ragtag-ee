@@ -27,9 +27,31 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ libsdl2-dev lua5.4
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ libsdl2-dev lua5.4 gdb
       - uses: actions/cache@v4
         with:
           path: .ee-build
           key: ee-build-${{ hashFiles('tools/ci_headless.sh') }}
+      # EmptyEpsilon now and then crashes in its first second (a different game test each time). To find out why:
+      # every game test runs under gdb (a crash prints every thread's backtrace into its log and the CI output),
+      # the build has debug symbols (ci_headless.sh), and core dumps from anything else land in /tmp/cores.
+      - name: Core dumps to /tmp/cores
+        run: |
+          mkdir -p /tmp/cores && chmod 777 /tmp/cores
+          sudo sysctl -w kernel.core_pattern=/tmp/cores/core.%e.%p
       - run: tools/ci_headless.sh
+        env:
+          EE_WRAPPER: >-
+            gdb -batch -q -ex "set pagination off" -ex "handle SIGPIPE nostop noprint pass"
+            -ex run -ex bt -ex "thread apply all bt" --args
+          GAME_LOGS: ${{ runner.temp }}/game-logs
+      - name: Keep the game logs (and any core dumps)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-logs
+          path: |
+            ${{ runner.temp }}/game-logs
+            /tmp/cores
+          if-no-files-found: ignore
+          retention-days: 14
