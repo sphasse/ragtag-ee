@@ -12,8 +12,8 @@ money into crypto credits and memorized the keys, and offers the crew a share to
 
 Where it sits in the campaign:
 
-- **A one-off money job** (inspired by The Mandalorian and Firefly's bounty hunters): 3,000 cr for
-  the bounty, or 4,500 cr for letting him go. It can come before or after the heist.
+- **A one-off money job** (inspired by The Mandalorian and Firefly's bounty hunters): 2,000 cr for
+  the bounty, or 3,000 cr for letting him go. It can come before or after the heist.
 - **A moral choice with a price**: the guild gets him and the crew's standing with the Independents
   rises, or Ashby walks free at Saint Brennan's and the guild hears who let him.
 - **It sends the crew somewhere out of the way**: Dustmote Salvage and the Deep Shroud (the Drift's
@@ -45,7 +45,7 @@ hook ─► hunt ─► deliver ─► done (bounty | released | lost)
 Docked at **Dustmote Salvage**, **"[SPECIAL] Bounty: Pell Ashby, alive"** opens two pages (Thresh's
 Science DB profile is added):
 1. The notice: "BOUNTY: PELL ASHBY, bookkeeper, Rimward Haulers Guild. Ran with the guild payroll.
-   3,000 credits. ALIVE. NO EXCEPTIONS." Thresh: "The guild posted it here because nobody else would
+   2,000 credits. ALIVE. NO EXCEPTIONS." Thresh: "The guild posted it here because nobody else would
    take their money."
 2. The trail: the Long Odds and two hired guns went into the Deep Shroud, "last ping was near
    <sector>" (where it really is); probes and Science; "take out its engines and its rear shield
@@ -80,14 +80,14 @@ the ship, the disable rule, the escorts).
 Objective **"Deliver Ashby"**. A few seconds in, **Pell Ashby hails** (from the brig) with his offer:
 "...I moved it all into crypto credits and memorized the keys. They're in my head, nowhere else. The
 Independents can probably beat it out of me, but none of us want to see that happen... Drop me at Saint
-Brennan's Mission instead. The order will take me in, and 4,500 of those credits are yours." (If comms
+Brennan's Mission instead. The order will take me in, and 3,000 of those credits are yours." (If comms
 are busy it goes to the ship log.) The Science DB gets **Mission Briefings > Pell Ashby's side**.
 
 The crew chooses by where it docks:
-- **Dustmote Salvage, "Hand Ashby to the guild":** "3,000. Alive, as ordered." **3,000 cr,
+- **Dustmote Salvage, "Hand Ashby to the guild":** "2,000. Alive, as ordered." **2,000 cr,
   Independent +100**. Outcome `bounty`.
 - **Saint Brennan's Mission, "Let Ashby off here":** two sisters of the order take him in; a transfer
-  of **4,500 cr** "from nowhere in particular". "Word will get back to the guild." **Independent
+  of **3,000 cr** "from nowhere in particular". "Word will get back to the guild." **Independent
   −150**. Outcome `released`.
 - **The Magpie lost** in this phase: Ashby and the money with it. Outcome `lost`. (Lost during the
   hunt, nothing happens: the hunt carries on.)
@@ -170,7 +170,7 @@ Achievements (hidden): **Bring Him In** (bounty), **Everyone Has a Price** (rele
 ### Tuning (top of `bounty.lua`)
 
 `UPGRADES_MIN` 1,000, `FOUND_R` 8U, `RUN_SPEED` 55, `RUN_LEG` 20U, `LONG_HULL` 300, `LONG_SHIELDS` 150,
-`HACKED_AT` 0.90, `HEALTH_AT` 0.10, `ESCORT_GIVEUP` 20U, `PAY_BOUNTY` 3,000, `PAY_RELEASE` 4,500,
+`HACKED_AT` 0.90, `HEALTH_AT` 0.10, `ESCORT_GIVEUP` 20U, `PAY_BOUNTY` 2,000, `PAY_RELEASE` 3,000,
 `REP_BOUNTY` 100, `REP_RELEASE` −150. Hiding places: `_HIDES`.
 
 ### Open for playtest
@@ -187,6 +187,9 @@ Achievements (hidden): **Bring Him In** (bounty), **Everyone Has a Price** (rele
   Salvage and the hunt to the Deep Shroud (out of the way, the biggest nebula); Long Odds tough and
   undestroyable with two destroyable escorts; Ashby's crypto-credits offer; the rival hunter left for
   later.
+- 2026-12-13 playtest: a good tough fight (the crew shot the engines and rear shield down). Thresh now says
+  shooting or hacking both work.
+- 2026-12-14: the bounty 3,000 -> 2,000 cr (the user), Ashby's offer 4,500 -> 3,000 (still 1.5 times it).
 
 ### Testing
 

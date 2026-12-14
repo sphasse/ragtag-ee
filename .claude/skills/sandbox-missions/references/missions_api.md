@@ -760,7 +760,8 @@ one; a rewind (the condition false) clears the mark.
 
 ## Rumor tiers (RUMORS.add priority)
 
-Hooks (5+) are told on every ask. Below that, once the ship's 5-minute cooldown is up, a **tier** is drawn by its
+Hooks (5+) are told on `RUMORS.HOOK_CHANCE` of asks (30%, cooldown or not: an arc's way in turns up over a few
+visits; the game tests set it to 1 in `tests/_harness.lua`). Otherwise, once the ship's 5-minute cooldown is up, a **tier** is drawn by its
 weight (`RUMORS.TIER_WEIGHTS`) among the tiers that have something to tell at that port, then a rumor in it
 (unheard ones first: each is heard once before any repeats). The weight belongs to the tier, not to each rumor:
 adding texts to a tier, or to the background pool, does not change how often the tier comes up.

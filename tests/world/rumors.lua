@@ -91,6 +91,35 @@ T.step("a tell-once hook", function()
     T.check("once: not told again", RUMORS.get(fresh_source(), "Independent") ~= "HOOK: said once.")
 end)
 
+-- ── In play a hook is told on 30% of asks (the tests set 100%: tests/_harness.lua) ──
+T.step("in play, a hook on 30% of asks", function()
+    T.eq("hook chance: 30% in play", RUMORS.DEFAULT_HOOK_CHANCE, 0.3)
+    T.eq("hook chance: 100% in the tests", RUMORS.HOOK_CHANCE, 1)
+    RUMORS.HOOK_CHANCE = RUMORS.DEFAULT_HOOK_CHANCE
+    local text = "HOOK: some of the time."
+    local id = RUMORS.add({text = text, priority = 5, category = "TEST_CHANCE"})
+    local roll = RUMORS.roll
+    RUMORS.roll = function() return 0.29 end
+    T.eq("hook chance: a roll under 30% tells it", RUMORS.get(fresh_source(), "Independent"), text)
+    RUMORS.roll = function() return 0.31 end
+    T.check("hook chance: a roll over 30% gets the usual news", is_pool(RUMORS.get(fresh_source(), "Independent")))
+    local src = fresh_source()
+    RUMORS.get(src, "Independent")
+    T.check("hook chance: the usual news keeps its cooldown", is_no_news(RUMORS.get(src, "Independent")))
+    RUMORS.roll = function() return 0.1 end
+    T.eq("hook chance: a hook ignores the cooldown", RUMORS.get(src, "Independent"), text)
+    RUMORS.roll = roll
+    local c, pool, hooks = RUMORS.chances("Independent")
+    T.check("chances: the hook 30%, the rest 70%", math.abs(c[id] - 0.3) < 1e-9 and math.abs(pool - 0.7) < 1e-9 and hooks,
+        tostring(c[id]) .. " / " .. tostring(pool))
+    T.check("status: the GM sees 30%", RUMORS.statusText():find("told on 30% of asks", 1, true) ~= nil)
+    local told = 0
+    for _ = 1, 2000 do if RUMORS.get(fresh_source(), "Independent") == text then told = told + 1 end end
+    T.check("hook chance: about 30% of 2,000 real asks", told > 500 and told < 700, told)
+    RUMORS.removeCategory("TEST_CHANCE")
+    RUMORS.HOOK_CHANCE = 1
+end)
+
 -- ── Seeds: foreshadowing mixed into the chatter ──────────────────────────────
 T.step("seeds", function()
     local W = RUMORS.TIER_WEIGHTS

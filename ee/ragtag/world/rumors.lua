@@ -8,9 +8,10 @@
 --   Persist until explicitly removed with RUMORS.remove() or RUMORS.removeCategory().
 --
 -- How one "any news?" is answered:
---   priority >= 5 HOOK   actionable quest leads (use 5). Told on every ask, cooldown or not, and
---                        nothing below is told; the highest priority wins, equal-priority hooks
---                        from different arcs are mixed so the crew hears all of them.
+--   priority >= 5 HOOK   actionable quest leads (use 5): a story arc's way in. Told on RUMORS.HOOK_CHANCE of
+--                        asks (30%: the user, 2026-12-14, "more open world play"), cooldown or not; the
+--                        highest priority wins, equal-priority hooks from different arcs are mixed so the
+--                        crew hears all of them. The other asks go on as if there were no hook.
 --   otherwise, once the asker's cooldown is up, a TIER is drawn by its weight (RUMORS.TIER_WEIGHTS)
 --   among the tiers that have something to tell at that port, then a rumor in it (unheard ones
 --   first: each is heard once before any repeats). The weight is the tier's, not its rumors': how
@@ -147,7 +148,10 @@ RUMORS.pool = {
 
 -- ─── Tiers ────────────────────────────────────────────────────────────────────
 
-RUMORS.HOOK_PRIORITY     = 5   -- priority >= this is a hook (told on every ask)
+RUMORS.HOOK_PRIORITY     = 5   -- priority >= this is a hook (told on RUMORS.HOOK_CHANCE of asks)
+RUMORS.DEFAULT_HOOK_CHANCE = 0.3
+RUMORS.HOOK_CHANCE = RUMORS.HOOK_CHANCE or RUMORS.DEFAULT_HOOK_CHANCE   -- the game tests set 1 (tests/_harness.lua)
+RUMORS.roll = RUMORS.roll or function() return math.random() end
 RUMORS.SEED_MAX_PRIORITY = 4   -- priority <= this is drawn by tier weight
 RUMORS.LEAD_PRIORITY     = 4
 RUMORS.NEWS_PRIORITY     = 3
@@ -367,7 +371,7 @@ end
 function RUMORS.get(callsign, source_faction)
     if WORLD and not WORLD.isEnabled("rumors") then return nil end
     local hooks = _hooks(source_faction)
-    if hooks then return _tell(hooks[math.random(#hooks)]) end
+    if hooks and RUMORS.roll() < RUMORS.HOOK_CHANCE then return _tell(hooks[math.random(#hooks)]) end
 
     -- Every weighted tier shares the cooldown
     local now  = getScenarioTime and getScenarioTime() or 0
@@ -406,28 +410,31 @@ end
 
 -- The chance of each rumor on one "any news?" at a station (or freighter) of `faction`, once the asker's
 -- cooldown is up. Returns {id -> chance}, the background pool's chance, whether hooks are in play there
--- (a hook is told on every ask, cooldown or not, and keeps every tier below from being told), and
+-- (told on RUMORS.HOOK_CHANCE of asks, cooldown or not; the tiers below share the rest), and
 -- {tier -> chance} for the weighted tiers in play.
 function RUMORS.chances(faction)
     local out, by_tier = {}, {}
     local hooks = _hooks(faction)
+    local rest = 1
     if hooks then
-        for _, r in ipairs(hooks) do out[r.id] = 1 / #hooks end
-        return out, 0, true, by_tier
+        local hc = math.max(0, math.min(1, RUMORS.HOOK_CHANCE))
+        for _, r in ipairs(hooks) do out[r.id] = hc / #hooks end
+        rest = 1 - hc
+        if rest <= 0 then return out, 0, true, by_tier end
     end
     local fresh = _tiers(faction)
     local w, total = _weights(fresh)
-    if total <= 0 then return out, 0, false, by_tier end
+    if total <= 0 then return out, 0, hooks ~= nil, by_tier end
     local pool = 0
     for t, wt in pairs(w) do
-        local p = wt / total
+        local p = wt / total * rest
         by_tier[t] = p
         local list = fresh[t] or {}
         local n = #list + (t == 0 and #RUMORS.pool or 0)
         for _, r in ipairs(list) do out[r.id] = p / n end
         if t == 0 then pool = p * #RUMORS.pool / n end
     end
-    return out, pool, false, by_tier
+    return out, pool, hooks ~= nil, by_tier
 end
 
 local function _pct(p)
@@ -492,7 +499,8 @@ function RUMORS.statusText()
 
     local W = RUMORS.TIER_WEIGHTS
     local lines = {"RUMORS: what an \"any news?\" can turn up now (stations and freighters).",
-        "Hooks (priority 5+) are told on every ask, top priority first. Otherwise, once the ship's "
+        string.format("Hooks (priority 5+, a story arc's way in) are told on %d%% of asks, top priority first, "
+            .. "cooldown or not. Otherwise, once the ship's ", math.floor(RUMORS.HOOK_CHANCE * 100 + 0.5))
         .. RUMORS.COOLDOWN_SECONDS .. " s cooldown is up, a tier is drawn by its weight among those with something "
         .. "to tell there (4: " .. W[4] .. ", 3: " .. W[3] .. ", 2: " .. W[2] .. ", 1: " .. W[1] .. ", background 0: "
         .. W[0] .. "), then a rumor in it, unheard ones first. Chances are per ask."}
@@ -526,7 +534,8 @@ function RUMORS.statusText()
             end)
             if odds:find("^0%% per ask") then
                 odds = pri > RUMORS.SEED_MAX_PRIORITY and "0%: a higher-priority hook is told instead"
-                    or "0%: hooks are told instead, or heard and waiting for the rest"
+                    or (RUMORS.HOOK_CHANCE >= 1 and "0%: hooks are told instead, or heard and waiting for the rest")
+                    or "0%: heard and waiting for the rest"
             end
             lines[#lines + 1] = string.format("  [%s] %s. %s%s", r.category or "-", where, odds,
                 #tags > 0 and (" (" .. table.concat(tags, ", ") .. ")") or "")

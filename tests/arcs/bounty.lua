@@ -1,8 +1,8 @@
 -- The Bounty: the gate (Rezkov over + 1,000 cr of upgrades), the seed rumors (the notice's sets the
 -- objective), Thresh's two pages at Dustmote Salvage, Long Odds and its two escorts in the Deep
 -- Shroud (Fugitive, hidden until found within 8U), the run, the disable rule (impulse and rear shield
--- both down), boarding, Ashby's offer, both drops (Dustmote: 3,000 cr and Independent +100; Saint
--- Brennan's: 4,500 cr and Independent -150), the Magpie lost with him aboard, every GM state and
+-- both down), boarding, Ashby's offer, both drops (Dustmote: 2,000 cr and Independent +100; Saint
+-- Brennan's: 3,000 cr and Independent -150), the Magpie lost with him aboard, every GM state and
 -- "-> Inactive".
 -- Not covered: a real fight (hull and system health are set), probes and the nebula's sensor
 -- blackout, a real dock (forced), the flight.
@@ -154,7 +154,7 @@ T.step("credits before", function() c0, ind0 = T.credits(), T.rep("Independent")
 T.talk("Dustmote Salvage", {"Hand Ashby to the guild"})
 T.step("the bounty", function()
     T.check("bounty: Thresh pays", T.msg():find("Alive, as ordered.", 1, true) ~= nil, T.msg())
-    T.eq("bounty: +3,000", T.credits() - c0, 3000)
+    T.eq("bounty: +2,000", T.credits() - c0, 2000)
     T.eq("bounty: Independent +100", T.rep("Independent") - ind0, 100)
     T.eq("bounty: outcome", T.flag("bounty_arc_done"), "bounty")
     T.eq("bounty: done", T.status(), "done")
@@ -173,7 +173,7 @@ T.step("credits before", function() c0, ind0 = T.credits(), T.rep("Independent")
 T.talk("Saint Brennan's Mission", {"Let Ashby off here"})
 T.step("released", function()
     T.check("released: the order takes him in", T.msg():find("Two sisters of the order", 1, true) ~= nil, T.msg())
-    T.eq("released: +4,500", T.credits() - c0, 4500)
+    T.eq("released: +3,000", T.credits() - c0, 3000)
     T.eq("released: Independent -150", T.rep("Independent") - ind0, -150)
     T.eq("released: outcome", T.flag("bounty_arc_done"), "released")
 end)

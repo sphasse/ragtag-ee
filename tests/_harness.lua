@@ -27,12 +27,16 @@
 --   * Movement is teleporting. The player ship is made indestructible and ambient patrols are
 --     switched off, so a test never fails because something shot the ship. A test of the
 --     patrols themselves keeps them: T.suite("world", {proximity = true}).
+--   * Hook rumors (a story arc's way in) are told on every ask (RUMORS.HOOK_CHANCE = 1), so an arc's
+--     hook is heard the first time a test asks; in play it is 30% (tests/world/rumors.lua tests that).
 --
 -- Results go to the log as "[ARCTEST] PASS|FAIL <name>"; "[ARCTEST] DONE" ends the run. Errors the
 -- mission engine catches and logs ("[MISSIONS] ... error", non-linear transition warnings) count
 -- as failures.
 
 T = {}
+
+if RUMORS then RUMORS.HOOK_CHANCE = 1 end   -- hooks on every ask in the tests (see the top)
 
 local _queue, _qi = {}, 1
 local _started, _finished = false, false

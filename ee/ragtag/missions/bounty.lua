@@ -38,8 +38,8 @@ M.LONG_SHIELDS  = 150
 M.HACKED_AT     = 0.90   -- Long Odds disabled: impulse and rear shield each this hacked...
 M.HEALTH_AT     = 0.10   -- ...or under this health, both at once
 M.ESCORT_GIVEUP = 20 * U -- escorts gone this far from the Magpie after the capture are removed
-M.PAY_BOUNTY    = 3000
-M.PAY_RELEASE   = 4500
+M.PAY_BOUNTY    = 2000   -- was 3,000 (the user, 2026-12-14)
+M.PAY_RELEASE   = 3000   -- 1.5 times the bounty, as before (was 4,500)
 M.REP_BOUNTY    = 100
 M.REP_RELEASE   = -150
 

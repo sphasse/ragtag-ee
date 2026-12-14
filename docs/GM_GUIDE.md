@@ -158,7 +158,8 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 
 - **Rumors...**: **Rumors: ON/OFF**; **Rumor status** pops up every rumor an "any news?" can turn up now,
   by priority: its category, where it is told (any station, or one faction's stations), and its chance per
-  ask (hooks, priority 5+, are told on every ask and crowd out everything below them; below that a tier is
+  ask (hooks, priority 5+, a story arc's way in, are told on 30% of asks, so an arc can take a few visits
+  to turn up and the crew has the open Drift meanwhile; on the other asks, below that a tier is
   drawn by its weight among those with something to tell at that port, then a rumor in it: leads 4 weigh 21,
   news 3 13 (each aftermath line told once, then gone), seeds 2 8, flavor 1 2 (the Pit) and the background pool 0 8, so how many rumors a tier holds does not
   change its odds; they share a 5-minute cooldown per ship). Each tier's line shows its chance per ask. The
