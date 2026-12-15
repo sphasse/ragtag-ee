@@ -171,11 +171,12 @@ local function _firstPlayer()
     end
 end
 
--- Every player ship alive, in a random order, so no ship is always the one a patrol picks.
+-- Every player ship alive, in a random order, so no ship is always the one a patrol picks. A launch riding its
+-- carrier's clamp (core/shuttle.lua) is part of the carrier: never picked on its own.
 local function _livePlayers()
     local out = {}
     for _, p in ipairs(RT.players) do
-        if RT.valid(p) then out[#out + 1] = p end
+        if RT.valid(p) and not RT.SHUTTLE.isAboard(p) then out[#out + 1] = p end
     end
     for i = #out, 2, -1 do
         local j = math.random(i)
@@ -183,6 +184,8 @@ local function _livePlayers()
     end
     return out
 end
+
+PROX.livePlayers = _livePlayers   -- (tests: who a patrol may pick)
 
 local function _inRegion(ship, region)
     if not region or not RT.valid(ship) then return false end
@@ -307,7 +310,7 @@ local function _retarget(st, group)
     if not gx or not region then return end
     local best, best_d
     for _, p in ipairs(RT.players) do
-        if p ~= t and _inRegion(p, region) then
+        if p ~= t and _inRegion(p, region) and not RT.SHUTTLE.isAboard(p) then
             local px, py = p:getPosition()
             local d = (px - gx) ^ 2 + (py - gy) ^ 2
             if not best_d or d < best_d then best, best_d = p, d end

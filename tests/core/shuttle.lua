@@ -1,0 +1,162 @@
+-- The launch (RT.SHUTTLE, ee/ragtag/core/shuttle.lua; the "shuttle_bay" upgrade): sold at Port Vesper's shipwright
+-- (and only there), bought through its menu; built once the ship is in open space, backing into the clamp; its
+-- loadout (one forward laser, one forward tube, three HVLI and nothing else; no warp); the clamp (only a launch fits;
+-- it rides along); the books (the carrier's credits, standing and upgrades; none of the carrier's upgrades fitted;
+-- the shipwright won't sell to it); flown out and back (reloads its HVLI docked); patrols don't pick it while it is
+-- aboard; lost (no credits charged, not rebuilt this session; rebuilt at the next); the bay taken off (the launch
+-- and clamp go).
+--
+-- Not covered: flying it from a real Helm or Single Pilot screen, the launch and dock buttons' look.
+
+T.suite("core")
+
+local S = RT.SHUTTLE
+local launch, c0
+
+local function dist(a, b)
+    local ax, ay = a:getPosition()
+    local bx, by = b:getPosition()
+    return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
+end
+
+-- ── On sale ──────────────────────────────────────────────────────────────────
+T.step("on sale at Port Vesper only", function()
+    local u = RT.upgradeById("shuttle_bay")
+    T.check("catalogue: there", u ~= nil)
+    T.eq("catalogue: the hangar line", u.line, "hangar")
+    for cs, info in pairs(RT.stations) do
+        T.eq("sold at " .. cs .. ": only Port Vesper", RT.stocks(info, "shuttle_bay"), cs == "Port Vesper")
+    end
+    T.check("no launch yet", S.of(T.P()) == nil)
+    RT.setCredits(2000)
+end)
+T.dock("Port Vesper")
+T.talk("Port Vesper", {"Shipwright: browse upgrades", "Buy Shuttle bay and launch"})
+T.step("bought", function()
+    T.check("bought: installed", RT.hasUpgrade("shuttle_bay"))
+    T.eq("bought: paid", RT.credits(), 800)
+    T.check("bought: the clamp", T.P().components.docking_bay ~= nil)
+end)
+T.wait(1)
+T.step("docked at the station: not built yet", function()
+    T.check("waits for open space", S.of(T.P()) == nil)
+end)
+T.closeComms()
+T.step("out into open space", function()
+    T.undock()
+    T.moveTo(-60000, -60000)
+end)
+T.waitFor("the launch is built", function() return S.of(T.P()) ~= nil end, 3)
+T.step("the launch", function()
+    launch = S.of(T.P())
+    T.eq("name", launch:getCallSign(), T.P():getCallSign() .. "'s Launch")
+    T.check("a craft of the Magpie", RT.isCraft(launch) and RT.carrierOf(launch) == T.P())
+    T.eq("the hull", launch:getTypeName(), "Player Fighter")
+    T.eq("one beam: forward", launch:getBeamWeaponDirection(0), 0)
+    T.check("one beam: in range", launch:getBeamWeaponRange(0) > 0)
+    T.eq("no second beam", launch:getBeamWeaponRange(1), 0)
+    T.eq("one tube", launch:getWeaponTubeCount(), 1)
+    T.check("can dock", launch.components.docking_port ~= nil)
+    T.eq("three HVLI", launch:getWeaponStorageMax("HVLI"), 3)
+    T.eq("loaded", launch:getWeaponStorage("HVLI"), 3)
+    for _, w in ipairs({"Homing", "Nuke", "Mine", "EMP"}) do T.eq("no " .. w, launch:getWeaponStorageMax(w), 0) end
+    T.check("no warp", not launch:hasWarpDrive())
+    launch:setCanBeDestroyed(false)
+end)
+T.waitFor("backs into the clamp", function() return S.isAboard(launch) end, 20)
+T.step("aboard", function()
+    T.check("aboard: close by", dist(launch, T.P()) < 600, string.format("%.0f", dist(launch, T.P())))
+    T.check("aboard: in the ship list (its own screens)", RT.playerShip(launch) ~= nil)
+    -- The books are the Magpie's.
+    T.eq("books: the same credits", RT.credits(launch), RT.credits())
+    local before = RT.credits()
+    RT.addCredits(50, "test", launch)
+    T.eq("books: paid to the launch, the Magpie has it", RT.credits(), before + 50)
+    T.check("books: the Magpie's upgrades", RT.hasUpgrade("shuttle_bay", launch))
+    T.eq("books: no record of its own", RT.shipRecord(launch), RT.campaign)
+    -- Patrols don't pick it while it rides the clamp.
+    local picks = PROX.livePlayers()
+    local found = false
+    for _, p in ipairs(picks) do if p == launch then found = true end end
+    T.check("patrols: not a target aboard", not found)
+    -- It rides along.
+    local x, y = T.P():getPosition()
+    T.P():setPosition(x + 30000, y)
+end)
+T.wait(1)
+T.step("rides along", function()
+    T.check("rides along: still aboard", S.isAboard(launch))
+    T.check("rides along: still beside her", dist(launch, T.P()) < 600, string.format("%.0f", dist(launch, T.P())))
+    -- Its carrier's upgrades are never fitted to it.
+    c0 = launch:getHullMax()
+    RT.grantUpgrade("hull_plating")
+end)
+T.wait(1)
+T.step("never fitted with the Magpie's upgrades", function()
+    T.eq("hull: the launch's own", launch:getHullMax(), c0)
+    -- A grant aimed at the launch goes to the Magpie.
+    RT.grantUpgrade("combat_thrusters", nil, launch)
+    T.check("grant to the launch: the Magpie's", RT.hasUpgrade("combat_thrusters"))
+    -- Launch: out and away.
+    launch:commandUndock()
+end)
+T.wait(2)
+T.step("out", function()
+    T.check("out: not aboard", not S.isAboard(launch))
+    local found = false
+    for _, p in ipairs(PROX.livePlayers()) do if p == launch then found = true end end
+    T.check("patrols: out, it can be a target", found)
+    launch:setWeaponStorage("HVLI", 1)   -- fired two
+    -- Back alongside, and dock.
+    local x, y = T.P():getPosition()
+    launch:setPosition(x, y + 500)
+    launch:commandDock(T.P())
+end)
+T.waitFor("docked again", function() return S.isAboard(launch) end, 25)
+T.waitFor("reloaded docked", function() return launch:getWeaponStorage("HVLI") == 3 end, 30)
+
+-- ── The shipwright won't sell to it ──────────────────────────────────────────
+T.step("the launch at a shipwright", function()
+    launch:commandUndock()
+end)
+T.wait(1)
+T.actAs(function() return launch end)
+T.dock("Port Vesper")
+T.talk("Port Vesper", {"Shipwright: browse upgrades"})
+T.step("refused", function()
+    T.check("the yard fits the ship, not the launch", T.msg():find("We fit the ship, not its launch", 1, true) ~= nil, T.msg())
+end)
+T.closeComms()
+T.undock()
+T.actAs(nil)
+
+-- ── Lost ─────────────────────────────────────────────────────────────────────
+T.step("lost", function()
+    c0 = RT.credits()
+    launch:setCanBeDestroyed(true)
+    launch:destroy()
+end)
+T.wait(2)
+T.step("lost: nothing charged, not rebuilt now", function()
+    T.eq("lost: no credits charged", RT.credits(), c0)
+    T.check("lost: no launch", S.of(T.P()) == nil)
+    RT.applyUpgrade(T.P(), "shuttle_bay")   -- as a revoke's refit would: still not this session
+end)
+T.wait(1)
+T.step("not this session", function()
+    T.check("still no launch this session", S.of(T.P()) == nil)
+    S._built[T.P()] = nil                  -- the next session
+    RT.applyUpgrade(T.P(), "shuttle_bay")
+end)
+T.waitFor("the next session: a new launch", function() return S.of(T.P()) ~= nil end, 3)
+T.step("the bay taken off", function()
+    launch = S.of(T.P())
+    RT.revokeUpgrade("shuttle_bay")
+end)
+T.wait(1)
+T.step("gone with the bay", function()
+    T.check("launch gone", not RT.valid(launch))
+    T.check("clamp gone", T.P().components.docking_bay == nil)
+    RT.revokeUpgrade("hull_plating")
+    RT.revokeUpgrade("combat_thrusters")
+end)

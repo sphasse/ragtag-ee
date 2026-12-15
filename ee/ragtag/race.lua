@@ -65,7 +65,8 @@ end
 function RACE.standings()
     local out = {}
     for _, p in ipairs(RT.players or {}) do
-        if RT.valid(p) then out[#out + 1] = {ship = p, name = p:getCallSign(), score = RACE.score(p)} end
+        -- A launch keeps its carrier's books (core/shuttle.lua): not a crew on the board.
+        if RT.valid(p) and not RT.isCraft(p) then out[#out + 1] = {ship = p, name = p:getCallSign(), score = RACE.score(p)} end
     end
     table.sort(out, function(a, b)
         if a.score ~= b.score then return a.score > b.score end

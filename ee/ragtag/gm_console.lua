@@ -591,6 +591,7 @@ GMCONSOLE.UPGRADE_GROUPS = {
     {label = "Repair",    ids = {"repair_crew", "repair_crew_2", "repair_crew_3"}},
     {label = "Sensors",   ids = {"sensor_suite", "sensor_suite_2", "sensor_suite_3", "resonance_coupler"}},
     {label = "Probes",    ids = {"fast_probes", "ludicrous_probes"}},
+    {label = "Shuttle",   ids = {"shuttle_bay"}},
 }
 
 -- "Ship Upgrades...": pick a player ship, then grant or revoke its upgrades and see its status sheet.
@@ -712,6 +713,17 @@ function GMCONSOLE.addUpgradesButton(back)
             if RT.hasUpgrade(id, p) then spd = RT.upgradeById(id).probe_speed; break end
         end
         add(string.format("  speed: %d wu/s (%d U/min)", spd, spd * 60 / 1000))
+
+        sec("SHUTTLE")
+        add(uline("shuttle_bay"))
+        local launch = RT.SHUTTLE.of(p)
+        if launch then
+            add(string.format("  %s: %s, hull %.0f/%.0f, HVLI %d/%d", launch:getCallSign(),
+                RT.SHUTTLE.isAboard(launch) and "aboard" or "out", launch:getHull(), launch:getHullMax(),
+                launch:getWeaponStorage("HVLI"), launch:getWeaponStorageMax("HVLI")))
+        elseif RT.hasUpgrade("shuttle_bay", p) then
+            add("  the launch is lost: a new one next session")
+        end
 
         return table.concat(L, "\n")
     end

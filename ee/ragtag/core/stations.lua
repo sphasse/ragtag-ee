@@ -127,6 +127,10 @@ function RT.shipwrightQuip()
 end
 
 function RT.shipwrightMenu(source, target)
+    if RT.isCraft and RT.isCraft(source) then   -- a launch (core/shuttle.lua): the yard works on its carrier
+        setCommsMessage('"We fit the ship, not its launch. Bring her in and we\'ll talk."')
+        return
+    end
     local info = RT.stations[target:getCallSign()] or {shop = true}
     local lines = {"Shipwright. Balance: " .. RT.credits(source) .. " credits.\n"}
     local any = false

@@ -547,6 +547,9 @@ end
 -- The record of a player ship (default, and for anything that is not a player ship: the primary
 -- ship). nil when there is no campaign or no such ship yet.
 function RT.shipRecord(ship)
+    -- A launch (core/shuttle.lua) is its carrier's craft: it keeps the carrier's books.
+    local carrier = RT.carrierOf and RT.carrierOf(ship)
+    if carrier then return RT.shipRecord(carrier) end
     local c = RT.campaign
     local p = RT.playerShip(ship) or RT.player
     if c == nil or p == nil then return nil end
@@ -739,6 +742,7 @@ function RT.chargeLoss(ship)
     local st = RT.shipState(ship)
     if st == nil or st.loss_charged or not st.was_alive or RT.valid(st.ship) then return end
     st.loss_charged = true
+    if RT.isCraft and RT.isCraft(st.ship) then return end   -- a launch lost costs nothing (rebuilt next session)
     local rec = RT.shipRecord(st.ship)
     if rec == nil then return end
     local name = (rec == RT.campaign and rec.ship_name) or rec.name or "a player ship"
@@ -757,6 +761,7 @@ function RT.outfit(ship)
     local st = RT.shipState(ship)
     if st == nil or st.outfitted then return end
     st.outfitted = true
+    if RT.isCraft and RT.isCraft(st.ship) then return end   -- a launch flies as built (its record is the carrier's)
     RT.applyUpgrades(st.ship, RT.upgrades(ship))
     local rec = RT.shipRecord(st.ship)
     if rec and rec.loss_note and RT.valid(st.ship) then
@@ -914,6 +919,7 @@ function RT.update(delta)
 
     RT.updateCredits()
     if RT.PRESETS then RT.PRESETS.update() end   -- Engineering's preset buttons on every ship
+    if RT.SHUTTLE then RT.SHUTTLE.update() end   -- launches whose bay is gone
 
     local now = getScenarioTime()
     if RT.anyPlayerAlive() then
@@ -951,6 +957,7 @@ require("ragtag/core/transponder.lua")  -- the fake transponder code: sold at th
 require("ragtag/core/gm_tools.lua")     -- RT.addCampaignGMFunctions, campaign backup / restore
 require("ragtag/core/names.lua")        -- RT.pickName: ship names dealt from a shuffled deck, no quick repeats
 require("ragtag/core/presets.lua")      -- RT.PRESETS: Engineering's Save / Restore A, B, C (power and coolant)
+require("ragtag/core/shuttle.lua")      -- RT.SHUTTLE: a ship's launch (the shuttle bay upgrade): a craft, not a crew
 
 -- Helpers that extend RT. Loaded last: they only use RT at call time.
 require("ragtag/stats.lua")

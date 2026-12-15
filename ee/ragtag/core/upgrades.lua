@@ -18,6 +18,7 @@ RT.UPGRADE_LINES = {
     {id = "missiles", name = "missile rack"}, {id = "tubes", name = "torpedo tube"},
     {id = "engines", name = "engine"}, {id = "thrusters", name = "thruster"}, {id = "reactor", name = "reactor"},
     {id = "repair", name = "repair crew"}, {id = "sensors", name = "sensor"}, {id = "probes", name = "probe"},
+    {id = "hangar", name = "shuttle bay"},
 }
 
 RT.PROBE_SPEED_STOCK = 1000   -- EE's stock scan probe speed, world units/s (60 U a minute)
@@ -141,6 +142,12 @@ RT.UPGRADES = {
     {id = "sensor_suite_3", line = "sensors", name = "Survey-grade sensor mast", gm_name = "Sensors 3", cost = 2000, requires = "sensor_suite_2",
      desc = "Long-range radar 40u -> 45u. Built for mapping the Drift; you'll use it to see trouble first.",
      apply = function(p) p:setLongRangeRadarRange(45000) end},
+    -- The launch (core/shuttle.lua): a clamp on the hull and a small craft to go in it, flown from its own screens.
+    {id = "shuttle_bay", line = "hangar", name = "Shuttle bay and launch", gm_name = "Shuttle", cost = 1200,
+     desc = "A docking clamp on the hull and a small launch to ride it: one forward laser, one forward tube with "
+         .. "three HVLI. No warp: it rides the clamp between systems, and docked it recharges, repairs and reloads "
+         .. "from the ship. Flown from its own Helm or Single Pilot screen.",
+     apply = function(p) RT.SHUTTLE.fitBay(p); RT.SHUTTLE.want(p) end},
     {id = "fast_probes", line = "probes", name = "Overcharged probe capacitors", gm_name = "Fast probes", cost = 200,
      -- EE's stock probe speed is 1000 world units/s (60 U a minute). The Light Freighter's warp is
      -- 500 a level (warp 4: 2000): level 1 keeps pace with the ship at full warp, level 2 out-paces it.
@@ -319,6 +326,7 @@ end
 
 -- Record an upgrade on a ship and apply it. No charge, no log line. Saves.
 function RT.installUpgrade(id, ship)
+    ship = RT.carrierOf and RT.carrierOf(ship) or ship   -- a launch's upgrades are its carrier's (core/shuttle.lua)
     local rec = RT.shipRecord(ship)
     local p = RT.playerShip(ship) or RT.player
     local u = RT.upgradeById(id)
@@ -340,6 +348,7 @@ end
 
 -- Grant an upgrade for free (story reward, GM). Saves.
 function RT.grantUpgrade(id, reason, ship)
+    ship = RT.carrierOf and RT.carrierOf(ship) or ship
     local p = RT.playerShip(ship) or RT.player
     if not RT.installUpgrade(id, p) then return false end
     if RT.valid(p) then
@@ -402,6 +411,7 @@ end
 
 -- Returns the ids removed (`id` and whatever needed it), or false when the ship does not have it.
 function RT.revokeUpgrade(id, ship)
+    ship = RT.carrierOf and RT.carrierOf(ship) or ship
     local rec = RT.shipRecord(ship)
     local p = RT.playerShip(ship) or RT.player
     if rec == nil or not RT.hasUpgrade(id, p) then return false end

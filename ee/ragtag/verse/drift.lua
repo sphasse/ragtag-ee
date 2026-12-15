@@ -75,7 +75,7 @@ VERSE.extend({
 
         -- The Border (Independent)
         {cs = "Port Vesper", tmpl = "Large Station", fac = "Independent", x = 0, y = 0,
-         shop = {"hull", "missiles", "repair", "engines", "beams"},
+         shop = {"hull", "missiles", "repair", "engines", "beams", "hangar"},
          flavor = "Port Vesper traffic control. Mind the dock clamps, they bite.",
          desc = "A crowded independent trading post built around an old ore refinery.",
          lore = "Home port. When the ore ran out, the miners who built Vesper refused to leave, and their refinery grew into the busiest independent port in the Drift. It is neutral ground by long and stubborn tradition: Concord patrols, Rim traders and the occasional crew with a Corsair past all dock here, and the Dockmaster keeps the peace by knowing everyone's business better than they do.\n\nYour ship is berthed here, your name is on the dock roster, and the board in the concourse has kept freighter crews like yours flying since the war. Mind the dock clamps. They bite."},
