@@ -1252,14 +1252,12 @@ have one of my own. Bring yours." / "Bring them, all of them.").
 - She fits **her resonance coupler**: a gift upgrade (`gift = true`: never sold, in the GM's Ship Upgrades, kept), which
   gives Engineering the hub buttons below.
 
-**The hub.** A ring about 1U across with twelve sockets, each marked like a glyph (strokes and dots: **layer 1 of the
-puzzle**, each glyph is also a numeral 1-12 and fits only the socket with its number). Science's full scan describes
-the sockets (also in the hub's database entry). Before the breakthrough it is **dormant**: no coupler, no buttons, "the
+**The hub.** A ring about 1U across with twelve sockets, each shaped to one fragment (a plain fit; the puzzle is the
+phrase, below). Science's full scan describes the sockets (also in the hub's database entry). Before the breakthrough it is **dormant**: no coupler, no buttons, "the
 sockets are cold".
 - **Helm** brings the ship within **1.5U** and holds it there.
-- **Relay** hails the hub: "Present a fragment" (the fragments aboard, by their glyph descriptions) -> "Into which
-  socket?" (the empty sockets, by their markings). Wrong socket: "It turns in the socket, but will not seat." (nothing
-  lost). Right socket: "It turns, and catches. The socket is drawing power."
+- **Relay** hails the hub: "Present a fragment" (the fragments aboard) -> it finds its own socket: "It turns, and
+  catches. The socket is drawing power."
 - **Engineering** (the coupler's button, only within 1.5U):
   - **Power the socket** (a fragment presented and caught): a held-lit beam from the ship to the socket (the tow beam's
     `beam_effect` way), about 15 energy a second; after about 20 s of steady power the fragment **locks**, its segment of
@@ -1271,12 +1269,25 @@ sockets are cold".
   - Leaving 1.5U cuts the beam and the drain.
 - Several fragments can be seated in one visit.
 
-**Twelve seated: the gate opens** (a WormHole-like effect at the hub with spectacle), but only with **a much larger
-drain** (the user, 2026-12-14): Engineering's **Open the gate** holds the beam for a long, heavy draw (first guess about
+**The glyph puzzle (decided 2026-12-14).** Each fragment's glyph is two **Cistercian numerals** (medieval monks' numbers:
+one staff, a digit 1-9 as a small stroke at a corner; units top right, tens top left, hundreds bottom right, thousands
+bottom left; an empty corner is zero) inside the gate's broken ring: a short staff, its **place** in the phrase (1-12),
+and a tall staff, its **word**: a place 0-2047 in the **BIP-39 word list**. Ordered by place, the twelve words are a
+**valid BIP-39 seed phrase** made from 128 random bits and its checksum (the user: random words, not a sentence; never
+funded, no address, purely a puzzle). The phrase is chosen once at build time and is the same in every campaign (the
+glyphs are image files, so they cannot change per campaign; the spots and bearings do). The crew: decode the staves
+(the shapes read many ways at first), recognise the word numbers, order by place, and **speak the phrase at the gate**
+(after the twelve are seated, the hub's hail asks for the words one at a time, each step offering a few words from the
+list; wrong resets with no loss). The sockets are a plain shape fit (each socket shaped like its fragment's ring), so
+seating needs no puzzle. Lisk is a hint ladder, never the answer: "these are counts" -> "the corners are places" -> "the
+tall staff is a place in a list". Open: whether the word list is found out of game (a phone search for "BIP-39"), in
+game (Lisk's Lexicon in the database at the breakthrough), or both. A first sample sheet is on the planning page.
+
+**Twelve seated: the gate opens** (a WormHole-like effect at the hub with spectacle), once the phrase is spoken, and
+only with **a much larger drain** (the user, 2026-12-14): Engineering's **Open the gate** holds the beam for a long, heavy draw (first guess about
 1,000 energy over 60 seconds, near a stock ship's whole reserve: full batteries, power to the reactor, Helm holding
 within 1.5U the whole minute; falling out of range or running dry fails it, try again). Flying in ends the session (an
-ending screen) and sets a campaign flag a future scenario reads. Still open: **layer 3**, a phrase the crew must
-"say" to the hub (marks chosen in order, assembled from the translations; a wrong phrase does nothing) before it opens.
+ending screen) and sets a campaign flag a future scenario reads.
 
 **GM:** the arc's usual Mission criteria, states and helpers: show every fragment and anomaly, give or seat a fragment,
 place the late three, Ship -> hub / Ship -> Ostia Highport travel shortcuts, open the gate.
