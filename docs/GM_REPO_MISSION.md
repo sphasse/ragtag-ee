@@ -12,7 +12,7 @@ destroy it**: the Heron's crew is aboard it.
 
 Where it sits in the campaign:
 
-- **The second one-off fight with the Concord** (scenarios/sandbox/plan.md, "The finale", one-off 2: "Customs
+- **The second one-off fight with the Concord** (scenarios/sandbox/plan.md, "The finale": "Customs
   Cutter", chosen and built 2026-12-03). The Collection is all-out; this is a fight with restraint: Relay
   hacking or careful targeting of the engines, not the hull. Running is not an answer: the crew has to
   board the cutter (no jammer needed, the user, 2026-12-03).

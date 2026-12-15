@@ -16,7 +16,7 @@ flowchart TD
         rezkov["Rezkov<br/>(Independent standing 500,<br/>600 cr of upgrades)"]
     end
 
-    subgraph phase2["Phase II: the three threads, any order"]
+    subgraph phase2["The middle arcs: three threads, any order"]
         ledger["The Ledger<br/>(800 cr of upgrades,<br/>then 2 jobs)"]
         boneyard["The Boneyard<br/>(800 cr of upgrades)"]
         corsair["Corsair<br/>(1,000 cr of upgrades)"]
@@ -44,8 +44,8 @@ flowchart TD
     maw["The Maw<br/>(then 3 jobs)"]
 
     subgraph finale["The finale"]
-        broadcast["6a. The Broadcast<br/>(the Maw celebrated)<br/>Rezkov and Kael (or her deputy)"]
-        capital["6b. Road to Ostia<br/>Kael to the capital"]
+        broadcast["The Broadcast<br/>(the Maw celebrated)<br/>Rezkov and Kael (or her deputy)"]
+        capital["Road to Ostia<br/>Kael to the capital"]
     end
 
     subgraph fragments["The Twelve Fragments (standalone, from the first session)"]
@@ -104,8 +104,8 @@ flowchart TD
 | The Holdout | Rezkov finished or declined, 1,500 cr of upgrades; not while The Claim Jumper runs | [GM_HOLDOUT_MISSION.md](GM_HOLDOUT_MISSION.md) |
 | The Collection | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Calder's Reach | [GM_COLLECTION_MISSION.md](GM_COLLECTION_MISSION.md) |
 | Repo | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Halcyon Rest | [GM_REPO_MISSION.md](GM_REPO_MISSION.md) |
-| 6a. The Broadcast | The Maw finished and celebrated at Hob's Landing; Thresh hails once the Magpie is 10U out. Carries the evidence the crew has (the Pale Sun testimony always, the Ledger's accounts and the Boneyard archive if kept) | [GM_BROADCAST_MISSION.md](GM_BROADCAST_MISSION.md) |
-| 6b. Road to Ostia | The Broadcast aired; starts on reporting at the forward base. Three ports on a strong broadcast (all three pieces of evidence), four on a weak one (Lumen too) | [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md) |
+| The Broadcast | The Maw finished and celebrated at Hob's Landing; Thresh hails once the Magpie is 10U out. Carries the evidence the crew has (the Pale Sun testimony always, the Ledger's accounts and the Boneyard archive if kept) | [GM_BROADCAST_MISSION.md](GM_BROADCAST_MISSION.md) |
+| Road to Ostia | The Broadcast aired; starts on reporting at the forward base. Three ports on a strong broadcast (all three pieces of evidence), four on a weak one (Lumen too) | [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md) |
 | The Twelve Fragments | Runs from the first session (fragments found by chance); Professor Lisk's part opens once the Road to Ostia is won, and her breakthrough needs one fragment found | [GM_FRAGMENTS_MISSION.md](GM_FRAGMENTS_MISSION.md) |
 
 Notes:

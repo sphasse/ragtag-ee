@@ -1,6 +1,6 @@
 # Road to Ostia — GM guide
 
-The finale's last part (6b) in The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
+The finale's second and last part, after [The Broadcast](GM_BROADCAST_MISSION.md), in The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
 players. Module: `ee/ragtag/missions/ostia.lua`. Back to the [GM guide](GM_GUIDE.md).
 
 ## Premise

@@ -2,8 +2,8 @@
 
 Covers what the headless tests (`tools/game_tests.py`) cannot play: real fights and hacks, several
 clients, and the numbers left for a playtest. Tick items off, and note what felt wrong and *where*
-(grid, phase, which station). Last updated 2026-12-09: Session 5 (the finale and the latest world changes) is
-the new, unplayed work. Sessions 1–4 cover what was built from 2026-11-19 to 2026-11-25; the sections after them
+(grid, phase, which station). Last updated 2026-12-15: Session 6 (the Shroud bounties, the Twelve Fragments, the
+Finch) is the new, unplayed work; Session 5 (the finale) before it. Sessions 1–4 cover what was built from 2026-11-19 to 2026-11-25; the sections after them
 were played in RC1/RC2 and are regression checks if time allows. The List, the Maw, the Collection and Repo were
 played in early December; their GM guides keep their open questions ("Open for playtest" / Design notes).
 
@@ -21,6 +21,7 @@ section, then play the section for real.
 | 3 | The one-off jobs: Cold Chain, The Bounty (and the asteroid ring), The Holdout | 3a–3d |
 | 4 | The sniper beam, the Combat Arena, the Pit, the faction-zone tint and the other world changes | 4a–4d |
 | 5 | The finale (The Broadcast, then the Road to Ostia) and the latest world changes | 5a–5c |
+| 6 | The newest work: the Shroud bounties, the Twelve Fragments, the Finch | N1–N3 |
 | Later | Regression: two ships, the older arcs, every job type | R1–R6 |
 
 Already flown in spot checks: the tow line itself (it played well), the faction-zone tint, Ice Haul before its raiders
@@ -112,7 +113,7 @@ Details: [GM_ICEHAUL_MISSION.md](GM_ICEHAUL_MISSION.md).
       after Rezkov? Do they break off on delivery?
 - [ ] The half-warp limit over a long haul (about 19U): tedious, or a good two-station job?
 - [ ] "Release tow line" leaves the ice where it is
-- [ ] The ice within 4U of Hob's Landing: 2,000 cr, Independent +75. Right pay with the two raiders?
+- [ ] The ice within 4U of Hob's Landing: 1,000 cr, Independent +75. Right pay with the two raiders?
 
 ---
 
@@ -139,8 +140,8 @@ Details: [GM_BOUNTY_MISSION.md](GM_BOUNTY_MISSION.md).
 - [ ] Finding Long Odds in the nebula: probes and Science? Found within 8U: it runs, the escorts attack
 - [ ] Long Odds (Phobos T3, 300 hull, 150 shields) can't be destroyed: impulse and rear shield both down at once
       stops it. Tough enough? Too like the heist? The escorts (Adder MK5s) a real fight?
-- [ ] Ashby's offer (crypto credits, the keys in his head): do they read it? Do they argue? Dustmote for 3,000 and
-      Independent +100, or Saint Brennan's for 4,500 and Independent -150
+- [ ] Ashby's offer (crypto credits, the keys in his head): do they read it? Do they argue? Dustmote for 2,000 and
+      Independent +100, or Saint Brennan's for 3,000 and Independent -150
 
 ## 3c. The Deep Shroud's asteroid ring (during the Bounty)
 
@@ -284,6 +285,45 @@ Details: [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md).
 - [ ] The Bootlegger's Guide to Concord Patrols (Science DB, top level): does the crew find and use it?
 - [ ] Science DB People: every portrait shows; Lore unlocks (the Maw, the Hollow, Ashgrave, the Ledger) arrive
       when the story reveals them, and **Test: unlock all / relock all** (GM, Science Database) work
+
+---
+
+# Session 6: the newest work (built 2026-12-14)
+
+## N1. The Shroud bounties (after The Bounty; each the last over, then 2 board jobs; or GM jump)
+
+Details: [GM_LAMPLIGHTER_MISSION.md](GM_LAMPLIGHTER_MISSION.md), [GM_CLAIMJUMPER_MISSION.md](GM_CLAIMJUMPER_MISSION.md),
+[GM_DUNMORE_MISSION.md](GM_DUNMORE_MISSION.md). GM **Satisfy done jobs** skips the two board jobs.
+- [ ] **The Lamplighter** (Halcyon Rest): ten buoys in the Shroud, one of them Corran's ship. Do Science and Relay
+      enjoy scanning them? Is the 50 cr per tampered buoy worth the detour? Found (a full scan, or within 2U): she
+      runs and drops mines behind her. Too easy, too punishing? Alive 2,000 / dead 1,000 / let go at Dustmote 800
+- [ ] **The Claim Jumper** (Breaker's Claim): the hauler dark among rocks east of the Gauntlet, inside a ring of mines
+      with a gap. Do they find the gap? The tow home past her two partners: hard enough? 2,500 home, or 1,800 from
+      Blackwater's cutter, the Black Ferry (east of the Gauntlet's end)
+- [ ] The Claim Jumper and The Holdout never at once: with one running, the other does not appear
+- [ ] **The Raider Captain** (Saint Brennan's): the Gallows Bird and three gunships in the Shroud's heart. The real
+      fight: can a crew at this point win it? Does Dunmore strike at about a third of his hull, and his wing run?
+      (Tuning: `HULL`, `SHIELDS`, `STRIKE_AT`, `WING` at the top of `dunmore.lua`.) The Mission 3,000, or Blackwater's
+      cutter, the Black Tithe, 3,500
+- [ ] Are the rewards right across the four (2,000 / 2,000 / 2,500 / 3,000)? Do the moral choices land?
+
+## N2. The Twelve Fragments (from the first session; Lisk after the Road to Ostia)
+
+Details: [GM_FRAGMENTS_MISSION.md](GM_FRAGMENTS_MISSION.md). **The glyph images need the client install** on the
+bridge PCs (the release 7 client zip); without it Science shows the text and no picture.
+- [ ] Does a crew notice the faint ring and pull of an anomaly in passing? Do they scan "Unknown salvage" fully?
+- [ ] The glyphs on the Science screen: readable at that size? Do crews start decoding the Cistercian numerals?
+- [ ] The bearings: does anyone draw lines on Relay's map before Lisk (We Read It First)?
+- [ ] Lisk at Ostia Highport, the breakthrough, the coupler: Relay presents, Engineering powers the socket for 20 s
+      within 1.5U of the hub. Does the hand-off between stations work? The guide beam and its wedge: useful?
+- [ ] The phrase at the gate, and the minute of heavy power to open it. Lisk's hints: too much, too little?
+
+## N3. The Finch (Port Vesper's shipwright, 1,200 cr)
+
+- [ ] Bought docked at Vesper, the Finch appears once the Magpie is in open space and backs into the clamp
+- [ ] Someone picks the Finch on the ship list and flies it (Helm or Single Pilot): launch, the laser, three HVLI,
+      warp 1. Dock back beside the Magpie: does it reload and repair?
+- [ ] Useful? For scouting anomalies, salvage, a second gun? Is 1,200 cr right?
 
 ---
 

@@ -1,6 +1,6 @@
 # The Ledger Arc — GM guide
 
-A Phase II story arc of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
+One of the three middle story arcs (after Rezkov) of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
 players. Module: `ee/ragtag/missions/ledger.lua` (the carry and the audit stop: `missions/ledger/audit.lua`). Back to
 the [GM guide](GM_GUIDE.md).
 
@@ -13,7 +13,7 @@ fragments and went dark inside Concord space. Rezkov wants the crew to bring it 
 
 Where it sits in the campaign:
 
-- **It is the evidence thread.** Of the three Phase II arcs, the Ledger proves the cover-up on paper.
+- **It is the evidence thread.** Of the three middle arcs, the Ledger proves the cover-up on paper.
   The Containment Ledger names the people who signed for it: Deputy Treasury Secretary **Aurelian
   Voss**, Rear Admiral **Corin Hale** (Fleet Logistics), Director **Mireille Tan** (Applied Research
   Division) and the Council's Standing Committee on Security.

@@ -75,8 +75,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     (`ARC.meetingShip`), not a dock at Blackwater (hostile unless the Corsair arc befriended it).
     Core never depends on this folder; shared arc code goes in `_helpers.lua`, not `core.lua`. Story content (factions,
     upgrades, people, lore, news) is registered from here into the lower layers, which hold none of their own.
-    The finale: `broadcast.lua` (6a, three relays; the Concord Republic faction, `missions/_factions.lua`; patrols
-    kept off the relays with `PROX.noSpawnZone`) and `ostia.lua` (6b, Road to Ostia: the ports taken one at a time;
+    The finale: `broadcast.lua` (The Broadcast, three relays; the Concord Republic faction, `missions/_factions.lua`;
+    patrols kept off the relays with `PROX.noSpawnZone`) and `ostia.lua` (Road to Ostia: the ports taken one at a time;
     hackable gun emplacements, `PLATFORMS.spawn{body = "ship", hack_secs}`; free missiles at taken ports,
     `RT.setMissilePrice`; the gifts, `heavy_bow` (Arbiter) and `military_fuel` (Galen, until the end), upgrades with
     `gift = true` (`missions/ostia/gifts.lua`): never sold, not in the Science DB's Ship Upgrades, in the GM's Ship Upgrades menu; a Concord

@@ -1,6 +1,6 @@
 # The Corsair Arc — GM guide
 
-A Phase II story arc of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
+One of the three middle story arcs (after Rezkov) of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
 players. Module: `ee/ragtag/missions/corsair.lua` (the battle: `ee/ragtag/world/shared/battle.lua`). Back to the
 [GM guide](GM_GUIDE.md). Linear: defend Blackwater, or don't.
 

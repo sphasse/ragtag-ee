@@ -16,8 +16,8 @@
 --           broadcast and wait for broadcast initiation"; the third uploaded initiates instead. Patrols
 --           spawn at their normal rate, but not within NO_SPAWN_U of a relay not yet uploaded.
 --   done    the broadcast is on the air: Rezkov's station, Kael's ship and a Republic escort move to a
---           forward base near Port Vesper. Reporting there is the final mission's hook (6b, not built:
---           a placeholder line for now).
+--           forward base near Port Vesper. Reporting there is the final mission's hook (Road to Ostia,
+--           ostia.lua, which takes over from here).
 
 local M = {}
 M.id             = "broadcast"
@@ -498,7 +498,7 @@ _stationComms = function(src, tgt)
             RT.flag("broadcast_reported", true)
             RT.clearObjective("broadcast")
         end
-        -- The final mission (6b, Kael to the capital) begins here when it is built.
+        -- The final mission, Road to Ostia (ostia.lua), takes it from here: its own hook at the forward base.
         setCommsMessage('Rezkov, at the forward base: "It\'s on every channel in the Concord. Now we see who listens. '
             .. _she() .. ' needs a little time to count her friends. When she has, you\'ll be the first to know."')
         return

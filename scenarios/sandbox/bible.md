@@ -13,7 +13,9 @@ Space-western sandbox. Wry humour, real stakes, never grimdark. The crew are ind
 - **The Hob Works**: Dr. Quill and Anton Marchetti design a cure for the Hollow, Lullaby; the crew robs a Treasury convoy to pay for it.
 - **The Maw**: the crew tows Lullaby into the Maw and wakes the Pale Sun colonists the Hollow were.
 - **The finale**: **The Broadcast** (air the evidence over three Concord relays with Rezkov and Commander Kael, or her deputy Haddad if Kael died; part of the Concord becomes the Concord Republic), then **Road to Ostia** (take the Concord's ports one by one; Marshal Vane goes down with his ship). Play goes on afterwards.
-- **Side arcs** (one-off jobs): Cold Chain (Tamsin's fever cure), the Bounty (Pell Ashby), the Holdout (Breaker's Claim), the Collection (Calder's Reach), Repo (the Grey Heron), Ice Haul (water for Hob's Landing), the List (Hollow registries for Marit Sauvola).
+- **Side arcs** (one-off jobs): Cold Chain (Tamsin's fever cure), the Holdout (Breaker's Claim), the Collection (Calder's Reach), Repo (the Grey Heron), Ice Haul (water for Hob's Landing), the List (Hollow registries for Marit Sauvola).
+- **The Shroud bounties**, a chain, each after the last: the Bounty (Pell Ashby, Dustmote), the Lamplighter (Ilse Corran, the buoy wrecker, Halcyon Rest), the Claim Jumper (Juno Marsh and the Honest Day, Breaker's Claim; never alongside the Holdout), the Raider Captain (Cass Dunmore of the Shroud Raiders, Saint Brennan's).
+- **The Twelve Fragments**, standalone and long-running: fragments of an unnamed alien machine in faint gravitational anomalies, found by chance; after the Road to Ostia, Professor Lisk's breakthrough, the hub off Vesper, the glyphs' phrase, and a gate that ends the session (what lies beyond is another scenario).
 
 ### Recurring cast
 - Port Vesper Dockmaster: neutral, professional, knows everyone's business
@@ -25,6 +27,9 @@ Space-western sandbox. Wry humour, real stakes, never grimdark. The crew are ind
 - Dr. Nell Varga (Tamsin Hollow), Ines Calloway (Breaker's Claim), Bram Ostrander (Calder's Reach): Border people who need help
 - Marit Sauvola (Lastchance Outpost): looking for her parents' ship, the Kittiwake
 - Sione Taufa: the pit boss at the Pit
+- Sister Aud (Saint Brennan's Mission): small, grey and very calm; issued the order's first warrant
+- Cass Dunmore: captain of the Shroud Raiders, aboard the Gallows Bird
+- Professor Teodora Lisk (Academy of Ostia, Ostia Highport): brisk, kind, impatient; twenty years waiting on the fragments
 - Marshal Vane: the Concord's hard-liner, the villain of the finale
 - Concord patrols: by-the-book, can be reasoned with if you're respectful
 

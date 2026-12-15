@@ -11,9 +11,9 @@ Concord ship and two lighter ones, alone.
 
 Where it sits in the campaign:
 
-- **A one-off fight with the Concord** (scenarios/sandbox/plan.md, "The finale", one-off 1: the user's
+- **A one-off fight with the Concord** (scenarios/sandbox/plan.md, "The finale": the user's
   design, 2026-12-03). Until now the crew mostly runs from the Concord, or fights beside allies. This is
-  practice for the long, hard fight at the capital (6b): **running is not an answer**.
+  practice for the long, hard fight at the capital (Road to Ostia): **running is not an answer**.
 - It can come at any time after Rezkov, before or after the heist.
 - It introduces **Foreman Bram Ostrander** (Science DB profile), a Border contact.
 

@@ -11,7 +11,7 @@ to cooperate with a Concord investigator or protect the people who hired them.
 
 Where it sits in the campaign:
 
-- **It is the gate.** Every Phase II arc (Ledger, Boneyard, Corsair) waits until Rezkov is finished or
+- **It is the gate.** Every middle arc (Ledger, Boneyard, Corsair) waits until Rezkov is finished or
   declined. It establishes the crew as serious independent operators.
 - **It plants the Ledger arc.** The "traffic log" hack at Waypoint Galen secretly installs a rogue AI
   in the Concord's accounting systems ("Rogue AI successfully installed…" in the ship log). Months
@@ -54,8 +54,8 @@ meeting: "Head out at bearing 15. You'll hit a nebula cloud."
 
 - **We'll head out** → objective "Find the waypoint".
 - **Not right now** → the offer stays open.
-- **Not interested** → the arc is declined for good (`rezkov_declined = "player_declined"`). Phase II
-  still opens: declining counts as "over".
+- **Not interested** → the arc is declined for good (`rezkov_declined = "player_declined"`). The middle
+  arcs still open: declining counts as "over".
 
 ### M1: the meeting (Meeting)
 
@@ -118,7 +118,7 @@ says to lay low; ends **Data**.
 | Button | Effect |
 |---|---|
 | `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
-| `→ Done: Declined` | As if the crew told Thresh no (`rezkov_declined = "player_declined"`): parked in the hook, no hook rumors, no trigger; Phase II arcs treat it as finished |
+| `→ Done: Declined` | As if the crew told Thresh no (`rezkov_declined = "player_declined"`): parked in the hook, no hook rumors, no trigger; the middle arcs treat it as finished |
 | `→ Rumors` | The hook phase |
 | `→ Meeting` | M1: Rezkov's station is out; Thresh already met |
 | `→ Hacking` | M2: the Galen hack |

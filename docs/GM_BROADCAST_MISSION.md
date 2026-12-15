@@ -1,6 +1,6 @@
 # The Broadcast — GM guide
 
-The finale's first part (6a) in The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
+The finale's first part, before [Road to Ostia](GM_OSTIA_MISSION.md), in The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
 players. Module: `ee/ragtag/missions/broadcast.lua`. Back to the [GM guide](GM_GUIDE.md).
 
 ## Premise
@@ -22,7 +22,7 @@ Where it sits in the campaign:
   Imperials" in the final mission.
 - **It introduces Haddad** (only when Kael is dead): Kael's deputy and the keeper of her files, a People entry
   when the crew meets her.
-- **It sets up the final mission** (6b, Road to Ostia: [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md)): Rezkov's
+- **It sets up the final mission** (Road to Ostia: [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md)): Rezkov's
   station moves to a forward base near Port Vesper, with Kael's ship and a Republic escort. Reporting there is
   the final mission's hook.
 

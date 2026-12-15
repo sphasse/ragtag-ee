@@ -1,6 +1,6 @@
 # The Boneyard Arc — GM guide
 
-A Phase II story arc of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
+One of the three middle story arcs (after Rezkov) of The Drift (sandbox campaign, scenario 80). **Spoilers**: keep this away from
 players. Module: `ee/ragtag/missions/boneyard.lua` (the fight: `BATTLE.annex` in
 `ee/ragtag/missions/boneyard/annex.lua`, on `BATTLE` in `ee/ragtag/world/shared/battle.lua`). Back to the [GM guide](GM_GUIDE.md).
 

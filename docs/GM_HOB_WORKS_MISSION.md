@@ -1,6 +1,6 @@
 # The Hob Works Arc — GM guide
 
-The story arc after Phase II of The Drift (sandbox campaign, scenario 80), and the bridge to the Maw
+The story arc after the three middle arcs (Ledger, Boneyard, Corsair) of The Drift (sandbox campaign, scenario 80), and the bridge to the Maw
 finale. **Spoilers**: keep this away from players. Module: `ee/ragtag/missions/hob.lua`. Back to the
 [GM guide](GM_GUIDE.md).
 

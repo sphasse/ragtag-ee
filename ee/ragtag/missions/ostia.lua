@@ -10,7 +10,7 @@
 -- "Kael" means Kael, or Haddad when Kael is dead (kael_alive false): every line has her version.
 --
 -- Structure: init -> hook -> siege -> done ("victory")
---   hook    the forward base near Port Vesper (6a's, or its own): dock, and Kael briefs the road.
+--   hook    the forward base near Port Vesper (The Broadcast's, or its own): dock, and Kael briefs the road.
 --   siege   the ports in order (ROADS: three on a strong broadcast, four on a weak one); one at a time is
 --           defended (st.port). Every guard ship gone (destroyed or turned) and every emplacement destroyed:
 --           the port is taken (ostia_taken_<key>), and the next one's defences go up. Ostia taken: done.
