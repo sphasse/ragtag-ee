@@ -68,6 +68,11 @@ Contributors add **universe extensions** and **scenarios** independently.
     belt, Lisk at Ostia Highport after the Road to Ostia, Engineering's coupler button, a glyph puzzle (Cistercian
     numerals, a BIP-39 phrase; puzzle only, never funded), a gate that ends the session; its own top-level Science DB
     section (`SCIDB.addSection`); its glyph images need the client install.
+    The Shroud bounties, a chain (each opens when the last is over, then 2 board jobs): `bounty.lua` (Dustmote),
+    `lamplighter.lua` (Halcyon Rest: a ship disguised among buoys), `claimjumper.lua` (Breaker's Claim: a dark hauler in
+    mined rocks, towed home; never alongside `holdout.lua`, both gates check), `dunmore.lua` (Saint Brennan's: the
+    Shroud Raiders' captain; strikes at 35% hull). Blackwater handovers are a "Corsair Friendly" cutter at (72, 68)
+    (`ARC.meetingShip`), not a dock at Blackwater (hostile unless the Corsair arc befriended it).
     Core never depends on this folder; shared arc code goes in `_helpers.lua`, not `core.lua`. Story content (factions,
     upgrades, people, lore, news) is registered from here into the lower layers, which hold none of their own.
     The finale: `broadcast.lua` (6a, three relays; the Concord Republic faction, `missions/_factions.lua`; patrols

@@ -360,8 +360,12 @@ M.phases.defend = {
 M.triggers = {
     upgrades_min   = M.UPGRADES_MIN,
     not_flagged    = {"holdout_arc_done"},
-    requires       = function() return (RT.flag("rezkov_arc_done") or RT.flag("rezkov_declined")) and true or false end,
-    requires_label = "Rezkov over (or declined)",
+    -- The Claim Jumper (claimjumper.lua) is the other Breaker's Claim mission: never both at once.
+    requires       = function()
+        return (RT.flag("rezkov_arc_done") or RT.flag("rezkov_declined")) and MISSIONS.statusOf("claimjumper") ~= "active"
+            and true or false
+    end,
+    requires_label = "Rezkov over (or declined), and The Claim Jumper not running (both are at Breaker's Claim)",
 }
 
 M.phase_order = {"init", "hook", "defend"}

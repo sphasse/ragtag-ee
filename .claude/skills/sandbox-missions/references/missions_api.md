@@ -348,6 +348,7 @@ add it to `_helpers.lua`, not to `core.lua` and not to both arcs.
 | `ARC.route(arc_id, rules, default)` | `init` routing by saved flags: first rule `{flag_or_fn, phase}` that holds. |
 | `ARC.jumper(arc_id)` | Builder for `M.gm_states` buttons: `_jump(phase, setup, opts)`. |
 | `ARC.resetState(M, st)` | For `M.gm_reset`: wipe `st` and refill from `M.init_state()`, in place. |
+| `ARC.meetingShip(spec)` | A ship waiting at a rendezvous for the arc ship to dock with it (a handover): `{callsign, x, y, faction, template, desc, says}`; idle, undestroyable, dockable. The arc watches `p:isDocked(ship)`. Used by the Claim Jumper's and the Raider Captain's Corsair cutters. |
 | `ARC.travel(label, phases, target)` | A GM helper "Ship → label" for `M.gm_actions`: in those phases it puts the arc ship 5U from `target` (callsign, entity, `{x=, y=}`, or `function(st)` returning one). Every phase that sends the crew somewhere gets one (`tests/core/travel.lua` presses them all). |
 | `ARC.shipTo(target, dist)` | What `ARC.travel` calls: undock, move the arc ship `dist` (5U) from `target` on the side it came from, stop. |
 | `ARC.systemDown(ship, sys, hacked_at, health_at)` | A system is down as the crew sees it: Relay shows it `hacked_at` or more hacked, or Science shows its health under `health_at`. For a ship that must be disabled and boarded, not destroyed (Hob Works, The Bounty). |

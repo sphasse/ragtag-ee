@@ -26,6 +26,8 @@ Where it sits in the campaign:
 
 - **Rezkov over** (`rezkov_arc_done`, or `rezkov_declined`) and **1,500 cr of upgrades** (a ship with
   some fight in it).
+- **Not while The Claim Jumper runs** (`claimjumper.lua`, the other Breaker's Claim mission, hook included): the two
+  never overlap. Whichever starts first, the other waits until it is over.
 - It starts on its own (`auto_start`), in the hook phase. Nothing is seeded while it waits.
 
 ## Phases
@@ -185,6 +187,8 @@ of the Shroud's nebulae; in the Rim, not the Shroud region. Like every port it c
 
 - 2026-11-24: built (just the fight; negotiation kept for later). The Shroud Raiders split from the
   Corsairs at the same time, and Breaker's Claim added to the universe.
+- 2026-12-14: never at the same time as The Claim Jumper (the user: the two Breaker's Claim missions must not run
+  in parallel). Tested in `tests/arcs/claimjumper.lua` (both ways).
 
 ### Testing
 

@@ -116,6 +116,23 @@ function ARC.kill(what)
     end
 end
 
+-- A ship waiting at a rendezvous for the arc ship to dock with it (a handover: the Claim Jumper's and the Raider
+-- Captain's Corsair cutters). Idle, not anyone's enemy, undestroyable, and dockable by the arc ship.
+--   spec = {callsign, x, y (world units), faction ("Corsair Friendly"), template, desc, says (its comms line)}
+function ARC.meetingShip(spec)
+    local s = CpuShip():setTemplate(spec.template or "Adder MK5"):setFaction(spec.faction or "Independent")
+    s:setCallSign(spec.callsign):setPosition(spec.x, spec.y)
+    s:setWarpDrive(false):setJumpDrive(false)
+    s:setCanBeDestroyed(false)
+    s:setDescriptions(spec.desc or "A ship, waiting.", spec.desc or "A ship, waiting.")
+    s:orderIdle()
+    pcall(function() s.components.docking_bay = {external_dock_classes = {"Frigate"}} end)
+    s:setCommsScript(""):setCommsFunction(ARC.comms(function() setCommsMessage(spec.says or '"Dock, and we\'ll talk."') end,
+        '"Not you."'))
+    ARC.register(s)
+    return s
+end
+
 -- ── Dialogs ──────────────────────────────────────────────────────────────────
 
 -- Wrap a comms function so only the arc ship gets the dialog; any other ship gets `other`

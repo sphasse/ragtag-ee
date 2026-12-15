@@ -14,6 +14,9 @@ Where it sits in the campaign:
 
 - **A one-off money job** (inspired by The Mandalorian and Firefly's bounty hunters): 2,000 cr for
   the bounty, or 3,000 cr for letting him go. It can come before or after the heist.
+- **The first of the Shroud bounties** (2026-12-14): once it is over, whatever the outcome, and two board jobs later,
+  [The Lamplighter](GM_LAMPLIGHTER_MISSION.md) opens at Halcyon Rest, then [The Claim
+  Jumper](GM_CLAIMJUMPER_MISSION.md) and [The Raider Captain](GM_DUNMORE_MISSION.md).
 - **A moral choice with a price**: the guild gets him and the crew's standing with the Independents
   rises, or Ashby walks free at Saint Brennan's and the guild hears who let him.
 - **It sends the crew somewhere out of the way**: Dustmote Salvage and the Deep Shroud (the Drift's

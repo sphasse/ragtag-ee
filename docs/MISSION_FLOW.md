@@ -30,6 +30,14 @@ flowchart TD
         repo["Repo<br/>(1,000 cr of upgrades)<br/>fight the Concord"]
     end
 
+    subgraph bounties["The Shroud bounties (each: the last over, then 2 jobs)"]
+        lamplighter["The Lamplighter<br/>Halcyon Rest"]
+        claimjumper["The Claim Jumper<br/>Breaker's Claim<br/>(not with The Holdout)"]
+        dunmore["The Raider Captain<br/>Saint Brennan's"]
+    end
+    bounty --> lamplighter --> claimjumper --> dunmore
+    claimjumper -.-|"never at once"| holdout
+
     list["The List<br/>Sauvola's registries"]
     hob["The Hob Works<br/>(then 5 jobs)"]
     coldchain["Cold Chain<br/>(then 3 jobs)"]
@@ -90,7 +98,10 @@ flowchart TD
 | The Maw | The Hob Works funded, one set of scans reported to Sauvola (waived if the List is disabled), then 3 board jobs | [GM_MAW_MISSION.md](GM_MAW_MISSION.md) |
 | Ice Haul | Rezkov finished or declined | [GM_ICEHAUL_MISSION.md](GM_ICEHAUL_MISSION.md) |
 | The Bounty | Rezkov finished or declined, 1,000 cr of upgrades | [GM_BOUNTY_MISSION.md](GM_BOUNTY_MISSION.md) |
-| The Holdout | Rezkov finished or declined, 1,500 cr of upgrades | [GM_HOLDOUT_MISSION.md](GM_HOLDOUT_MISSION.md) |
+| The Lamplighter | The Bounty over (any outcome), then 2 board jobs | [GM_LAMPLIGHTER_MISSION.md](GM_LAMPLIGHTER_MISSION.md) |
+| The Claim Jumper | The Lamplighter over, then 2 board jobs; not while The Holdout runs | [GM_CLAIMJUMPER_MISSION.md](GM_CLAIMJUMPER_MISSION.md) |
+| The Raider Captain | The Claim Jumper over, then 2 board jobs | [GM_DUNMORE_MISSION.md](GM_DUNMORE_MISSION.md) |
+| The Holdout | Rezkov finished or declined, 1,500 cr of upgrades; not while The Claim Jumper runs | [GM_HOLDOUT_MISSION.md](GM_HOLDOUT_MISSION.md) |
 | The Collection | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Calder's Reach | [GM_COLLECTION_MISSION.md](GM_COLLECTION_MISSION.md) |
 | Repo | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Halcyon Rest | [GM_REPO_MISSION.md](GM_REPO_MISSION.md) |
 | 6a. The Broadcast | The Maw finished and celebrated at Hob's Landing; Thresh hails once the Magpie is 10U out. Carries the evidence the crew has (the Pale Sun testimony always, the Ledger's accounts and the Boneyard archive if kept) | [GM_BROADCAST_MISSION.md](GM_BROADCAST_MISSION.md) |
