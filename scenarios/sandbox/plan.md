@@ -1191,6 +1191,98 @@ already stop on `liberation`; on `mercy` this finishes the job); Core prices dro
 
 ---
 
+## The Twelve Fragments: a long-running side mission — PLANNED 2026-12-14 (not built)
+
+Standalone (nothing to do with the Hollow or the Pale Sun). Twelve fragments of an alien machine lie scattered round
+the Drift; collected and seated in a dormant hub, they open a **gate**. Flying through it ends the session and hands off
+to a new scenario (what lies beyond is decided much later). The aliens are never named. Planning map, glyph sample and
+candidate tables: the artifact page "The Twelve Fragments" (2026-12-14); the scoring script that drew it is to become a
+tool when this is built.
+
+**One long-running arc** (`fragments`), active from the first session alongside every other arc (the engine keeps a
+status per arc; nothing blocks). Primary ship's progress, campaign-wide; any player ship can pick a fragment up.
+
+**Where they are (layout B: random picks from a vetted list).** 23 hiding places, each at least 25U from every port and
+8U from every freighter lane, all over the map (Concord space, Corsair waters past Blackwater, the Boneyard, the Shroud
+and the Deep Shroud including the rocks round the black hole, the Maw's edge at Bleak, the corona of Cinder, the dark
+past the charts). At the first session the campaign draws and saves:
+- **8 early** spots from 17 (`pocket_west, shale_rocks, arbiter_north, cinder_corona, south_empty, veil, rock_east,
+  event_horizon, smoke, ashgrave, shroud_heart, deep_shroud, north_dark, calder_south, halcyon_north, escrow_south,
+  bleak`): at most two per region, every quarter of the map, a mix of quiet and dangerous;
+- **3 late** spots from 6 (`lumen_corona, valcourt, core_west, pale_sun, far_east, ostia_high`): their fragments only
+  appear once the Road to Ostia is complete (the Core is safe to wander then, the Maw quiet);
+- **the twelfth** is not in space: Professor Lisk's, in the Academy of Ostia's vaults (below).
+- **The hub** at about (24, 4), the end of the Vesper Drift asteroid belt, 24U from Port Vesper: it has been beside home
+  port all along, taken for a rock. (Its pull would slowly draw the belt's rocks in: keep its range small or move it
+  just clear of the belt; settle in a lab look.)
+
+**Anomalies.** Every chosen spot (the 8, the 3 still empty, the hub) has a **weak pull and a faint ring on radar**: an
+engine `gravity` component (damage off, no wormhole target, force ~0.5, range a few U; the engine draws its range as a
+faint circle on every radar, client and server, and Science sees a gravity signature). Seen only when a ship passes
+nearby. Scanning one: "gravimetric shear, source unresolved".
+
+**Finding a fragment.** On radar it is "Unknown salvage", like the salvage pods. A simple scan: "unidentified material,
+no known alloy"; only a **full scan** shows an ancient artifact, and then the crew can take it aboard by flying into it.
+Its database entry records **where it was found and its bearing**: every fragment lies with its marked (hollow-tipped)
+stroke pointing at the hub, and Science notes it ("recovered at F7 (-62, 28), lying at 104°, the hollow-tipped stroke
+foremost"). **Layer 2 of the glyph puzzle:** lines drawn on Relay's map from two or three finds cross at the hub, so a
+sharp crew can find it before Lisk explains it (an achievement, e.g. "We Read It First"); they can scan it but nothing
+works there yet (below).
+
+**Before the Road to Ostia: chance only.** No hooks, no beam, no guidance. Fragments are found by stumbling on unknown
+salvage; a few seed rumors name regions only ("a salvager hauled something out of the Cinder Fields that hums").
+
+**The Ancient Alien Artifacts database** (a new top-level Science section, from the first find): one entry per fragment
+with its **glyph image** (the alien script, drawn by a script: a ring broken by gaps, strokes reaching in, inner arcs, a
+centre mark; some marks recur and are "translated" as more are found) and its find location and bearing, plus an
+**Analysis** entry that is rewritten as the count grows. **The images need the client install** (the release-7 client
+zip; memory: project-client-zip): EmptyEpsilon cannot send files to clients.
+
+**The hook, after the Road to Ostia (`ostia_arc_done`).** At **Ostia Highport**, the Academy of Ostia on its upper
+rings, opened by the Republic: **Professor Teodora Lisk** (People entry and portrait), a Concord-era scholar whose
+survey of the anomalies the Concord classified twenty years ago. Her survey recovered one fragment, kept in the vaults:
+the twelfth. She hails or a hook rumor sends the crew (hooks at the 30% chance); her line knows how many they hold ("I
+have one of my own. Bring yours." / "Bring them, all of them.").
+
+**The breakthrough** (docked at Ostia Highport with her): she sets the fragments' emissions against her survey.
+- The rock off Port Vesper is the **hub**; it is marked for the crew.
+- Science can **read the anomalies** from now on: the faint rings grow clearer and are marked on Relay's map.
+- **The last three fragments appear** in the three empty anomalies ("never empty, only out of phase").
+- She hands over **hers** ("It was always meant to go back").
+- She fits **her resonance coupler**: a gift upgrade (`gift = true`: never sold, in the GM's Ship Upgrades, kept), which
+  gives Engineering the hub buttons below.
+
+**The hub.** A ring about 1U across with twelve sockets, each marked like a glyph (strokes and dots: **layer 1 of the
+puzzle**, each glyph is also a numeral 1-12 and fits only the socket with its number). Science's full scan describes
+the sockets (also in the hub's database entry). Before the breakthrough it is **dormant**: no coupler, no buttons, "the
+sockets are cold".
+- **Helm** brings the ship within **1.5U** and holds it there.
+- **Relay** hails the hub: "Present a fragment" (the fragments aboard, by their glyph descriptions) -> "Into which
+  socket?" (the empty sockets, by their markings). Wrong socket: "It turns in the socket, but will not seat." (nothing
+  lost). Right socket: "It turns, and catches. The socket is drawing power."
+- **Engineering** (the coupler's button, only within 1.5U):
+  - **Power the socket** (a fragment presented and caught): a held-lit beam from the ship to the socket (the tow beam's
+    `beam_effect` way), about 15 energy a second; after about 20 s of steady power the fragment **locks**, its segment of
+    the ring lights (main screen and radar), its database entry is marked seated, the analysis gains a line.
+  - **Power the hub** (nothing presented): the same beam to the hub, which then fires its **guide beam toward the nearest
+    fragment still out there for 20 seconds** (a long visible beam, and a wedge on Relay's map that narrows as more are
+    seated), then it goes off. **Once per seated piece** (the user, 2026-12-14): each fragment seated earns one look; the
+    hub stays dark until the next is seated.
+  - Leaving 1.5U cuts the beam and the drain.
+- Several fragments can be seated in one visit.
+
+**Twelve seated: the gate opens** (a WormHole-like effect at the hub with spectacle), but only with **a much larger
+drain** (the user, 2026-12-14): Engineering's **Open the gate** holds the beam for a long, heavy draw (first guess about
+1,000 energy over 60 seconds, near a stock ship's whole reserve: full batteries, power to the reactor, Helm holding
+within 1.5U the whole minute; falling out of range or running dry fails it, try again). Flying in ends the session (an
+ending screen) and sets a campaign flag a future scenario reads. Still open: **layer 3**, a phrase the crew must
+"say" to the hub (marks chosen in order, assembled from the translations; a wrong phrase does nothing) before it opens.
+
+**GM:** the arc's usual Mission criteria, states and helpers: show every fragment and anomaly, give or seat a fragment,
+place the late three, Ship -> hub / Ship -> Ostia Highport travel shortcuts, open the gate.
+
+---
+
 ## Cross-arc state contract
 
 Flags any future arc may rely on (never rename these):
