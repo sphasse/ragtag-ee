@@ -589,7 +589,7 @@ GMCONSOLE.UPGRADE_GROUPS = {
     {label = "Turn",      ids = {"maneuver_thrusters", "maneuver_thrusters_2", "maneuver_thrusters_3"}},
     {label = "Reactor",   ids = {"reactor_overhaul", "coolant_pump", "coolant_pump_2", "military_fuel"}},
     {label = "Repair",    ids = {"repair_crew", "repair_crew_2", "repair_crew_3"}},
-    {label = "Sensors",   ids = {"sensor_suite", "sensor_suite_2", "sensor_suite_3"}},
+    {label = "Sensors",   ids = {"sensor_suite", "sensor_suite_2", "sensor_suite_3", "resonance_coupler"}},
     {label = "Probes",    ids = {"fast_probes", "ludicrous_probes"}},
 }
 
@@ -701,6 +701,7 @@ function GMCONSOLE.addUpgradesButton(back)
 
         sec("SENSORS")
         add(uline("sensor_suite")); add(uline("sensor_suite_2")); add(uline("sensor_suite_3"))
+        add(uline("resonance_coupler"))
         add(string.format("  LR: %.0fu  SR: %.0fu",
             p:getLongRangeRadarRange() / 1000, p:getShortRangeRadarRange() / 1000))
 

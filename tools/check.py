@@ -26,6 +26,7 @@ Checks:
     are listed in M.reads and never written (a typo in a flag name is an error, not a silent no-op)
   * arcs use the shared ARC helpers (missions/_helpers.lua) instead of local copies, and core
     files (core.lua, verse.lua, ...) never reference the missions layer (ARC, MISSIONS)
+  * the Twelve Fragments' phrase data and glyph images match tools/fragments/ (tools/make_glyphs.py --check)
   * the two skill copies of missions_api.md are identical
   * the director's Python compiles
 """
@@ -286,6 +287,14 @@ def check_images() -> None:
             if not (ROOT / "ee" / "ragtag" / m.group(1)).is_file():
                 line = code.count("\n", 0, m.start()) + 1
                 errors.append(f"{f.relative_to(ROOT)}:{line}: image ee/ragtag/{m.group(1)} does not exist")
+
+
+def check_glyphs() -> None:
+    """The Twelve Fragments' data and glyph images match their inputs (tools/fragments/, tools/make_glyphs.py)."""
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "make_glyphs.py"), "--check"],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        errors.append("fragments: " + (r.stdout.strip() or r.stderr.strip() or "make_glyphs.py --check failed"))
 
 
 # ── Ship records ─────────────────────────────────────────────────────────────
@@ -669,6 +678,7 @@ def main() -> int:
     check_arc_tests()
     check_world_tests()
     check_images()
+    check_glyphs()
     check_jobs()
     check_ship_args()
     check_layers()

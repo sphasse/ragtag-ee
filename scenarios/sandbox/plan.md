@@ -1191,7 +1191,13 @@ already stop on `liberation`; on `mercy` this finishes the job); Core prices dro
 
 ---
 
-## The Twelve Fragments: a long-running side mission — PLANNED 2026-12-14 (not built)
+## The Twelve Fragments: a long-running side mission — BUILT 2026-12-14
+
+**Built** as `ee/ragtag/missions/fragments.lua` (GM guide: `docs/GM_FRAGMENTS_MISSION.md`, which is current; this
+section is the design as planned). Changes from the plan below: the hub is at **(31, 8)**, just past the belt's end
+(the lab look found a belt rock 1.45U from (24, 4)); the anomalies are not marked on Relay's map after the
+breakthrough (that would give every spot away; the guide beam guides); the glyphs and phrase come from
+`tools/make_glyphs.py`.
 
 Standalone (nothing to do with the Hollow or the Pale Sun). Twelve fragments of an alien machine lie scattered round
 the Drift; collected and seated in a dormant hub, they open a **gate**. Flying through it ends the session and hands off

@@ -202,6 +202,20 @@ SCIDB.defineProfile("vane_profile", {
     },
 })
 
+-- The Twelve Fragments (missions/fragments.lua): met at Ostia Highport after the Road to Ostia. The portrait's
+-- look: tools/portraits/portraits.json ("lisk").
+SCIDB.defineProfile("lisk_profile", {
+    who   = "lisk",
+    image = "ragtag/img/people/lisk.png",   -- from the user's image, 2026-12-14
+    name  = "Professor Teodora Lisk",
+    desc  = "Professor of astrophysics at the Academy of Ostia, on Ostia Highport's upper rings.\n\n"
+        .. "Twenty years ago she led a survey of gravimetric anomalies at the edges of the Drift. The Concord classified "
+        .. "it, took her charts and gave her a chair and a cold room in the archives instead. She kept one thing the "
+        .. "Concord never knew she had: a fragment of something nobody made.\n\n"
+        .. "Brisk, kind, and impatient with anyone who has not read the paper. The Republic opened her archive.",
+    kv = {["Post"] = "Academy of Ostia", ["Field"] = "Gravimetry", ["Known for"] = "The classified survey"},
+})
+
 -- Old saves recorded profiles as "<key>_known"; those meetings all happened in the Rezkov arc. Run before
 -- every sync (SCIDB.onSync), so an old save's people come back.
 SCIDB.onSync(function()

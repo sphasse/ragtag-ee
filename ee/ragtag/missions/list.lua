@@ -132,7 +132,16 @@ local function _poll(st, now)
     local p = ARC.player()
     if not p or not M.job() then return end
     local x, y = p:getPosition()
-    for _, o in ipairs(getObjectsInRadius(x, y, M.SCAN_R)) do
+    -- Nearest first: when several are scanned at once and the budget runs out, the ones closest to the ship
+    -- count (getObjectsInRadius's own order follows the engine's entity layout, which any spawn can shuffle).
+    local near = getObjectsInRadius(x, y, M.SCAN_R)
+    local d2 = {}
+    for _, o in ipairs(near) do
+        local ox, oy = o:getPosition()
+        d2[o] = ox and ((ox - x) ^ 2 + (oy - y) ^ 2) or math.huge
+    end
+    table.sort(near, function(a, b) return d2[a] < d2[b] end)
+    for _, o in ipairs(near) do
         local reg = HOLLOW.registryOf(o)
         -- A ship the Lullaby woke is scanned for everyone and can answer for itself: not the list's
         -- work (except the Kittiwake, which still ends it).

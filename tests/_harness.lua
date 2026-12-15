@@ -539,7 +539,11 @@ local function _setup()
         error("test did not call T.arc(<arc id>) or T.suite(<name>)")
     end
     for _, id in ipairs(MISSIONS._order) do      -- only the arc under test (none for a job test)
-        if id ~= _arc then MISSIONS.setEnabled(id, false) end
+        if id ~= _arc then
+            -- An arc running from the first session (the Twelve Fragments) is stopped too: its world goes.
+            if MISSIONS._status[id] == "active" then MISSIONS.cancel(id) end
+            MISSIONS.setEnabled(id, false)
+        end
     end
     if not _opts.proximity then
         WORLD.disable("proximity")             -- no ambient patrols or shakedowns

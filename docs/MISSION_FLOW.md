@@ -5,7 +5,7 @@ holds (`M.triggers` in `ee/ragtag/missions/<arc>.lua`); the GM can also start, s
 **Missions…**. "Upgrades" is what the primary ship has spent on upgrades (the job tier: 500 cr is tier 1,
 1,000 cr tier 2); "jobs" are job-board jobs done by the primary ship after the named point.
 
-Every box is built (the finale's two parts were the last, 2026-12-09); `scenarios/sandbox/plan.md` holds the
+Every box is built (the Twelve Fragments were the last, 2026-12-14); `scenarios/sandbox/plan.md` holds the
 designs.
 
 ```mermaid
@@ -39,6 +39,17 @@ flowchart TD
         broadcast["6a. The Broadcast<br/>(the Maw celebrated)<br/>Rezkov and Kael (or her deputy)"]
         capital["6b. Road to Ostia<br/>Kael to the capital"]
     end
+
+    subgraph fragments["The Twelve Fragments (standalone, from the first session)"]
+        scatter["Fragments found by chance<br/>(eight in the anomalies)"]
+        lisk["Professor Lisk, Ostia Highport<br/>the breakthrough"]
+        gate["Seat twelve, speak the phrase,<br/>open the gate"]
+    end
+
+    start --> scatter
+    scatter --> lisk
+    capital -->|"won"| lisk
+    lisk --> gate
 
     start --> rezkov
     rezkov -->|"finished or declined"| ledger
@@ -84,6 +95,7 @@ flowchart TD
 | Repo | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Halcyon Rest | [GM_REPO_MISSION.md](GM_REPO_MISSION.md) |
 | 6a. The Broadcast | The Maw finished and celebrated at Hob's Landing; Thresh hails once the Magpie is 10U out. Carries the evidence the crew has (the Pale Sun testimony always, the Ledger's accounts and the Boneyard archive if kept) | [GM_BROADCAST_MISSION.md](GM_BROADCAST_MISSION.md) |
 | 6b. Road to Ostia | The Broadcast aired; starts on reporting at the forward base. Three ports on a strong broadcast (all three pieces of evidence), four on a weak one (Lumen too) | [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md) |
+| The Twelve Fragments | Runs from the first session (fragments found by chance); Professor Lisk's part opens once the Road to Ostia is won, and her breakthrough needs one fragment found | [GM_FRAGMENTS_MISSION.md](GM_FRAGMENTS_MISSION.md) |
 
 Notes:
 - Once an arc's gate holds it starts in its **hook**: rumors at the ports (and for some a hail or a docking)

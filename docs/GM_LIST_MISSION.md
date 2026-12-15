@@ -126,6 +126,8 @@ Mission Briefings → Sauvola's list. Achievement: **Next of Kin** (hidden).
   by tier weight since 2026-12-02 (`RUMORS.TIER_WEIGHTS`).
 - Ships the Lullaby has woken are not recorded (they are scanned for everyone), except the Kittiwake.
 - History: designed 2026-12-01 (`scenarios/sandbox/plan.md`, "The List"), replacing an earlier, longer Sauvola thread.
+  2026-12-14: ships scanned at the same moment are recorded nearest first, so the budget runs out on the farthest
+  (before, in the engine's entity order, which the Twelve Fragments' spawns shuffled and the test caught).
   Playtest 2026-12-02: with a List job open through the finale, Sauvola only read the list at the report (the thanks
   hidden behind "There's one more", and nothing at all without a job in hand). Now the wake ends the List: she hails
   at the next docking, thanks the crew (or grieves) and pays for the job in hand (`list_arc_done = "thanked"`).

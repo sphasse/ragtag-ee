@@ -154,6 +154,18 @@ function SCIDB.addEntryOnce(key, parent_key, name, desc, kv)
     return e
 end
 
+-- Add a top-level section (the Science screen's first column) at runtime, once, under `key`: for a layer above
+-- that owns a whole section (the missions layer's Ancient Alien Artifacts). Announced like any entry. Returns it.
+-- SCIDB.removeEntry(key) takes it away with everything under it.
+function SCIDB.addSection(key, name, desc)
+    if SCIDB._entries[key] then return SCIDB._entries[key] end
+    local e = _place(ScienceDatabase():setName(name), nil, name)
+    if desc then e:setLongDescription(desc) end
+    SCIDB._entries[key] = e
+    _announce(e, "added")
+    return e
+end
+
 -- Add a child entry under an existing parent at runtime.
 -- parent_key : SCIDB key of the parent ("people", "records", "briefings", ...)
 -- name       : display name
