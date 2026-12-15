@@ -54,7 +54,20 @@ function S.isAboard(ship)
     return dp ~= nil and dp.state == "docked" and dp.target == c
 end
 
-function S.nameFor(carrier) return carrier:getCallSign() .. "'s Launch" end
+-- The launch is the Finch (the user, 2026-12-14: a bird, like the Magpie). Should a second ship buy a bay while
+-- a Finch is flying, its launch is "<ship>'s Finch", so no two share a callsign.
+S.NAME = "Finch"
+S._carrier_name = S._carrier_name or {}   -- launch -> its carrier's callsign when built (to re-link an orphan)
+
+function S.nameFor(carrier)
+    local mine = S.of(carrier)
+    for _, p in ipairs(getActivePlayerShips() or {}) do
+        if p ~= mine and RT.valid(p) and p:getCallSign() == S.NAME then
+            return carrier:getCallSign() .. "'s " .. S.NAME
+        end
+    end
+    return S.NAME
+end
 
 -- The carrier's clamp: only a launch fits (other ships can't dock to it), and it shares energy, repairs and reloads.
 function S.fitBay(carrier)
@@ -122,7 +135,7 @@ function S.build(carrier)
     if have then return have end
     -- A launch whose carrier is gone (the ship was lost and rebuilt): it is this one's now.
     for s, c in pairs(S._craft) do
-        if RT.valid(s) and not RT.valid(c) and s:getCallSign() == S.nameFor(carrier) then
+        if RT.valid(s) and not RT.valid(c) and S._carrier_name[s] == carrier:getCallSign() then
             S._craft[s], S._of[carrier], S._built[carrier] = carrier, s, true
             return s
         end
@@ -132,6 +145,7 @@ function S.build(carrier)
     local s = PlayerSpaceship():setTemplate(S.TEMPLATE)
     S._craft[s], S._of[carrier] = carrier, s
     s:setFaction(carrier:getFaction()):setCallSign(S.nameFor(carrier))
+    S._carrier_name[s] = carrier:getCallSign()
     S.fit(s)
     -- Just clear of the carrier's side, facing away: it backs the last few metres into the clamp.
     local x, y = carrier:getPosition()

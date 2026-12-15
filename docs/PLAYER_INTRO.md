@@ -66,8 +66,8 @@ Reputation matters, and every ship keeps its own. Finish jobs and stations offer
 Your starting ship is a Light Freighter — decent shields, basic weapons, warp drive, two homing missiles and a two-person engineering crew. Every shipwright specialises: each one fits a few kinds of upgrade (hull, shields, beams, missiles, engines, thrusters, sensors, probes, the reactor, more engineering crew), and Science's database lists which in its **Ports** entries. Its **Ship Upgrades** section rolls it all up: every upgrade by component, what it does, what it costs, what it needs first, and which ports fit it. Upgrade shields before venturing into risky space; faster turning and acceleration help you get out of trouble.
 
 **The launch.** Port Vesper's shipwright sells a shuttle bay (1,200 cr): a clamp on the hull and a small launch to ride
-it, with one forward laser and one forward tube holding three HVLI. It appears beside the ship once you are in open
-space, and backs into the clamp. Anyone can fly it: pick "<ship>'s Launch" on the ship list and take its Helm, or its
+it, the **Finch**, with one forward laser and one forward tube holding three HVLI. It appears beside the ship once you
+are in open space, and backs into the clamp. Anyone can fly it: pick the Finch on the ship list and take its Helm, or its
 Single Pilot screen. It has no warp, so between systems it rides the clamp; dock it back (Helm's Dock button, close to
 the ship) and it recharges, repairs and reloads. It shares the ship's credits and standing. Lose it, and the yard has a
 new one ready next session, free.

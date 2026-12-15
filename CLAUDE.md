@@ -17,7 +17,7 @@ Contributors add **universe extensions** and **scenarios** independently.
     every name before any repeats, none a live ship has; every recurring pool uses it: patrols, defenders, job
     targets and the Pit via `JOBS.uniqueName`, escorts, tows, tow raiders, traffic. Not the Hollow registries),
     `shuttle` (RT.SHUTTLE: the "shuttle_bay" upgrade, line "hangar", sold at Port Vesper: a clamp on the carrier and
-    a launch, a stock "Player Fighter" cut to one forward laser and one forward tube with three HVLI, no warp; a real
+    a launch, the Finch ("<ship>'s Finch" if a Finch is already flying), a stock "Player Fighter" cut to one forward laser and one forward tube with three HVLI, no warp; a real
     player ship but a craft (`RT.isCraft` / `RT.carrierOf`): its record is the carrier's, it is never outfitted with
     the carrier's upgrades, upgrade calls on it go to the carrier, the shipwright won't sell to it, losing it costs
     nothing and it is rebuilt next session, patrols don't pick it while aboard (`PROX.livePlayers`), the Short Haul
