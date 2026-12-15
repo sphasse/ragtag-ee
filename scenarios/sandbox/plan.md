@@ -1280,8 +1280,12 @@ glyphs are image files, so they cannot change per campaign; the spots and bearin
 (after the twelve are seated, the hub's hail asks for the words one at a time, each step offering a few words from the
 list; wrong resets with no loss). The sockets are a plain shape fit (each socket shaped like its fragment's ring), so
 seating needs no puzzle. Lisk is a hint ladder, never the answer: "these are counts" -> "the corners are places" -> "the
-tall staff is a place in a list". Open: whether the word list is found out of game (a phone search for "BIP-39"), in
-game (Lisk's Lexicon in the database at the breakthrough), or both. A first sample sheet is on the planning page.
+tall staff is a place in a list". **The word list: both** (the user, 2026-12-14): a crew that recognises the numbers as
+BIP-39 word places can look the list up out of game and solve the early eight before Ostia; everyone gets **Lisk's
+Lexicon** in the Science database at the breakthrough (her survey found the anomalies' emissions cycle through exactly
+2,048 tones, and she paired each with a word): the 2,048 words in order, numbered, split over a few entries (e.g. eight
+of 256: "Lexicon 0-255", ...) so Science can find a number quickly. The BIP-39 English list is under the BIP's
+2-clause BSD licence: credit it in the source. A first sample sheet is on the planning page.
 
 **Twelve seated: the gate opens** (a WormHole-like effect at the hub with spectacle), once the phrase is spoken, and
 only with **a much larger drain** (the user, 2026-12-14): Engineering's **Open the gate** holds the beam for a long, heavy draw (first guess about
