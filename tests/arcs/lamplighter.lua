@@ -85,8 +85,9 @@ T.step("scan buoys", function()
     T.undock()
     for b in pairs(T.st().spoofed) do tampered = b; break end
     for _, b in ipairs(T.st().buoys) do if not T.st().spoofed[b] then honest = b; break end end
-    local x, y = tampered:getPosition()
-    T.moveTo(x + 4000, y)
+    -- In the Shroud, 10U from the field's centre: 3U or more from every buoy, the Lamplight included (within 2U
+    -- unmasks it; parking beside a tampered buoy once did, on CI's random layout).
+    T.moveTo(M_l.FIELD.x * 1000, M_l.FIELD.y * 1000 + 10000)
 end)
 T.wait(5)   -- a first visit's survey pay (the region check runs every few seconds) lands first
 T.step("a tampered buoy, scanned", function()
