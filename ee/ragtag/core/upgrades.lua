@@ -145,7 +145,7 @@ RT.UPGRADES = {
     -- The launch (core/shuttle.lua): a clamp on the hull and a small craft to go in it, flown from its own screens.
     {id = "shuttle_bay", line = "hangar", name = "Shuttle bay and launch", gm_name = "Shuttle", cost = 1200,
      desc = "A docking clamp on the hull and a small launch to ride it: one forward laser, one forward tube with "
-         .. "three HVLI. No warp: it rides the clamp between systems, and docked it recharges, repairs and reloads "
+         .. "three HVLI, warp 1 only (faster, it rides the clamp). Docked, it recharges, repairs and reloads "
          .. "from the ship. Flown from its own Helm or Single Pilot screen.",
      apply = function(p) RT.SHUTTLE.fitBay(p); RT.SHUTTLE.want(p) end},
     {id = "fast_probes", line = "probes", name = "Overcharged probe capacitors", gm_name = "Fast probes", cost = 200,

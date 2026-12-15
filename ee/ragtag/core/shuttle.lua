@@ -10,7 +10,7 @@
 --   * losing it costs no credits (RT.chargeLoss); a lost launch is rebuilt at the next session;
 --   * docked to its carrier it rides the clamp (the engine's external docking: it follows the carrier, warp
 --     included) and is recharged, repaired and reloaded; patrols don't pick it as a target while it is aboard;
---   * it has no warp: between systems it rides the clamp.
+--   * warp 1 only (WARP_SPEED, the Magpie's warp 1): it keeps up at warp 1; faster, it rides the clamp.
 -- External docking, not the engine's internal kind: an internally docked ship has no position, and much of the
 -- framework asks every player ship where it is.
 --
@@ -29,6 +29,7 @@ S.DOCK_CLASS = "Launch"
 S.HVLI       = 3
 S.BEAM       = {arc = 40, dir = 0, range = 1000, cycle = 6, damage = 8}   -- the template's own laser, centred
 S.RELOAD     = 10       -- seconds a docked launch takes to reload one HVLI
+S.WARP_SPEED = 500      -- warp 1 and no higher (the user, 2026-12-14): the Light Freighter's warp 1, 30U a minute
 
 S.GAP_EXTRA  = 40       -- built this far clear of touching the carrier, then backs in (a few seconds)
 S.DOCK_GIVE_UP = 30     -- seconds; still not aboard (the carrier flew off): it waits where it is for its pilot
@@ -90,6 +91,8 @@ function S.fit(s)
     end
     s:setWeaponStorageMax("HVLI", S.HVLI)
     s:setWeaponStorage("HVLI", S.HVLI)
+    -- Warp 1 only (the stock Player Fighter has none).
+    s.components.warp_drive = {max_level = 1, speed_per_level = S.WARP_SPEED}
     -- The stock Player Fighter can't dock at all: give it a docking port.
     if not s.components.docking_port then s.components.docking_port = {} end
     local dp = s.components.docking_port

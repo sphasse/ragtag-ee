@@ -1,6 +1,6 @@
 -- The launch (RT.SHUTTLE, ee/ragtag/core/shuttle.lua; the "shuttle_bay" upgrade): sold at Port Vesper's shipwright
 -- (and only there), bought through its menu; built once the ship is in open space, backing into the clamp; its
--- loadout (one forward laser, one forward tube, three HVLI and nothing else; no warp); the clamp (only a launch fits;
+-- loadout (one forward laser, one forward tube, three HVLI and nothing else; warp 1, no higher, at the Magpie's warp 1); the clamp (only a launch fits;
 -- it rides along); the books (the carrier's credits, standing and upgrades; none of the carrier's upgrades fitted;
 -- the shipwright won't sell to it); flown out and back (reloads its HVLI docked); patrols don't pick it while it is
 -- aboard; lost (no credits charged, not rebuilt this session; rebuilt at the next); the bay taken off (the launch
@@ -63,7 +63,10 @@ T.step("the launch", function()
     T.eq("three HVLI", launch:getWeaponStorageMax("HVLI"), 3)
     T.eq("loaded", launch:getWeaponStorage("HVLI"), 3)
     for _, w in ipairs({"Homing", "Nuke", "Mine", "EMP"}) do T.eq("no " .. w, launch:getWeaponStorageMax(w), 0) end
-    T.check("no warp", not launch:hasWarpDrive())
+    local w = launch.components.warp_drive
+    T.check("warp: fitted", w ~= nil)
+    T.eq("warp: 1 and no higher", w and w.max_level, 1)
+    T.eq("warp 1: the Magpie's", w and w.speed_per_level, T.P().components.warp_drive.speed_per_level)
     launch:setCanBeDestroyed(false)
 end)
 T.waitFor("backs into the clamp", function() return S.isAboard(launch) end, 20)
@@ -117,6 +120,27 @@ T.step("out", function()
 end)
 T.waitFor("docked again", function() return S.isAboard(launch) end, 25)
 T.waitFor("reloaded docked", function() return launch:getWeaponStorage("HVLI") == 3 end, 30)
+
+-- Warp: asked for warp 4, it gives warp 1.
+T.step("warp", function()
+    launch:commandUndock()
+end)
+T.wait(1)
+T.step("ask for warp 4", function()
+    launch:setEnergyLevel(launch:getEnergyLevelMax())
+    launch:commandWarp(4)
+end)
+T.waitFor("at warp", function() return (launch.components.warp_drive.current or 0) >= 0.99 end, 15)
+T.wait(2)
+T.step("warp 1 and no more", function()
+    local w = launch.components.warp_drive
+    T.check("warp: no higher than 1", w.current <= 1.001, tostring(w.current))
+    local vx, vy = launch:getVelocity()
+    local v = math.sqrt(vx * vx + vy * vy)
+    T.check("warp 1: about 500 a second (30U a minute)", math.abs(v - 500) < 60, string.format("%.0f", v))
+    launch:commandWarp(0)
+end)
+T.waitFor("out of warp", function() return (launch.components.warp_drive.current or 0) < 0.01 end, 15)
 
 -- ── The shipwright won't sell to it ──────────────────────────────────────────
 T.step("the launch at a shipwright", function()
