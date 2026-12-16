@@ -44,8 +44,8 @@ scatter ─► lisk ─► hunt ─► gate ─► done (through)
 - **The anomalies.** Every drawn spot, the hub and the three late spots each have a weak pull and a faint ring on radar
   (the engine's gravity: 2U across, the pull gentle at the edge and strong only near the middle). Nobody marks them:
   they are seen only by passing close. Science's raw radar shows a gravity signature.
-- **The fragments.** The early eight lie at the centres of their anomalies as **Unknown salvage** ("A small object,
-  cold, drifting at the heart of a gravitational anomaly. Scan it."). **One scan** (a three-bar minigame) unmasks it:
+- **The fragments.** The early eight lie at the centres of their anomalies as **Unknown Salvage**, looking like any
+  other salvage until scanned (the salvage job's name; "Small object", as the pods found en route). **One scan** (a three-bar minigame) unmasks it:
   it is renamed **Ancient artifact** on every radar, its blip turns gold, Science's description becomes the artifact's,
   and the log says what it is. Only then does flying into it take it aboard; flying into one unscanned does nothing.
 - **Taken aboard:** the ship log names it in the order found ("Fragment III is aboard"), and the Science database gains

@@ -8,7 +8,7 @@
 --   scatter  from the first session: the campaign draws 8 spots from M.SPOTS' early pool and 3 from the late one,
 --            and deals the twelve places of the phrase among them and Professor Lisk (fragments_layout). Every
 --            spot and the hub is an anomaly: a weak pull and a faint ring on radar (the engine's gravity
---            component). The early eight lie in theirs as "Unknown salvage": a full scan shows an ancient artifact,
+--            component). The early eight lie in theirs as "Unknown Salvage": a scan shows an ancient artifact,
 --            and only then does flying into it take it aboard. Chance only: seed rumors name regions.
 --   lisk     once the Road to Ostia is won: Professor Teodora Lisk at Ostia Highport (a hook rumor; her hail
 --            if the crew holds a fragment). Docked, with a fragment to show her: the breakthrough.
@@ -286,21 +286,22 @@ local function _tuneAnomalies(st)
     end
 end
 
--- A fragment lying in its anomaly: "Unknown salvage" until scanned; the scan unmasks it (one scan: a two-step scan
+-- A fragment lying in its anomaly: "Unknown Salvage" until scanned; the scan unmasks it (one scan: a two-step scan
 -- left it "unknown" after the first, with no second offered: playtest, 2026-12-16), and only then can it be picked up.
+M.SALVAGE_CS = "Unknown Salvage"   -- as the salvage job's pods (jobs/salvage.lua)
 M.FOUND_CS = "Ancient artifact"
 M.FOUND_COLOR = {255, 210, 110, 255}   -- gold on radar once scanned
 local function _spawnFragment(s, place)
     local x, y = s.x * U, s.y * U
     local f = Artifact():setPosition(x, y)
-    f:setCallSign("Unknown salvage")
+    -- Unscanned, it looks like any other salvage: the salvage job's name, the en-route pods' description and blip
+    -- (playtest, 2026-12-16: nothing to tell it apart until Science scans it).
+    f:setCallSign(M.SALVAGE_CS)
     f:setModel("artifact" .. (1 + (place - 1) % 8))
     pcall(function() f.components.mesh_render.scale = 1.6 end)
     f:setScanningParameters(3, 1)
-    f:setDescriptionForScanState("notscanned", "Unknown salvage. A small object, cold, drifting at the heart of a "
-        .. "gravitational anomaly. Scan it.")
-    f:setDescriptionForScanState("friendorfoeidentified", "Unknown salvage. A small object, cold, drifting at the heart "
-        .. "of a gravitational anomaly. Scan it.")
+    f:setDescriptionForScanState("notscanned", "Small object")
+    f:setDescriptionForScanState("friendorfoeidentified", "Small object")
     local found = "Not salvage. An ancient artifact: a curved piece of something much larger, about two metres across, "
         .. "of no known alloy, older than any human settlement in the Drift. It hums on every band at once. Marks are "
         .. "cut into one face, and it lies with one mark foremost: a short stroke with a hollow tip. Fly into it to take "

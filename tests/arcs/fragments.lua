@@ -105,7 +105,8 @@ T.step("the world", function()
         local f = st.frags[L.place_of[id]]
         if i <= 8 then
             T.check("fragment at " .. id, RT.valid(f))
-            T.eq("fragment at " .. id .. ": unknown salvage", f:getCallSign(), "Unknown salvage")
+            T.eq("fragment at " .. id .. ": looks like any salvage", f:getCallSign(), "Unknown Salvage")
+            T.eq("fragment at " .. id .. ": a small object, nothing more", f:getDescription("notscanned"), "Small object")
             T.check("fragment at " .. id .. ": not taken aboard yet", f.components.pickup == nil)
             T.check("fragment at " .. id .. ": in its anomaly", dist(f, a) < 1)
         else
