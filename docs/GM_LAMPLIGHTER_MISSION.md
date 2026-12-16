@@ -6,7 +6,7 @@ players. Module: `ee/ragtag/missions/lamplighter.lua`. Back to the [GM guide](GM
 ## Premise
 
 Freighters on the Halcyon run keep straying into Shroud Raider ambushes. Somebody has been moving the navigation buoys
-and spoofing their beacons, and the raiders pay her for it: Ilse Corran. Halcyon Rest, whose mess-hall wall of names
+and spoofing their beacons, and the raiders pay her for it: Petra Corran. Halcyon Rest, whose mess-hall wall of names
 has three new entries, posts a bounty. Corran hides among the buoys she tampers with, her ship running a buoy's beacon.
 
 Where it sits in the campaign:
@@ -31,7 +31,7 @@ hook ─► hunt ─► deliver ─► done (bounty | released | dead | lost)
 
 ### Hook
 
-Docked at **Halcyon Rest**, **[SPECIAL] Bounty: Ilse Corran**: the notice (2,000 cr alive, 1,000 dead), then
+Docked at **Halcyon Rest**, **[SPECIAL] Bounty: Petra Corran**: the notice (2,000 cr alive, 1,000 dead), then
 **Where is she?** (among the buoys, hiding as one; tampered buoys pay 50 each; she drops mines; engines and rear shield
 together, then dock). **We'll take it.** → hunt; **Not right now.** stays in the hook.
 
@@ -49,7 +49,7 @@ together, then dock). **We'll take it.** → hunt; **Not right now.** stays in t
 
 ### Deliver
 
-- **Alive**: objective "Deliver Corran". A few seconds in, Corran's offer (a hail; "Ilse Corran's side" in Mission
+- **Alive**: objective "Deliver Corran". A few seconds in, Corran's offer (a hail; "Petra Corran's side" in Mission
   Briefings): she names **Cass Dunmore** and offers his ambush schedule.
   - Docked at **Halcyon Rest**: **Hand Corran to Halcyon** → **bounty**: 2,000 cr, Independent +100.
   - Docked at **Dustmote Salvage**: **Let Corran off here** → **released**: 800 cr from the haulers, Independent +150.
@@ -79,7 +79,7 @@ Helpers: **Satisfy done jobs** (waiting: the two board jobs counted as done), **
 | `lamplighter_arc_done` | `"bounty"` / `"released"` / `"dead"` / `"lost"`; read by The Claim Jumper (its gate) and The Raider Captain (how the Mission knows Dunmore's name) |
 
 Rewards once (`lamplighter_rewarded`), plus 50 cr per tampered buoy. Achievement **Lights Out** (bounty). Science DB:
-"Bounty: Ilse Corran" and "Ilse Corran's side" (Mission Briefings).
+"Bounty: Petra Corran" and "Petra Corran's side" (Mission Briefings).
 
 ## Design notes
 

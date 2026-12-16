@@ -1,5 +1,5 @@
 -- ee/ragtag/missions/lamplighter.lua
--- The Lamplighter: the second Shroud bounty (after The Bounty). Ilse Corran has been moving and spoofing the
+-- The Lamplighter: the second Shroud bounty (after The Bounty). Petra Corran has been moving and spoofing the
 -- navigation buoys on the Halcyon run so freighters stray into Shroud Raider ambushes; the raiders pay her a cut.
 -- Halcyon Rest posts the bounty. GM guide: docs/GM_LAMPLIGHTER_MISSION.md
 --
@@ -20,7 +20,7 @@
 local M = {}
 M.id             = "lamplighter"
 M.name           = "The Lamplighter"
-M.summary        = "Halcyon Rest wants Ilse Corran, who moves the Shroud's navigation buoys to lead freighters into "
+M.summary        = "Halcyon Rest wants Petra Corran, who moves the Shroud's navigation buoys to lead freighters into "
     .. "raider ambushes. She hides among the buoys, disguised as one."
 M.repeatable     = false
 M.locks_jobs     = false
@@ -165,7 +165,7 @@ local function _spawn(st)
     s:setDescriptionForScanState("notscanned", "Navigation buoy.")
     s:setDescriptionForScanState("friendorfoeidentified", "Navigation buoy.")
     s:setDescriptionForScanState("simplescan", "Navigation buoy, Halcyon run. Beacon transmitting. The signal is strong for a buoy.")
-    s:setDescriptionForScanState("fullscan", "Not a buoy: a small trader running a buoy's beacon. The Lamplight, Ilse "
+    s:setDescriptionForScanState("fullscan", "Not a buoy: a small trader running a buoy's beacon. The Lamplight, Petra "
         .. "Corran's ship.")
     s:orderIdle()
     pcall(function()
@@ -327,7 +327,7 @@ end
 
 -- ── Her offer, and the drops ────────────────────────────────────────────────
 
-local _OFFER = '"Ilse Corran. Yes, I moved the lights. The raiders paid well, and their captain doesn\'t take no: Cass '
+local _OFFER = '"Petra Corran. Yes, I moved the lights. The raiders paid well, and their captain doesn\'t take no: Cass '
     .. 'Dunmore, off the Gallows Bird. He runs the Shroud.\n\nHalcyon will hang me. Let me off at Dustmote Salvage instead '
     .. 'and I\'ll give you Dunmore\'s ambush schedule. Every hauler on the run can steer clear for a season. The haulers '
     .. 'will pay you for it: ' .. _cr(M.PAY_RELEASE) .. '."'
@@ -336,10 +336,10 @@ local function _offer(st)
     if RT.flag("lamplighter_offered") then return end
     RT.flag("lamplighter_offered", true)
     if not RT.voice.exists("lamplighter_corran") then
-        RT.voice.create("lamplighter_corran", {name = "Ilse Corran", tree = {text = _OFFER,
+        RT.voice.create("lamplighter_corran", {name = "Petra Corran", tree = {text = _OFFER,
             replies = {{label = "We'll think about it.", say = '"Dustmote. Before Halcyon gets its rope out."'}}}})
     end
-    if not ARC.hail(RT.voice.get("lamplighter_corran"), _OFFER, "Ilse Corran") then ARC.log("[Ilse Corran] " .. _OFFER, "#C0C0FF") end
+    if not ARC.hail(RT.voice.get("lamplighter_corran"), _OFFER, "Petra Corran") then ARC.log("[Petra Corran] " .. _OFFER, "#C0C0FF") end
     M._addCorranEntry()
 end
 
@@ -356,7 +356,7 @@ local function _halcyonHook(src, tgt, info)
     if not ARC.docked(src, tgt) or MISSIONS.statusOf("lamplighter") ~= "active" then return end
     local phase, st = MISSIONS.phaseOf("lamplighter"), _st()
     if phase == "hook" and st then
-        addCommsReply("[SPECIAL] Bounty: Ilse Corran", function() _notice(st) end)
+        addCommsReply("[SPECIAL] Bounty: Petra Corran", function() _notice(st) end)
     elseif phase == "hunt" then
         addCommsReply("Ask about Corran", function()
             setCommsMessage('"Among the buoys near ' .. _sector(M.FIELD.x * U, M.FIELD.y * U) .. '. Scan them all. One of '
@@ -373,7 +373,7 @@ local function _halcyonHook(src, tgt, info)
             addCommsReply("Hand Corran to Halcyon", function()
                 setCommsMessage('Halcyon\'s people walk Corran down the dock past the wall of names. Nobody says anything. '
                     .. 'Nobody has to.\n\n"' .. _cr(M.PAY_BOUNTY) .. '. She\'ll stand trial. Thank you."')
-                _finish("bounty", M.PAY_BOUNTY, M.REP_BOUNTY, "The Lamplighter: Ilse Corran handed to Halcyon")
+                _finish("bounty", M.PAY_BOUNTY, M.REP_BOUNTY, "The Lamplighter: Petra Corran handed to Halcyon")
             end)
         end
     end
@@ -386,7 +386,7 @@ local function _dustmoteHook(src, tgt, info)
             .. 'walks off into Dustmote\'s crowds. The haulers\' masters pay for the schedule within the hour: '
             .. _cr(M.PAY_RELEASE) .. ' credits.')
         ARC.log("[Lamplighter] Halcyon will hear she walked. The haulers won't complain.", "#FFAA40")
-        _finish("released", M.PAY_RELEASE, M.REP_RELEASE, "The Lamplighter: let Ilse Corran go for the raiders' schedule")
+        _finish("released", M.PAY_RELEASE, M.REP_RELEASE, "The Lamplighter: let Petra Corran go for the raiders' schedule")
     end)
 end
 
@@ -401,7 +401,7 @@ end)
 
 local function _addNoticeEntry()
     if not (SCIDB and SCIDB.addEntryOnce) or SCIDB.has("lamplighter_notice") then return end
-    SCIDB.addEntryOnce("lamplighter_notice", "briefings", "Bounty: Ilse Corran", table.concat({
+    SCIDB.addEntryOnce("lamplighter_notice", "briefings", "Bounty: Petra Corran", table.concat({
         "BOUNTY: ILSE CORRAN",
         "Wrecker. Moves the Shroud's navigation buoys and spoofs their beacons, so freighters on the Halcyon run stray into Shroud Raider ambushes. Posted at Halcyon Rest: " .. _cr(M.PAY_BOUNTY) .. " cr alive, " .. _cr(M.PAY_DEAD) .. " cr dead.",
         "",
@@ -415,7 +415,7 @@ end
 
 function M._addCorranEntry()
     if not (SCIDB and SCIDB.addEntryOnce) or SCIDB.has("lamplighter_corran") then return end
-    SCIDB.addEntryOnce("lamplighter_corran", "briefings", "Ilse Corran's side", table.concat({
+    SCIDB.addEntryOnce("lamplighter_corran", "briefings", "Petra Corran's side", table.concat({
         "WHAT SHE SAYS",
         "The Shroud Raiders paid her to move the buoys, and their captain does not take no: Cass Dunmore, of the Gallows Bird. He runs the Shroud.",
         "",
@@ -610,14 +610,14 @@ end
 
 if ACH and ACH.define then
     ACH.define{id = "lights_out", name = "Lights Out", category = "story", hidden = true,
-        desc = "Bring Ilse Corran to Halcyon Rest to stand trial.",
+        desc = "Bring Petra Corran to Halcyon Rest to stand trial.",
         check = function(s) return RT.flag("lamplighter_arc_done") == "bounty" end}
 end
 
 M.news = {
     {id = "aftermath_lamplighter_trial",
      when = function() return RT.flag("lamplighter_arc_done") == "bounty" end,
-     text = "Halcyon Rest tried Ilse Corran in the mess hall, under the wall of names. The buoys on the Halcyon run are true again."},
+     text = "Halcyon Rest tried Petra Corran in the mess hall, under the wall of names. The buoys on the Halcyon run are true again."},
     {id = "aftermath_lamplighter_dead",
      when = function() return RT.flag("lamplighter_arc_done") == "dead" end,
      text = "Halcyon put three marks on its wall of names this month. The Lamplight's beacon log said where each freighter went down."},

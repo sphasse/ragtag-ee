@@ -1,6 +1,6 @@
 -- ee/ragtag/missions/dunmore.lua
 -- The Raider Captain: the last Shroud bounty (after The Claim Jumper). Cass Dunmore runs the Shroud Raiders from
--- the Gallows Bird; Ilse Corran (The Lamplighter) named him, and last winter his raiders burned Saint Brennan's
+-- the Gallows Bird; Petra Corran (The Lamplighter) named him, and last winter his raiders burned Saint Brennan's
 -- relief convoy. The Mission posts the warrant. GM guide: docs/GM_DUNMORE_MISSION.md
 --
 -- Structure: init -> hook -> hunt -> deliver -> done ("justice" | "blackwater" | "lost")
@@ -210,7 +210,7 @@ end
 
 local function _howWeKnow()
     local l = RT.flag("lamplighter_arc_done")
-    if l == "bounty" then return "Ilse Corran named him at her trial at Halcyon." end
+    if l == "bounty" then return "Petra Corran named him at her trial at Halcyon." end
     if l == "dead" then return "The Lamplight's beacon log had his orders in it." end
     if l == "released" then return "The haulers traced the ambush schedule you bought back to him." end
     return "Every crew that's come out of the Shroud alive knows his name."

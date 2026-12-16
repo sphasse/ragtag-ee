@@ -12,7 +12,7 @@ more to have him: the Shroud Raiders never answered to the Corsairs.
 
 Where it sits in the campaign:
 
-- **It is the last Shroud bounty**, after [The Claim Jumper](GM_CLAIMJUMPER_MISSION.md). Ilse Corran named Dunmore in
+- **It is the last Shroud bounty**, after [The Claim Jumper](GM_CLAIMJUMPER_MISSION.md). Petra Corran named Dunmore in
   [The Lamplighter](GM_LAMPLIGHTER_MISSION.md); the warrant says how the Mission knows, by that arc's outcome.
 - **Justice or Blackwater**: Independent standing, or Corsair standing and more money.
 - Achievement **The Shroud's Bounty Hunter** for closing all four.
