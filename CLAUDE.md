@@ -187,7 +187,8 @@ Contributors add **universe extensions** and **scenarios** independently.
 6. Scenario numbers must not collide with stock EmptyEpsilon or each other (`check.py` enforces; ranges in CONTRIBUTING.md).
 7. Generated files (`extensions/index.lua`, `director/actions/index.lua`, `director/generated/world.md`, `docs/verse_map.svg`,
    `docs/verse_control_map.svg`, `ee/ragtag/ships_used.lua`, the map SVGs and PNGs in `assets/maps/` and `ee/ragtag/img/`)
-   come from `check.py --fix`; never hand-edit.
+   come from `check.py --fix`; never hand-edit. Likewise the Twelve Fragments' `missions/fragments/data.lua` and
+   `ee/ragtag/img/fragments/*.png` come from `tools/make_glyphs.py` (`check.py` fails when they are stale).
 8. **Game code never names `DIR`.** Core, jobs, world plugins and arcs report with `RT.emit(type, data, priority)`
    (`core/events.lua`); the director's mailbox is one listener (`RT.on`). Only `director.lua`, `director/`, `gm_console.lua`
    and scenarios may reference `DIR` (`check.py` enforces). The game must play the same with no director.

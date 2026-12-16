@@ -26,6 +26,10 @@ Status at last update (2026-12-03):
 | — | Repo (Concord one-off 2, Halcyon Rest; planned as "Customs Cutter") | **BUILT** (2026-12-03) | `ee/ragtag/missions/repo.lua` + `docs/GM_REPO_MISSION.md` |
 | 6a | The Broadcast (Rezkov, Kael or her deputy) | **BUILT** (2026-12-03, "The finale" below) | `ee/ragtag/missions/broadcast.lua` + `docs/GM_BROADCAST_MISSION.md` |
 | 6b | Road to Ostia (Kael to the capital) | **BUILT** (2026-12-09, "The finale" below) | `ee/ragtag/missions/ostia.lua` + `docs/GM_OSTIA_MISSION.md` |
+| — | The Twelve Fragments (standalone, long-running) | **BUILT** (2026-12-14, "The Twelve Fragments" below) | `ee/ragtag/missions/fragments.lua` + `docs/GM_FRAGMENTS_MISSION.md` |
+| — | The Lamplighter (Shroud bounty 2, Halcyon Rest) | **BUILT** (2026-12-14) | `ee/ragtag/missions/lamplighter.lua` + `docs/GM_LAMPLIGHTER_MISSION.md` |
+| — | The Claim Jumper (Shroud bounty 3, Breaker's Claim; never with the Holdout) | **BUILT** (2026-12-14) | `ee/ragtag/missions/claimjumper.lua` + `docs/GM_CLAIMJUMPER_MISSION.md` |
+| — | The Raider Captain (Shroud bounty 4, Saint Brennan's; planned as "Rook") | **BUILT** (2026-12-14) | `ee/ragtag/missions/dunmore.lua` + `docs/GM_DUNMORE_MISSION.md` |
 
 ## Shape of the campaign
 

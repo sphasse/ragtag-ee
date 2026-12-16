@@ -31,14 +31,18 @@ and the **Maw Lab**, a test bed for one of the campaign's set pieces
 - **23 regions** with varying danger levels (safe, risky, dangerous, deadly)
 - **Dynamic trade traffic**: AI freighters following trade routes, docking and departing
 - **Salvage economy**: 25+ salvage clusters (credits, missiles, hull patches) respawn each session
-- **Progressive upgrades**: 35 upgrades in 11 lines (hull, shields, beams, missiles, tubes, engines, thrusters, reactor and coolant, engineering crew, sensors, probes), each line sold at the shipwrights that specialise in it, plus a fake transponder code (a 500 cr consumable; availability earned in-game)
+- **Progressive upgrades**: 37 upgrades in 12 lines (hull, shields, beams, missiles, tubes, engines, thrusters, reactor and coolant, engineering crew, sensors, probes, shuttle bay), each line sold at the shipwrights that specialise in it, up to the heavy freighter frame (20,000 cr: the whole ship rebuilt bigger, every upgrade carried over), plus a fake transponder code (a 500 cr consumable; availability earned in-game)
+- **Launches**: a shuttle bay gives the ship a small launch, the Finch, flown from its own screens (the heavy frame has room for a second, the Linnet)
+- **Engineering presets** (save and restore three power and coolant setups) and an **end-of-session report** the GM shows on every console
 - **Proximity spawn system**: faction patrols that scale with player strength, region danger, and reputation (see below)
 - **Gun platforms** (contributed by Kuri148): old Relic guns standing in the Boneyard
 - **The Pit**: a fighting ring south of the Deep Shroud, where crews fight matched opponents for a purse
 - **A Science database** that grows with the campaign: maps of every region, ports and their shipwrights, the ship
-  upgrades, the people the crew has met, mission briefings, achievements, and a field guide to Concord patrols
-- **Fifteen story arcs** for the campaign ship, unlocked by standing, upgrade investment and earlier arcs, building to
-  a two-part finale (the flowchart: [docs/MISSION_FLOW.md](docs/MISSION_FLOW.md); spoilers)
+  upgrades, the people the crew has met, mission briefings, achievements, field guides to Concord patrols and Shroud
+  Raiders, and the ancient alien artifacts the crew finds
+- **Nineteen story arcs** for the campaign ship, unlocked by standing, upgrade investment and earlier arcs, building to
+  a two-part finale, with a chain of four Shroud bounties and a long-running mystery beside them (the flowchart:
+  [docs/MISSION_FLOW.md](docs/MISSION_FLOW.md); spoilers)
 
 ### Six Factions
 - **Concord**: Government military. Patrol the trade lanes, enforce the law, winners of the Settlement War
@@ -48,7 +52,7 @@ and the **Maw Lab**, a test bed for one of the campaign's set pieces
 - **Relic Drones**: Automated war machines from 20 years ago, still guarding the Boneyard (with its old gun platforms)
 - **The Hollow**: Unknown faction from the Maw. Extremely hostile. Don't go there.
 
-### Eight Job Types
+### Nine Job Types
 Stations offer paid contracts ("Any work available?"). Pay scales with the type:
 
 1. **Delivery** (1.0x pay): Ferry cargo between stations. Baseline income, safest option.
@@ -57,8 +61,9 @@ Stations offer paid contracts ("Any work available?"). Pay scales with the type:
 4. **Destroy** (1.6x pay): Eliminate a hostile target. Combat-focused.
 5. **Boarding** (1.8x pay): Disable and board a target ship. Highest difficulty and reward.
 
-plus **Escort** (bring a convoy through an ambush), **Tailing** (shadow a ship to a covert meeting) and **Tow**
-(bring a broken-down ship home on a tow line).
+plus **Escort** (bring a convoy through an ambush), **Tailing** (shadow a ship to a covert meeting), **Tow**
+(bring a broken-down ship home on a tow line) and **Passenger** (1.3x: carry people between ports; most have a request,
+in a hurry, no Concord space, a calm flight or a sight on the way, and how the trip goes changes the fare).
 Which types a ship is offered depends on how much that ship has invested in upgrades.
 
 **Dynamic Compensation**: Rewards scale with distance and the danger level of the region.
@@ -219,7 +224,7 @@ line to the crew ("say") or set the objective from the director's web console.
 ## Running a Session
 
 ### For the GM
-- **Campaign buttons**: Campaign Status, Reputation, Jobs, Ship Upgrades (per ship), World Plugins, Missions (story arcs), campaign backup and restore
+- **Campaign buttons**: Campaign Status, Session report, Reputation, Jobs, Ship Upgrades (per ship), World Plugins, Missions (story arcs), campaign backup and restore (slots labelled with the session and time they were made)
 - **Job generation**: Stations offer procedural contracts weighted by type and by the asking ship's tier
 - **Encounter spawns**: Patrols spawn by zone (see Proximity Spawn System)
 - **Director console** (if running): the session at a glance, notes from the model, lines to the crew; every GM
