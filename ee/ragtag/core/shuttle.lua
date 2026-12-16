@@ -54,6 +54,42 @@ S._carrier_name = S._carrier_name or {}   -- launch -> its carrier's callsign wh
 function RT.carrierOf(ship) return ship ~= nil and S._craft[ship] or nil end
 function RT.isCraft(ship) return ship ~= nil and S._craft[ship] ~= nil end
 
+-- ── Pickups ──────────────────────────────────────────────────────────────────
+-- What a launch picks up counts for its carrier (playtest, 2026-12-16). Money and story items at once: the ship a
+-- pickup counts for is RT.pickupShip(ship) (credits already go to the carrier's record). Goods for the ship itself
+-- (munitions, a hull patch, a power cell) ride home in the launch's hold: RT.toHold(ship, label, fn) calls fn(ship)
+-- at once for any other ship, and for a launch calls fn(carrier) when it docks back. A launch lost loses its hold.
+function RT.pickupShip(ship) return RT.carrierOf(ship) or ship end
+
+S._hold = S._hold or {}   -- launch -> {{label = ..., fn = ...}, ...}
+
+function RT.toHold(ship, label, fn)
+    if not RT.carrierOf(ship) then return fn(ship) end
+    local h = S._hold[ship] or {}
+    S._hold[ship] = h
+    h[#h + 1] = {label = label, fn = fn}
+    pcall(function() ship:addToShipLog("[Launch] " .. label .. " stowed in the hold: it goes to the ship when we dock.", "#E0C060") end)
+end
+
+-- Docked back: hand the hold over to the carrier.
+function S.unload(s)
+    local h, c = S._hold[s], RT.carrierOf(s)
+    if not h or not RT.valid(c) then return end
+    S._hold[s] = nil
+    for _, item in ipairs(h) do
+        pcall(function() c:addToShipLog("[Launch] " .. (S.nameOf(s) or "The launch") .. " unloads: " .. item.label .. ".", "#E0C060") end)
+        local ok, err = pcall(item.fn, c)
+        if not ok then print("[SHUTTLE] unload error: " .. tostring(err)) end
+    end
+end
+
+-- What a launch holds (labels), for the GM and the tests.
+function S.holdOf(s)
+    local out = {}
+    for _, item in ipairs(S._hold[s] or {}) do out[#out + 1] = item.label end
+    return out
+end
+
 function S.slots(carrier)
     if not RT.valid(carrier) or RT.isCraft(carrier) then return 0 end
     if RT.hasUpgrade(S.FRAME, carrier) then return 2 end
@@ -285,13 +321,13 @@ function S.update()
     end
     for s in pairs(S._craft) do
         if RT.valid(s) then
-            if S.isAboard(s) then S.hide(s) else S.show(s) end
+            if S.isAboard(s) then S.hide(s); S.unload(s) else S.show(s) end
         end
     end
     for s, c in pairs(S._craft) do
         local slot = S._slot[s] or 1
         if not RT.valid(s) then
-            S._hidden[s] = nil
+            S._hidden[s], S._hold[s] = nil, nil
             S._craft[s], S._slot[s] = nil, nil
             if S._of[c] and S._of[c][slot] == s then
                 S._of[c][slot] = nil

@@ -576,13 +576,19 @@ local function _pickedUp(place, ship)
     if _active("scatter") or _active("lisk") then M._seedRumors() end
 end
 
--- A full scan by the arc ship makes a fragment pickable.
+-- A full scan by the arc ship (or its launch) makes a fragment pickable.
 local function _tickScans(st)
     local p = ARC.player()
     if not p then return end
     for place, f in pairs(st.frags) do
         if RT.valid(f) and not st.pickable[place] then
             local ok, full = pcall(function() return f:isFullyScannedBy(p) end)
+            if not (ok and full) then   -- (or by its launch)
+                for _, l in ipairs(RT.SHUTTLE.launches(p)) do
+                    local okl, fl = pcall(function() return f:isFullyScannedBy(l) end)
+                    if okl and fl then ok, full = true, true end
+                end
+            end
             if ok and full then
                 st.pickable[place] = true
                 f:onPickUp(function(obj, ship) _pickedUp(place, ship) end)

@@ -69,7 +69,8 @@ Your starting ship is a Light Freighter — decent shields, basic weapons, warp 
 it, the **Finch**, with one forward laser and one forward tube holding three HVLI. It appears beside the ship once you
 are in open space, and backs into the clamp, where it is stowed out of sight. Anyone can fly it: pick it on the ship list ("Independent Launch Finch") and take its Helm, or its
 Single Pilot screen. It has warp 1 only, so it keeps up at warp 1 and rides the clamp when the ship goes faster; dock it back (Helm's Dock button, close to
-the ship) and it recharges, repairs and reloads. It shares the ship's credits and standing. Lose it, and the yard has a
+the ship) and it recharges, repairs and reloads. It shares the ship's credits and standing, and what it picks up counts for the ship: salvage pays the ship, and
+crates and kits ride home in its hold and go to the ship when it docks. Lose it, and the yard has a
 new one ready next session, free.
 
 **The heavy frame.** The end-game hull upgrade (20,000 cr, at the hull shipwrights): the whole ship rebuilt on a heavy

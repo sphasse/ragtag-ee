@@ -245,9 +245,11 @@ local function _spawnCells(st)
             c:onPickUp(function(_, ship)
                 st.cells_taken[n] = true
                 st.cells[n] = nil
-                if RT.valid(ship) then
-                    ship:setEnergyLevel(ship:getMaxEnergy())
-                    pcall(function() ship:addToShipLog("[Engineering] Emergency power cell tapped. Reactor at 100%.", "#80FF80") end)
+                if RT.valid(ship) then   -- (a launch carries it home to the ship: RT.toHold)
+                    RT.toHold(ship, "an emergency power cell", function(s)
+                        s:setEnergyLevel(s:getMaxEnergy())
+                        pcall(function() s:addToShipLog("[Engineering] Emergency power cell tapped. Reactor at 100%.", "#80FF80") end)
+                    end)
                 end
             end)
             st.cells[n] = c

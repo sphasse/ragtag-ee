@@ -158,6 +158,9 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   never takes the carrier's upgrades, costs nothing when lost, and is rebuilt at the next session. While it rides the
   clamp it is out of sight (no blip, name or beam arc on any radar, no model) and patrols ignore it; launched, it
   reappears. The ship list shows it as "Independent Launch Finch" either way.
+  What it picks up counts for the ship: credits, the ship's salvage-job cargo and story pickups (fragments, cash
+  boxes) at once; munitions crates, hull patch kits and the Ledger's power cells ride home in its hold and go to the
+  ship when it docks (the GM status sheet lists the hold; lost with the launch).
 - **Heavy freighter frame** (20,000 cr, hull shipwrights): the end-game hull. The ship's model changes; hull x1.5,
   shields x1.3, energy x1.25, racks x1.5, one more repair crew, a third beam mount and a rear mine tube (four mines,
   restocked at ports), for 10% less speed and 15% less turn. Room for two launches: the Finch and the **Linnet**.

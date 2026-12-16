@@ -755,6 +755,8 @@ function GMCONSOLE.addUpgradesButton(back)
             add(string.format("  %s: %s, hull %.0f/%.0f, HVLI %d/%d", RT.SHUTTLE.nameOf(launch) or "?",
                 RT.SHUTTLE.isAboard(launch) and "aboard" or "out", launch:getHull(), launch:getHullMax(),
                 launch:getWeaponStorage("HVLI"), launch:getWeaponStorageMax("HVLI")))
+            local hold = RT.SHUTTLE.holdOf(launch)
+            if #hold > 0 then add("    in its hold: " .. table.concat(hold, ", ")) end
         end
         if #launches < RT.SHUTTLE.slots(p) then
             add(string.format("  %d of %d launches: a lost one is rebuilt next session", #launches, RT.SHUTTLE.slots(p)))

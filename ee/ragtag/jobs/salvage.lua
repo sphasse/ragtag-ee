@@ -245,7 +245,7 @@ local function _cargoDrop(m, x, y)
     local cargo_name = m.cargo:gsub("^%l", string.upper)
     drop:setDescriptions("Salvage Container", m.cargo):setCallSign(cargo_name)
     drop:onPickUp(function(self, player)
-        if player ~= m.ship then
+        if RT.pickupShip(player) ~= m.ship then   -- (its own launch collects it for the ship)
             m._cargo_adrift = {x = x, y = y, by = RT.playerShip(player)}
             return
         end

@@ -172,6 +172,55 @@ T.closeComms()
 T.undock()
 T.actAs(nil)
 
+-- ── Pickups count for the ship ───────────────────────────────────────────────
+-- The ship's salvage job: its launch collects the cargo for it. A munitions crate the launch picks up rides home in
+-- its hold and restocks the ship when it docks.
+local job
+T.step("pickups: a salvage job for the ship", function()
+    T.check("pickups: a launch's pickups count for its carrier", RT.pickupShip(launch) == T.P())
+    T.check("pickups: any other ship's count for itself", RT.pickupShip(T.P()) == T.P())
+    job = T.postJob(T.makeJob("salvage", "Port Vesper"))
+end)
+T.takeJob(function() return job end)
+T.undock()
+T.step("scan the cargo pod", function()
+    T.check("the job is the ship's", job.ship == T.P())
+    for _, ce in ipairs(job._cluster) do
+        if ce.is_target then ce.marker:setScanStateByFaction("Independent", "simple") end
+    end
+end)
+T.waitFor("the cargo container", function() return RT.valid(job.cargo_obj) end, 3)
+T.step("the launch flies into it", function()
+    if S.isAboard(launch) then launch:commandUndock() end
+    local x, y = job.cargo_obj:getPosition()
+    launch:setPosition(x, y)
+end)
+T.waitFor("pickups: the launch collected the ship's cargo", function() return job._found end, 8)
+local hvli0
+T.step("a munitions crate", function()
+    T.eq("cargo: the ship's job goes on", job.obj, "Return " .. job.cargo .. " to " .. job.origin)
+    T.P():setWeaponStorage("HVLI", 0)
+    hvli0 = launch:getWeaponStorage("HVLI")
+    local x, y = launch:getPosition()
+    WORLD._registry["salvage"].spawnPod(x + 50, y, "missiles")
+end)
+T.waitFor("pickups: the crate is in the launch's hold", function() return #S.holdOf(launch) == 1 end, 8)
+T.step("in the hold, not used", function()
+    T.eq("hold: the crate", S.holdOf(launch)[1], "a munitions crate")
+    T.eq("hold: the launch's racks untouched", launch:getWeaponStorage("HVLI"), hvli0)
+    T.eq("hold: the ship not restocked yet", T.P():getWeaponStorage("HVLI"), 0)
+    local x, y = T.P():getPosition()
+    launch:setPosition(x, y + 500)
+    launch:commandDock(T.P())
+end)
+T.waitFor("pickups: docked, the hold goes to the ship", function() return T.P():getWeaponStorage("HVLI") > 0 end, 25)
+T.step("unloaded", function()
+    T.eq("hold: empty", #S.holdOf(launch), 0)
+    T.eq("hold: the ship restocked (3 HVLI)", T.P():getWeaponStorage("HVLI"), math.min(3, T.P():getWeaponStorageMax("HVLI")))
+    launch:commandUndock()
+end)
+T.wait(1)
+
 -- ── Lost ─────────────────────────────────────────────────────────────────────
 T.step("lost", function()
     c0 = RT.credits()

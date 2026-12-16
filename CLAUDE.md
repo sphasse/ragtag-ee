@@ -20,7 +20,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     a launch, the Finch (and with the heavy frame a second, the Linnet: `RT.SHUTTLE.slots/launches`; "<ship>'s Finch"
     if the name is already flying), a stock "Player Fighter" cut to one forward laser and one forward tube with three HVLI, warp 1 only; a real
     player ship but a craft (`RT.isCraft` / `RT.carrierOf`): its record is the carrier's, it is never outfitted with
-    the carrier's upgrades, upgrade calls on it go to the carrier, the shipwright won't sell to it, losing it costs
+    the carrier's upgrades, upgrade calls on it go to the carrier, what it picks up counts for the carrier
+    (`RT.pickupShip`; goods for the ship itself ride home in its hold, `RT.toHold`, handed over when it docks), the shipwright won't sell to it, losing it costs
     nothing and it is rebuilt next session, patrols don't pick it while aboard (`PROX.livePlayers`), and aboard it is
     out of sight (`RT.SHUTTLE.hide/show`: no radar_trace, mesh_render, engine_emitter or beam_weapons, and a blank
     callsign, since the radars draw a name label from the callsign alone; `RT.SHUTTLE.nameOf` keeps it; put back on

@@ -74,7 +74,8 @@ the Galen hack, else "I had a crew put a program into the Concord accounting sys
 
 Three data cores (`Artifact`, picked up by flying into them): near **Valcourt** (−172, −70), near
 **Ostia** (−128, −120) and near **Waypoint Galen** (−80, −62). The objective counts 0/3. Beside each
-core (2U east, 1.5U south) is an emergency **Power cell** that refills the ship's energy to 100% once.
+core (2U east, 1.5U south) is an emergency **Power cell** that refills the ship's energy to 100% once (picked up by the launch, it rides home in
+its hold and refills the ship when the launch docks).
 The cells stay out through the carry.
 
 ### Carry AI

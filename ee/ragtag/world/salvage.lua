@@ -79,13 +79,18 @@ local function _spawnPod(x, y, value, kind_rec, tier)
         if kind_rec.kind == "credits" then
             RT.addCredits(value, "salvage", player)
         elseif kind_rec.kind == "missiles" then
-            for _, w in ipairs({"Homing", "HVLI"}) do
-                player:setWeaponStorage(w, math.min(player:getWeaponStorageMax(w), player:getWeaponStorage(w) + (w == "Homing" and 2 or 3)))
-            end
-            player:addToShipLog("Salvage: munitions crate. Missiles restocked.", "#E0C060")
+            -- (picked up by a launch, it rides home in the hold and restocks the ship: RT.toHold)
+            RT.toHold(player, "a munitions crate", function(ship)
+                for _, w in ipairs({"Homing", "HVLI"}) do
+                    ship:setWeaponStorage(w, math.min(ship:getWeaponStorageMax(w), ship:getWeaponStorage(w) + (w == "Homing" and 2 or 3)))
+                end
+                ship:addToShipLog("Salvage: munitions crate. Missiles restocked.", "#E0C060")
+            end)
         elseif kind_rec.kind == "hull" then
-            player:setHull(math.min(player:getHullMax(), player:getHull() + 25))
-            player:addToShipLog("Salvage: hull patch kit applied (+25 hull).", "#E0C060")
+            RT.toHold(player, "a hull patch kit", function(ship)
+                ship:setHull(math.min(ship:getHullMax(), ship:getHull() + 25))
+                ship:addToShipLog("Salvage: hull patch kit applied (+25 hull).", "#E0C060")
+            end)
         else
             RT.addCredits(value * 2, "data chip", player)
         end
@@ -93,6 +98,13 @@ local function _spawnPod(x, y, value, kind_rec, tier)
             region = VERSE.region and VERSE.region.name or "open space"}, tier >= 2 and "normal" or "low")
     end)
     return art
+end
+
+-- One pod of a kind ("credits", "missiles", "hull", "data") at a point: for tests (tests/core/shuttle.lua).
+function _P.spawnPod(x, y, kind, value)
+    for _, k in ipairs(_POD_KINDS) do
+        if k.kind == kind then return _spawnPod(x, y, value or 10, k, 0) end
+    end
 end
 
 -- value_mult scales credit values (0.5/1.0/2.0 for low/medium/high reward).
