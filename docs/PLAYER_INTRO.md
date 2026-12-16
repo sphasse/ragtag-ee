@@ -55,7 +55,7 @@ Five suns span the Drift. The same map every session — learn it, because navig
 
 Dock at any station and hail them — ask **"Any work available?"** and they'll offer what they have. Each ship can carry two active contracts; Relay shows them, and what to do next ("Deliver to Halcyon", "Return to Vesper"). Every contract has a clock, longer for longer runs; Relay counts it down under the job ("Time left 12:34").
 
-Jobs range from simple deliveries, salvage recoveries and towing broken-down ships home to escorting convoys, shadowing ships, hacking relays, and harder contracts that pay accordingly. Pay scales with distance and how dangerous the space you're heading into. Bigger contracts open up as you invest in your ship.
+Jobs range from simple deliveries, carrying passengers, salvage recoveries and towing broken-down ships home to escorting convoys, shadowing ships, hacking relays, and harder contracts that pay accordingly. Passengers often have a request (in a hurry, keep out of Concord space, a calm flight, a sight to see on the way), and how the trip goes changes the fare. Pay scales with distance and how dangerous the space you're heading into. Bigger contracts open up as you invest in your ship.
 
 Reputation matters, and every ship keeps its own. Finish jobs and stations offer more work; let them fail and the boards go quiet. The Concord remembers if you've been helpful or if you've run from an inspection. Shooting a ship that wasn't shooting at you costs standing with its people; fighting off pirates and hostile patrols doesn't. It carries across sessions.
 
@@ -63,7 +63,7 @@ Reputation matters, and every ship keeps its own. Finish jobs and stations offer
 
 ## Upgrades
 
-Your starting ship is a Light Freighter — decent shields, basic weapons, warp drive, two homing missiles and a two-person engineering crew. Every shipwright specialises: each one fits a few kinds of upgrade (hull, shields, beams, missiles, engines, thrusters, sensors, probes, the reactor, more engineering crew), and Science's database lists which in its **Ports** entries. Its **Ship Upgrades** section rolls it all up: every upgrade by component, what it does, what it costs, what it needs first, and which ports fit it. Upgrade shields before venturing into risky space; faster turning and acceleration help you get out of trouble.
+Your starting ship is a Light Freighter — decent shields, basic weapons, warp drive, two homing missiles and a two-person engineering crew. Every shipwright specialises: each one fits a few kinds of upgrade (hull, shields, beams, missiles, engines, thrusters, sensors, probes, the reactor, more engineering crew, a shuttle bay), and Science's database lists which in its **Ports** entries. Its **Ship Upgrades** section rolls it all up: every upgrade by component, what it does, what it costs, what it needs first, and which ports fit it. Upgrade shields before venturing into risky space; faster turning and acceleration help you get out of trouble.
 
 **The launch.** Port Vesper's shipwright sells a shuttle bay (1,200 cr): a clamp on the hull and a small launch to ride
 it, the **Finch**, with one forward laser and one forward tube holding three HVLI. It appears beside the ship once you

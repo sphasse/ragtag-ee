@@ -107,7 +107,9 @@ short line on Relay and Operations.
 
 ### Closing (5-10 min)
 
-GM quits any time (the campaign autosaves; use **Backup campaign** for a restore point). Resume with Continue next session.
+Close the night with **Session report...** → **Show the crew**: this session's money, jobs, story, achievements,
+places, kills and standing on every crew console (Preview it first). GM quits any time (the campaign autosaves; use
+**Backup campaign** for a restore point). Resume with Continue next session.
 
 ---
 
@@ -142,6 +144,20 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 | 0–499 cr | Tier 0 | Delivery, salvage, escort, towing (fewer tows as the tier rises), passengers |
 | 500–999 cr | Tier 1 | Hacking, tailing |
 | 1000 cr+ | Tier 2 | Boarding, destroy |
+
+### Launches and the heavy frame
+
+- **Shuttle bay** (1,200 cr, Port Vesper only) gives a ship the **Finch**: a small launch (one forward laser, one
+  forward tube with three HVLI, warp 1) that appears beside the ship once it is in open space and backs into the
+  clamp. A crew member flies it by picking it on the ship list. It keeps its carrier's books (credits and standing),
+  never takes the carrier's upgrades, costs nothing when lost, and is rebuilt at the next session. Patrols ignore it
+  while it rides the clamp.
+- **Heavy freighter frame** (20,000 cr, hull shipwrights): the end-game hull. The ship's model changes; hull x1.5,
+  shields x1.3, energy x1.25, racks x1.5, one more repair crew, a third beam mount and a rear mine tube (four mines,
+  restocked at ports), for 10% less speed and 15% less turn. Room for two launches: the Finch and the **Linnet**.
+  Every upgrade carries over, whenever it was bought.
+- GM: both are in **Ship Upgrades** (Hull and Shuttle); the ship's status sheet lists its launches (aboard or out,
+  hull, HVLI). Taking the frame off removes the Linnet; taking the bay off (without the frame) removes the Finch.
 
 ### World Plugins: Rumors, Combat and the Pit
 

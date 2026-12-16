@@ -1101,7 +1101,10 @@ SCIDB.FREIGHTER_TEXT =
     "Solid, unglamorous, and surprisingly hard to kill.\n\n" ..
     "AS SHE LEAVES THE YARD\nTwo homing missiles in the racks, no nukes or mines, and two repair crew. Everything else " ..
     "is bought: hull, shields, beams, tubes, engines, thrusters, reactor and coolant, sensors and probes at the " ..
-    "shipwrights (see Ship Upgrades). What a ship has fitted stays with it."
+    "shipwrights (see Ship Upgrades). What a ship has fitted stays with it.\n\n" ..
+    "LAUNCHES AND THE HEAVY FRAME\nPort Vesper fits a shuttle bay and a small launch, the Finch, flown from its own " ..
+    "screens. At the top end, the hull shipwrights rebuild the whole ship on a heavy corvette frame, every fitting " ..
+    "moved across: more hull, shields and racks, a third beam, a rear mine tube, and room for a second launch."
 
 local function _dirLabel(d)
     d = ((d or 0) + 180) % 360 - 180
