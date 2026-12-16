@@ -203,7 +203,7 @@ function RT.restockMenu(source, target)
     local price = RT.missilePrice(target)
     setCommsMessage((price > 0 and ("Missiles are " .. price .. " credits apiece.")
         or "Missiles are on the Republic: take what you need.") .. " Balance: " .. RT.credits(source))
-    for _, w in ipairs({"Homing", "HVLI"}) do
+    for _, w in ipairs({"Homing", "HVLI", "Mine"}) do   -- (mines: only a ship with mine racks, the heavy frame)
         local missing = source:getWeaponStorageMax(w) - source:getWeaponStorage(w)
         if missing > 0 then
             addCommsReply(string.format("Fill %s (%d for %d cr)", w, missing, missing * price), function(s, t)

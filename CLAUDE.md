@@ -24,7 +24,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     nothing and it is rebuilt next session, patrols don't pick it while aboard (`PROX.livePlayers`), the Short Haul
     leaves it off the board. External docking, not internal: an internally docked ship has no position).
     The heavy frame ("heavy_frame", hull line, 20,000 cr; `RT.HEAVY_FRAME`) is an upgrade marked `last`: applied after
-    every other upgrade as multipliers (and a new model), and any upgrade bought after it refits the ship
+    every other upgrade as multipliers (and a new model, a third beam, a rear mine tube appended to the tube list so
+    the other tubes keep their directions and sizes), and any upgrade bought after it refits the ship
     (`RT.refit`: rebuild, re-apply all, damage kept), so every upgrade carries over in any order
   - `gm_console.lua` (GMCONSOLE: the campaign GM menus; top layer, loaded by the scenario, not by core)
   - `race.lua` (RACE: a timed money-making competition: clock, net-worth score, leaderboard status lines, final

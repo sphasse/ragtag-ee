@@ -74,8 +74,8 @@ new one ready next session, free.
 
 **The heavy frame.** The end-game hull upgrade (20,000 cr, at the hull shipwrights): the whole ship rebuilt on a heavy
 corvette frame with every upgrade moved across, and anything bought later fitted to it too. Half as much hull again,
-stronger shields, more energy and missile racks, one more repair crew, a third beam mount, and room for two launches,
-the Finch and the **Linnet**. It is heavier: a little slower, and it turns slower.
+stronger shields, more energy and missile racks, one more repair crew, a third beam mount, a rear mine tube with four
+mines (restock them at any port), and room for two launches, the Finch and the **Linnet**. It is heavier: a little slower, and it turns slower.
 
 **Engineering presets.** Engineering has six buttons: **Restore A**, **Restore B**, **Restore C**, then **Save A**, **Save B**, **Save C**. Set the power and coolant sliders the way you like them (say, a combat setup and a cruising setup), press Save, and Restore puts the sliders back later. Power and coolant move at their usual rate. The presets belong to your ship and are remembered between sessions.
 

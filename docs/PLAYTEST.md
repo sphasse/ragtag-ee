@@ -328,7 +328,7 @@ bridge PCs (the release 7 client zip); without it Science shows the text and no 
 ## N4. The heavy frame, passengers, and the session report (added 2026-12-15)
 
 - [ ] **Heavy freighter frame** (20,000 cr, hull shipwrights; GM Ship Upgrades can grant it): the new model, the
-      third beam, the Finch and the Linnet. Does it feel like a bigger ship? Is the speed and turn penalty right? Buy
+      third beam, the rear mine tube (four mines: useful against pursuers? restocked at ports), the Finch and the Linnet. Does it feel like a bigger ship? Is the speed and turn penalty right? Buy
       an upgrade after it: still scaled (GM status sheet)?
 - [ ] **Passengers** on the board: do the requests read (in a hurry, no Concord space, a calm flight, a sight on the
       way)? Do crews plan around them? Is the chatter fun, or noise? Pay right (1.3 times a delivery)?

@@ -30,6 +30,7 @@ RT.HEAVY_FRAME = {
     speed = 0.9, turn = 0.85,           -- impulse and acceleration; turn rate
     beam_slot = 3,                      -- slots 0-1 the template's rear lasers, 2 the forward mount upgrade
     beam = {arc = 80, dir = 0, range = 1000, cycle = 7, damage = 5},   -- a dorsal turret, forward
+    mine_dir = 180, mine_load = 15, mines = 4,   -- a rear mine tube (the user, 2026-12-15), mines only, four stowed
 }
 
 -- Beam upgrades work on every beam, whenever it was fitted. A mount (`beam_slot`) adds a beam; a
@@ -162,7 +163,8 @@ RT.UPGRADES = {
     -- set, and a later purchase refits the whole ship (RT.refit) so the order never matters.
     {id = "heavy_frame", line = "hull", name = "Heavy freighter frame", gm_name = "Heavy frame", cost = 20000, last = true,
      desc = "The whole ship rebuilt on a heavy corvette frame, every fitting moved across: hull x1.5, shields x1.3, "
-         .. "energy x1.25, missile racks x1.5, one more repair crew, a third beam mount, and room for two launches. "
+         .. "energy x1.25, missile racks x1.5, one more repair crew, a third beam mount, a rear mine tube with four "
+         .. "mines, and room for two launches. "
          .. "Heavier: speed and acceleration -10%, turn -15%.",
      apply = function(p)
         pcall(function() p:setModel(RT.HEAVY_FRAME.model) end)
@@ -175,6 +177,16 @@ RT.UPGRADES = {
             local m = p:getWeaponStorageMax(w)
             if m > 0 then p:setWeaponStorageMax(w, math.floor(m * F.racks + 0.5)) end
         end
+        -- The rear mine tube: appended to the tube list (setWeaponTubeCount would rebuild every tube and lose the
+        -- others' directions and sizes, the heavy bow's included), mines only.
+        if not p.components.missile_tubes then p:setWeaponTubeCount(0) end
+        local tubes = p.components.missile_tubes
+        tubes[#tubes + 1] = {}
+        local mt = #tubes - 1
+        p:setWeaponTubeDirection(mt, F.mine_dir)
+        p:setWeaponTubeExclusiveFor(mt, "Mine")
+        pcall(function() p:setTubeLoadTime(mt, F.mine_load) end)
+        p:setWeaponStorageMax("Mine", F.mines); p:setWeaponStorage("Mine", F.mines)
         local fwd, rev = p:getImpulseMaxSpeed()
         p:setImpulseMaxSpeed(fwd * F.speed, (rev or fwd / 2) * F.speed)
         local acc = p:getAcceleration()
@@ -450,6 +462,8 @@ function RT.rebuildHull(p)
     -- setTemplate sets the template's own beams but leaves any extra slot as it was (the forward
     -- mount, slot 2): clear them all first.
     for i = 0, 15 do pcall(function() p:setBeamWeapon(i, 0, 0, 0, 0, 0) end) end
+    -- Likewise its tubes: setTemplate sets the template's own and leaves any extra (the heavy frame's mine tube).
+    pcall(function() p:setWeaponTubeCount(0) end)
     p:setTemplate(tmpl or RT.PLAYER_TEMPLATE)
     p:setCallSign(cs):setFaction(fac):setPosition(x, y):setRotation(rot)
     RT.provision(p)   -- the stock freighter loadout again (setTemplate brought the nuke back)
