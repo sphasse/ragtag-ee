@@ -87,7 +87,9 @@ function S.nameFor(carrier, slot)
     local base = S.NAMES[slot or 1]
     local mine = S.of(carrier, slot or 1)
     for _, p in ipairs(getActivePlayerShips() or {}) do
-        if p ~= mine and RT.valid(p) and p:getCallSign() == base then
+        -- (a launch stowed in its clamp has no callsign for now: S.nameOf has it)
+        local name = S._hidden[p] or (RT.valid(p) and p:getCallSign())
+        if p ~= mine and name == base then
             return carrier:getCallSign() .. "'s " .. base
         end
     end
@@ -115,6 +117,8 @@ function S.fit(s)
     end
     s:setWeaponStorageMax("HVLI", S.HVLI)
     s:setWeaponStorage("HVLI", S.HVLI)
+    -- Its type on the ship list: "Launch" (the stock name, "Player Fighter", told the crew nothing).
+    pcall(function() s.components.typename = {type_name = "Launch", localized = "Launch"} end)
     -- Warp 1 only (the stock Player Fighter has none).
     s.components.warp_drive = {max_level = 1, speed_per_level = S.WARP_SPEED}
     -- The stock Player Fighter can't dock at all: give it a docking port.
@@ -207,24 +211,35 @@ end
 -- Riding the clamp, a launch is out of sight (playtest, 2026-12-16: its name showed on Helm and the other radars
 -- beside the carrier): no radar blip (so no label), no 3D model, no exhaust. Launched, they come back as its
 -- template made them. The ship itself is still there, docked, recharging and reloading.
-S.HIDDEN_PARTS = {"radar_trace", "mesh_render", "engine_emitter"}
-S._hidden = S._hidden or {}   -- launch -> hidden
+-- Its callsign goes too (the radars draw a name label from the callsign alone, blip or no blip) and its beam mount
+-- (they draw its arc): both put back on launch. The ship list then shows a docked launch as "Independent Launch"
+-- (its type name, S.fit), and "Independent Launch Finch" once it is out.
+S.HIDDEN_PARTS = {"radar_trace", "mesh_render", "engine_emitter", "beam_weapons"}
+S._hidden = S._hidden or {}   -- launch -> its callsign while hidden
 
 function S.hide(s)
     if S._hidden[s] or not RT.valid(s) then return end
-    S._hidden[s] = true
+    S._hidden[s] = s:getCallSign()
     for _, part in ipairs(S.HIDDEN_PARTS) do pcall(function() s.components[part] = nil end) end
+    s:setCallSign("")
 end
 
 function S.show(s)
-    if not S._hidden[s] then return end
+    local name = S._hidden[s]
+    if not name then return end
     S._hidden[s] = nil
     if not RT.valid(s) then return end
+    s:setCallSign(name)
     local t = __ship_templates and __ship_templates[S.TEMPLATE]
-    for _, part in ipairs(S.HIDDEN_PARTS) do
+    for _, part in ipairs({"radar_trace", "mesh_render", "engine_emitter"}) do
         if t and t[part] then pcall(function() s.components[part] = table.deepcopy(t[part]) end) end
     end
+    local b = S.BEAM
+    pcall(function() s:setBeamWeapon(0, b.arc, b.dir, b.range, b.cycle, b.damage) end)
 end
+
+-- A launch's name, hidden or not.
+function S.nameOf(s) return S._hidden[s] or (RT.valid(s) and s:getCallSign()) or nil end
 
 -- Per frame: build the launches the bays want (in open space), stop one that can't catch its carrier, hide the
 -- ones riding the clamp, and scrap a launch its carrier no longer has room for (the GM took the bay or the frame off).

@@ -156,7 +156,8 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   forward tube with three HVLI, warp 1) that appears beside the ship once it is in open space and backs into the
   clamp. A crew member flies it by picking it on the ship list. It keeps its carrier's books (credits and standing),
   never takes the carrier's upgrades, costs nothing when lost, and is rebuilt at the next session. While it rides the
-  clamp it is out of sight (no blip or name on any radar, no model) and patrols ignore it; launched, it reappears.
+  clamp it is out of sight (no blip, name or beam arc on any radar, no model) and patrols ignore it; launched, it
+  reappears. Docked, the ship list shows it as "Independent Launch"; out, "Independent Launch Finch".
 - **Heavy freighter frame** (20,000 cr, hull shipwrights): the end-game hull. The ship's model changes; hull x1.5,
   shields x1.3, energy x1.25, racks x1.5, one more repair crew, a third beam mount and a rear mine tube (four mines,
   restocked at ports), for 10% less speed and 15% less turn. Room for two launches: the Finch and the **Linnet**.

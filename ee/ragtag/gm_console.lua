@@ -752,7 +752,7 @@ function GMCONSOLE.addUpgradesButton(back)
         add(uline("heavy_frame")); add(uline("shuttle_bay"))
         local launches = RT.SHUTTLE.launches(p)
         for _, launch in ipairs(launches) do
-            add(string.format("  %s: %s, hull %.0f/%.0f, HVLI %d/%d", launch:getCallSign(),
+            add(string.format("  %s: %s, hull %.0f/%.0f, HVLI %d/%d", RT.SHUTTLE.nameOf(launch) or "?",
                 RT.SHUTTLE.isAboard(launch) and "aboard" or "out", launch:getHull(), launch:getHullMax(),
                 launch:getWeaponStorage("HVLI"), launch:getWeaponStorageMax("HVLI")))
         end
