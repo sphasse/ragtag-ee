@@ -286,21 +286,27 @@ local function _tuneAnomalies(st)
     end
 end
 
--- A fragment lying in its anomaly: "Unknown salvage", picked up only after a full scan.
+-- A fragment lying in its anomaly: "Unknown salvage" until scanned; the scan unmasks it (one scan: a two-step scan
+-- left it "unknown" after the first, with no second offered: playtest, 2026-12-16), and only then can it be picked up.
+M.FOUND_CS = "Ancient artifact"
+M.FOUND_COLOR = {255, 210, 110, 255}   -- gold on radar once scanned
 local function _spawnFragment(s, place)
     local x, y = s.x * U, s.y * U
     local f = Artifact():setPosition(x, y)
     f:setCallSign("Unknown salvage")
     f:setModel("artifact" .. (1 + (place - 1) % 8))
     pcall(function() f.components.mesh_render.scale = 1.6 end)
-    f:setScanningParameters(2, 2)
-    f:setDescriptionForScanState("notscanned", "Small object.")
-    f:setDescriptionForScanState("friendorfoeidentified", "Small object.")
-    f:setDescriptionForScanState("simplescan", "Unidentified material: no known alloy, no known maker. Faint, regular "
-        .. "emissions on every band. A deeper scan may say more.")
-    f:setDescriptionForScanState("fullscan", "An ancient artifact: a curved piece of something much larger, about two "
-        .. "metres across, very old. Marks are cut into one face. It lies with one mark foremost, a short stroke with a "
-        .. "hollow tip. Fly into it to take it aboard.")
+    f:setScanningParameters(3, 1)
+    f:setDescriptionForScanState("notscanned", "Unknown salvage. A small object, cold, drifting at the heart of a "
+        .. "gravitational anomaly. Scan it.")
+    f:setDescriptionForScanState("friendorfoeidentified", "Unknown salvage. A small object, cold, drifting at the heart "
+        .. "of a gravitational anomaly. Scan it.")
+    local found = "Not salvage. An ancient artifact: a curved piece of something much larger, about two metres across, "
+        .. "of no known alloy, older than any human settlement in the Drift. It hums on every band at once. Marks are "
+        .. "cut into one face, and it lies with one mark foremost: a short stroke with a hollow tip. Fly into it to take "
+        .. "it aboard."
+    f:setDescriptionForScanState("simplescan", found)
+    f:setDescriptionForScanState("fullscan", found)
     pcall(function() f:setHeading(_bearing(x, y, M.HUB.x * U, M.HUB.y * U)) end)
     f:setRadarSignatureInfo(0.5, 0.2, 0)
     return f
@@ -392,8 +398,9 @@ local function _fragEntryText(place)
         .. "known alloy. It hums faintly on every band.", ""}
     if s then
         local x, y = s.x * U, s.y * U
-        lines[#lines + 1] = string.format("Recovered at %s (%d, %d), lying at %03.0f°, the hollow-tipped stroke foremost.",
-            _sector(x, y), s.x, s.y, _bearing(x, y, M.HUB.x * U, M.HUB.y * U))
+        -- The grid reference only: the crew's maps are in grid squares, not coordinates (playtest, 2026-12-16).
+        lines[#lines + 1] = string.format("Recovered in %s, lying at %03.0f°, the hollow-tipped stroke foremost.",
+            _sector(x, y), _bearing(x, y, M.HUB.x * U, M.HUB.y * U))
     else
         lines[#lines + 1] = "Professor Lisk's, from the Academy of Ostia's vaults: her survey recovered it twenty years "
             .. "ago. Her notes do not say how it lay."
@@ -578,8 +585,14 @@ local function _tickScans(st)
             if ok and full then
                 st.pickable[place] = true
                 f:onPickUp(function(obj, ship) _pickedUp(place, ship) end)
-                ARC.log("[Science] Full scan: not salvage. An ancient artifact, of no known alloy. Fly into it and we "
-                    .. "can take it aboard.", "#A0E0FF")
+                -- Unmasked: its name and its blip change, so the whole bridge sees the scan found something.
+                f:setCallSign(M.FOUND_CS)
+                pcall(function()
+                    f.components.radar_trace.color = M.FOUND_COLOR
+                    f.components.radar_trace.min_size = 14
+                end)
+                ARC.log("[Science] That's no salvage: an ancient artifact, of no known alloy, older than anything in the "
+                    .. "Drift. Its blip is marked gold. Fly into it and we can take it aboard.", "#FFD060")
             end
         end
     end

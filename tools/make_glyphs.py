@@ -111,8 +111,9 @@ def glyph_shapes(place, word):
     # The marker: a tick out of the ring at the top, with a hollow tip.
     shapes.append(("seg", c, c - r + 4, c, c - r - 6, 4.0))
     shapes.append(("ring", c, c - r - 11, 5.0, 2.6))
-    shapes += staff(place, 60, 62, 52, 14, 4.2)      # the place
-    shapes += staff(word, 104, 38, 96, 22, 5.0)      # the word
+    # (Spread apart on the user's playtest, 2026-12-16: the place's strokes nearly touched the word's.)
+    shapes += staff(place, 47, 62, 52, 14, 4.2)      # the place
+    shapes += staff(word, 104, 38, 96, 22, 5.0)      # the word (any further right touches the ring)
     return shapes
 
 

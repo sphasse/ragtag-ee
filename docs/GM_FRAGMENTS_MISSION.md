@@ -44,12 +44,13 @@ scatter ─► lisk ─► hunt ─► gate ─► done (through)
 - **The anomalies.** Every drawn spot, the hub and the three late spots each have a weak pull and a faint ring on radar
   (the engine's gravity: 2U across, the pull gentle at the edge and strong only near the middle). Nobody marks them:
   they are seen only by passing close. Science's raw radar shows a gravity signature.
-- **The fragments.** The early eight lie at the centres of their anomalies as **Unknown salvage**. A simple scan:
-  "Unidentified material: no known alloy". Only a **full scan** shows an ancient artifact ("Fly into it to take it
-  aboard"), and only then does flying into it work. Flying into one unscanned does nothing.
+- **The fragments.** The early eight lie at the centres of their anomalies as **Unknown salvage** ("A small object,
+  cold, drifting at the heart of a gravitational anomaly. Scan it."). **One scan** (a three-bar minigame) unmasks it:
+  it is renamed **Ancient artifact** on every radar, its blip turns gold, Science's description becomes the artifact's,
+  and the log says what it is. Only then does flying into it take it aboard; flying into one unscanned does nothing.
 - **Taken aboard:** the ship log names it in the order found ("Fragment III is aboard"), and the Science database gains
   a top-level **Ancient Alien Artifacts** section: one entry per fragment with its glyph image, where it was found
-  (sector and coordinates) and its **bearing** ("lying at 104°, the hollow-tipped stroke foremost": the bearing from
+  (its grid square: the crew's maps have no coordinates) and its **bearing** ("lying at 104°, the hollow-tipped stroke foremost": the bearing from
   where it lay to the hub), and an **Analysis** entry that grows with the count (from four fragments it notes that the
   bearings meet).
 - **Seed rumors** (one per early fragment still out there) name the region only, e.g. "Navigation's been funny round
@@ -197,7 +198,11 @@ Lexicon in eight parts) and Lisk's People entry. All of it follows the flags (`M
 - **The gate** is the hub's own gravity made a stock wormhole's (range 2500, force 50, `wormhole_target` 420U south,
   `on_teleportation`), with the wormhole billboard and radar icon. The callback runs inside the engine's gravity
   update, so the arc ends 0.1 s later, not in it.
-- **Fragments** are Artifacts (stock models 1-8), scan complexity 2, depth 2; `onPickUp` is set only once the arc
+- **History (2026-12-16, playtest):** a two-step scan (depth 2) left a fragment "unknown" after the first scan with no
+  second one offered, so it is one scan now (complexity 3, depth 1) that renames it "Ancient artifact" with a gold blip;
+  the database entries give the grid square only (coordinates mean nothing to the crew); the glyphs' two numbers were
+  drawn further apart.
+- **Fragments** are Artifacts (stock models 1-8), scan complexity 3, depth 1; `onPickUp` is set only once the arc
   ship has fully scanned one. Any player ship can then pick it up (it counts for the campaign).
 - **The coupler's button** is one custom button (`frag_coupler_<station>`) whose label follows `M.buttonLabel()`.
 - **Spots** (`M.SPOTS`): 23 candidates vetted on 2026-12-14 (25U or more from every port, 8U from every freighter lane;
