@@ -111,6 +111,11 @@ Close the night with **Session report...** → **Show the crew**: this session's
 places, kills and standing on every crew console (Preview it first). GM quits any time (the campaign autosaves; use
 **Backup campaign** for a restore point). Resume with Continue next session.
 
+Backup slots are labelled with when they were made: **"2: S12 1h05 4200cr"** is slot 2, saved in session 12, an
+hour and five minutes into it, with 4,200 credits (balances over 10,000 show as "12k"). EmptyEpsilon's scripts have no
+access to the real date or time, so the session and the time into it stand in. **Restore campaign** shows a slot's
+details (its session, the time into it, the campaign's total play time then, the credits) before you confirm.
+
 ---
 
 ## Quick Reference
