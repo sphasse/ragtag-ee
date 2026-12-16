@@ -3,7 +3,7 @@
 -- loadout (one forward laser, one forward tube, three HVLI and nothing else; warp 1, no higher, at the Magpie's warp 1); the clamp (only a launch fits;
 -- it rides along); the books (the carrier's credits, standing and upgrades; none of the carrier's upgrades fitted;
 -- the shipwright won't sell to it); flown out and back (reloads its HVLI docked); patrols don't pick it while it is
--- aboard; lost (no credits charged, not rebuilt this session; rebuilt at the next); the bay taken off (the launch
+-- aboard; repaired, recharged and reloaded in the clamp; lost (no credits charged, not rebuilt this session; rebuilt at the next); the bay taken off (the launch
 -- and clamp go).
 --
 -- Not covered: flying it from a real Helm or Single Pilot screen, the launch and dock buttons' look.
@@ -127,6 +127,8 @@ T.step("out", function()
     for _, p in ipairs(PROX.livePlayers()) do if p == launch then found = true end end
     T.check("patrols: out, it can be a target", found)
     launch:setWeaponStorage("HVLI", 1)   -- fired two
+    launch:setHull(20)                    -- shot up (of 60)
+    launch:setEnergyLevel(100)            -- run down
     -- Back alongside, and dock.
     local x, y = T.P():getPosition()
     launch:setPosition(x, y + 500)
@@ -135,6 +137,16 @@ end)
 T.waitFor("docked again", function() return S.isAboard(launch) end, 25)
 T.waitFor("docked again: out of sight", function() return launch.components.radar_trace == nil end, 3)
 T.waitFor("reloaded docked", function() return launch:getWeaponStorage("HVLI") == 3 end, 30)
+T.step("repairing in the clamp", function()
+    T.check("repair: under way", launch:getHull() > 20 and launch:getHull() < launch:getHullMax(), launch:getHull())
+end)
+T.waitFor("repaired docked (1 hull a second)", function() return launch:getHull() >= launch:getHullMax() end, 60)
+T.waitFor("recharged docked", function() return launch:getEnergyLevel() >= launch:getEnergyLevelMax() - 1 end, 30)
+T.step("resupplied", function()
+    T.eq("resupplied: hull full", launch:getHull(), launch:getHullMax())
+    T.eq("resupplied: HVLI full", launch:getWeaponStorage("HVLI"), 3)
+    T.check("resupplied: energy full", launch:getEnergyLevel() >= launch:getEnergyLevelMax() - 1, launch:getEnergyLevel())
+end)
 
 -- Warp: asked for warp 4, it gives warp 1.
 T.step("warp", function()
