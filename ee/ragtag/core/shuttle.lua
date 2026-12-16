@@ -1,9 +1,10 @@
 -- ee/ragtag/core/shuttle.lua
--- RT.SHUTTLE: a ship's launch. The "shuttle_bay" upgrade (core/upgrades.lua; the "hangar" line, sold at Port Vesper)
+-- RT.SHUTTLE: a ship's launches. The "shuttle_bay" upgrade (core/upgrades.lua; the "hangar" line, sold at Port Vesper)
 -- fits its carrier with a docking clamp and builds a small craft to go in it: a stock "Player Fighter" hull cut down
--- to one forward laser and one forward tube that takes HVLI only, three stowed. Part of core (RT), loaded by core.lua.
+-- to one forward laser and one forward tube that takes HVLI only, three stowed. The heavy frame ("heavy_frame", the
+-- bigger hull) has room for two: the Finch and the Linnet. Part of core (RT), loaded by core.lua.
 --
--- The launch is a real player ship (its own Helm / Single Pilot screen, picked from the ship list), but it is a craft,
+-- A launch is a real player ship (its own Helm / Single Pilot screen, picked from the ship list), but it is a craft,
 -- not a second crew:
 --   * its record is its carrier's (RT.shipRecord): credits, standing and upgrades are the carrier's;
 --   * it is never fitted with the carrier's upgrades (RT.outfit) and the shipwright doesn't sell to it;
@@ -15,15 +16,18 @@
 -- framework asks every player ship where it is.
 --
 --   RT.isCraft(ship), RT.carrierOf(ship)   -- is it a launch / whose
---   RT.SHUTTLE.of(carrier)                 -- the carrier's launch, or nil
+--   RT.SHUTTLE.slots(carrier)              -- how many launches it has room for (0, 1, or 2 with the heavy frame)
+--   RT.SHUTTLE.of(carrier, slot)           -- the carrier's launch in that slot (default 1), or nil
+--   RT.SHUTTLE.launches(carrier)           -- its launches alive, in slot order
 --   RT.SHUTTLE.isAboard(ship)              -- a launch docked to its carrier
---   RT.SHUTTLE.build(carrier)              -- the launch (built once a session; spawned beside it, backing into the clamp)
--- Test: tests/core/shuttle.lua.
+--   RT.SHUTTLE.build(carrier, slot)        -- a launch (built once a session; spawned beside it, backing into the clamp)
+-- Test: tests/core/shuttle.lua (and tests/core/frame.lua for two).
 
 RT.SHUTTLE = RT.SHUTTLE or {}
 local S = RT.SHUTTLE
 
 S.UPGRADE    = "shuttle_bay"
+S.FRAME      = "heavy_frame"   -- the bigger hull: room for two
 S.TEMPLATE   = "Player Fighter"
 S.DOCK_CLASS = "Launch"
 S.HVLI       = 3
@@ -34,18 +38,42 @@ S.WARP_SPEED = 500      -- warp 1 and no higher (the user, 2026-12-14): the Ligh
 S.GAP_EXTRA  = 40       -- built this far clear of touching the carrier, then backs in (a few seconds)
 S.DOCK_GIVE_UP = 30     -- seconds; still not aboard (the carrier flew off): it waits where it is for its pilot
 
+-- The launches are birds, like the Magpie (the user, 2026-12-14): the Finch, and with the heavy frame the Linnet.
+-- Should a name already be flying (a second ship's launch), it is "<ship>'s Finch", so no two share a callsign.
+S.NAMES = {"Finch", "Linnet"}
+S.NAME  = S.NAMES[1]
+
 S._craft = S._craft or {}   -- launch -> carrier
-S._of    = S._of or {}      -- carrier -> launch
-S._built = S._built or {}   -- carrier -> its launch was built this session (a lost one waits for the next)
-S._want  = S._want or {}    -- carrier -> it has the bay: build its launch once it is in open space
+S._slot  = S._slot or {}    -- launch -> its slot (1, 2)
+S._of    = S._of or {}      -- carrier -> {slot -> launch}
+S._built = S._built or {}   -- carrier -> {slot -> built this session} (a lost one waits for the next)
+S._want  = S._want or {}    -- carrier -> it has a bay: build its launches once it is in open space
 S._docking = S._docking or {}   -- launch -> when it started backing in
+S._carrier_name = S._carrier_name or {}   -- launch -> its carrier's callsign when built (to re-link an orphan)
 
 function RT.carrierOf(ship) return ship ~= nil and S._craft[ship] or nil end
 function RT.isCraft(ship) return ship ~= nil and S._craft[ship] ~= nil end
 
-function S.of(carrier)
-    local s = carrier and S._of[carrier]
+function S.slots(carrier)
+    if not RT.valid(carrier) or RT.isCraft(carrier) then return 0 end
+    if RT.hasUpgrade(S.FRAME, carrier) then return 2 end
+    if RT.hasUpgrade(S.UPGRADE, carrier) then return 1 end
+    return 0
+end
+
+function S.of(carrier, slot)
+    local t = carrier and S._of[carrier]
+    local s = t and t[slot or 1]
     if s and RT.valid(s) then return s end
+end
+
+function S.launches(carrier)
+    local out = {}
+    for slot = 1, #S.NAMES do
+        local s = S.of(carrier, slot)
+        if s then out[#out + 1] = s end
+    end
+    return out
 end
 
 function S.isAboard(ship)
@@ -55,19 +83,15 @@ function S.isAboard(ship)
     return dp ~= nil and dp.state == "docked" and dp.target == c
 end
 
--- The launch is the Finch (the user, 2026-12-14: a bird, like the Magpie). Should a second ship buy a bay while
--- a Finch is flying, its launch is "<ship>'s Finch", so no two share a callsign.
-S.NAME = "Finch"
-S._carrier_name = S._carrier_name or {}   -- launch -> its carrier's callsign when built (to re-link an orphan)
-
-function S.nameFor(carrier)
-    local mine = S.of(carrier)
+function S.nameFor(carrier, slot)
+    local base = S.NAMES[slot or 1]
+    local mine = S.of(carrier, slot or 1)
     for _, p in ipairs(getActivePlayerShips() or {}) do
-        if p ~= mine and RT.valid(p) and p:getCallSign() == S.NAME then
-            return carrier:getCallSign() .. "'s " .. S.NAME
+        if p ~= mine and RT.valid(p) and p:getCallSign() == base then
+            return carrier:getCallSign() .. "'s " .. base
         end
     end
-    return S.NAME
+    return base
 end
 
 -- The carrier's clamp: only a launch fits (other ships can't dock to it), and it shares energy, repairs and reloads.
@@ -119,7 +143,7 @@ local function _radius(e, default)
     return (ok and tonumber(r) and r > 0) and r or default
 end
 
--- The bay asks for its launch (the upgrade's apply: bought, or a new session). Built by S.update once the carrier
+-- A bay asks for its launches (an upgrade's apply: bought, or a new session). Built by S.update once the carrier
 -- is in open space (not docked, not at warp): a launch built at a station would back into the station.
 function S.want(carrier)
     if RT.valid(carrier) and not RT.isCraft(carrier) then S._want[carrier] = true end
@@ -132,31 +156,46 @@ local function _free(c)
     return not (w and (w.current or 0) > 0.01)
 end
 
-function S.build(carrier)
+local function _setOf(carrier, slot, s)
+    S._of[carrier] = S._of[carrier] or {}
+    S._of[carrier][slot] = s
+end
+
+local function _built(carrier, slot) return S._built[carrier] and S._built[carrier][slot] end
+
+function S.build(carrier, slot)
+    slot = slot or 1
     if not RT.valid(carrier) or RT.isCraft(carrier) then return nil end
-    local have = S.of(carrier)
+    local have = S.of(carrier, slot)
     if have then return have end
     -- A launch whose carrier is gone (the ship was lost and rebuilt): it is this one's now.
     for s, c in pairs(S._craft) do
-        if RT.valid(s) and not RT.valid(c) and S._carrier_name[s] == carrier:getCallSign() then
-            S._craft[s], S._of[carrier], S._built[carrier] = carrier, s, true
+        if RT.valid(s) and not RT.valid(c) and S._carrier_name[s] == carrier:getCallSign() and S._slot[s] == slot then
+            S._craft[s] = carrier
+            _setOf(carrier, slot, s)
+            S._built[carrier] = S._built[carrier] or {}
+            S._built[carrier][slot] = true
             return s
         end
     end
-    if S._built[carrier] then return nil end   -- lost this session: rebuilt at the next
-    S._built[carrier] = true
+    if _built(carrier, slot) then return nil end   -- lost this session: rebuilt at the next
+    S._built[carrier] = S._built[carrier] or {}
+    S._built[carrier][slot] = true
     local s = PlayerSpaceship():setTemplate(S.TEMPLATE)
-    S._craft[s], S._of[carrier] = carrier, s
-    s:setFaction(carrier:getFaction()):setCallSign(S.nameFor(carrier))
+    S._craft[s], S._slot[s] = carrier, slot
+    _setOf(carrier, slot, s)
+    s:setFaction(carrier:getFaction()):setCallSign(S.nameFor(carrier, slot))
     S._carrier_name[s] = carrier:getCallSign()
     S.fit(s)
-    -- Just clear of the carrier's side, facing away: it backs the last few metres into the clamp.
+    -- Just clear of the carrier's side (the first to starboard, the second to port), facing away: it backs the last
+    -- few metres into the clamp.
     local x, y = carrier:getPosition()
     local r = carrier:getRotation()
-    local a = math.rad(r + 90)
+    local side = slot == 2 and -90 or 90
+    local a = math.rad(r + side)
     local gap = _radius(carrier, 150) + _radius(s, 60) + S.GAP_EXTRA
     s:setPosition(x + math.cos(a) * gap, y + math.sin(a) * gap)
-    s:setRotation(r + 90)
+    s:setRotation(r + side)
     S.dock(s, carrier)
     S._docking[s] = getScenarioTime()
     pcall(function() carrier:addToShipLog(s:getCallSign() .. " is in the clamp: one laser, three HVLI. Pick it on the "
@@ -166,17 +205,26 @@ function S.build(carrier)
 end
 
 -- Per frame: build the launches the bays want (in open space), stop one that can't catch its carrier, and scrap
--- a launch whose carrier no longer has the bay (the GM took it off).
+-- a launch its carrier no longer has room for (the GM took the bay or the frame off).
 function S.update()
     for c in pairs(S._want) do
-        if not RT.valid(c) or not RT.hasUpgrade(S.UPGRADE, c) then
+        local n = S.slots(c)
+        if n == 0 then
             S._want[c] = nil
-        elseif S.of(c) or S._built[c] then
-            S._want[c] = nil
-            S.build(c)   -- (re-links an orphan launch; otherwise nothing)
-        elseif _free(c) then
-            S._want[c] = nil
-            S.build(c)
+        else
+            local free, waiting = _free(c), false
+            for slot = 1, n do
+                if not S.of(c, slot) then
+                    if _built(c, slot) then
+                        S.build(c, slot)   -- (re-links an orphan launch; otherwise nothing)
+                    elseif free then
+                        S.build(c, slot)
+                    else
+                        waiting = true
+                    end
+                end
+            end
+            if not waiting then S._want[c] = nil end
         end
     end
     local now = getScenarioTime()
@@ -191,18 +239,20 @@ function S.update()
         end
     end
     for s, c in pairs(S._craft) do
+        local slot = S._slot[s] or 1
         if not RT.valid(s) then
-            S._craft[s] = nil
-            if S._of[c] == s then
-                S._of[c] = nil
+            S._craft[s], S._slot[s] = nil, nil
+            if S._of[c] and S._of[c][slot] == s then
+                S._of[c][slot] = nil
                 if RT.valid(c) then
-                    pcall(function() c:addToShipLog("The launch is lost. The yard will have a new one ready for next time.", "#FFAA40") end)
+                    pcall(function() c:addToShipLog("A launch is lost. The yard will have a new one ready for next time.", "#FFAA40") end)
                 end
             end
-        elseif RT.valid(c) and not RT.hasUpgrade(S.UPGRADE, c) then
-            S._craft[s], S._of[c] = nil, nil
+        elseif RT.valid(c) and slot > S.slots(c) then
+            S._craft[s], S._slot[s] = nil, nil
+            if S._of[c] then S._of[c][slot] = nil end
             s:destroy()
-            c.components.docking_bay = nil
+            if S.slots(c) == 0 then c.components.docking_bay = nil end
         end
     end
 end

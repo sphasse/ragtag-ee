@@ -72,6 +72,11 @@ Single Pilot screen. It has warp 1 only, so it keeps up at warp 1 and rides the 
 the ship) and it recharges, repairs and reloads. It shares the ship's credits and standing. Lose it, and the yard has a
 new one ready next session, free.
 
+**The heavy frame.** The end-game hull upgrade (20,000 cr, at the hull shipwrights): the whole ship rebuilt on a heavy
+corvette frame with every upgrade moved across, and anything bought later fitted to it too. Half as much hull again,
+stronger shields, more energy and missile racks, one more repair crew, a third beam mount, and room for two launches,
+the Finch and the **Linnet**. It is heavier: a little slower, and it turns slower.
+
 **Engineering presets.** Engineering has six buttons: **Restore A**, **Restore B**, **Restore C**, then **Save A**, **Save B**, **Save C**. Set the power and coolant sliders the way you like them (say, a combat setup and a cruising setup), press Save, and Restore puts the sliders back later. Power and coolant move at their usual rate. The presets belong to your ship and are remembered between sessions.
 
 Some things are for sale only once you have earned them in the story (availability earned in-game): a

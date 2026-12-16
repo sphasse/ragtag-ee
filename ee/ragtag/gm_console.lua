@@ -612,7 +612,7 @@ end
 
 -- The upgrade lines as the GM menu shows them (tests/core/upgrades.lua: every upgrade is listed).
 GMCONSOLE.UPGRADE_GROUPS = {
-    {label = "Hull",      ids = {"hull_plating", "hull_plating_2", "hull_plating_3"}},
+    {label = "Hull",      ids = {"hull_plating", "hull_plating_2", "hull_plating_3", "heavy_frame"}},
     {label = "Shields",   ids = {"shield_mk2", "shield_mk3", "shield_mk4"}},
     {label = "Beams",     ids = {"forward_beams", "beam_coils", "beam_coils_2", "heavy_beams", "sniper_beam"}},
     {label = "Missiles",  ids = {"missile_racks", "missile_racks_2"}},
@@ -748,15 +748,16 @@ function GMCONSOLE.addUpgradesButton(back)
         end
         add(string.format("  speed: %d wu/s (%d U/min)", spd, spd * 60 / 1000))
 
-        sec("SHUTTLE")
-        add(uline("shuttle_bay"))
-        local launch = RT.SHUTTLE.of(p)
-        if launch then
+        sec("FRAME AND LAUNCHES")
+        add(uline("heavy_frame")); add(uline("shuttle_bay"))
+        local launches = RT.SHUTTLE.launches(p)
+        for _, launch in ipairs(launches) do
             add(string.format("  %s: %s, hull %.0f/%.0f, HVLI %d/%d", launch:getCallSign(),
                 RT.SHUTTLE.isAboard(launch) and "aboard" or "out", launch:getHull(), launch:getHullMax(),
                 launch:getWeaponStorage("HVLI"), launch:getWeaponStorageMax("HVLI")))
-        elseif RT.hasUpgrade("shuttle_bay", p) then
-            add("  the launch is lost: a new one next session")
+        end
+        if #launches < RT.SHUTTLE.slots(p) then
+            add(string.format("  %d of %d launches: a lost one is rebuilt next session", #launches, RT.SHUTTLE.slots(p)))
         end
 
         return table.concat(L, "\n")

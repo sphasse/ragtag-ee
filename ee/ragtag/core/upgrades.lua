@@ -23,6 +23,15 @@ RT.UPGRADE_LINES = {
 
 RT.PROBE_SPEED_STOCK = 1000   -- EE's stock scan probe speed, world units/s (60 U a minute)
 
+-- The heavy freighter frame's numbers (the "heavy_frame" upgrade): multipliers on what the other upgrades set.
+RT.HEAVY_FRAME = {
+    model = "HeavyCorvetteGrey",
+    hull = 1.5, shields = 1.3, energy = 1.25, racks = 1.5,
+    speed = 0.9, turn = 0.85,           -- impulse and acceleration; turn rate
+    beam_slot = 3,                      -- slots 0-1 the template's rear lasers, 2 the forward mount upgrade
+    beam = {arc = 80, dir = 0, range = 1000, cycle = 7, damage = 5},   -- a dorsal turret, forward
+}
+
 -- Beam upgrades work on every beam, whenever it was fitted. A mount (`beam_slot`) adds a beam; a
 -- beam upgrade (`beam_mod(p, i)`, more damage or range) changes beam i, and its apply runs it on every
 -- beam the ship has. RT.applyUpgrades puts the mounts on before the beam upgrades, and a mount fitted
@@ -148,6 +157,39 @@ RT.UPGRADES = {
          .. "three HVLI, warp 1 only (faster, it rides the clamp). Docked, it recharges, repairs and reloads "
          .. "from the ship. Flown from its own Helm or Single Pilot screen.",
      apply = function(p) RT.SHUTTLE.fitBay(p); RT.SHUTTLE.want(p) end},
+    -- The bigger hull (the user, 2026-12-15: 20,000 cr, room for two launches, every upgrade carried over). The
+    -- Light Freighter kept, rebuilt on a heavier frame: applied LAST (`last`), scaling whatever the other upgrades
+    -- set, and a later purchase refits the whole ship (RT.refit) so the order never matters.
+    {id = "heavy_frame", line = "hull", name = "Heavy freighter frame", gm_name = "Heavy frame", cost = 20000, last = true,
+     desc = "The whole ship rebuilt on a heavy corvette frame, every fitting moved across: hull x1.5, shields x1.3, "
+         .. "energy x1.25, missile racks x1.5, one more repair crew, a third beam mount, and room for two launches. "
+         .. "Heavier: speed and acceleration -10%, turn -15%.",
+     apply = function(p)
+        pcall(function() p:setModel(RT.HEAVY_FRAME.model) end)
+        local F = RT.HEAVY_FRAME
+        p:setHullMax(p:getHullMax() * F.hull); p:setHull(p:getHullMax())
+        p:setShieldsMax(p:getShieldMax(0) * F.shields, p:getShieldMax(1) * F.shields)
+        p:setShields(p:getShieldMax(0), p:getShieldMax(1))
+        p:setMaxEnergy(p:getMaxEnergy() * F.energy); p:setEnergy(p:getMaxEnergy())
+        for _, w in ipairs({"Homing", "HVLI", "EMP", "Nuke", "Mine"}) do
+            local m = p:getWeaponStorageMax(w)
+            if m > 0 then p:setWeaponStorageMax(w, math.floor(m * F.racks + 0.5)) end
+        end
+        local fwd, rev = p:getImpulseMaxSpeed()
+        p:setImpulseMaxSpeed(fwd * F.speed, (rev or fwd / 2) * F.speed)
+        local acc = p:getAcceleration()
+        p:setAcceleration(acc * F.speed, acc * F.speed)
+        p:setRotationMaxSpeed(p:getRotationMaxSpeed() * F.turn)
+        p:setRepairCrewCount(math.min(8, p:getRepairCrewCount() + 1))
+        -- The third beam mount, with the beam upgrades the ship has (they apply to every beam).
+        local b = F.beam
+        p:setBeamWeapon(F.beam_slot, b.arc, b.dir, b.range, b.cycle, b.damage)
+        for _, id in ipairs(RT.upgrades(p)) do
+            local o = RT.upgradeById(id)
+            if o and o.beam_mod then pcall(o.beam_mod, p, F.beam_slot) end
+        end
+        RT.SHUTTLE.fitBay(p); RT.SHUTTLE.want(p)
+     end},
     {id = "fast_probes", line = "probes", name = "Overcharged probe capacitors", gm_name = "Fast probes", cost = 200,
      -- EE's stock probe speed is 1000 world units/s (60 U a minute). The Light Freighter's warp is
      -- 500 a level (warp 4: 2000): level 1 keeps pace with the ship at full warp, level 2 out-paces it.
@@ -281,13 +323,46 @@ end
 
 -- Apply a list of upgrade ids to a fresh ship: in order, but every beam upgrade after every mount,
 -- so it reaches the beams bought after it too.
+-- In purchase order, then the beam upgrades (every beam the mounts made), then an upgrade marked `last` (the
+-- heavy frame: it scales whatever the others set, so it must see them all, in any purchase order).
 function RT.applyUpgrades(p, ids)
-    local later = {}
+    local later, last = {}, {}
     for _, id in ipairs(ids) do
         local u = RT.upgradeById(id)
-        if u and u.beam_mod then later[#later + 1] = id else RT.applyUpgrade(p, id) end
+        if u and u.last then last[#last + 1] = id
+        elseif u and u.beam_mod then later[#later + 1] = id
+        else RT.applyUpgrade(p, id) end
     end
     for _, id in ipairs(later) do RT.applyUpgrade(p, id) end
+    for _, id in ipairs(last) do RT.applyUpgrade(p, id) end
+end
+
+-- Take the hull back to its template and fit every upgrade in its record again (RT.applyUpgrades' order), keeping
+-- how damaged it is, its energy and its missiles (as fractions of the new maximums). For an upgrade bought onto a
+-- ship that has a `last` one (the heavy frame), which has to scale the new one too.
+function RT.refit(p)
+    if not RT.valid(p) then return end
+    local function frac(cur, max) return (max and max > 0) and (cur / max) or 1 end
+    local hull = frac(p:getHull(), p:getHullMax())
+    local fs, rs = frac(p:getShieldLevel(0), p:getShieldMax(0)), frac(p:getShieldLevel(1), p:getShieldMax(1))
+    local energy = frac(p:getEnergy(), p:getMaxEnergy())
+    local stock = {}
+    for _, w in ipairs({"Homing", "HVLI", "EMP", "Nuke", "Mine"}) do stock[w] = p:getWeaponStorage(w) end
+    RT.rebuildHull(p)
+    RT.applyUpgrades(p, RT.upgrades(p))
+    p:setHull(math.max(1, p:getHullMax() * hull))
+    pcall(function() p:setShields(p:getShieldMax(0) * fs, p:getShieldMax(1) * rs) end)
+    p:setEnergy(p:getMaxEnergy() * energy)
+    for w, n in pairs(stock) do p:setWeaponStorage(w, math.min(n, p:getWeaponStorageMax(w))) end
+end
+
+-- Does the ship have an upgrade marked `last`?
+local function _hasLast(p)
+    for _, id in ipairs(RT.upgrades(p)) do
+        local u = RT.upgradeById(id)
+        if u and u.last then return true end
+    end
+    return false
 end
 
 function RT.applyUpgrade(p, id)
@@ -332,8 +407,12 @@ function RT.installUpgrade(id, ship)
     local u = RT.upgradeById(id)
     if rec == nil or u == nil or RT.hasUpgrade(id, p) then return false end
     if RT.upgradeExcludedBy(u, p) then return false end   -- the other half of a choice is fitted
+    local refit = RT.valid(p) and not u.last and _hasLast(p)   -- (before it is in the list)
     table.insert(rec.upgrades, id)
-    if RT.valid(p) then
+    if refit then
+        -- The heavy frame scales what the others set: fit everything again, in order, with the frame last.
+        RT.refit(p)
+    elseif RT.valid(p) then
         RT.applyUpgrade(p, id)
         if u.beam_slot then   -- a new beam gets the beam upgrades the ship already has
             for _, other in ipairs(rec.upgrades) do
