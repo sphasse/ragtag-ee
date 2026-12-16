@@ -21,7 +21,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     if the name is already flying), a stock "Player Fighter" cut to one forward laser and one forward tube with three HVLI, warp 1 only; a real
     player ship but a craft (`RT.isCraft` / `RT.carrierOf`): its record is the carrier's, it is never outfitted with
     the carrier's upgrades, upgrade calls on it go to the carrier, the shipwright won't sell to it, losing it costs
-    nothing and it is rebuilt next session, patrols don't pick it while aboard (`PROX.livePlayers`), the Short Haul
+    nothing and it is rebuilt next session, patrols don't pick it while aboard (`PROX.livePlayers`), and aboard it is
+    out of sight (`RT.SHUTTLE.hide/show`: no radar_trace, mesh_render or engine_emitter, put back from its template), the Short Haul
     leaves it off the board. External docking, not internal: an internally docked ship has no position).
     The heavy frame ("heavy_frame", hull line, 20,000 cr; `RT.HEAVY_FRAME`) is an upgrade marked `last`: applied after
     every other upgrade as multipliers (and a new model, a third beam, a rear mine tube appended to the tube list so

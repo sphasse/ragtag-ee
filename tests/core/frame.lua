@@ -103,6 +103,11 @@ T.waitFor("both in the clamp", function()
     local l = S.launches(T.P())
     return #l == 2 and S.isAboard(l[1]) and S.isAboard(l[2])
 end, 20)
+T.waitFor("both out of sight in the clamp", function()
+    local l = S.launches(T.P())
+    return #l == 2 and l[1].components.radar_trace == nil and l[2].components.radar_trace == nil
+        and l[1].components.mesh_render == nil and l[2].components.mesh_render == nil
+end, 3)
 
 -- ── Taken off ────────────────────────────────────────────────────────────────
 T.step("the frame taken off (the bay kept)", function()

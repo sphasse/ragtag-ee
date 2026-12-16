@@ -70,7 +70,11 @@ T.step("the launch", function()
     launch:setCanBeDestroyed(false)
 end)
 T.waitFor("backs into the clamp", function() return S.isAboard(launch) end, 20)
+T.waitFor("aboard: out of sight", function() return launch.components.radar_trace == nil end, 3)
 T.step("aboard", function()
+    T.check("aboard: no blip, no name on the radars", launch.components.radar_trace == nil)
+    T.check("aboard: no model", launch.components.mesh_render == nil)
+    T.check("aboard: no exhaust", launch.components.engine_emitter == nil)
     T.check("aboard: close by", dist(launch, T.P()) < 600, string.format("%.0f", dist(launch, T.P())))
     T.check("aboard: in the ship list (its own screens)", RT.playerShip(launch) ~= nil)
     -- The books are the Magpie's.
@@ -109,6 +113,9 @@ end)
 T.wait(2)
 T.step("out", function()
     T.check("out: not aboard", not S.isAboard(launch))
+    T.check("out: on the radars again (the template's blip)", launch.components.radar_trace ~= nil
+        and tostring(launch.components.radar_trace.icon):find("fighter", 1, true) ~= nil)
+    T.check("out: the model back", launch.components.mesh_render ~= nil)
     local found = false
     for _, p in ipairs(PROX.livePlayers()) do if p == launch then found = true end end
     T.check("patrols: out, it can be a target", found)
@@ -119,6 +126,7 @@ T.step("out", function()
     launch:commandDock(T.P())
 end)
 T.waitFor("docked again", function() return S.isAboard(launch) end, 25)
+T.waitFor("docked again: out of sight", function() return launch.components.radar_trace == nil end, 3)
 T.waitFor("reloaded docked", function() return launch:getWeaponStorage("HVLI") == 3 end, 30)
 
 -- Warp: asked for warp 4, it gives warp 1.

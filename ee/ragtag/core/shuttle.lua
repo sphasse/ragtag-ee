@@ -204,8 +204,30 @@ function S.build(carrier, slot)
     return s
 end
 
--- Per frame: build the launches the bays want (in open space), stop one that can't catch its carrier, and scrap
--- a launch its carrier no longer has room for (the GM took the bay or the frame off).
+-- Riding the clamp, a launch is out of sight (playtest, 2026-12-16: its name showed on Helm and the other radars
+-- beside the carrier): no radar blip (so no label), no 3D model, no exhaust. Launched, they come back as its
+-- template made them. The ship itself is still there, docked, recharging and reloading.
+S.HIDDEN_PARTS = {"radar_trace", "mesh_render", "engine_emitter"}
+S._hidden = S._hidden or {}   -- launch -> hidden
+
+function S.hide(s)
+    if S._hidden[s] or not RT.valid(s) then return end
+    S._hidden[s] = true
+    for _, part in ipairs(S.HIDDEN_PARTS) do pcall(function() s.components[part] = nil end) end
+end
+
+function S.show(s)
+    if not S._hidden[s] then return end
+    S._hidden[s] = nil
+    if not RT.valid(s) then return end
+    local t = __ship_templates and __ship_templates[S.TEMPLATE]
+    for _, part in ipairs(S.HIDDEN_PARTS) do
+        if t and t[part] then pcall(function() s.components[part] = table.deepcopy(t[part]) end) end
+    end
+end
+
+-- Per frame: build the launches the bays want (in open space), stop one that can't catch its carrier, hide the
+-- ones riding the clamp, and scrap a launch its carrier no longer has room for (the GM took the bay or the frame off).
 function S.update()
     for c in pairs(S._want) do
         local n = S.slots(c)
@@ -238,9 +260,15 @@ function S.update()
             if dp.state == "docking" then dp.state = "not_docking" end
         end
     end
+    for s in pairs(S._craft) do
+        if RT.valid(s) then
+            if S.isAboard(s) then S.hide(s) else S.show(s) end
+        end
+    end
     for s, c in pairs(S._craft) do
         local slot = S._slot[s] or 1
         if not RT.valid(s) then
+            S._hidden[s] = nil
             S._craft[s], S._slot[s] = nil, nil
             if S._of[c] and S._of[c][slot] == s then
                 S._of[c][slot] = nil
