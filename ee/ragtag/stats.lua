@@ -4,12 +4,13 @@
 -- failed by type, regions visited, story arcs (started / completed / cancelled, status,
 -- outcome), free-form counters, and achievements.
 --
--- Nothing here shows itself to the crew. Exposure (screens, end-of-session report) comes
--- later; the data and the report builders are ready:
+-- Nothing here shows itself to the crew; the GM decides (gm_console.lua). The report builders:
 --   STATS.summary()      -> structured table (totals, per-type jobs, regions, arcs, achievements,
 --                           plus "this session" deltas)
---   STATS.reportText()   -> the same as a multi-line string
--- GM-only view while testing: campaign GM menu -> "Stats report".
+--   STATS.reportText()   -> the same as a multi-line string (the GM's Campaign Status)
+--   STATS.sessionReportText() -> the end-of-session report for the crews (GM "Session report..." ->
+--                           "Show the crew" puts it on every console): money by ship, jobs, story, new
+--                           achievements, new places, kills, standing, all since this session began.
 --
 -- Hooks (called from the engines, all defensive: a stats error never breaks gameplay):
 --   STATS.jobAccepted(m) / jobCompleted(m) / jobFailed(m)     jobs/_engine.lua
@@ -322,19 +323,160 @@ function STATS.reportText()
     return table.concat(L, "\n")
 end
 
+-- ── The end-of-session report (the GM shows it to the crews: GMCONSOLE "Session report...") ───────────
+-- What happened since this session started: STATS._s0 (taken on the first frame: money, jobs, regions,
+-- achievements, counters) and STATS._s1 (taken once the world has settled, SESSION_SETTLE s in: the arcs'
+-- states, each ship's balance, the primary ship's standing). Arcs are named only when the crew finished one or
+-- one moved on past its hook this session (an arc lists phases the report keeps quiet in M.report_quiet: the
+-- Twelve Fragments before Lisk), so it gives nothing away.
+STATS.SESSION_SETTLE = 5
+local _QUIET_PHASES = {init = true, hook = true}
+
+local function _copy(t) local o = {}; for k, v in pairs(t or {}) do o[k] = v end; return o end
+
+local function _arcStates()
+    local out = {}
+    for _, a in ipairs(STATS.arc_source and STATS.arc_source() or {}) do
+        out[a.id] = {status = a.status, phase = a.phase, name = a.name, quiet = a.quiet}
+    end
+    return out
+end
+
+local function _settleSnapshot()
+    local bal = {}
+    for _, p in ipairs(RT.players or {}) do
+        if RT.valid(p) and not (RT.isCraft and RT.isCraft(p)) then bal[p:getCallSign()] = RT.credits(p) end
+    end
+    local rec = RT.shipRecord and RT.shipRecord()
+    STATS._s1 = {arcs = _arcStates(), balances = bal, rep = _copy(rec and rec.reputation)}
+end
+
+local function _cr(n)
+    local s = tostring(math.floor(n))
+    while true do
+        local r, k = s:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
+        s = r
+        if k == 0 then break end
+    end
+    return s
+end
+
+-- The report's text (nil before the session's snapshot is taken).
+function STATS.sessionReportText()
+    local s = _s(); local b0, b1 = STATS._s0, STATS._s1
+    if not (s and b0) then return nil end
+    local L = {}
+    L[#L + 1] = string.format("END OF SESSION %d  (%s played)", s.sessions, _mmss(s.play_seconds - b0.play_seconds))
+    -- Money, by ship.
+    L[#L + 1] = ""
+    L[#L + 1] = "MONEY"
+    for _, p in ipairs(RT.players or {}) do
+        if RT.valid(p) and not (RT.isCraft and RT.isCraft(p)) then
+            local cs, now = p:getCallSign(), RT.credits(p)
+            local was = b1 and b1.balances[cs]
+            L[#L + 1] = string.format("  %s: %s cr%s", cs, _cr(now),
+                was and string.format("  (%s%s this session)", now >= was and "+" or "", _cr(now - was)) or "")
+        end
+    end
+    L[#L + 1] = string.format("  Earned %s cr, spent %s cr", _cr(s.credits_earned - b0.credits_earned),
+        _cr(s.credits_spent - b0.credits_spent))
+    -- Jobs.
+    local done, failed, kinds = 0, 0, {}
+    for t, n in pairs(s.jobs.completed) do
+        local d = n - (b0.jobs_by_type[t] or 0)
+        if d > 0 then done = done + d; kinds[#kinds + 1] = t .. " " .. d end
+    end
+    table.sort(kinds)
+    failed = _sum(s.jobs.failed) - (b0.jobs_failed or 0)
+    L[#L + 1] = ""
+    L[#L + 1] = "JOBS"
+    L[#L + 1] = string.format("  %d done%s%s", done, #kinds > 0 and (": " .. table.concat(kinds, ", ")) or "",
+        failed > 0 and string.format("; %d failed", failed) or "")
+    -- Story.
+    local story = {}
+    if b1 then
+        for id, now in pairs(_arcStates()) do
+            local was = b1.arcs[id] or {}
+            local quiet = now.quiet or {}
+            if now.status == "done" and was.status ~= "done" then
+                local o = RT.flag(id .. "_arc_done")
+                story[#story + 1] = "  Finished: " .. tostring(now.name)
+                    .. ((type(o) == "string") and (" (" .. o:gsub("_", " ") .. ")") or "")
+            elseif now.status == "active" and now.phase ~= was.phase and not _QUIET_PHASES[now.phase or "init"]
+                    and not quiet[now.phase or ""] then
+                story[#story + 1] = "  Under way: " .. tostring(now.name)
+            end
+        end
+    end
+    table.sort(story)
+    if #story > 0 then
+        L[#L + 1] = ""
+        L[#L + 1] = "STORY"
+        for _, l in ipairs(story) do L[#L + 1] = l end
+    end
+    -- Achievements earned this session.
+    local new = {}
+    for _, id in ipairs(ACH.order) do
+        if ACH.has(id) and not b0.achievement_ids[id] then
+            local def = ACH.defs[id]
+            new[#new + 1] = "  * " .. def.name .. (def.desc and (": " .. def.desc) or "")
+        end
+    end
+    if #new > 0 then
+        L[#L + 1] = ""
+        L[#L + 1] = "NEW ACHIEVEMENTS"
+        for _, l in ipairs(new) do L[#L + 1] = l end
+    end
+    -- Places, kills, standing.
+    local places = {}
+    for name in pairs(s.regions) do if not b0.region_names[name] then places[#places + 1] = name end end
+    table.sort(places)
+    local kills = {}
+    for k, v in pairs(s.counters) do
+        local d = v - (b0.counters[k] or 0)
+        if k:find("^kills_") and d > 0 then
+            kills[#kills + 1] = k:gsub("^kills_", ""):gsub("_", " ") .. " " .. d
+        end
+    end
+    table.sort(kills)
+    local rep = {}
+    local rec = RT.shipRecord and RT.shipRecord()
+    for f, v in pairs(rec and rec.reputation or {}) do
+        local d = v - ((b1 and b1.rep[f]) or 0)
+        if b1 and d ~= 0 then rep[#rep + 1] = string.format("%s %s%d", f, d > 0 and "+" or "", d) end
+    end
+    table.sort(rep)
+    if #places > 0 or #kills > 0 or #rep > 0 then
+        L[#L + 1] = ""
+        L[#L + 1] = "THE DRIFT"
+        if #places > 0 then L[#L + 1] = "  New places: " .. table.concat(places, ", ") end
+        if #kills > 0 then L[#L + 1] = "  Ships destroyed: " .. table.concat(kills, ", ") end
+        if #rep > 0 then L[#L + 1] = "  Standing: " .. table.concat(rep, ", ") end
+    end
+    return table.concat(L, "\n")
+end
+
 -- ── Per-frame ────────────────────────────────────────────────────────────────
 STATS._ach_next = 0
 STATS.update = _guard("update", function(delta)
     local s = _s(); if not s then return end
     if not STATS._s0 then   -- first frame of this run: snapshot for "this session" deltas
         s.sessions = s.sessions + 1
+        local ids = {}
+        for id in pairs(RT.campaign.achievements) do ids[id] = true end
+        local names = {}
+        for name in pairs(s.regions) do names[name] = true end
         STATS._s0 = {play_seconds = s.play_seconds, credits_earned = s.credits_earned,
                      jobs_completed = _sum(s.jobs.completed), regions = _count(s.regions),
-                     achievements = _count(RT.campaign.achievements)}
+                     achievements = _count(RT.campaign.achievements),
+                     credits_spent = s.credits_spent, jobs_by_type = _copy(s.jobs.completed),
+                     jobs_failed = _sum(s.jobs.failed), counters = _copy(s.counters),
+                     achievement_ids = ids, region_names = names}
     end
     s.play_seconds = s.play_seconds + delta
     _pollCredits()
     local now = getScenarioTime()
+    if not STATS._s1 and now >= STATS.SESSION_SETTLE then _settleSnapshot() end
     if now >= STATS._ach_next then
         STATS._ach_next = now + 5
         for _, id in ipairs(ACH.order) do

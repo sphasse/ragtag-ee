@@ -26,7 +26,13 @@ For the competition scenario, see **The Short Haul** below.
 - **Campaign Status** — credits, reputation per faction, upgrades purchased
 - **Active Jobs** — current mission type, tier, and phase
 - **Session Info** — session number, time exploring, encounters, visited regions
-- **GM Buttons** — Campaign Status, Reputation, World Plugins, Jobs, Ship Upgrades (per ship), Missions (story arcs), campaign backup / restore
+- **GM Buttons** — Campaign Status, Session report, Reputation, World Plugins, Jobs, Ship Upgrades (per ship), Missions (story arcs), campaign backup / restore
+- **Session report...** — the end-of-session report, for closing the night: **Preview (GM only)**, then **Show the
+  crew** puts it on every crew console of every ship (a message to dismiss) and notes it in the ship log. It covers
+  this session only: each ship's credits and their change, money earned and spent, jobs done by type (and failed),
+  story arcs finished (with their outcome) or moved on past their hook, new achievements, new places, ships destroyed
+  by faction, and standing changes. It names no arc the crew hasn't reached (the Twelve Fragments stays quiet until
+  Lisk).
 
 > **Director tip:** Open the GM console at `http://localhost:8765/` on a second screen to see event summaries and track what's happening.
 

@@ -32,7 +32,10 @@ if STATS then
         local out = {}
         for _, id in ipairs(MISSIONS._order) do
             local M = MISSIONS._registry[id]
-            out[#out + 1] = {id = id, name = M and M.name or id,
+            -- M.report_quiet: phases the end-of-session report doesn't mention (nothing the crew has seen yet).
+            local quiet = {}
+            for _, p in ipairs(M and M.report_quiet or {}) do quiet[p] = true end
+            out[#out + 1] = {id = id, name = M and M.name or id, quiet = quiet,
                              status = MISSIONS._status[id], phase = MISSIONS._cur_phase[id]}
         end
         return out

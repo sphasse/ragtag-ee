@@ -36,6 +36,7 @@ M.locks_jobs     = false
 M.auto_start     = true
 M.start_phase    = "init"
 M.no_auto_cancel = true
+M.report_quiet   = {"scatter", "lisk"}   -- the end-of-session report says nothing until the crew meets Lisk
 
 local U = 1000
 

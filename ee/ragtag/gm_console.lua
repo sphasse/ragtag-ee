@@ -237,10 +237,44 @@ function GMCONSOLE.assignDelivery(spec)
     return m, GMCONSOLE.jobSummary(m, "Given to " .. ship:getCallSign(), ship)
 end
 
+-- The end-of-session report (STATS.sessionReportText): shown on every crew console of every player ship (a
+-- dismissable message), and a line in each ship's log. Returns how many ships got it.
+GMCONSOLE.REPORT_CONSOLES = {"helms", "weapons", "engineering", "science", "relay", "tactical", "engineering+",
+                             "operations", "singlepilot", "altrelay"}
+GMCONSOLE._report_n = 0
+function GMCONSOLE.showSessionReport()
+    local text = STATS and STATS.sessionReportText and STATS.sessionReportText()
+    if not text then return 0 end
+    GMCONSOLE._report_n = GMCONSOLE._report_n + 1
+    GMCONSOLE.last_report = text
+    local n = 0
+    for _, p in ipairs(RT.players or {}) do
+        if RT.valid(p) then
+            n = n + 1
+            for _, pos in ipairs(GMCONSOLE.REPORT_CONSOLES) do
+                pcall(function() p:addCustomMessage(pos, "session_report_" .. GMCONSOLE._report_n .. "_" .. pos, text) end)
+            end
+            pcall(function() p:addToShipLog("[Session] The end-of-session report is on every console.", "#FFD060") end)
+        end
+    end
+    return n
+end
+
 function GMCONSOLE.add(opts)
     opts = opts or {}
     GMCONSOLE._session = opts.session
     addGMFunction("Campaign Status", function() addGMMessage(GMCONSOLE.campaignText(opts.session)) end)
+    addGMFunction("Session report...", function()
+        clearGMFunctions()
+        addGMFunction("← Back to Main", function() clearGMFunctions(); addSessionGMFunctions() end)
+        addGMFunction("Preview (GM only)", function()
+            addGMMessage((STATS and STATS.sessionReportText and STATS.sessionReportText()) or "No session yet.")
+        end)
+        addGMFunction("Show the crew", function()
+            local n = GMCONSOLE.showSessionReport()
+            addGMMessage(n > 0 and ("The report is on every console of " .. n .. " ship(s).") or "No ship to show it to.")
+        end)
+    end)
 
     local function _toMain()
         clearGMFunctions()
