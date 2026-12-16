@@ -108,6 +108,10 @@ T.waitFor("both out of sight in the clamp", function()
     return #l == 2 and l[1].components.radar_trace == nil and l[2].components.radar_trace == nil
         and l[1].components.mesh_render == nil and l[2].components.mesh_render == nil
 end, 3)
+T.step("both still named on the ship list", function()
+    T.eq("Launch Finch", S.of(T.P(), 1):getTypeName(), "Launch Finch")
+    T.eq("Launch Linnet", S.of(T.P(), 2):getTypeName(), "Launch Linnet")
+end)
 
 -- ── Taken off ────────────────────────────────────────────────────────────────
 T.step("the frame taken off (the bay kept)", function()

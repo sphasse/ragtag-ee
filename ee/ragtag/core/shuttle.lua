@@ -118,7 +118,7 @@ function S.fit(s)
     s:setWeaponStorageMax("HVLI", S.HVLI)
     s:setWeaponStorage("HVLI", S.HVLI)
     -- Its type on the ship list: "Launch" (the stock name, "Player Fighter", told the crew nothing).
-    pcall(function() s.components.typename = {type_name = "Launch", localized = "Launch"} end)
+    S.setType(s, S.TYPE)
     -- Warp 1 only (the stock Player Fighter has none).
     s.components.warp_drive = {max_level = 1, speed_per_level = S.WARP_SPEED}
     -- The stock Player Fighter can't dock at all: give it a docking port.
@@ -212,16 +212,23 @@ end
 -- beside the carrier): no radar blip (so no label), no 3D model, no exhaust. Launched, they come back as its
 -- template made them. The ship itself is still there, docked, recharging and reloading.
 -- Its callsign goes too (the radars draw a name label from the callsign alone, blip or no blip) and its beam mount
--- (they draw its arc): both put back on launch. The ship list then shows a docked launch as "Independent Launch"
--- (its type name, S.fit), and "Independent Launch Finch" once it is out.
+-- (they draw its arc): both put back on launch. The ship list (faction, type name, callsign) still reads
+-- "Independent Launch Finch" (playtest, 2026-12-16): docked, the name moves into its type name ("Launch Finch").
+S.TYPE = "Launch"
 S.HIDDEN_PARTS = {"radar_trace", "mesh_render", "engine_emitter", "beam_weapons"}
 S._hidden = S._hidden or {}   -- launch -> its callsign while hidden
 
+function S.setType(s, name)
+    pcall(function() s.components.typename = {type_name = name, localized = name} end)
+end
+
 function S.hide(s)
     if S._hidden[s] or not RT.valid(s) then return end
-    S._hidden[s] = s:getCallSign()
+    local name = s:getCallSign()
+    S._hidden[s] = name
     for _, part in ipairs(S.HIDDEN_PARTS) do pcall(function() s.components[part] = nil end) end
     s:setCallSign("")
+    S.setType(s, S.TYPE .. " " .. name)
 end
 
 function S.show(s)
@@ -230,6 +237,7 @@ function S.show(s)
     S._hidden[s] = nil
     if not RT.valid(s) then return end
     s:setCallSign(name)
+    S.setType(s, S.TYPE)
     local t = __ship_templates and __ship_templates[S.TEMPLATE]
     for _, part in ipairs({"radar_trace", "mesh_render", "engine_emitter"}) do
         if t and t[part] then pcall(function() s.components[part] = table.deepcopy(t[part]) end) end

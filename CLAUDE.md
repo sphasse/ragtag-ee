@@ -24,7 +24,7 @@ Contributors add **universe extensions** and **scenarios** independently.
     nothing and it is rebuilt next session, patrols don't pick it while aboard (`PROX.livePlayers`), and aboard it is
     out of sight (`RT.SHUTTLE.hide/show`: no radar_trace, mesh_render, engine_emitter or beam_weapons, and a blank
     callsign, since the radars draw a name label from the callsign alone; `RT.SHUTTLE.nameOf` keeps it; put back on
-    launch; its type name is "Launch", so the ship list reads "Independent Launch" while it is docked), the Short Haul
+    launch; its type name is "Launch", and "Launch Finch" while docked, so the ship list always reads "Independent Launch Finch"), the Short Haul
     leaves it off the board. External docking, not internal: an internally docked ship has no position).
     The heavy frame ("heavy_frame", hull line, 20,000 cr; `RT.HEAVY_FRAME`) is an upgrade marked `last`: applied after
     every other upgrade as multipliers (and a new model, a third beam, a rear mine tube appended to the tube list so
