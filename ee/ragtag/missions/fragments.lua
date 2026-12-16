@@ -321,7 +321,7 @@ local function _hubDescriptions(h)
         .. "Gravimetric shear at its heart, source unresolved.")
     h:setDescriptionForScanState("fullscan", "Not a rock. Under a skin of dust and ice is a ring of some dark alloy, "
         .. "with twelve sockets round its rim, each a different shape. The sockets are cold. Whatever it is, it is "
-        .. "very old, and it is waiting for something.")
+        .. "very old, and it is waiting for something.\n")   -- (the trailing newline: Science cut off its last line)
 end
 
 local function _spawnHub()
