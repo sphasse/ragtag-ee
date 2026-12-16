@@ -240,7 +240,7 @@ Say plainly in PR descriptions what was and wasn't tested.
 
 ### Job Types with Progressive Compensation
 
-(Eight job modules in `ee/ragtag/jobs/`, each setting its own `M.type_mult`.)
+(Nine job modules in `ee/ragtag/jobs/`, each setting its own `M.type_mult`.)
 
 **Base multipliers** (delivery = 1.0x baseline):
 1. **Delivery** (1.0x): Ferry cargo between stations. Safest, baseline income.
@@ -251,6 +251,10 @@ Say plainly in PR descriptions what was and wasn't tested.
 6. **Escort** (1.5x, +90 cr munitions allowance): Shepherd a convoy to its destination; the convoy takes orders from its escort.
 7. **Tailing** (1.4x): Shadow a ship to a covert meeting and scan both vessels.
 8. **Tow** (1.2x): Bring a broken-down ship home on a tow line (`TOW`, `ee/ragtag/world/shared/tow.lua`: a tow beam; the broken-down ship is kept off Relay's map, `RT.hideFromRelay`). Basic work: common at tier 0, rarer as the tier rises; after the first upgrade tier some tows draw Shroud Raiders (up to one at tier 1, two at tier 2).
+9. **Passenger** (1.3x): Carry people between ports; each fare has a request that changes the pay en route (`m.reward`,
+   also the standing it gives): in a hurry (urgent), no Concord space (-40% if the ship enters a Concord region; never
+   offered at Concord ports), a calm flight (-30% on a hull hit), a sight to see on the way (+30% within 6U), or none.
+   The passengers chatter in the log. `M.weight` 5 at every tier.
 
 **Dynamic scaling**:
 - Distance bonus: 0–30%, scaled across the board's distance range (`JOBS.calcReward`)
@@ -280,7 +284,7 @@ standing; only that ship is stopped, fined, jammed and attacked. Zone cooldowns 
    `JOBS.board(cs, ship)` decides the offers (no comms calls; testable); `_showBoard` renders them.
 2. **Type selection** via weighted random, by the asking ship's tier:
    - tier 0: delivery 15, salvage 7, tow 6 · tier 1 adds hacking (tow 4) · tier 2 adds destroy and boarding (tow 2) (`_TIER_WEIGHTS`);
-     a type the table does not list (escort, tailing) uses its module's `M.weight` (3) at every tier from its `tier_min`
+     a type the table does not list (escort, tailing: 3; passenger: 5) uses its module's `M.weight` at every tier from its `tier_min`
 3. **Archetype selection** from each job module's `_ARCHETYPES` table (tier-gated)
 4. **Legacy intercept fields** in archetypes (`intercept_types`, `intercept_chance`) are no longer used as of 2026-10-29 (proximity spawn system replaced mission-specific intercepts)
 5. **Nearby stations** calculated for boarding/destroy (50U radius) → stored as `target_dest`

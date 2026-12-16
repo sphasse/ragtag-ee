@@ -21,7 +21,7 @@ section, then play the section for real.
 | 3 | The one-off jobs: Cold Chain, The Bounty (and the asteroid ring), The Holdout | 3a–3d |
 | 4 | The sniper beam, the Combat Arena, the Pit, the faction-zone tint and the other world changes | 4a–4d |
 | 5 | The finale (The Broadcast, then the Road to Ostia) and the latest world changes | 5a–5c |
-| 6 | The newest work: the Shroud bounties, the Twelve Fragments, the Finch | N1–N3 |
+| 6 | The newest work: the Shroud bounties, the Twelve Fragments, the Finch, the heavy frame, passengers, the session report | N1–N4 |
 | Later | Regression: two ships, the older arcs, every job type | R1–R6 |
 
 Already flown in spot checks: the tow line itself (it played well), the faction-zone tint, Ice Haul before its raiders
@@ -325,6 +325,16 @@ bridge PCs (the release 7 client zip); without it Science shows the text and no 
       warp 1. Dock back beside the Magpie: does it reload and repair?
 - [ ] Useful? For scouting anomalies, salvage, a second gun? Is 1,200 cr right?
 
+## N4. The heavy frame, passengers, and the session report (added 2026-12-15)
+
+- [ ] **Heavy freighter frame** (20,000 cr, hull shipwrights; GM Ship Upgrades can grant it): the new model, the
+      third beam, the Finch and the Linnet. Does it feel like a bigger ship? Is the speed and turn penalty right? Buy
+      an upgrade after it: still scaled (GM status sheet)?
+- [ ] **Passengers** on the board: do the requests read (in a hurry, no Concord space, a calm flight, a sight on the
+      way)? Do crews plan around them? Is the chatter fun, or noise? Pay right (1.3 times a delivery)?
+- [ ] **Session report** at the end of the night (GM **Session report...** → Preview, then **Show the crew**): on every
+      console? Readable? Anything missing that the crew wanted to see?
+
 ---
 
 # Regression (played in RC1/RC2; if time allows)
@@ -431,9 +441,9 @@ bridge PCs (the release 7 client zip); without it Science shows the text and no 
       too long under fire? Does the Concord ever get to it?
 - [ ] Losing your ship in the battle ends the arc as failed; losing Corsairs does not
 
-## R6. Jobs (all eight types, at least once each)
+## R6. Jobs (all nine types, at least once each)
 
-- [ ] Delivery · Salvage · Hacking (75% threshold, beam windows) · Destroy · Boarding · Escort · Tailing · Tow
+- [ ] Delivery · Salvage · Hacking (75% threshold, beam windows) · Destroy · Boarding · Escort · Tailing · Tow · Passenger
 - [ ] Rewards feel right for the risk (boarding pays ~1.8× a delivery)
 - [ ] Standing below 0 / −200 / −400 shrinks then closes a faction's boards
 - [ ] Work cooldown on: a taken slot refills after the cooldown
