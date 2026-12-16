@@ -92,8 +92,9 @@ bouts against other crews for a purse. Ask the pit boss what's on the card.
 - **Start near the Core and Border.** Learn the ship before the Rim eats you.
 - **Scan everything.** Science can tell you what's worth chasing and what to run from.
 - **Read the database.** Science's database has a map of every region, every port and what its shipwright fits, and
-  *The Bootlegger's Guide to Concord Patrols*: where the Concord stops ships, what it fines, and how to stay on its
-  good side. Its companion, *The Bootlegger's Guide to Shroud Raiders*, covers the raiders' tolls and your choices:
+  *The Bootlegger's Guide to Concord Patrols* (**Concord Patrol Guide**): where the Concord stops ships, what it fines,
+  and how to stay on its good side. Its companion, *The Bootlegger's Guide to Shroud Raiders* (**Shroud Raider
+  Guide**), covers the raiders' tolls and your choices:
   pay, haggle, threaten, bluff, or fight, and what to do when a gang surrenders.
 - **The Gauntlet has Corsairs, and the Shroud has worse ones.** The Boneyard has war drones. The Maw has things worse than both.
 - **If a region says dangerous, believe it.**

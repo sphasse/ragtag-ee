@@ -282,7 +282,8 @@ Details: [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md).
 - [ ] Vane before the finale: the rumors about him in the background pool and after the Boneyard and Corsair arcs
 - [ ] The Boneyard after its arc: once the Magpie leaves it, drones and guns go hostile again, with the Science
       line and the many-voiced hail. The drone rumors (thinking, circling the Annex, "their god")
-- [ ] The Bootlegger's Guide to Concord Patrols (Science DB, top level): does the crew find and use it?
+- [ ] The Bootlegger's Guides (Science DB, top level: **Concord Patrol Guide**, **Shroud Raider Guide**; one column):
+      does the crew find and use them? Easier to read now?
 - [ ] Science DB People: every portrait shows; Lore unlocks (the Maw, the Hollow, Ashgrave, the Ledger) arrive
       when the story reveals them, and **Test: unlock all / relock all** (GM, Science Database) work
 

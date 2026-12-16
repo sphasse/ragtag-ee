@@ -53,8 +53,9 @@ Contributors add **universe extensions** and **scenarios** independently.
   - `world/` — ambient plugins: `_engine.lua` (WORLD), `proximity`, `defenders`, `salvage`, `traffic`, `rumors`, `sciencedb`, `combat`, `pit` (the Pit: a fighting ring south of the Deep Shroud, the station and region in
     `verse/extensions/the_pit.lua`; tier-2 bouts for purses, three offers from `MATCH`, logged by `BOUT`)
     (the Science database: the Drift's sections (Regions with maps; People, Records and Mission Briefings, where arcs add entries: there is no Lore section;
-    The Bootlegger's Guide to Concord Patrols, a top-level field guide whose numbers `tests/world/sciencedb.lua` checks against `PROX`,
-    and its companion The Bootlegger's Guide to Shroud Raiders, the raiders' tolls, choices, halts and surrender, formatted from
+    The Bootlegger's Guide to Concord Patrols (entry "Concord Patrol Guide": one column, no key/values, the full title heading
+    the text), a top-level field guide whose numbers `tests/world/sciencedb.lua` checks against `PROX`,
+    and its companion The Bootlegger's Guide to Shroud Raiders ("Shroud Raider Guide"), the raiders' tolls, choices, halts and surrender, formatted from
     and checked against `PARLEY`), the stock Ships section cut to the ships the game uses (`SCIDB.SHIPS_USED`, generated into `ee/ragtag/ships_used.lua` by `check.py --fix` from every template name in the Lua; `tools/ship_templates.py`), Ports and Ship Upgrades built from `RT.UPGRADES` and the stations' `shop`,
     and Achievements: every `ACH` achievement, earned or not; new ones are also announced in the ship log)
   - `missions/` — story arcs: `_engine.lua` (MISSIONS phase machine), `_helpers.lua` (`ARC`: helpers shared by arcs),

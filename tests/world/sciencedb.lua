@@ -47,8 +47,10 @@ T.step("the Drift's sections are there", function()
 end)
 -- The Bootlegger's Guide to Concord Patrols: a top-level entry whose numbers are the patrol code's.
 T.step("the Bootlegger's Guide to Concord Patrols", function()
-    T.eq("guide: top level, once", top_names()["The Bootlegger's Guide to Concord Patrols"], 1)
+    T.eq("guide: top level, once, a short name", top_names()["Concord Patrol Guide"], 1)
     local d = desc("patrol_guide") or ""
+    T.check("guide: the full title heads the text", d:find("THE BOOTLEGGER'S GUIDE TO CONCORD PATROLS", 1, true) == 1)
+    T.eq("guide: one column (no key/values)", SCIDB.get("patrol_guide"):getKeyValue("Where") or "", "")
     local function says(text) return d:find(text, 1, true) ~= nil end
     local J = PROX.JAMMER
     local function cfg(key, default) return WORLD.get("proximity", key, default) end
@@ -71,8 +73,10 @@ end)
 
 -- Its companion, The Bootlegger's Guide to Shroud Raiders: the gangs (PROX) and how they talk (PARLEY).
 T.step("the Bootlegger's Guide to Shroud Raiders", function()
-    T.eq("raider guide: top level, once", top_names()["The Bootlegger's Guide to Shroud Raiders"], 1)
+    T.eq("raider guide: top level, once, a short name", top_names()["Shroud Raider Guide"], 1)
     local d = desc("raider_guide") or ""
+    T.check("raider guide: the full title heads the text", d:find("THE BOOTLEGGER'S GUIDE TO SHROUD RAIDERS", 1, true) == 1)
+    T.eq("raider guide: one column (no key/values)", SCIDB.get("raider_guide"):getKeyValue("Where") or "", "")
     local function says(text) return d:find(text, 1, true) ~= nil end
     local P = PARLEY
     T.check("raider guide: where", says("the Shroud, Halcyon Rest and the Deep Shroud"))

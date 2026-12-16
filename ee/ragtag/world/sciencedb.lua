@@ -876,7 +876,11 @@ local function _build()
     -- A top-level field guide (the user, 2026-12-07): how the Concord's patrols (world/proximity.lua, PROX)
     -- work, in a bootlegger's voice. Every number here is the patrol code's: tests/world/sciencedb.lua
     -- checks them against PROX, so a change to the patrols that breaks this text fails the test.
-    SCIDB._entries["patrol_guide"] = _entry(nil, "The Bootlegger's Guide to Concord Patrols",
+    -- One column, no key/values (the playtest, 2026-12-16: easier to read; every number is in the text), and a
+    -- short name for the database's button: the full title heads the text.
+    SCIDB.PATROL_GUIDE = "Concord Patrol Guide"
+    SCIDB._entries["patrol_guide"] = _entry(nil, SCIDB.PATROL_GUIDE,
+        "THE BOOTLEGGER'S GUIDE TO CONCORD PATROLS\n\n" ..
         "WHERE THEY ARE\n" ..
         "The Concord patrols the shipping lanes and open space of the territory it holds: the Concord Core, " ..
         "the Arbiter Line and the Escrow Marches (tinted on the long-range radar). Each region keeps one " ..
@@ -911,10 +915,7 @@ local function _build()
         "lasts 2 minutes, and the next can't come until 2 minutes after the last.\n\n" ..
         "KILLING A JAMMER\n" ..
         "Every Concord jammer is flimsy: 10 hull, two hits from a 6-damage beam. It sits a quarter of a unit " ..
-        "behind you, so bring the ship round until it's in a beam arc and let Weapons take it.",
-        {["Where"] = "Concord space", ["Stops you at"] = "5U",
-         ["Jammer reach"] = "1U", ["Answer within"] = "60 seconds", ["Inspection fee"] = "100 cr",
-         ["Shoots on sight"] = "Below -200 standing", ["Jammer hull"] = "10"})
+        "behind you, so bring the ship round until it's in a beam arc and let Weapons take it.\n")
 
     -- ── The Bootlegger's Guide to Shroud Raiders ─────────────────────────────
     -- Its companion (the user, 2026-12-14): the Shroud Raider gangs (world/proximity.lua) and how they talk
@@ -924,7 +925,9 @@ local function _build()
     local stop_u, answer_s = PY.STOP_U or 7, PY.ANSWER_SECS or 45
     local run_u, grace = PY.RUN_U or 12, PY.GRACE or 4
     local prison_u = PY.PRISONER_U or 3
-    SCIDB._entries["raider_guide"] = _entry(nil, "The Bootlegger's Guide to Shroud Raiders",
+    SCIDB.RAIDER_GUIDE = "Shroud Raider Guide"
+    SCIDB._entries["raider_guide"] = _entry(nil, SCIDB.RAIDER_GUIDE,
+        "THE BOOTLEGGER'S GUIDE TO SHROUD RAIDERS\n\n" ..
         "WHO THEY ARE\n" ..
         "Corsair crews who never answered to Blackwater. They hide in the Shroud's nebulae: the Shroud, Halcyon " ..
         "Rest and the Deep Shroud (tinted on the long-range radar). No standing to win with them, no friends to " ..
@@ -965,10 +968,7 @@ local function _build()
         "is murder, and the Concord hears about that too.\n\n" ..
         "WHERE ELSE YOU'LL MEET THEM\n" ..
         "On a tow: once a crew has a few upgrades, some recovery jobs draw raiders posing as a rival outfit. They " ..
-        "come for the prize as the tow beam locks on, hail to warn you off, then fire. They don't parley.",
-        {["Where"] = "The Shroud's nebulae", ["Hail from"] = stop_u .. "U",
-         ["Answer within"] = answer_s .. " seconds", ["Toll"] = "30-90 cr a hull", ["Friends"] = "None",
-         ["Prisoners"] = "Within " .. prison_u .. "U"})
+        "come for the prize as the tow beam locks on, hail to warn you off, then fire. They don't parley.\n")
 
     -- ── People, Records, Mission Briefings ───────────────────────────────────
     -- What used to be one Lore section (split 2026-11-26): People are the profiles (SCIDB.PROFILES, added as
