@@ -240,25 +240,24 @@ end
 -- sorts out who it was: the job's owner collects the cargo; any other ship just knocks it loose
 -- and M.update puts a new container back once that ship has moved off.
 local function _cargoDrop(m, x, y)
-    local drop = SupplyDrop():setFaction("Independent"):setPosition(x, y)
-    RT.register(drop)
     local cargo_name = m.cargo:gsub("^%l", string.upper)
-    drop:setDescriptions("Salvage Container", m.cargo):setCallSign(cargo_name)
-    drop:onPickUp(function(self, player)
-        if RT.pickupShip(player) ~= m.ship then   -- (its own launch collects it for the ship)
-            m._cargo_adrift = {x = x, y = y, by = RT.playerShip(player)}
-            return
-        end
-        m._found = true
-        m.obj    = "Return " .. m.cargo .. " to " .. m.origin
-        JOBS.log(m, "[Salvage] Cargo collected: " .. m.cargo
-            .. ". Return to " .. m.origin .. " for payment.", "#80FF80")
-        JOBS.updateObj()
-        if m.on_found then
-            local okf, errf = pcall(m.on_found, m)
-            if not okf then log("[JOBS] on_found error: " .. tostring(errf)) end
-        end
-    end)
+    local drop = PICKUP.spawn{x = x, y = y, register = true, callsign = cargo_name,
+        desc = {"Salvage Container", m.cargo},
+        on_pickup = function(self, player, owner)
+            if owner ~= m.ship then   -- (owner: its own launch collects it for the ship, PICKUP)
+                m._cargo_adrift = {x = x, y = y, by = RT.playerShip(player)}
+                return false
+            end
+            m._found = true
+            m.obj    = "Return " .. m.cargo .. " to " .. m.origin
+            JOBS.log(m, "[Salvage] Cargo collected: " .. m.cargo
+                .. ". Return to " .. m.origin .. " for payment.", "#80FF80")
+            JOBS.updateObj()
+            if m.on_found then
+                local okf, errf = pcall(m.on_found, m)
+                if not okf then log("[JOBS] on_found error: " .. tostring(errf)) end
+            end
+        end}
     m.cargo_obj = drop
     m._cargo_adrift = nil
     return drop
@@ -430,13 +429,10 @@ function M.update(m, entry, ctx)
                 if ce.is_target then
                     _cargoDrop(m, mx, my)
                 else
-                    local drop = SupplyDrop():setFaction("Independent"):setPosition(mx, my)
-                    RT.register(drop)
                     local label = ce.cargo or "Salvage Debris"
-                    drop:setDescriptions("Standard Salvage", label):setCallSign(label)
-                    drop:onPickUp(function(self, player)
-                        RT.addCredits(math.random(25, 50), "salvage", player)
-                    end)
+                    PICKUP.spawn{x = mx, y = my, register = true, callsign = label,
+                        desc = {"Standard Salvage", label},
+                        credits = function() return math.random(25, 50) end, reason = "salvage"}
                 end
             end
         end

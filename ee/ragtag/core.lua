@@ -968,3 +968,4 @@ require("ragtag/world/shared/platforms.lua")   -- PLATFORMS: gun platforms (the 
 require("ragtag/world/shared/tow.lua")         -- TOW: the tow beam (Ice Haul, the tow job, the Maw's Lullaby)
 require("ragtag/world/shared/hollow.lua")      -- HOLLOW: Hollow ships' registries (the verse, the Maw's patrols, the Maw arc)
 require("ragtag/world/shared/parley.lua")      -- PARLEY: pirate tolls, mid-fight ceasefires and surrender (proximity patrols)
+require("ragtag/world/shared/pickup.lua")      -- PICKUP: salvage pods, job cargo, wreck debris (one set of pickup rules)

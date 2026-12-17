@@ -80,8 +80,8 @@ without touching comms, and a small renderer shows it and wires the "Take:" repl
 `pit` (the Pit: a fighting ring south of the Deep Shroud, bouts for purses).
 Plugins can be toggled and tuned by the GM at runtime. Each has a regression test in
 `tests/world/`. Pieces several layers share but that are not plugins (the tow beam, the
-Hollow registries, gun platforms, set-piece battles, NPC voices) are in `world/shared/`, loaded
-by core.
+Hollow registries, gun platforms, set-piece battles, NPC voices, pirate parley, and `PICKUP`, the one
+spawner for every salvage pod, job cargo and wreck debris) are in `world/shared/`, loaded by core.
 
 **MISSIONS arcs** are multi-phase story events with trigger conditions and GM controls. Each arc
 is a module in `ee/ragtag/missions/`. Arcs inject and remove rumors to set up and tear down

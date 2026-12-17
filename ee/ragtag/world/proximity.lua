@@ -730,16 +730,10 @@ local function _spawnGroup(st, region_name, player, px, py)
                 local reward = math.random(min_cr, max_cr)
                 local ox = (math.random() * 2 - 1) * 2000
                 local oy = (math.random() * 2 - 1) * 2000
-                local pod = SupplyDrop():setFaction("Independent")
-                                        :setCallSign("Debris")
-                                        :setPosition(dx + ox, dy + oy)
-                pod:setDescriptions("Salvage Container", arch.cargo)
-                pod:onPickUp(function(pod_self, pl)
-                    if RT.valid(pl) then
-                        RT.addCredits(reward, "salvage: " .. arch.cargo, pl)
-                        pl:addToShipLog("[Salvage] Recovered " .. arch.cargo .. ": +" .. reward .. "cr.", "#80FF80")
-                    end
-                end)
+                PICKUP.spawn{x = dx + ox, y = dy + oy, callsign = "Debris",
+                    desc = {"Salvage Container", arch.cargo},
+                    credits = reward, reason = "salvage: " .. arch.cargo,
+                    log = "[Salvage] Recovered " .. arch.cargo .. ": +" .. reward .. "cr."}
             end
         end)
 

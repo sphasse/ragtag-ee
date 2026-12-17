@@ -477,6 +477,25 @@ PRIVATE_RE = re.compile(r'\b(' + "|".join(PRIVATE_OWNERS) + r')\._[A-Za-z]\w*')
 ARC_PRIVATE = PRIVATE_RE   # (the old name, kept for the error text other tools quote)
 
 
+PICKUP_RE = re.compile(r':onPickUp\(')
+PICKUP_OWNER = "world/shared/pickup.lua"
+
+
+def check_pickups() -> None:
+    """Jobs, world plugins and core make pickups with PICKUP.spawn (one set of rules: a launch's finds count for
+    its carrier, goods ride in its hold); arcs may still hook their own story items."""
+    lib = ROOT / "ee" / "ragtag"
+    for f in sorted(lib.rglob("*.lua")):
+        rel = f.relative_to(lib).as_posix()
+        if rel == PICKUP_OWNER or rel.startswith(("missions/", "experiments/")) or f.name == "index.lua":
+            continue
+        code = _strip_lua_comments(f.read_text(encoding="utf-8"))
+        for m in PICKUP_RE.finditer(code):
+            line = code.count("\n", 0, m.start()) + 1
+            errors.append(f"ee/ragtag/{rel}:{line}: a bare :onPickUp(: use PICKUP.spawn{{...}} "
+                          f"(ee/ragtag/world/shared/pickup.lua)")
+
+
 def check_private() -> None:
     """Every file reaches other modules only through their public calls, never their `_` fields."""
     lib = ROOT / "ee" / "ragtag"
@@ -711,6 +730,7 @@ def main() -> int:
     check_director_actions()
     check_arc_helpers()
     check_private()
+    check_pickups()
     check_arc_flags()
     check_objectives()
     check_api_md_sync()

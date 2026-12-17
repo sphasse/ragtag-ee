@@ -60,9 +60,7 @@ local function _pickKind(rng)
 end
 
 local function _spawnPod(x, y, value, kind_rec, tier)
-    local art = Artifact():setPosition(x, y):allowPickup(true)
     local label = kind_rec.label
-    art:setCallSign(label)
     local scanned
     if kind_rec.kind == "credits" then
         scanned = string.format("%s. Salvage value roughly %d credits.", label, value)
@@ -73,31 +71,31 @@ local function _spawnPod(x, y, value, kind_rec, tier)
     else
         scanned = "Encrypted data chip. Someone will pay well to read it, or to make sure nobody does."
     end
-    art:setDescriptions("Small object", scanned)
-    art:setScanningParameters(1, 1)
-    art:onPickUp(function(obj, player)
-        if kind_rec.kind == "credits" then
-            RT.addCredits(value, "salvage", player)
-        elseif kind_rec.kind == "missiles" then
-            -- (picked up by a launch, it rides home in the hold and restocks the ship: RT.toHold)
-            RT.toHold(player, "a munitions crate", function(ship)
-                for _, w in ipairs({"Homing", "HVLI"}) do
-                    ship:setWeaponStorage(w, math.min(ship:getWeaponStorageMax(w), ship:getWeaponStorage(w) + (w == "Homing" and 2 or 3)))
-                end
-                ship:addToShipLog("Salvage: munitions crate. Missiles restocked.", "#E0C060")
-            end)
-        elseif kind_rec.kind == "hull" then
-            RT.toHold(player, "a hull patch kit", function(ship)
-                ship:setHull(math.min(ship:getHullMax(), ship:getHull() + 25))
-                ship:addToShipLog("Salvage: hull patch kit applied (+25 hull).", "#E0C060")
-            end)
-        else
-            RT.addCredits(value * 2, "data chip", player)
-        end
-        RT.emit("pickup", {label = label, kind = kind_rec.kind, value = value, tier = tier,
-            region = VERSE.region and VERSE.region.name or "open space"}, tier >= 2 and "normal" or "low")
-    end)
-    return art
+    -- One set of pickup rules (PICKUP, world/shared/pickup.lua): a launch's finds count for its carrier, and the
+    -- munitions and hull kits ride home in its hold.
+    local spec = {x = x, y = y, body = "artifact", callsign = label, desc = {"Small object", scanned}, scan = {1, 1},
+        on_pickup = function()
+            RT.emit("pickup", {label = label, kind = kind_rec.kind, value = value, tier = tier,
+                region = VERSE.region and VERSE.region.name or "open space"}, tier >= 2 and "normal" or "low")
+        end}
+    if kind_rec.kind == "credits" then
+        spec.credits, spec.reason = value, "salvage"
+    elseif kind_rec.kind == "missiles" then
+        spec.goods = {label = "a munitions crate", apply = function(ship)
+            for _, w in ipairs({"Homing", "HVLI"}) do
+                ship:setWeaponStorage(w, math.min(ship:getWeaponStorageMax(w), ship:getWeaponStorage(w) + (w == "Homing" and 2 or 3)))
+            end
+            ship:addToShipLog("Salvage: munitions crate. Missiles restocked.", "#E0C060")
+        end}
+    elseif kind_rec.kind == "hull" then
+        spec.goods = {label = "a hull patch kit", apply = function(ship)
+            ship:setHull(math.min(ship:getHullMax(), ship:getHull() + 25))
+            ship:addToShipLog("Salvage: hull patch kit applied (+25 hull).", "#E0C060")
+        end}
+    else
+        spec.credits, spec.reason = value * 2, "data chip"
+    end
+    return PICKUP.spawn(spec)
 end
 
 -- One pod of a kind ("credits", "missiles", "hull", "data") at a point: for tests (tests/core/shuttle.lua).
