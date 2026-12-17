@@ -7,8 +7,9 @@ T.suite("core")
 local c0, pod
 local seen = {}
 
+T.step("into open space", function() T.moveTo(-60000, -60000) end)
+T.wait(1.5)   -- arriving in a new region pays survey credits; let that land first (a CI run counted it, 2026-12-17)
 T.step("a credits pod where the ship is", function()
-    T.moveTo(-60000, -60000)
     c0 = T.credits()
     local x, y = T.P():getPosition()
     pod = PICKUP.spawn{x = x + 50, y = y, callsign = "Test pod", desc = {"Small object", "A test pod"},
