@@ -33,8 +33,10 @@ jobs:
           path: .ee-build
           key: ee-build-${{ hashFiles('tools/ci_headless.sh') }}
       # EmptyEpsilon now and then crashes in its first second (a different game test each time). To find out why:
-      # every game test runs under gdb (a crash prints every thread's backtrace into its log and the CI output),
-      # the build has debug symbols (ci_headless.sh), and core dumps from anything else land in /tmp/cores.
+      # the smoke game and every game test run under gdb (a crash prints every thread's backtrace into its log and the
+      # CI output), the build has debug symbols (ci_headless.sh), core dumps from anything else land in /tmp/cores and
+      # are turned into backtraces below. 2026-12-17's crash (the smoke game, then run bare) was in engine startup,
+      # before any of our Lua loaded: its memory held none of our log lines or ragtag/ paths.
       - name: Core dumps to /tmp/cores
         run: |
           mkdir -p /tmp/cores && chmod 777 /tmp/cores
@@ -45,6 +47,20 @@ jobs:
             gdb -batch -q -ex "set pagination off" -ex "handle SIGPIPE nostop noprint pass"
             -ex run -ex bt -ex "thread apply all bt" --args
           GAME_LOGS: ${{ runner.temp }}/game-logs
+      # A core file can only be read with the exact binary that made it, and that binary exists only on this runner:
+      # turn each core into a backtrace here (debug symbols: RelWithDebInfo), kept beside it as <core>.bt.txt.
+      - name: Backtraces from core dumps
+        if: always()
+        run: |
+          shopt -s nullglob
+          exe=.ee-build/EmptyEpsilon/_build/EmptyEpsilon
+          for core in /tmp/cores/core.*; do
+            case "$core" in *.bt.txt) continue ;; esac
+            echo "== $core"
+            gdb -batch -q -ex "set pagination off" -ex "info signals SIGSEGV" -ex bt -ex "thread apply all bt" \
+              "$exe" "$core" > "$core.bt.txt" 2>&1 || true
+            head -80 "$core.bt.txt"
+          done
       - name: Keep the game logs (and any core dumps)
         if: always()
         uses: actions/upload-artifact@v4

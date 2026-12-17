@@ -177,7 +177,9 @@ Contributors add **universe extensions** and **scenarios** independently.
   Run after any change to an arc, a job, a world plugin, the missions or jobs engine, `core.lua` / `core/*.lua` or `director.lua`.
   A game that crashes in its first seconds (EmptyEpsilon's occasional startup segfault, seen on CI) is retried once and its log
   kept as `<test>.crash.log`; `EE_WRAPPER="gdb -batch ... --args"` runs every game under gdb and prints a crash's backtrace.
-  CI does that, builds EE with debug symbols (`RelWithDebInfo`), and uploads every game's log (artifact `game-logs`).
+  CI does that, builds EE with debug symbols (`RelWithDebInfo`), runs the smoke game under gdb too (its log kept as
+  `smoke_test.log`), turns any core dump into a backtrace on the runner (`<core>.bt.txt`), and uploads it all (artifact
+  `game-logs`). The one crash caught so far (2026-12-17) was in EmptyEpsilon's own startup, before our Lua loaded.
 - `cd director && python3 main.py --mock --mock-llm` — director + GM console without game or model
 - Requires `lua5.4`/`luac5.4` for the tools (`check.py` also accepts a plain `luac`, and falls back to a pure-Python
   parser for the universe data).
