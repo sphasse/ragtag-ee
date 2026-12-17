@@ -1429,7 +1429,7 @@ function _P.gmMenu(addButton, showSelf)
         end)
     end
     addButton("Trigger Spawn Now", function()
-        local st = WORLD._state["proximity"]
+        local st = WORLD.state("proximity")
         if not st then return end
         local player = _firstPlayer()
         if not player then return end
@@ -1490,7 +1490,7 @@ PROX.MODE_NAMES = {"None", "Low", "Medium", "High"}
 
 -- Returns the mode index for a named zone (1=None 2=Low 3=Medium 4=High).
 function PROX.getZoneMode(zone_name)
-    local st = WORLD._state["proximity"]
+    local st = WORLD.state("proximity")
     if not st or not st.zone_modes then
         return _cfg("default_zone_mode")
     end
@@ -1499,7 +1499,7 @@ end
 
 -- Sets the mode index for a named zone.
 function PROX.setZoneMode(zone_name, idx)
-    local st = WORLD._state["proximity"]
+    local st = WORLD.state("proximity")
     if not st or not st.zone_modes then return end
     st.zone_modes[zone_name] = math.max(1, math.min(idx, #_SPAWN_MODES))
 end
@@ -1507,7 +1507,7 @@ end
 -- Despawn any active hostile Concord patrols and reset zone cooldowns.
 -- Call this from the GM menu after manually restoring Concord standing.
 function PROX.clearWantedStatus()
-    local st = WORLD._state["proximity"]
+    local st = WORLD.state("proximity")
     if not st then return end
     local i = #st.active
     while i >= 1 do
@@ -1576,7 +1576,7 @@ end
 
 -- Manually add a no-spawn exclusion zone around a named station.
 function PROX.addExclusion(station_cs, radius_u)
-    local st = WORLD._state["proximity"]
+    local st = WORLD.state("proximity")
     if not st then return end
     local s = RT.named[station_cs]
     if RT.valid(s) then

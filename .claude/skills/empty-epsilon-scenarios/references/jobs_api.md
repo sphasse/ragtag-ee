@@ -75,26 +75,25 @@ ctx = {
 
 ---
 
-## Faction filtering (archetypes)
+## Picking an archetype (tier, faction, port)
 
-Each archetype can carry an optional `fac` field (`"Concord"` or `"Independent"`).
-The engine does **not** filter; each `generate()` must implement the two-pass pattern:
+Each job type keeps a list of archetypes (its variants) and picks one per offer with the engine's shared picker;
+never write the filter yourself (until 2026-12-17 each job type carried its own copy):
 
 ```lua
-local sfac = opts.origin_faction   -- set in prepareOpts via MISSION.stationFaction(ctx.station_cs)
-local pool = {}
-for _, a in ipairs(_ARCHETYPES) do
-    if (a.tier_min or 0) <= tier and (not a.fac or not sfac or a.fac == sfac) then
-        pool[#pool + 1] = a
-    end
-end
-if #pool == 0 then   -- fall back to faction-neutral archetypes
-    for _, a in ipairs(_ARCHETYPES) do
-        if (a.tier_min or 0) <= tier and not a.fac then pool[#pool + 1] = a end
-    end
-end
-if #pool == 0 then pool = _ARCHETYPES end  -- last resort
+-- prepareOpts sets opts.origin = ctx.station_cs and opts.origin_faction = JOBS.stationFaction(ctx.station_cs)
+local arch = JOBS.pickArchetype(_ARCHETYPES, {tier = tier, faction = opts.origin_faction, port = opts.origin})
 ```
+
+An archetype may carry:
+- `tier_min`: offered from that job tier up (default 0).
+- `fac`: only at that faction's ports (`"Concord"`, `"Independent"`).
+- `port`: only at that one port (its callsign), and there `JOBS.PORT_BIAS` (75%) of the time; the rest of the time
+  the port offers the general run. The Pit's own deliveries (the dead and the hurt) are the first.
+
+Fallbacks: no archetype for the faction → the general ones (no `fac`, no `port`); nothing at all → the whole list.
+`JOBS.archetypePools(list, o)` returns the general and the port's own lists, for a GM menu or a test
+(`tests/jobs/board.lua`, "the archetype picker").
 
 ---
 
@@ -346,6 +345,7 @@ Logic lives in `_repGate()` (called by `JOBS.board`) in `_engine.lua`, judged by
 | `boarding` | 3 | 0 | 1.8 | +reward (origin faction); −100 Corsairs on disable | −reward |
 | `escort` | 3 | 0 | 1.5 | +reward (origin faction) | −reward |
 | `tow` | 6 / 4 / 2 by tier | 0 | 1.2 | +reward (origin faction) | −reward |
+| `passenger` | 5 | 0 | 1.3 | +the fare as paid (origin faction) | −reward |
 
 **`tow`** (`jobs/tow.lua`): a broken-down ship (no engines, can't be destroyed) somewhere quiet (danger 0, no patrol
 zone, within 60U); the crew puts a tow line on it (`TOW`, `ee/ragtag/world/shared/tow.lua`: Engineering's "Attach tow line" within
@@ -358,6 +358,23 @@ about." on the board, a warning in the brief). They are `TOW.intercept` (`ee/rag
 the first time the line goes on they appear 10U out (impulse 1.2 × `TOW.MAX_SPEED`, 300: a tow can't outrun them), their
 leader hails the crew to cut her loose, and they attack at once; they break off when the tow is home (`TOW.breakOff`) and
 are removed when the job ends (`TOW.removeRaiders`).
+
+**Boarding / destroy targets** (`jobs/boarding.lua`, `jobs/destroy.lua`): `prepareOpts` picks `nearby_stations`
+(50U, not the origin, Hollow or Corsair ports) and one becomes `m.target_dest`; on accept the target is spawned and
+ordered `orderFlyTowards(m.target_dest)`, and the log says "Target is at [grid] heading toward [dest]". Always spawn
+toward `m.target_dest`, never a station picked again (a 2026-10-28 bug sent targets elsewhere than the log said). The
+target starts Independent and turns Corsair and attacks once the job's ship is within 8U.
+
+**Hacking** (`jobs/hacking.lua`): the relay is a stationary "Defense platform" CpuShip (Relic), not destroyable until
+hacked, with six 30° beam arcs at 5U and 30° gaps (Helm threads the windows while Relay hacks). Any system hacked to
+75% completes it.
+
+**When a job type misbehaves:**
+- The engine runs `generate` under `pcall` and logs `[JOBS] <type> generate failed: <file:line: error>`; an "attempt to
+  index a nil value" there is usually an archetype field or an `opts` field `prepareOpts` didn't set
+  (`nearby_stations`, `origin`). There is no `debug.traceback` in EmptyEpsilon's Lua.
+- Patrols not appearing near a job: the zone has a `PROX.zones` entry, its cooldown is over, its mode isn't None and its
+  cap isn't reached, and no arc has it suspended (`PROX.suspendZone`).
 
 **Optional module fields for the board's text:** `M.ack_label` names the button under the job details shown after
 "Take:" (default "Back"; the tow job: "We'll get 'em home"), and `M.accept_outro` replaces the line added after the

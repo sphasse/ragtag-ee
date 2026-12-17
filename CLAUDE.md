@@ -213,9 +213,11 @@ Contributors add **universe extensions** and **scenarios** independently.
 12. **Story content lives with the story.** Core, the universe, world plugins and `world/shared/` hold none of the
     story's factions, upgrades, people, lore, news or set pieces; they offer a registration call (`VERSE.addFaction`,
     `RT.registerUpgrade`, `SCIDB.defineProfile` / `defineLore` / `defineReveal`, `M.news`) and the missions layer
-    registers its own at load (`missions/_factions.lua`, `_people.lua`, `_lore.lua`, `missions/<arc>/`). Arcs use other
-    modules only through public calls (`MISSIONS.stateOf`, `SCIDB.has`, ...), never a `_private` table (`check.py`:
-    `ARC_PRIVATE`). Table and details: `docs/architecture.md`, the sandbox-missions skill.
+    registers its own at load (`missions/_factions.lua`, `_people.lua`, `_lore.lua`, `missions/<arc>/`). Every file
+    uses other modules only through public calls (`MISSIONS.stateOf`, `JOBS.module`, `WORLD.state`, `SCIDB.has`, ...),
+    never their `_private` fields: `NAME._x` belongs to the files that define `NAME` (`check.py`: `PRIVATE_OWNERS`; a
+    module missing from it isn't checked, so add new ones). Table and details: `docs/architecture.md`, the
+    sandbox-missions skill.
 
 ## Engine gotchas that have bitten this project
 (Details in the skill's `references/api_notes.md`.)
@@ -251,9 +253,9 @@ Say plainly in PR descriptions what was and wasn't tested.
 (Nine job modules in `ee/ragtag/jobs/`, each setting its own `M.type_mult`.)
 
 **Base multipliers** (delivery = 1.0x baseline):
-1. **Delivery** (1.0x): Ferry cargo between stations. Safest, baseline income. Archetypes may be tied to a faction's
-   ports (`fac`) or one port (`port = <callsign>`, offered there `M.PORT_BIAS` (75%) of the time and nowhere else:
-   the Pit's dead and hurt).
+1. **Delivery** (1.0x): Ferry cargo between stations. Safest, baseline income. The Pit has deliveries of its own
+   (the dead and the hurt). Every job type picks its archetype with `JOBS.pickArchetype`: `tier_min`, a faction's
+   ports (`fac`), one port (`port = <callsign>`, offered there `JOBS.PORT_BIAS` (75%) of the time, nowhere else).
 2. **Salvage** (1.2x): Recover cargo pods from coordinates. Moderate risk.
 3. **Hacking** (1.4x): Breach comms relay systems (75% hack threshold). Technical challenge.
 4. **Destroy** (1.6x): Eliminate hostile targets completely. Combat-focused.
@@ -368,109 +370,10 @@ zones merged), colours `PROX.CONTROL_COLORS` (muted: the engine fills at a fixed
 
 **Key insight**: Danger is now location-based (enter the Gauntlet → Corsairs spawn) rather than mission-based (intercept at 40% route progress). Creates predictable risk zones players learn to navigate.
 
-### Target Ships (Boarding/Destroy)
+### More detail lives with each system
 
-**Creation flow**:
-1. Mission generation picks `nearby_stations` (50U radius, excludes origin/Hollow/Corsairs)
-2. Random station selected → stored as `target_dest`
-3. **On mission accept**, target spawned at `(wx, wy)` with AI order: `orderFlyTowards(target_dest)`
-4. Mission log shows: *"Target is at [grid] heading toward [target_dest]"*
-
-**Critical bug fixed 2026-10-28**: Spawning code was ignoring pre-calculated `target_dest` and picking a random station instead. Now uses `m.target_dest` directly.
-
-**Target behavior**:
-- Starts Independent faction, flying toward destination
-- **Boarding**: When player within 8U, switches to Corsairs and attacks
-- **Destroy**: When player within 8U, switches to Corsairs and attacks
-- Ships have full health/shields and can dock at stations (for future gameplay)
-
-### Hacking Missions
-
-- Relay is a stationary "Defense platform" CpuShip, Relic faction, cannot be destroyed until hacked
-- Armed: six 30° beam arcs at 5U range with 30° gaps — Helm threads the windows while Relay hacks
-- Player must hack **any system to 75%** (not just reactor, despite archetype field)
-- Mission completes when threshold reached
-- Ambient patrols may spawn based on zone (proximity system), not mission-specific
-
-### Object Type Identification
-
-EmptyEpsilon entities don't expose their C++ type directly, but `utils.lua` provides `isObjectType(entity, typeName)` for type checking.
-
-**Identifying specific entity types:**
-```lua
-if isObjectType(obj, "ScanProbe") then
-    -- It's a scan probe
-end
-
-if isObjectType(obj, "CpuShip") then
-    -- It's an AI ship
-end
-
-if isObjectType(obj, "PlayerSpaceship") then
-    -- It's a player ship
-end
-```
-
-**Why this matters:**
-- Scan probes have no `typename` component, so `obj:getTypeName()` fails
-- `obj:typeName()` doesn't exist
-- Heuristics (faction + method presence) are fragile and match unintended objects
-- **Always use `isObjectType()` when you need to identify a specific entity type**
-
-**Common use cases:**
-- Filtering `getObjectsInRadius()` results by type (e.g. only CpuShips when idling Boneyard drones)
-- Type-specific behaviors in event callbacks
-
-Reference: [EmptyEpsilon utils.lua:351](https://github.com/daid/EmptyEpsilon/blob/b492ea94326c229ec8c0047872451129c4338871/scripts/utils.lua#L351)
-
-### Common Mission Bugs and Fixes
-
-**"attempt to index a nil value" in mission generation**:
-- Usually missing archetype table (e.g., `_DESTROY_ARCHETYPES` undefined)
-- Or missing field in opts (e.g., `nearby_stations` not passed)
-- **Diagnostic pattern**: Wrap each `MISSION.new*` in `pcall`, log mission type on error
-  ```lua
-  local ok, err = pcall(function() return MISSION.newBoarding({...}) end)
-  if not ok then
-      print("[ERROR] Boarding mission generation failed: " .. tostring(err))
-      error("Boarding: " .. tostring(err))
-  end
-  ```
-
-**Target not flying toward logged destination**:
-- Check spawning code uses `m.target_dest`, not re-calculating stations
-- Verify `nearby_stations` passed to `MISSION.new*` functions
-
-**Proximity spawns not appearing**:
-- Check player is in a zone with patrol config (`PROX.zones` table)
-- Verify the zone's cooldown is not active (`state.region_cd`)
-- Check the zone's mode is not None and its ship cap is not reached
-- Story arcs suspend zone spawns via `PROX.suspendZone("zone name")` — check `PROX._suspended_zones`
-
-### Port Vesper Welcome System
-
-**First hail only** (per session):
-- Tracked via `S.vesper_first_hail` boolean
-- Custom `setCommsFunction` on Port Vesper station
-- First hail shows full welcome: *"Back again, I see. Port Vesper is neutral ground..."*
-- Subsequent hails show standard: *"Port Vesper traffic control. Mind the dock clamps, they bite."*
-- **No automatic hail** at game start (avoids double-logging from `sendCommsMessage`)
-
-### Error Diagnostics Best Practices
-
-**EmptyEpsilon Lua limitations**:
-- No `debug` library → no `debug.traceback()`
-- `pcall` returns `(ok, result_or_error)` where error string includes file:line
-
-**Diagnostic pattern**:
-```lua
-print("[JOBS] Generating " .. mtype .. " mission at tier " .. tier)
-local ok, err = pcall(function() return MISSION.newX({...}) end)
-if not ok then
-    print("[ERROR] X mission generation failed: " .. tostring(err))
-    error(mtype .. ": " .. tostring(err))
-end
-offers[#offers + 1] = err  -- result when ok == true
-```
-
-This gives: `[ERROR] Boarding mission generation failed: mission.lua:587: attempt to index a nil value (field 'target_dest')`
+- Job types (boarding/destroy targets, the hacking relay, debugging a job type, picking archetypes with
+  `JOBS.pickArchetype`): the skill's `references/jobs_api.md`.
+- Identifying entity types (`isObjectType`, never `getTypeName()` on non-ships): `references/api_notes.md`.
+- The plugin interfaces (job type, world plugin, arc) and the public views other layers use: `docs/architecture.md`.
+- Port Vesper's first-hail welcome is the sandbox scenario's own (`S.vesper_first_hail`, `scenario_80_ragtag.lua`).

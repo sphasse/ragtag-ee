@@ -490,11 +490,12 @@ STATS.update = _guard("update", function(delta)
 end)
 
 -- ── Initial achievements (derived from tracked stats and arc results) ────────
--- How many of the board's job types (JOBS._registry) the crew has completed at least once. Only
+-- How many of the board's job types (JOBS.types()) the crew has completed at least once. Only
 -- registered types count, so a type that is removed or renamed can't stand in for a new one.
+local function _jobTypes() return JOBS and JOBS.types and JOBS.types() or {} end
 local function _typesCompleted(s)
     local n = 0
-    for t in pairs(JOBS and JOBS._registry or {}) do
+    for _, t in ipairs(_jobTypes()) do
         if (s.jobs.completed[t] or 0) > 0 then n = n + 1 end
     end
     return n
@@ -543,7 +544,7 @@ ACH.define{id = "lifer", name = "Lifer", category = "jobs",
 ACH.define{id = "jack_of_all_trades", name = "Jack of All Trades", category = "jobs",
     desc = "Complete every type of job at least once.",
     check = function(s)
-        local total = JOBS and JOBS._registry and _count(JOBS._registry) or 0
+        local total = #_jobTypes()
         return total > 0 and _typesCompleted(s) >= total
     end}
 -- The tow job (jobs/tow.lua): broken-down ships brought home.

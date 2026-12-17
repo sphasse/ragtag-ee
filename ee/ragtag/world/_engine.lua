@@ -54,6 +54,12 @@ function WORLD.isEnabled(id)
     return WORLD._enabled[id] == true
 end
 
+-- A plugin's state table (what its init/update are given), or nil. For the plugin's own public calls (a plugin
+-- reaches its own state between frames, e.g. DEFENDERS.picketShips); other layers use those calls.
+function WORLD.state(id)
+    return WORLD._state and WORLD._state[id]
+end
+
 -- Set a runtime config override for a plugin.
 function WORLD.set(id, key, value)
     if WORLD._config[id] then WORLD._config[id][key] = value end

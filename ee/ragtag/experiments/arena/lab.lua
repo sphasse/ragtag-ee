@@ -13,8 +13,7 @@ LAB = LAB or {}
 
 function LAB.run(cfg)
     cfg = cfg or {}
-    BOUT.LOG_KEY = "ragtag.fightlog.lab"
-    BOUT._log = nil
+    BOUT.useLog("ragtag.fightlog.lab")
     BOUT.clearLog()
     LAB.printed = 0
     local st = SIM.state

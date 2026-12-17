@@ -34,7 +34,7 @@ T.step("only once", function() T.check("delivery: no second hand-off", not T.has
 T.closeComms()
 
 -- A port's own deliveries (port = its callsign): the Pit's, the dead and the hurt, offered there most of the time
--- (M.PORT_BIAS) and nowhere else.
+-- (JOBS.PORT_BIAS, through JOBS.pickArchetype) and nowhere else.
 T.step("the Pit's own deliveries", function()
     local D = JOBS._registry["delivery"]
     local pit = {}

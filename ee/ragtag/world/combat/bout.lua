@@ -62,6 +62,12 @@ end
 
 function BOUT.rows() return BOUT.log().rows end
 
+-- Keep the log under another script storage key from now on (the combat lab's own log): read afresh from there.
+function BOUT.useLog(key)
+    BOUT.LOG_KEY = key
+    BOUT._log = nil
+end
+
 -- Empty the log (the crew numbers are kept).
 function BOUT.clearLog()
     BOUT.log().rows = {}

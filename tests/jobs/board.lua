@@ -444,3 +444,27 @@ T.step("with the cooldown off the board is rebuilt each visit", function()
     T.check("no cooldown: nothing to wait for", b.wait == nil)
     JOBS.config.work_cooldown_enabled = true
 end)
+
+-- The shared archetype picker every job type uses (JOBS.pickArchetype): tier_min, a faction's ports (fac), one port
+-- (port, most of the time) and the fallbacks.
+T.step("the archetype picker", function()
+    local list = {
+        {id = "any"}, {id = "t2", tier_min = 2}, {id = "concord", fac = "Concord"}, {id = "pit", port = "The Pit"},
+    }
+    local function draws(o, n)
+        local seen = {}
+        for _ = 1, n or 200 do local a = JOBS.pickArchetype(list, o); seen[a.id] = (seen[a.id] or 0) + 1 end
+        return seen
+    end
+    local s = draws({tier = 0, faction = "Independent", port = "Port Vesper"})
+    T.eq("picker: tier 0, an Independent port: only the general one", s.any, 200)
+    s = draws({tier = 2, faction = "Concord", port = "Concord Waypoint Galen"})
+    T.check("picker: a Concord port at tier 2: the general, the tier-2 and the Concord ones",
+        (s.any or 0) > 0 and (s.t2 or 0) > 0 and (s.concord or 0) > 0 and not s.pit)
+    s = draws({tier = 0, faction = "Independent", port = "The Pit"})
+    T.check("picker: the Pit: mostly its own (75%)", (s.pit or 0) >= 120 and (s.pit or 0) < 200, s.pit)
+    local only = {{id = "concord", fac = "Concord"}}
+    T.eq("picker: nothing fits: the whole list", JOBS.pickArchetype(only, {tier = 0, faction = "Corsairs"}).id, "concord")
+    local general, own = JOBS.archetypePools(list, {tier = 0, faction = "Independent", port = "The Pit"})
+    T.check("pools: the general and the port's own apart", #general == 1 and #own == 1 and own[1].id == "pit")
+end)

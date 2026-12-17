@@ -677,7 +677,7 @@ PIT.RULES = "The rules: you get " .. PIT.COUNTDOWN .. " seconds to get inside th
 
 function PIT.hook(source, target)
     if not RT.isPlayer(source) then return end
-    local st = WORLD._state["pit"]
+    local st = WORLD.state("pit")
     if not st then return end
     local ship = RT.playerShip(source) or source
     if st.bout and st.bout.ship == ship then
@@ -781,7 +781,7 @@ function PIT.statusText()
             .. "\"The Pit: CLOSED\" in this menu opens it again."
         return table.concat(lines, "\n")
     end
-    local st = WORLD._state["pit"] or {}
+    local st = WORLD.state("pit") or {}
     local need = JOBS and JOBS.TIER_SPEND and JOBS.TIER_SPEND[PIT.MIN_TIER] or 1000
     lines[#lines + 1] = "THE PIT: OPEN. The station, the ring and the yachts are always there while it is open; "
         .. string.format("the pit boss books a ship once it has %d cr of upgrades (job tier %d).", need, PIT.MIN_TIER)
@@ -812,11 +812,7 @@ function PIT.statusText()
     lines[#lines + 1] = b and string.format("Bout: %s vs %s (%s), purse %d cr.", RT.valid(b.ship) and b.ship:getCallSign()
         or "?", MATCH.groupText(b.group), b.phase, b.purse) or "No bout running."
     lines[#lines + 1] = string.format("Rumors pointing at it: %d (seeds, any station).",
-        RUMORS and RUMORS._injected and (function()
-            local n = 0
-            for _, r in ipairs(RUMORS._injected) do if r.category == "PIT" then n = n + 1 end end
-            return n
-        end)() or 0)
+        RUMORS and RUMORS.countCategory and RUMORS.countCategory("PIT") or 0)
     return table.concat(lines, "\n")
 end
 
@@ -872,7 +868,7 @@ function P.gmMenu(add, showSelf)
     end)
     add("Pit status", function() addGMMessage(PIT.statusText()) end)
     if not open then return end
-    local st = WORLD._state["pit"] or {}
+    local st = WORLD.state("pit") or {}
     local b = st.bout
     add(b and string.format("Bout: %s vs %s (%s)", RT.valid(b.ship) and b.ship:getCallSign() or "?",
             MATCH.groupText(b.group), b.phase) or "No bout running", function() end)

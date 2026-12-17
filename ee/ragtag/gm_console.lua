@@ -138,7 +138,7 @@ end
 -- console's "Post a job" form, which can also type the cargo, briefing and completion message) ──
 GMCONSOLE.GM_JOBS = "GM_JOBS"   -- their JOBS.inject category
 
-local function _delivery() return JOBS._registry["delivery"] end
+local function _delivery() return JOBS.module("delivery") end
 
 -- The ports a delivery can run between: universe stations with a job board, by name.
 function GMCONSOLE.ports()
@@ -154,11 +154,7 @@ end
 
 -- Posted GM jobs still in the engine (waiting on a board or taken and under way).
 function GMCONSOLE.gmJobs()
-    local out = {}
-    for _, e in ipairs(JOBS._injected) do
-        if e.category == GMCONSOLE.GM_JOBS then out[#out + 1] = e end
-    end
-    return out
+    return JOBS.injectedIn(GMCONSOLE.GM_JOBS)
 end
 
 local function _whoName(who)
@@ -551,7 +547,7 @@ function GMCONSOLE.add(opts)
         if #list == 0 then addGMFunction("(none posted)", function() end) end
         for _, e in ipairs(list) do
             local m = e.record
-            if m and JOBS._done[m.id] then
+            if m and JOBS.isTaken(m) then
                 local who = RT.valid(m.ship) and m.ship:getCallSign() or "?"
                 addGMFunction("Taken (" .. who .. "): " .. m.short, function() end)
             elseif m then
@@ -837,7 +833,7 @@ function GMCONSOLE.jobsText(p)
         for _, e in ipairs(posted) do
             local m = e.record
             if m then
-                local taken = JOBS._done[m.id] and RT.valid(m.ship) and (" — taken by " .. m.ship:getCallSign()) or ""
+                local taken = JOBS.isTaken(m) and RT.valid(m.ship) and (" — taken by " .. m.ship:getCallSign()) or ""
                 L[#L + 1] = string.format("  %s @ %s%s", m.short, JOBS.shortName(m.origin), taken)
             end
         end
@@ -863,11 +859,10 @@ function GMCONSOLE.consoleState()
         add("Ships", cs .. ": standing", function() return GMCONSOLE.repText(p) end)
         if GMCONSOLE.shipText then add("Ships", cs .. ": ship", function() return GMCONSOLE.shipText(p) end) end
     end)
-    if MISSIONS and MISSIONS._order then
-        for _, id in ipairs(MISSIONS._order) do
-            local M = MISSIONS._registry[id]
-            add("Story arcs", M and M.name or id, function()
-                return MISSIONS._stateText(id) .. "\n\n" .. MISSIONS._criteriaText(id)
+    if MISSIONS and MISSIONS.ids then
+        for _, id in ipairs(MISSIONS.ids()) do
+            add("Story arcs", MISSIONS.nameOf(id), function()
+                return MISSIONS.stateText(id) .. "\n\n" .. MISSIONS.criteriaText(id)
             end)
         end
     end
@@ -876,7 +871,7 @@ function GMCONSOLE.consoleState()
     if COMBAT and COMBAT.statusText then add("World", "Combat", COMBAT.statusText) end
 
     local cargo = {}
-    local d = JOBS._registry["delivery"]
+    local d = JOBS.module("delivery")
     for _, a in ipairs(d and d.archetypes() or {}) do cargo[#cargo + 1] = a.cargo end
     return {panels = panels, job = {ports = GMCONSOLE.ports(), cargo = cargo, ships = ships}}
 end

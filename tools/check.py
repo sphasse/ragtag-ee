@@ -445,26 +445,50 @@ CORE_FILES = ["core.lua", "verse.lua", "stats.lua", "ship_templates.lua"]
 CORE_DIRS = ["core", "world/shared"]   # every file in these too (world/shared/: tow, hollow, platforms, battle, voice)
 
 
-# Other modules' internals (their `_` fields) that the missions layer must not read or write: it uses
-# their public calls (MISSIONS.stateOf / phaseOf / statusOf / isActive / isEnabled, SCIDB.has / get /
-# addEntryOnce / lockState, RUMORS.has, DEFENDERS.picketShips, ...).
-ARC_PRIVATE = re.compile(r'\b(MISSIONS|SCIDB|RUMORS|PROX|JOBS|TOW|HOLLOW|PLATFORMS)\._[A-Za-z]|\bWORLD\._state\b')
-# The engine and its helpers own MISSIONS' internals; attic/ arcs are not loaded.
-ARC_PRIVATE_EXEMPT = {"_engine.lua", "_helpers.lua"}
+# A module's internals (its `_` fields, NAME._x) belong to the files that define it (2026-12-17: was the missions
+# layer only). Every other file uses the module's public calls (MISSIONS.stateOf / ids / stateText, JOBS.types /
+# isTaken / injectedIn, RUMORS.has, WORLD.state, SCIDB.has / get, DEFENDERS.picketShips, ...).
+# Module → the files (under ee/ragtag/) that own it.
+PRIVATE_OWNERS = {
+    "MISSIONS": ["missions/_engine.lua", "missions/_helpers.lua"],
+    "JOBS": ["jobs/_engine.lua"],
+    "WORLD": ["world/_engine.lua"],
+    "SCIDB": ["world/sciencedb.lua"],
+    "RUMORS": ["world/rumors.lua"],
+    "PROX": ["world/proximity.lua"],
+    "DEFENDERS": ["world/defenders.lua"],
+    "PIT": ["world/pit.lua"],
+    "TOW": ["world/shared/tow.lua"],
+    "HOLLOW": ["world/shared/hollow.lua"],
+    "PLATFORMS": ["world/shared/platforms.lua"],
+    "PARLEY": ["world/shared/parley.lua"],
+    "BATTLE": ["world/shared/battle.lua"],
+    "BOUT": ["world/combat/bout.lua"],
+    "MATCH": ["world/combat/match.lua"],
+    "TRIM": ["world/combat/trim.lua"],
+    "TUNE": ["world/combat/tune.lua"],
+    "PILOT": ["world/combat/pilot.lua"],
+    "STATS": ["stats.lua"],
+    "ACH": ["stats.lua"],
+}
+PRIVATE_RE = re.compile(r'\b(' + "|".join(PRIVATE_OWNERS) + r')\._[A-Za-z]\w*')
+ARC_PRIVATE = PRIVATE_RE   # (the old name, kept for the error text other tools quote)
 
 
-def check_arc_private() -> None:
-    """The missions layer reaches other modules only through their public calls."""
-    arcs = ROOT / "ee" / "ragtag" / "missions"
-    for f in sorted(arcs.rglob("*.lua")):
-        rel = f.relative_to(arcs)
-        if f.name in ARC_PRIVATE_EXEMPT or rel.parts[0] == "attic" or f.name == "index.lua":
+def check_private() -> None:
+    """Every file reaches other modules only through their public calls, never their `_` fields."""
+    lib = ROOT / "ee" / "ragtag"
+    for f in sorted(lib.rglob("*.lua")):
+        rel = f.relative_to(lib)
+        if rel.parts[0] == "attic" or (len(rel.parts) > 1 and rel.parts[1] == "attic") or f.name == "index.lua":
             continue
         code = _strip_lua_comments(f.read_text(encoding="utf-8"))
-        for m in ARC_PRIVATE.finditer(code):
+        for m in PRIVATE_RE.finditer(code):
+            if rel.as_posix() in PRIVATE_OWNERS[m.group(1)]:
+                continue
             line = code.count("\n", 0, m.start()) + 1
-            errors.append(f"ee/ragtag/missions/{rel}:{line}: `{m.group(0)}...` reaches into another module's "
-                          f"internals: use its public calls (see tools/check.py, ARC_PRIVATE)")
+            errors.append(f"ee/ragtag/{rel.as_posix()}:{line}: `{m.group(0)}` reaches into {m.group(1)}'s "
+                          f"internals: use its public calls (tools/check.py, PRIVATE_OWNERS)")
 
 
 def check_arc_helpers() -> None:
@@ -684,7 +708,7 @@ def main() -> int:
     check_layers()
     check_director_actions()
     check_arc_helpers()
-    check_arc_private()
+    check_private()
     check_arc_flags()
     check_objectives()
     check_api_md_sync()

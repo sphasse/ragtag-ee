@@ -19,8 +19,10 @@ director/ (Python)                        AI director + GM web console → local
 
 Dependencies point down. Core knows nothing of the missions layer (`ARC`, `MISSIONS`), and
 nothing below `director.lua` names `DIR`: game code reports what happened with `RT.emit` and
-never knows whether a director is listening. Arcs use other modules only through their public
-calls, never their `_private` tables. `tools/check.py` enforces all three.
+never knows whether a director is listening. Every file uses other modules only through their
+public calls, never their `_private` fields: `NAME._x` belongs to the file(s) that define `NAME`
+(`PRIVATE_OWNERS` in `tools/check.py`; it covered only the arcs until 2026-12-17). `tools/check.py`
+enforces all three.
 
 ### Story content is registered from above
 
@@ -62,8 +64,8 @@ VERSE / core         — world foundation: stations, regions, factions, comms, s
 universe is flyable without any campaign system loaded.
 
 **JOBS** adds a job board to every friendly station. Players hail "Any work available?" to get
-offers. Each contract type (delivery, salvage, hacking, boarding, destroy, escort, tailing, tow) is a
-self-contained module in `ee/ragtag/jobs/`. The engine has two halves: `JOBS.board(cs, ship)`
+offers. Each contract type (delivery, salvage, hacking, boarding, destroy, escort, tailing, tow,
+passenger) is a self-contained module in `ee/ragtag/jobs/`. The engine has two halves: `JOBS.board(cs, ship)`
 decides what a station offers a ship (slots, cooldowns, the reputation gate, injected story jobs)
 without touching comms, and a small renderer shows it and wires the "Take:" replies.
 
@@ -86,10 +88,26 @@ is a module in `ee/ragtag/missions/`. Arcs inject and remove rumors to set up an
 quest hooks, seed the job boards with filler work and a special story contract (`JOBS.inject`),
 can lock the job board while they run, and can suspend patrols in a zone (`PROX.suspendZone`).
 An arc's own extra files go in a folder named after it (`missions/maw/`, `missions/ostia/`, ...).
-Current arcs (fifteen): `rezkov`; `ledger`, `boneyard`, `corsair`; `hob`; `maw`; the finale,
-`broadcast` and `ostia`; and the side arcs `coldchain`, `bounty`, `holdout`, `collection`,
-`repo`, `icehaul` and `list` (the order: `docs/MISSION_FLOW.md`). Retired arcs are parked in
+Current arcs (nineteen): `rezkov`; `ledger`, `boneyard`, `corsair`; `hob`; `maw`; the finale,
+`broadcast` and `ostia`; the side arcs `coldchain`, `holdout`, `collection`, `repo`, `icehaul` and
+`list`; the Shroud bounty chain `bounty`, `lamplighter`, `claimjumper` and `dunmore`; and the
+long-running `fragments` (the order: `docs/MISSION_FLOW.md`). Retired arcs are parked in
 `missions/attic/` and are not loaded.
+
+## Plugin interfaces
+
+Three kinds of module plug into an engine. Each engine calls only the hooks below, and offers
+the module shared calls so no module re-implements them.
+
+| Kind | Registers with | Hooks the engine calls (optional unless marked) | Shared calls it offers |
+|---|---|---|---|
+| Job type, `jobs/<type>.lua` | `JOBS.register(M)` | `type`, `weight`, `tier_min`, `type_mult`; `prepareOpts(ctx)` and `generate(opts)` (required: an offer); `build(o)` (a hand-written job); `spawn`, `acceptLog`, `duration`, `update`, `completable`, `completeReply`, `expire`, `cleanup`; `offerText`, `accept_outro`, `ack_label` | `JOBS.pickArchetype(list, {tier, faction, port})` (archetypes by tier, `fac`, `port`; a port's own `JOBS.PORT_BIAS` of the time), `JOBS.calcReward`, `JOBS.owner` / `ships` / `log` / `hail` / `rep`, `JOBS.uniqueName` |
+| World plugin, `world/<plugin>.lua` | `WORLD.register(P)` | `id`, `name` (required); `defaults`, `default_enabled`; `init(state)`, `update(state, delta, now)`, `cleanup(state)`; `gmMenu`, `gmToggles` | `WORLD.get` / `set` (settings), `WORLD.state(id)` (its own state, for its public calls), `WORLD.isEnabled` |
+| Story arc, `missions/<arc>.lua` | `MISSIONS.register(M)` | `id`, `name`, `phases`, `start_phase` (required); `flags`, `reads` (`check.py` requires every flag declared), `triggers`, `summary` (the arc tests require it), `phase_order`, `init_state`, `on_load` / `on_unload`, `on_cancel`, `resolve`, `outcome_fn`, `completed`, `gm_reset`, `gm_states`, `gm_actions`, `gm_state_fn`, `news`, `chatter`, `locks_jobs`, `report_quiet` | `ARC.*` (`_helpers.lua`), `MISSIONS.stateOf` / `phaseOf` / `statusOf` / `isActive` |
+
+Other layers read the engines' state only through public views: `JOBS.module(type)`,
+`JOBS.types()`, `JOBS.isTaken(m)`, `JOBS.injectedIn(category)`; `MISSIONS.ids()`, `nameOf`,
+`stateText`, `criteriaText`; `RUMORS.has`, `countCategory`; `BOUT.useLog(key)`.
 
 For contributor details see
 `.claude/skills/empty-epsilon-scenarios/references/expansion_model.md`.

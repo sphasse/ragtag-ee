@@ -37,6 +37,19 @@ JOBS._station_work = {}   -- callsign → {slots = [...]}
 JOBS._panel_next   = 0
 JOBS._tick_hooks   = {}   -- functions(now) called each update cycle for post-mission work
 
+-- ── Public views (other layers use these, never the tables above: tools/check.py, PRIVATE_OWNERS) ──
+-- A job type's module (e.g. JOBS.module("delivery").archetypes()), or nil.
+function JOBS.module(jtype) return JOBS._registry[jtype] end
+-- Every job type's name, sorted.
+function JOBS.types()
+    local out = {}
+    for t in pairs(JOBS._registry) do out[#out + 1] = t end
+    table.sort(out)
+    return out
+end
+-- Has a job (its record) been taken this session (taken, finished or failed)?
+function JOBS.isTaken(m) return m ~= nil and m.id ~= nil and JOBS._done[m.id] ~= nil end
+
 -- ── Injected jobs (story arcs seed the board) ────────────────────────────────
 -- Arcs add jobs with JOBS.inject() from M.on_load / phase enter and remove them
 -- with JOBS.removeCategory() from M.on_unload / exit (same pattern as RUMORS).
@@ -48,6 +61,15 @@ JOBS._tick_hooks   = {}   -- functions(now) called each update cycle for post-mi
 JOBS.SEED_CHANCE = 0.4
 JOBS._injected   = {}
 local _inject_seq = 0
+
+-- The injected entries of a category still in the engine (waiting on a board or taken and under way).
+function JOBS.injectedIn(category)
+    local out = {}
+    for _, e in ipairs(JOBS._injected) do
+        if e.category == category then out[#out + 1] = e end
+    end
+    return out
+end
 
 -- def = {
 --   category = "BONEYARD_JOBS",      -- for removeCategory
@@ -275,6 +297,45 @@ function JOBS.weightedPick(list)
         if r <= 0 then return e end
     end
     return list[#list]
+end
+
+-- ── Archetypes ───────────────────────────────────────────────────────────────
+-- Every job type keeps a list of archetypes (its variants: cargo, target, lore, reward_mult) and picks one per offer
+-- with JOBS.pickArchetype. An archetype may carry:
+--   tier_min   offered from that job tier up (default 0)
+--   fac        only at that faction's ports (e.g. "Concord")
+--   port       only at that one port (its callsign), and there most of the time (JOBS.PORT_BIAS): the Pit's own
+-- The fallbacks: no faction match → the general ones; nothing at all → the whole list.
+JOBS.PORT_BIAS = 0.75
+
+-- The archetypes a port could offer at a tier. o = {tier, faction, port}. Returns general, own (the port's own).
+function JOBS.archetypePools(list, o)
+    local tier, fac, port = o.tier or 0, o.faction, o.port
+    local general, own = {}, {}
+    for _, a in ipairs(list) do
+        if (a.tier_min or 0) <= tier then
+            if a.port then
+                if a.port == port then own[#own + 1] = a end
+            elseif not a.fac or not fac or a.fac == fac then
+                general[#general + 1] = a
+            end
+        end
+    end
+    return general, own
+end
+
+-- One archetype for an offer. o = {tier, faction, port}: the asking ship's job tier and the offering port.
+function JOBS.pickArchetype(list, o)
+    local pool, own = JOBS.archetypePools(list, o)
+    if #own > 0 and (#pool == 0 or math.random() < JOBS.PORT_BIAS) then pool = own end
+    if #pool == 0 then
+        local tier = o.tier or 0
+        for _, a in ipairs(list) do
+            if (a.tier_min or 0) <= tier and not a.fac and not a.port then pool[#pool + 1] = a end
+        end
+    end
+    if #pool == 0 then pool = list end
+    return pool[math.random(#pool)]
 end
 
 -- Calculate reward with distance, danger, and urgency modifiers.

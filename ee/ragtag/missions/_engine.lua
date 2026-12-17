@@ -24,6 +24,19 @@ function MISSIONS.isActive(id, phase)
     return MISSIONS._status[id] == "active" and (phase == nil or MISSIONS._cur_phase[id] == phase)
 end
 function MISSIONS.isEnabled(id) return MISSIONS._enabled[id] == true end
+-- The arcs, in load order (a copy), and an arc's display name.
+function MISSIONS.ids()
+    local out = {}
+    for i, id in ipairs(MISSIONS._order or {}) do out[i] = id end
+    return out
+end
+function MISSIONS.nameOf(id)
+    local M = MISSIONS._registry[id]
+    return M and M.name or id
+end
+-- The GM's texts for an arc: its state and its trigger criteria (the GM screen and the director console).
+function MISSIONS.stateText(id) return MISSIONS._stateText(id) end
+function MISSIONS.criteriaText(id) return MISSIONS._criteriaText(id) end
 
 -- The statistics report lists every arc with its live status. Stats (core) does not read this
 -- engine; the engine hands it a source instead.

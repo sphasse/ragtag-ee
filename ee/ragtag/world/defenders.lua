@@ -25,12 +25,12 @@ local _P = {}
 _P.id   = "defenders"
 _P.name = "Station Defenders"
 
--- The plugin's public face (other layers never read WORLD._state.defenders):
+-- The plugin's public face (other layers never read its state):
 --   DEFENDERS.picketShips()   every lane picket ship still alive, on duty or not
 DEFENDERS = DEFENDERS or {}
 
 function DEFENDERS.picketShips()
-    local st = WORLD._state and WORLD._state[_P.id]
+    local st = WORLD.state(_P.id)
     local out = {}
     for _, p in ipairs((st and st.pickets) or {}) do
         for _, s in ipairs(p.ships or {}) do if RT.valid(s) then out[#out + 1] = s end end

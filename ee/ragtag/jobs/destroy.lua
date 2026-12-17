@@ -348,20 +348,7 @@ end
 
 function M.generate(opts)
     local tier = opts.tier or 0
-    local sfac = opts.origin_faction
-    local pool = {}
-    for _, a in ipairs(_ARCHETYPES) do
-        if (a.tier_min or 0) <= tier and (not a.fac or not sfac or a.fac == sfac) then
-            pool[#pool + 1] = a
-        end
-    end
-    if #pool == 0 then
-        for _, a in ipairs(_ARCHETYPES) do
-            if (a.tier_min or 0) <= tier and not a.fac then pool[#pool + 1] = a end
-        end
-    end
-    if #pool == 0 then pool = _ARCHETYPES end
-    local arch   = pool[math.random(#pool)]
+    local arch   = JOBS.pickArchetype(_ARCHETYPES, {tier = tier, faction = opts.origin_faction, port = opts.origin})
     local reward = JOBS.calcReward(
         JOBS.ECONOMY.base_reward[tier],
         JOBS.ECONOMY.type_mult["destroy"] * (arch.reward_mult or 1),   -- this variant's own multiplier

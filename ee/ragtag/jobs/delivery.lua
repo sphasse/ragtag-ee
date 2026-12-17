@@ -226,7 +226,7 @@ local _ARCHETYPES = {
      accept_msg='"The recipient\'s new name is inside the cover. Deliver only to that person."',
      recv_msg='"That\'s me now. I won\'t forget this."'},
 
-    -- ── One port's own (port = its callsign): offered only there, and most of the time (M.PORT_BIAS) ──
+    -- ── One port's own (port = its callsign): offered only there, and most of the time (JOBS.PORT_BIAS) ──
     -- The Pit (playtest, 2026-12-17: its first job was carrying someone's remains home, and that fit a ring where
     -- people die): the dead, the hurt and what they leave behind.
     {cargo="the remains of a fallen fighter", urgent=false, reward_mult=1.0, tier_min=0, port="The Pit",
@@ -268,8 +268,6 @@ M.type      = "delivery"
 M.weight    = 15
 M.tier_min  = 0
 M.type_mult = 1.0
--- How often a port with its own deliveries (`port = <callsign>` above) offers one of them rather than the general run.
-M.PORT_BIAS = 0.75
 
 function M.prepareOpts(ctx)
     if not ctx.valid(ctx.station_e) then return nil end
@@ -297,26 +295,8 @@ end
 
 function M.generate(opts)
     local tier = opts.tier or 0
-    local sfac = opts.origin_faction
-    local pool, own = {}, {}
-    for _, a in ipairs(_ARCHETYPES) do
-        if (a.tier_min or 0) <= tier then
-            if a.port then
-                if a.port == opts.origin then own[#own + 1] = a end   -- only at that port
-            elseif not a.fac or not sfac or a.fac == sfac then
-                pool[#pool + 1] = a
-            end
-        end
-    end
-    -- A port with deliveries of its own offers one most of the time.
-    if #own > 0 and (#pool == 0 or math.random() < M.PORT_BIAS) then pool = own end
-    if #pool == 0 then
-        for _, a in ipairs(_ARCHETYPES) do
-            if (a.tier_min or 0) <= tier and not a.fac and not a.port then pool[#pool + 1] = a end
-        end
-    end
-    if #pool == 0 then pool = _ARCHETYPES end
-    local arch   = pool[math.random(#pool)]
+    -- (a port with deliveries of its own, the Pit, offers one most of the time: JOBS.PORT_BIAS)
+    local arch   = JOBS.pickArchetype(_ARCHETYPES, {tier = tier, faction = opts.origin_faction, port = opts.origin})
     local urgent = arch.urgent or false
     local reward = JOBS.calcReward(
         JOBS.ECONOMY.base_reward[tier],

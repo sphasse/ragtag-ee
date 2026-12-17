@@ -194,6 +194,13 @@ function RUMORS.has(id)
     return false
 end
 
+-- How many injected rumors of a category are on offer.
+function RUMORS.countCategory(category)
+    local n = 0
+    for _, r in ipairs(RUMORS._injected) do if r.category == category then n = n + 1 end end
+    return n
+end
+
 function RUMORS.remove(id)
     for i = #RUMORS._injected, 1, -1 do
         if RUMORS._injected[i].id == id then
