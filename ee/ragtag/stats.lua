@@ -361,6 +361,20 @@ local function _cr(n)
     return s
 end
 
+-- Which session of the campaign this is (counted at the session's first frame), or nil before then.
+function STATS.sessionNumber()
+    local s = _s()
+    return s and STATS._s0 and s.sessions or nil
+end
+
+-- Sections other layers add to the end of the report (STATS knows nothing of them): fn() -> title, {lines} or nil.
+-- The combat plugin's FIGHTS (ENCOUNTER, world/combat/encounter.lua).
+STATS._report_sections = STATS._report_sections or {}
+function STATS.addReportSection(fn)
+    for _, f in ipairs(STATS._report_sections) do if f == fn then return end end
+    STATS._report_sections[#STATS._report_sections + 1] = fn
+end
+
 -- The report's text (nil before the session's snapshot is taken).
 function STATS.sessionReportText()
     local s = _s(); local b0, b1 = STATS._s0, STATS._s1
@@ -452,6 +466,14 @@ function STATS.sessionReportText()
         if #places > 0 then L[#L + 1] = "  New places: " .. table.concat(places, ", ") end
         if #kills > 0 then L[#L + 1] = "  Ships destroyed: " .. table.concat(kills, ", ") end
         if #rep > 0 then L[#L + 1] = "  Standing: " .. table.concat(rep, ", ") end
+    end
+    for _, fn in ipairs(STATS._report_sections) do
+        local ok, title, lines = pcall(fn)
+        if ok and title and lines and #lines > 0 then
+            L[#L + 1] = ""
+            L[#L + 1] = title
+            for _, l in ipairs(lines) do L[#L + 1] = l end
+        end
     end
     return table.concat(L, "\n")
 end

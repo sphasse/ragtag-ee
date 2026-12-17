@@ -32,7 +32,14 @@ For the competition scenario, see **The Short Haul** below.
   this session only: each ship's credits and their change, money earned and spent, jobs done by type (and failed),
   story arcs finished (with their outcome) or moved on past their hook, new achievements, new places, ships destroyed
   by faction, and standing changes. It names no arc the crew hasn't reached (the Twelve Fragments stays quiet until
-  Lisk).
+  Lisk). Its **FIGHTS** section lists every fight of the session, rated by its numbers: *Brutal* (the ship lost, or
+  under 25% hull), *Hard* (under 50%, or 40% of the hull lost), *Solid* (10% lost) or *Easy*, with the enemies, where,
+  how long, how low the hull went, kills, and the odds (favoured / even / outmatched). Every fight is noticed, whoever
+  started it (patrols, job targets, arc fleets, the Pit): `ENCOUNTER`, `world/combat/encounter.lua`.
+  With the AI director running, **Show the crew** also ends the session for it: it writes the session's summary and
+  a "Last time..." recap from the report, the fights and everything it saw that session, and saves them in
+  `director/sessions/` (`sandbox-s012.md` and `.summary.json`). A session closed without the report is summarised when
+  the next one starts.
 
 > **Director tip:** Open the GM console at `http://localhost:8765/` on a second screen to see event summaries and track what's happening.
 
@@ -108,7 +115,8 @@ short line on Relay and Operations.
 ### Closing (5-10 min)
 
 Close the night with **Session report...** → **Show the crew**: this session's money, jobs, story, achievements,
-places, kills and standing on every crew console (Preview it first). GM quits any time (the campaign autosaves; use
+places, kills, standing and fights on every crew console (Preview it first). With the director running, that is also
+when it writes and saves the session's summary and "Last time..." recap (`director/sessions/`). GM quits any time (the campaign autosaves; use
 **Backup campaign** for a restore point). Resume with Continue next session.
 
 Backup slots are labelled with when they were made: **"2: S12 1h05 4200cr"** is slot 2, saved in session 12, an

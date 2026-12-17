@@ -20,6 +20,8 @@ jobs:
         run: |
           cd director
           timeout 20 python main.py --mock --mock-llm --config config.example.toml || [ $? -eq 124 ]
+      - name: Director unit tests (per-session records and summaries)
+        run: python -m unittest discover -s director -p "test_*.py"
 
   headless:
     name: Headless EmptyEpsilon smoke test

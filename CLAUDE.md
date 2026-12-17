@@ -141,7 +141,13 @@ Contributors add **universe extensions** and **scenarios** independently.
 - `director/` — Python 3.11+ stdlib-only AI director; `generated/world.md` is generated. Its browser GM console
   (`console.html`) has three tabs: Director's desk; Game status (every GM status text full height:
   `GMCONSOLE.consoleState()` in `gm_console.lua`, sent as `state.gm` only while the console polls: the heartbeat's
-  `gm` flag); Post a job (typed delivery jobs: the GM-only `new_job` action, `GMCONSOLE.postDelivery/assignDelivery`)
+  `gm` flag); Post a job (typed delivery jobs: the GM-only `new_job` action, `GMCONSOLE.postDelivery/assignDelivery`).
+  Per-session records (`brain.py`, `director/sessions/`, gitignored): every event of a session in
+  `<campaign>-s<NNN>.events.jsonl` (the sandbox sends its session number, `DIR.init{num}`); when the GM shows the
+  end-of-session report (the game emits `session_report` with the report's text and the session's fights, rated by
+  `ENCOUNTER`) it writes the session's summary and "Last time..." recap from those facts (`<key>.summary.json`,
+  `<key>.md`, and the campaign log); a session closed without the report is summarised when the next one starts.
+  Observation only: nothing goes back to the game. Unit tests: `director/test_sessions.py` (CI runs them)
 - `tests/` — in-game regression tests run by `tools/game_tests.py` (never installed into a played game): `_harness.lua`,
   `arcs/<arc>.lua` (one per story arc), `jobs/<type>.lua` (one per job type) plus `jobs/board.lua`, `jobs/multiship.lua`
   and `jobs/credits.lua`, `world/<plugin>.lua` (one per world plugin) plus `world/engine.lua`, and `core/records.lua`

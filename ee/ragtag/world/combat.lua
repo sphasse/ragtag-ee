@@ -4,12 +4,14 @@
 -- MATCH (opponents picked by a skill learned from those fights; the Pit's offers), TRIM (enemy levers and the
 -- difficulty dial) and TUNE (the GM's live tuning of the enemies near the crews: each one's dial and combat AI,
 -- and a dial for new enemies), ticks TUNE and shows the GM their state. PILOT (our own combat AI) is in the same
--- folder for the Combat Arena (scenario 65), not loaded by the sandbox yet. Test: tests/world/combat.lua.
+-- folder for the Combat Arena (scenario 65), not loaded by the sandbox yet. ENCOUNTER notices every fight a crew is in
+-- and rates it by its numbers (the session report's FIGHTS, the director's "fight" events). Test: tests/world/combat.lua.
 
 require("ragtag/world/combat/bout.lua")
 require("ragtag/world/combat/match.lua")
 require("ragtag/world/combat/trim.lua")
 require("ragtag/world/combat/tune.lua")
+require("ragtag/world/combat/encounter.lua")   -- ENCOUNTER: every fight, noticed and rated by its numbers
 
 COMBAT = COMBAT or {}
 
@@ -48,7 +50,10 @@ end
 
 local P = {id = "combat", name = "Combat"}
 
-function P.update(st, delta, now) TUNE.tick(now) end
+function P.update(st, delta, now)
+    TUNE.tick(now)
+    ENCOUNTER.tick(now)
+end
 
 function P.gmMenu(add, showSelf)
     add("Combat status", function() addGMMessage(COMBAT.statusText()) end)

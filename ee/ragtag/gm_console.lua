@@ -253,6 +253,12 @@ function GMCONSOLE.showSessionReport()
             pcall(function() p:addToShipLog("[Session] The end-of-session report is on every console.", "#FFD060") end)
         end
     end
+    -- The end of the session for the director too: it writes and saves the session's summary from this report and
+    -- its fights (director/brain.py). Observation only: nothing comes back to the game from it.
+    local fights = {}
+    for i, rec in ipairs((ENCOUNTER and ENCOUNTER.session) or {}) do fights[i] = rec end
+    RT.emit("session_report", {text = text, fights = fights,
+        session_num = STATS.sessionNumber and STATS.sessionNumber() or nil}, "high")
     return n
 end
 

@@ -176,8 +176,71 @@ T.step("TUNE: a fight records the enemies' dial", function()
     BOUT.current = nil
 end)
 
-T.step("tidy up", function()
+-- ── ENCOUNTER: every fight, noticed and rated by its numbers ─────────────────
+local X, fights, reports = nil, {}, {}
+RT.on(function(ev)
+    if ev.type == "fight" then fights[#fights + 1] = ev end
+    if ev.type == "session_report" then reports[#reports + 1] = ev end
+end)
+T.step("ENCOUNTER: the toughness by the numbers", function()
+    T.eq("rate: ship lost", ENCOUNTER.rate({outcome = "lost", min_hull_pct = 80, hull_lost_pct = 0}), "brutal")
+    T.eq("rate: under 25%", ENCOUNTER.rate({outcome = "won", min_hull_pct = 20, hull_lost_pct = 80}), "brutal")
+    T.eq("rate: under 50%", ENCOUNTER.rate({outcome = "won", min_hull_pct = 45, hull_lost_pct = 55}), "hard")
+    T.eq("rate: 10% lost", ENCOUNTER.rate({outcome = "won", min_hull_pct = 85, hull_lost_pct = 15}), "solid")
+    T.eq("rate: scratched", ENCOUNTER.rate({outcome = "won", min_hull_pct = 97, hull_lost_pct = 3}), "easy")
+    T.eq("odds: R under 1", ENCOUNTER.oddsText(0.8), "outmatched")
+    T.eq("odds: R about 1.3", ENCOUNTER.oddsText(1.3), "even")
+    T.eq("odds: R 2", ENCOUNTER.oddsText(2.0), "favoured")
+    -- Out in empty space with one raider beside the ship, nobody firing yet: no fight.
     for _, s in ipairs({E, N, F, G}) do if RT.valid(s) then s:destroy() end end
+    A:setPosition(400000, 400000)
+    A:setHull(A:getHullMax())
+    X = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(403000, 400000)
+    X:orderIdle()
+    ENCOUNTER.QUIET_SECS = 3   -- (the test does not wait 20 s for the fight to end ...
+    ENCOUNTER.MIN_SECS = 1     -- ... and its fight is shorter than a real one: under 5 s is a stray shot)
+end)
+T.wait(2)
+T.step("ENCOUNTER: no shots, no fight", function()
+    T.check("no fight while nobody is hurt", ENCOUNTER._open[A] == nil)
+    A:setHull(A:getHullMax() * 0.4)   -- the raider's work
+end)
+T.waitFor("ENCOUNTER: damage with a hostile close: a fight", function() return ENCOUNTER._open[A] ~= nil end, 4)
+T.step("ENCOUNTER: the fight", function()
+    local f = ENCOUNTER._open[A]
+    T.check("fight: the raider is in it", f.enemies[X] ~= nil)
+    ENCOUNTER.creditKill(X, A)   -- the crew's kill (a script cannot deal damage with an instigator)
+    X:destroy()
+end)
+T.waitFor("ENCOUNTER: quiet: the fight closes", function() return #fights > 0 end, 8)
+T.step("ENCOUNTER: what it recorded", function()
+    local rec = fights[#fights].data
+    T.eq("fight: the ship", rec.ship, A:getCallSign())
+    T.eq("fight: the enemy", rec.enemies, "Adder MK5")
+    T.eq("fight: its faction", rec.factions, "Corsairs")
+    T.eq("fight: one kill", rec.kills, 1)
+    T.eq("fight: won (every enemy destroyed)", rec.outcome, "won")
+    T.eq("fight: down to 40% hull", rec.min_hull_pct, 40)
+    T.eq("fight: 60% of the hull lost", rec.hull_lost_pct, 60)
+    T.eq("fight: rated hard", rec.toughness, "hard")
+    T.check("fight: the odds priced", rec.odds and rec.odds > 0 and rec.odds_text ~= nil, tostring(rec.odds))
+    T.check("fight: kept for the session", ENCOUNTER.session[#ENCOUNTER.session] == rec)
+    local report = STATS.sessionReportText() or ""
+    T.check("report: a FIGHTS section", report:find("FIGHTS", 1, true) ~= nil, report)
+    T.check("report: the fight's line", report:find("Hard: Adder MK5 (Corsairs)", 1, true) ~= nil, report)
+    -- The GM shows the crews the report: the director hears the session's end, with the fights.
+    GMCONSOLE.showSessionReport()
+    local ev = reports[#reports]
+    T.check("session_report: sent", ev ~= nil)
+    T.check("session_report: the report's text", ev and ev.data.text:find("FIGHTS", 1, true) ~= nil)
+    T.check("session_report: the fights", ev and #ev.data.fights >= 1)
+    T.check("session_report: the session's number", ev and (ev.data.session_num or 0) >= 1)
+end)
+
+T.step("tidy up", function()
+    for _, s in ipairs({E, N, F, G, X}) do if RT.valid(s) then s:destroy() end end
+    ENCOUNTER.QUIET_SECS, ENCOUNTER.MIN_SECS = 20, 5
     TUNE.setDefaultDial(1.0)
+    A:setHull(A:getHullMax())
     A:setPosition(home.x, home.y)
 end)

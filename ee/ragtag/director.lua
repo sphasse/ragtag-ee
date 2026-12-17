@@ -116,7 +116,8 @@ function DIR.init(session)
     -- (cast, locations, director_guidance) are included in every state snapshot.
     local sess = DIR.session
     local sess_id = sess and {
-        id = sess.id or "?", campaign = sess.campaign or "?", title = sess.title or "?"
+        id = sess.id or "?", campaign = sess.campaign or "?", title = sess.title or "?",
+        num = tonumber(sess.num),   -- which session of the campaign (the director's per-session files)
     } or {}
     RT.emit("session_start", {session = sess_id, campaign = camp_snap}, "high")
 end

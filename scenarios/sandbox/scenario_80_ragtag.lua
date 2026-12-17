@@ -363,6 +363,7 @@ function init()
     DIR.init({
         id = SESSION_ID,
         campaign = "sandbox",
+        num = S.session_num,
         title = "Open Play (Session " .. S.session_num .. ")",
         premise = "The crew of an independent freighter explores the Drift, a frontier cluster of five suns. No fixed mission--just opportunities, dangers, and whatever the crew decides to pursue. This is session " .. S.session_num .. " of their ongoing story.",
         tone = "Space-western sandbox. Wry humour, real stakes, never grimdark. The crew are independents making their way. Every choice matters, but nothing is scripted. React to what the crew does and where they go.",

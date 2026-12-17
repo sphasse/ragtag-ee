@@ -471,6 +471,7 @@ PRIVATE_OWNERS = {
     "TRIM": ["world/combat/trim.lua"],
     "TUNE": ["world/combat/tune.lua"],
     "PILOT": ["world/combat/pilot.lua"],
+    "ENCOUNTER": ["world/combat/encounter.lua"],
     "STATS": ["stats.lua"],
     "ACH": ["stats.lua"],
 }

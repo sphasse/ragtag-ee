@@ -44,3 +44,6 @@ campaigns_dir = "../scenarios"
 # Optional fallback bible for scenarios that don't name a campaign.
 campaign_bible = ""
 memory_file = "director_memory.json"
+# Per-session records: each session's events (<key>.events.jsonl) and, once the GM shows the end-of-session report,
+# its summary and "Last time..." recap (<key>.summary.json, <key>.md). <key> is the campaign and session: sandbox-s012.
+sessions_dir = "sessions"

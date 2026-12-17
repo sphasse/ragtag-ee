@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import collections
 import json
+import re
 import threading
 import time
 from pathlib import Path
@@ -15,6 +16,21 @@ from ee_link import EELink, EEError
 from llm import LLMClient, LLMError, parse_json_reply
 
 PROTO = 1
+
+# Per-session records: events not worth keeping for a session's summary (periodic, or the crew asking for news).
+_UNARCHIVED = {"tick", "comms_ask"}
+# How many of a session's events (the latest) go into its summary prompt, besides the report and the fights.
+SUMMARY_EVENTS = 80
+
+
+def fight_line(f: dict) -> str:
+    """A fight as the game's session report words it (ENCOUNTER.line, ee/ragtag/world/combat/encounter.lua)."""
+    secs = int(f.get("secs") or 0)
+    outcome = "ship lost" if f.get("outcome") == "lost" else str(f.get("outcome") or "?")
+    odds = f"; the odds {f['odds_text']}" if f.get("odds_text") else ""
+    return (f"{str(f.get('toughness') or '?').capitalize()}: {f.get('enemies')} ({f.get('factions')}) in "
+            f"{f.get('region')}, {secs // 60}m{secs % 60:02d}s; {f.get('ship')} down to {f.get('min_hull_pct')}% hull; "
+            f"{f.get('kills', 0)} destroyed, {outcome}{odds}")
 
 
 def _fmt_time(seconds: Any) -> str:
@@ -60,6 +76,11 @@ class Director:
         self.campaign = ""
         self.memory_path = base_dir / dcfg.get("memory_file", "director_memory.json")
         self.memory = self._load_memory()
+        # Per-session records (2026-12-17): every event of a session in sessions/<key>.events.jsonl; its summary in
+        # sessions/<key>.summary.json and <key>.md once the GM shows the end-of-session report (or, when a session
+        # ended without one, at the next session's start). <key> is the campaign and session number, "sandbox-s012".
+        self.sessions_dir = base_dir / dcfg.get("sessions_dir", "sessions")
+        self.session_key = ""
 
         # Mailbox state
         self.run: str | None = None
@@ -180,6 +201,7 @@ class Director:
                     # Joined mid-session (or missed session_start): adopt the briefing.
                     self.session = ses
                     self._load_campaign_bible(str(ses.get("campaign") or ""))
+                    self._start_session(ses)
                 camp = self.state.get("campaign")
                 if isinstance(camp, dict) and camp != self.memory.get("campaign_mirror"):
                     self.memory["campaign_mirror"] = camp
@@ -214,11 +236,66 @@ class Director:
         if etype == "session_start":
             self.session = (ev.get("data") or {}).get("session") or {}
             self._load_campaign_bible(str(self.session.get("campaign") or ""))
+            self._start_session(self.session)
         self.history.append(ev)
         self.pending.append(ev)
+        self._archive(ev)
         self._log("event", f"[{_fmt_time(ev.get('t'))}] {etype} {_compact(ev.get('data'), 200)}")
-        if etype == "session_end":
-            threading.Thread(target=self._summarise_session, args=(ev,), daemon=True).start()
+        # The end of a session: the GM showed the crews the end-of-session report (or an older "session_end").
+        if etype in ("session_report", "session_end"):
+            threading.Thread(target=self._summarise_session, args=(ev, self.session_key), daemon=True).start()
+
+    # ------------------------------------------------------- per-session records
+
+    def _session_key(self, ses: dict) -> str:
+        camp = str(ses.get("campaign") or self.campaign or "campaign")
+        num = ses.get("num")
+        ident = f"s{int(num):03d}" if isinstance(num, (int, float)) else str(ses.get("id") or "session")
+        return re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{camp}-{ident}")
+
+    def _events_path(self, key: str) -> Path:
+        return self.sessions_dir / f"{key}.events.jsonl"
+
+    def _summary_path(self, key: str) -> Path:
+        return self.sessions_dir / f"{key}.summary.json"
+
+    def _start_session(self, ses: dict) -> None:
+        """A session begins: its records start. The last one, if it ended without a report, is summarised now."""
+        key = self._session_key(ses)
+        if key == self.session_key:
+            return
+        self.session_key = key
+        prev = self.memory.get("open_session")
+        if prev and prev != key and self._events_path(prev).exists() and not self._summary_path(prev).exists():
+            ev = {"type": "session_end", "data": {"outcome": "ended without an end-of-session report"}}
+            threading.Thread(target=self._summarise_session, args=(ev, prev), daemon=True).start()
+        with self.lock:
+            self.memory["open_session"] = key
+            self.save_memory()
+
+    def _archive(self, ev: dict) -> None:
+        """Keep the event in its session's record (every event but the periodic and noisy ones)."""
+        if not self.session_key or ev.get("type") in _UNARCHIVED:
+            return
+        try:
+            self.sessions_dir.mkdir(parents=True, exist_ok=True)
+            with open(self._events_path(self.session_key), "a", encoding="utf-8") as f:
+                f.write(json.dumps({"t": ev.get("t"), "type": ev.get("type"), "data": ev.get("data")},
+                                   ensure_ascii=False) + "\n")
+        except OSError as e:
+            self._log("error", f"Could not keep the event in {self.session_key}: {e}")
+
+    def _read_events(self, key: str) -> list[dict]:
+        path = self._events_path(key)
+        if not path.exists():
+            return []
+        out = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                pass
+        return out
 
     def _load_campaign_bible(self, campaign: str) -> None:
         self.campaign = campaign
@@ -563,36 +640,82 @@ class Director:
                 result[name] = reply[name]
         return True, result
 
-    def _summarise_session(self, ev: dict) -> None:
-        data = ev.get("data") or {}
-        sid = data.get("session") or self.session.get("id") or "?"
-        if self.campaign:
-            sid = f"{self.campaign}:{sid}"   # keep campaigns' logs apart
-        hist = "\n".join(f"- [{_fmt_time(e.get('t'))}] {e.get('type')}: {_compact(e.get('data'), 200)}" for e in self.history)
-        prompt = (
-            "You are the chronicler of a space-western campaign. Summarise the session below for the campaign log.\n"
-            f"Session {sid}: {self.session.get('title', '')}. Outcome: {data.get('outcome')}. {data.get('note', '')}\n"
-            f"Final flags: {_compact(data.get('flags'), 400)}\n\nEvents:\n{hist}\n\n"
-            'Reply with JSON: {"summary": ["3-6 short past-tense bullet points about what the crew did and chose"], '
+    def _summary_prompt(self, key: str, title: str, report: str, fights: list[dict], events: list[dict],
+                        outcome: str) -> str:
+        lines = [f"- [{_fmt_time(e.get('t'))}] {e.get('type')}: {_compact(e.get('data'), 160)}"
+                 for e in events if e.get("type") not in ("session_start", "session_report")][-SUMMARY_EVENTS:]
+        fight_text = "\n".join(f"- {fight_line(f)}" for f in fights) or "(no fights)"
+        return (
+            "You are the chronicler of a space-western bridge-simulator campaign. Summarise the session below for the "
+            "campaign log, and write the 'Last time...' recap read to the crew at the start of the next session.\n"
+            "Use ONLY the facts below: the end-of-session report, the fights and the events. Do not invent ships, "
+            "people, places, cargo or outcomes. Describe each fight's difficulty with the word the record gives it "
+            "(easy, solid, hard, brutal) and its odds (favoured, even, outmatched) when given.\n\n"
+            f"Session {key}: {title}. {outcome}\n\n"
+            f"## End-of-session report\n{report or '(none: the GM did not show one)'}\n\n"
+            f"## Fights\n{fight_text}\n\n"
+            f"## Events (oldest first)\n" + ("\n".join(lines) or "(none recorded)") + "\n\n"
+            'Reply with JSON: {"title": "a short episode title", '
+            '"summary": ["3-6 short past-tense bullet points: what the crew did and chose, and the hardest fights"], '
+            '"recap": "3-5 sentences, past tense, addressed to the crew: Last time, ...", '
             '"npcs": {"Name": "one line: who they are and how they feel about the crew"}}'
         )
+
+    def _summarise_session(self, ev: dict, key: str | None = None) -> None:
+        """Write and save a session's summary: its report and fights (when the GM showed the end-of-session report)
+        and its record of events. Kept in sessions/<key>.summary.json and <key>.md, and in the campaign log."""
+        key = key or self.session_key or "session"
+        data = ev.get("data") or {}
+        events = self._read_events(key)
+        report = str(data.get("text") or "")
+        fights = data.get("fights")
+        if not isinstance(fights, list):   # (no report: the fights the session's events recorded)
+            fights = [e.get("data") for e in events if e.get("type") == "fight" and isinstance(e.get("data"), dict)]
+        fights = [f for f in fights if isinstance(f, dict)]
+        title = str(self.session.get("title") or "") if key == self.session_key else ""
+        outcome = str(data.get("outcome") or ("The GM showed the end-of-session report." if report else ""))
+        prompt = self._summary_prompt(key, title, report, fights, events, outcome)
         try:
             raw = self.llm.chat([{"role": "user", "content": prompt}])
             reply = parse_json_reply(raw)
         except (LLMError, ValueError) as e:
             self._log("error", f"Session summary failed: {e}")
-            reply = {"summary": [f"Session {sid} ended: {data.get('outcome')} - {data.get('note', '')}"], "npcs": {}}
+            reply = {}
+        summary = [str(s)[:240] for s in (reply.get("summary") or []) if s][:8]
+        if not summary:   # no model: the facts, as they are
+            summary = [fight_line(f) for f in fights[:5]] or [f"Session {key} ended. {outcome}".strip()]
+        record = {
+            "session": key, "session_title": title, "title": str(reply.get("title") or title or key)[:80],
+            "summary": summary, "recap": str(reply.get("recap") or "")[:1200], "outcome": outcome,
+            "fights": fights, "report": report, "events": len(events),
+            "written": time.strftime("%Y-%m-%d %H:%M"),
+        }
+        try:
+            self.sessions_dir.mkdir(parents=True, exist_ok=True)
+            self._summary_path(key).write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
+            md = [f"# {record['title']}", "", f"*{key}{(': ' + title) if title else ''}, written {record['written']}*", ""]
+            if record["recap"]:
+                md += ["## Last time...", "", record["recap"], ""]
+            md += ["## What happened", ""] + [f"- {s}" for s in summary] + [""]
+            if fights:
+                md += ["## Fights", ""] + [f"- {fight_line(f)}" for f in fights] + [""]
+            if report:
+                md += ["## End-of-session report", "", "```", report, "```", ""]
+            (self.sessions_dir / f"{key}.md").write_text("\n".join(md), encoding="utf-8")
+        except OSError as e:
+            self._log("error", f"Could not save the summary of {key}: {e}")
         with self.lock:
-            summary = [str(s)[:200] for s in (reply.get("summary") or [])][:8]
-            self.memory["campaign_log"] = [s for s in self.memory["campaign_log"] if s.get("session") != sid]
-            self.memory["campaign_log"].append({"session": sid, "title": self.session.get("title"), "summary": summary,
-                                                "outcome": data.get("outcome")})
+            self.memory["campaign_log"] = [s for s in self.memory["campaign_log"] if s.get("session") != key]
+            self.memory["campaign_log"].append({"session": key, "title": record["title"], "summary": summary,
+                                                "recap": record["recap"], "outcome": outcome})
             npcs = reply.get("npcs") or {}
             if isinstance(npcs, dict):
                 for k, v in list(npcs.items())[:12]:
                     self.memory["npcs"][str(k)[:40]] = str(v)[:200]
+            if self.memory.get("open_session") == key and key != self.session_key:
+                self.memory["open_session"] = None
             self.save_memory()
-        self._log("info", f"Session {sid} summarised into campaign memory.")
+        self._log("info", f"Session {key} summarised: {self._summary_path(key).name} and {key}.md.")
 
     # ------------------------------------------------------------------ status
 

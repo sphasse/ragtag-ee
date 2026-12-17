@@ -36,7 +36,9 @@ class FakeLLM:
         text = messages[-1]["content"]
         new = text.split("## What just happened")[-1]
         if "Summarise the session" in text:
-            return json.dumps({"summary": ["The crew hauled cargo (fake summary)."], "npcs": {"Mags Oduya": "fixer, amused by the crew"}})
+            return json.dumps({"title": "A Fake Haul", "summary": ["The crew hauled cargo (fake summary)."],
+                               "recap": "Last time, the crew hauled cargo (fake recap).",
+                               "npcs": {"Mags Oduya": "fixer, amused by the crew"}})
         if "npc_hailed" in new:
             cs = "CPV Diligence"
             if '"callsign":"' in new:

@@ -1,6 +1,7 @@
 # Director: local config and memory
 director/config.toml
 director/director_memory.json
+director/sessions/
 director/*.tmp
 __pycache__/
 *.pyc
