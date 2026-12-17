@@ -115,6 +115,12 @@ PROX.zones = {
     ["the Maw"]           = {faction = "Hollow",   comms = "none",      cooldown = 120},
 }
 
+-- The plugin's other pieces (world/proximity/, 2026-12-17: this file was 1,590 lines): the combat warp jammers,
+-- what a Concord stop says, and the faction-zone tint. Each defines public PROX calls only.
+require("ragtag/world/proximity/jammers.lua")
+require("ragtag/world/proximity/shakedown.lua")
+require("ragtag/world/proximity/control.lua")
+
 -- ── Internal helpers ─────────────────────────────────────────────────────────
 
 local function _cfg(key)
@@ -213,6 +219,7 @@ end
 local function _target(group)
     return RT.valid(group.target) and group.target or nil
 end
+PROX.groupTarget = _target   -- (the ship a patrol is after: proximity/shakedown.lua)
 
 -- A log line for the patrol's target (everyone when it has none).
 local function _log(group, msg, color)
@@ -328,301 +335,7 @@ local function _retarget(st, group)
     if not group.recalled then _engage(group) end
 end
 
--- ── Combat warp jammers ───────────────────────────────────────────────────────
--- Hostile Concord ships (patrols spawned hostile by low reputation, shakedowns gone hostile,
--- arc fleets) drop a warp jammer behind the player when within PROX.JAMMER.trigger_u. Like the
--- shakedown jammer it reaches only 1U (a limit of the tech) and brakes the ship: it rides
--- 0.25U behind the player, forcing impulse to 0 every tick, until the ship is stopped; then it
--- stays where it is. Each ship has one jammer at a time: it lasts `lifetime` seconds, and the
--- ship can drop the next `cooldown` seconds after the last. Every Concord jammer has `hull`
--- hull: two hits from a 6-damage beam destroy it.
-PROX.JAMMER = {trigger_u = 5, cooldown = 120, lifetime = 120, range_u = 1, hull = 10, stop_speed = 25}
-
-local function _behind(player, j)
-    local px, py = player:getPosition()
-    local h = math.rad(player:getHeading())
-    j:setPosition(px - math.sin(h) * 0.25 * U, py + math.cos(h) * 0.25 * U)
-    if j.components.physics then j.components.physics.velocity = {0, 0} end
-end
-
--- A Concord warp jammer at (x, y), at rest, with the shared low hull.
-function PROX.makeJammer(x, y, range_u, desc)
-    local j = WarpJammer():setPosition(x, y)
-    if j.components.physics then j.components.physics.velocity = {0, 0} end
-    j:setRange((range_u or PROX.JAMMER.range_u) * U)
-    j:setFaction("Concord Hostile")
-    j:setDescriptions("Concord WarpJammer", desc or
-        "Active Concord warp suppression emitter. Lightly built: a couple of beam hits will knock it out.")
-    pcall(function() j:setHullMax(PROX.JAMMER.hull):setHull(PROX.JAMMER.hull) end)
-    -- Knocked out by a player ship: the "Clear Signal" / "Jammer Junkyard" achievements. (One that
-    -- expires or is removed by script has no instigator and does not count.)
-    RT.onKill(j, function(_, instigator)
-        if STATS and RT.playerShip(instigator) then STATS.inc("jammers_destroyed", 1) end
-    end)
-    return j
-end
-
--- Per-tick driver (call every frame: the brake must run each tick). `holder` is a table owned
--- by the caller (one per group/fleet, start it as {}); `ships` is a list of ship entities.
--- The holder is a list of {ship, jammer, at, holding}, one per ship that has dropped a jammer.
--- trigger_u (optional): how close a ship must be to drop one (default PROX.JAMMER.trigger_u).
-function PROX.tickCombatJammers(holder, ships, player, now, trigger_u)
-    local cfg = PROX.JAMMER
-    local trigger = (trigger_u or cfg.trigger_u) * U
-    -- Expire jammers (including those of ships that have since died).
-    for _, rec in ipairs(holder) do
-        if rec.jammer and (now - rec.at >= cfg.lifetime or not RT.valid(rec.jammer)) then
-            if RT.valid(rec.jammer) then rec.jammer:destroy() end
-            rec.jammer = nil
-        end
-    end
-    if not RT.valid(player) then return end
-    -- Brake: a freshly dropped jammer rides behind the ship and holds impulse at 0 until stopped.
-    for _, rec in ipairs(holder) do
-        if rec.holding and RT.valid(rec.jammer) then
-            pcall(function() player:commandImpulse(0) end)
-            _behind(player, rec.jammer)
-            local vx, vy = 0, 0
-            pcall(function() vx, vy = player:getVelocity() end)
-            if math.sqrt(vx * vx + vy * vy) < cfg.stop_speed then rec.holding = false end
-        elseif rec.holding then
-            rec.holding = false
-        end
-    end
-    local px, py = player:getPosition()
-    for _, s in ipairs(ships) do
-        if RT.valid(s) then
-            local rec
-            for _, r in ipairs(holder) do
-                if r.ship == s then rec = r; break end
-            end
-            if not rec or (not rec.jammer and now - rec.at >= cfg.cooldown) then
-                local sx, sy = s:getPosition()
-                local dx, dy = sx - px, sy - py
-                if dx * dx + dy * dy < trigger ^ 2 then
-                    local j = PROX.makeJammer(px, py)
-                    _behind(player, j)
-                    if not rec then rec = {ship = s}; holder[#holder + 1] = rec end
-                    rec.jammer, rec.at, rec.holding = j, now, true
-                    RT.sound("jammer_engage", {now = true})
-                    player:addToShipLog("[Science] " .. s:getCallSign() .. " dropped a warp jammer on us. Engines are braking. Two beam hits will take it out.", "#FF8040")
-                end
-            end
-        end
-    end
-end
-
-function PROX.clearCombatJammers(holder)
-    holder = holder or {}
-    for i = #holder, 1, -1 do
-        local rec = holder[i]
-        if rec.jammer and RT.valid(rec.jammer) then rec.jammer:destroy() end
-        holder[i] = nil
-    end
-end
-
-local _STALL_RESPONSES = {
-    "Copy that. Initiating compliance procedures... still initiating.",
-    "Transponder's been glitching since the last jump. Tech filed a ticket. We're in the queue.",
-    "One moment, I need to find the manifest. It's definitely on this ship.",
-    "Our compliance officer is currently indisposed. This may take a moment.",
-    "We just did an inspection two sectors back. They gave us a sticker and everything.",
-    "Could you repeat that? Our comms filter flagged your signal as potential spam.",
-    "We're flagged as a pre-Compact heritage registry. Different documentation requirements. Very old forms.",
-    "The captain is on a call with Concord Command right now. Can we reschedule?",
-    "We switched cargo management systems last port and the data migration isn't quite done.",
-    "Our cargo hold is sealed under a separate Concord court order. We'd need a counter-order to open it.",
-    "Per regulation 7-Delta, we require that inspection request in writing before we can proceed.",
-    "We're carrying live animals. The documentation is extensive and emotionally complex.",
-    "According to the Compact of -- [static] -- section -- [static] -- we have the right to -- [static].",
-    "Oh, is THIS the Concord checkpoint? We thought this was the scenic bypass.",
-    "Your scanner might be miscalibrated. Our readings look fine from here. Have you tried restarting it?",
-    "We're actually undercover. Can't say more than that. You understand.",
-    "The manifest says 'miscellaneous.' What additional information do you require?",
-    "We're running a little behind -- medical cargo. Medical-adjacent. It's for a doctor. A friend of a doctor.",
-    "One moment -- our ship's lawyer is currently waking up.",
-    "We have no idea what's in those containers either, honestly. That's what the inspection will tell us both.",
-    "We're observing a registered religious fast that prohibits stopping between jumps. We can schedule something for next week.",
-    "We were already inspected by a patrol called the Quiet Authority forty minutes ago. Can you check with them?",
-    "Copy that. We're pulling over right now. Our pilot is just finishing a very important sandwich.",
-    "Ah yes, the inspection. We've been expecting you. Please hold while we absolutely do not panic.",
-    "Have you considered that perhaps YOUR ship is the one that needs inspecting?",
-    "Our entire crew is currently testifying in an unrelated matter via remote link. We'll be right with you.",
-    "We're under a non-disclosure agreement regarding the nature of this cargo. Ironically, it's with Concord.",
-    "The hold is sealed. The seals are certified. The certifications are filed. The filing office is closed. It's a whole thing.",
-    "Understood. We are cooperating fully. This is what full cooperation looks like.",
-    "I'm going to be completely transparent with you -- and that's going to take some time.",
-}
-
-
-local _THREAT_MSGS = {
-    "Prepare to have your ship remnants brought into custody.",
-    "Your vessel is flagged for seizure. Resistance will be noted.",
-    "Non-compliance logged. This stop is now a detention.",
-    "Final notice. After this transmission, we are authorized to use force.",
-    "Your cooperation window has closed. Stand by for boarding — or don't.",
-    "Your standing is confirmed hostile. Weapons free.",
-    "We've been waiting for you. This stop wasn't random.",
-}
-
-local _HOSTILE_LINES = {
-    "Standby for disassembly.",
-    "Your hull has been reclassified as scrap.",
-    "Prepare for unscheduled decommissioning.",
-    "You've been designated a navigation hazard.",
-    "Your flight plan has been permanently cancelled.",
-    "Transmitting termination order now.",
-}
-
-local function _makeShakedownComms(group)
-    return function(src, tgt)
-        if group.shakedown_done then
-            if group.shakedown_hostile then
-                setCommsMessage('"Concord Hostile. Your vessel is under arrest."')
-            else
-                setCommsMessage('"Move along."')
-            end
-            return
-        end
-
-        -- The patrol talks only to the ship it is stopping, and judges it by its own standing.
-        local player = _target(group)
-        if not player or RT.playerShip(src) ~= player then
-            setCommsMessage('"This stop is not about you. Keep clear and keep moving."')
-            return
-        end
-        -- The stopped ship's Relay opened the channel — reset the 60-second compliance timer.
-        group.last_comms_activity = getScenarioTime()
-        local rep    = RT.concordSees(player)   -- a fake transponder code reads as clean
-        local fine   = 100
-        group._stall_count = group._stall_count or 0
-
-        local function doGoHostile()
-            group.shakedown_done    = true
-            group.shakedown_hostile = true
-            RT.addReputation("Concord", -150, "escalated Concord inspection to hostile", player)
-            player:addToShipLog("[Concord] Inspection escalated. Patrol is hostile.", "#FF4444")
-            if player then
-                for _, s in ipairs(group.ships) do
-                    if RT.valid(s) then
-                        s:setCommsScript(""):setCommsFunction(function(src2, tgt2)
-                            setCommsMessage('"Concord Hostile. Your vessel is under arrest."')
-                        end)
-                        s:setFaction("Concord Hostile")
-                        s:orderAttack(player)
-                    end
-                end
-            end
-        end
-
-        local function doThreat(after_fn)
-            setCommsMessage('"' .. _THREAT_MSGS[math.random(#_THREAT_MSGS)] .. '"')
-            addCommsReply("[Acknowledge.]", function(s3, t3)
-                after_fn()
-                setCommsMessage("The channel closes.")
-            end)
-        end
-
-        local function doOutcome()
-            if rep >= 500 then
-                group.shakedown_done    = true
-                group.shakedown_hostile = false
-                setCommsMessage('"' .. src:getCallSign() .. ' — your record precedes you. The Concord values operators who keep their word. Safe travels."')
-                addCommsReply("Acknowledged.", function() setCommsMessage("The channel closes.") end)
-
-            elseif rep >= 200 then
-                group.shakedown_done    = true
-                group.shakedown_hostile = false
-                setCommsMessage('"Records are clean. Carry on."')
-                addCommsReply("Acknowledged.", function() setCommsMessage("The channel closes.") end)
-
-            elseif rep >= 0 then
-                group.shakedown_done    = true
-                group.shakedown_hostile = false
-                setCommsMessage('"Nothing flagged. Move along."')
-                addCommsReply("Acknowledged.", function() setCommsMessage("The channel closes.") end)
-
-            elseif rep >= -200 then
-                setCommsMessage('"Your record raises some flags. Inspection fee: ' .. fine .. ' credits."')
-                addCommsReply("Pay the fine (" .. fine .. " cr).", function(s2, t2)
-                    if RT.credits(player) < fine then
-                        -- Can't pay: the stop is still open (pay later, refuse, or let it time out).
-                        setCommsMessage('"Your account doesn\'t cover it. Find the credits or we do this the hard way."')
-                        addCommsReply("Refuse to pay.", function(s3, t3) doThreat(doGoHostile) end)
-                        return
-                    end
-                    RT.addCredits(-fine, "Concord inspection fee", player)
-                    RT.addReputation("Concord", 100, "paid Concord inspection fee", player)
-                    player:addToShipLog("[Concord] Inspection fee: -" .. fine .. "cr. Standing improved.", "#8888FF")
-                    group.shakedown_done    = true
-                    group.shakedown_hostile = false
-                    setCommsMessage('"Fee received. Move along."')
-                    addCommsReply("Acknowledged.", function() setCommsMessage("The channel closes.") end)
-                end)
-                addCommsReply("Refuse to pay.", function(s2, t2)
-                    doThreat(doGoHostile)
-                end)
-
-            else
-                -- rep < -200: no negotiation
-                setCommsMessage('"You\'re not welcome in Concord space. ' .. _HOSTILE_LINES[math.random(#_HOSTILE_LINES)] .. '"')
-                doGoHostile()
-                addCommsReply("[Cut channel.]", function(s2, t2)
-                    setCommsMessage("The channel closes.")
-                end)
-            end
-        end
-
-        -- Opening message reflects whether crew has stalled before
-        if group._stall_count > 0 then
-            setCommsMessage('"Concord patrol. We\'re still waiting on your compliance confirmation."')
-        else
-            setCommsMessage('"Concord patrol. All stop. Stand by for transponder verification."')
-        end
-
-        addCommsReply("Confirmed. Standing by.", function(s2, t2)
-            doOutcome()
-        end)
-
-        if group._stall_count < 2 then
-            addCommsReply(group._stall_count == 0
-                    and "One moment — running checks on our end."
-                    or  "Still working on it...", function(s2, t2)
-                group._stall_count = group._stall_count + 1
-                group.last_comms_activity = getScenarioTime()  -- delay option buys another minute
-                local line = _STALL_RESPONSES[math.random(#_STALL_RESPONSES)]
-                local patience = group._stall_count >= 2
-                    and '\n\n[Concord]: "Final warning. Comply immediately."'
-                    or  '\n\n[Concord]: "Move it along."'
-                setCommsMessage('"' .. line .. '"' .. patience)
-                addCommsReply("Confirmed. Standing by.", function(s3, t3)
-                    doOutcome()
-                end)
-                if group._stall_count < 2 then
-                    addCommsReply("Still working on it...", function(s3, t3)
-                        group._stall_count = group._stall_count + 1
-                        group.last_comms_activity = getScenarioTime()  -- each stall buys another minute
-                        setCommsMessage('"' .. _STALL_RESPONSES[math.random(#_STALL_RESPONSES)] .. '"'
-                            .. '\n\n[Concord]: "Final warning. Comply immediately."')
-                        addCommsReply("Confirmed. Standing by.", function(s4, t4)
-                            doOutcome()
-                        end)
-                        addCommsReply("[Cut the channel.]", function(s4, t4)
-                            doThreat(doGoHostile)
-                        end)
-                    end)
-                end
-                addCommsReply("[Cut the channel.]", function(s3, t3)
-                    doThreat(doGoHostile)
-                end)
-            end)
-        end
-
-        addCommsReply("Tell them where to file their inspection.", function(s2, t2)
-            doThreat(doGoHostile)
-        end)
-    end
-end
+-- The combat warp jammers are in proximity/jammers.lua, the shake-down's comms in proximity/shakedown.lua.
 
 -- ── Spawn ────────────────────────────────────────────────────────────────────
 
@@ -800,7 +513,7 @@ local function _spawnGroup(st, region_name, player, px, py)
 
     if is_shakedown then
         for _, s in ipairs(ships) do
-            if RT.valid(s) then s:setCommsScript(""):setCommsFunction(_makeShakedownComms(group)) end
+            if RT.valid(s) then s:setCommsScript(""):setCommsFunction(PROX.shakedownComms(group)) end
         end
     end
 
@@ -964,7 +677,7 @@ local function _processGroup(st, group, now)
                 RT.sound("concord_warning", {now = true})
             end
             if now - t0 > _cfg("shakedown_timeout") then
-                local hostile_line = _HOSTILE_LINES[math.random(#_HOSTILE_LINES)]
+                local hostile_line = PROX.HOSTILE_LINES[math.random(#PROX.HOSTILE_LINES)]
                 local hs_name = group.hailing_name or "Concord"
                 RT.addReputation("Concord", -100, "failed to comply with Concord inspection", player)
                 _log(group, "[" .. hs_name .. "] You were warned to comply in a timely manner. " .. hostile_line, "#FF4444")
@@ -1114,122 +827,7 @@ local function _bestZone(st, player, px, py, cell, zone_ships, now, taken)
     return best_name
 end
 
--- ── Control tint ─────────────────────────────────────────────────────────────
--- Who patrols where, as a faint tint on the long-range radars (Relay, Science, Operations, the GM):
--- each faction's patrol zones (PROX.zones) merged into one outline and drawn as an engine Zone.
--- The engine fills a zone at a fixed alpha (64), so the tint's strength comes from how dark the
--- colour is: CONTROL_COLORS are muted on purpose. Zone() carries never_radar_blocked, so Relay sees
--- it through its fog of war. No labels (the engine sizes a label to the zone: far too big).
-
-PROX.CONTROL_COLORS = {   -- halved after the first playtest (2026-11-25: "good, half as much")
-    Concord            = {30, 48, 82},
-    Corsairs           = {82, 45, 18},
-    ["Shroud Raiders"] = {60, 30, 18},
-    Relic              = {62, 59, 25},
-    Hollow             = {70, 15, 15},
-}
-PROX.CONTROL_STEPS = 120   -- points round each region's circle
-PROX._control = PROX._control or {}   -- the Zone entities drawn
-
--- The outlines: {{faction = f, points = {{x, y}, ...}}, ...} in world units. Same-faction regions
--- that overlap become one outline (the arcs of each circle outside the others, chained end to end),
--- so an overlap is not tinted twice.
-function PROX.controlOutlines()
-    local by = {}
-    for _, r in ipairs(VERSE.REGIONS) do
-        local z = PROX.zones[r.name]
-        if z and PROX.CONTROL_COLORS[z.faction] then
-            by[z.faction] = by[z.faction] or {}
-            table.insert(by[z.faction], {x = r.x * U, y = r.y * U, r = r.r * U})
-        end
-    end
-    local out = {}
-    local N = PROX.CONTROL_STEPS
-    for fac, circles in pairs(by) do
-        -- Each circle's arcs outside every other circle of the faction, in the same turning direction.
-        local arcs = {}
-        for i, c in ipairs(circles) do
-            local pts, keep, all = {}, {}, true
-            for j = 1, N do
-                local a = (j - 1) / N * 2 * math.pi
-                local x, y = c.x + math.cos(a) * c.r, c.y + math.sin(a) * c.r
-                local inside = false
-                for k, o in ipairs(circles) do
-                    if k ~= i and (x - o.x) ^ 2 + (y - o.y) ^ 2 < (o.r - 1) ^ 2 then inside = true; break end
-                end
-                pts[j], keep[j] = {x, y}, not inside
-                if inside then all = false end
-            end
-            if all then
-                arcs[#arcs + 1] = {points = pts, closed = true}
-            else
-                for j = 1, N do
-                    local prev = (j - 2) % N + 1
-                    if keep[j] and not keep[prev] then
-                        local arc, k = {}, j
-                        while keep[k] do
-                            arc[#arc + 1] = pts[k]
-                            k = k % N + 1
-                            if k == j then break end
-                        end
-                        arcs[#arcs + 1] = {points = arc}
-                    end
-                end
-            end
-        end
-        -- Chain the arcs: each ends where the next (on another circle) begins.
-        local used = {}
-        for i, arc in ipairs(arcs) do
-            if not used[i] then
-                used[i] = true
-                if arc.closed then
-                    out[#out + 1] = {faction = fac, points = arc.points}
-                else
-                    local loop = {}
-                    local cur = arc
-                    for _ = 1, #arcs do
-                        for _, p in ipairs(cur.points) do loop[#loop + 1] = p end
-                        local last = cur.points[#cur.points]
-                        local best, best_d = nil, math.huge
-                        for k, other in ipairs(arcs) do
-                            if (not used[k] or k == i) and not other.closed then
-                                local f = other.points[1]
-                                local d = (f[1] - last[1]) ^ 2 + (f[2] - last[2]) ^ 2
-                                if d < best_d then best, best_d = k, d end
-                            end
-                        end
-                        if not best or best == i then break end
-                        used[best] = true
-                        cur = arcs[best]
-                    end
-                    out[#out + 1] = {faction = fac, points = loop}
-                end
-            end
-        end
-    end
-    return out
-end
-
--- Draw (on = true) or remove the tint.
-function PROX.showControl(on)
-    for _, z in ipairs(PROX._control) do
-        if z:isValid() then z:destroy() end
-    end
-    PROX._control = {}
-    if not on then return end
-    for _, o in ipairs(PROX.controlOutlines()) do
-        local ok, err = pcall(function()
-            local flat = {}
-            for _, p in ipairs(o.points) do flat[#flat + 1] = p[1]; flat[#flat + 1] = p[2] end
-            local c = PROX.CONTROL_COLORS[o.faction]
-            local z = Zone():setColor(c[1], c[2], c[3]):setPoints(table.unpack(flat))
-            PROX._control[#PROX._control + 1] = z
-        end)
-        if not ok then log("[PROX] control tint failed for " .. o.faction .. ": " .. tostring(err)) end
-    end
-end
-
-function PROX.controlShown() return #PROX._control > 0 end
+-- The faction-zone tint (PROX.showControl) is in proximity/control.lua.
 
 -- ── Plugin interface ──────────────────────────────────────────────────────────
 
