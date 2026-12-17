@@ -158,8 +158,11 @@ T.step("the Maw's rocks defused, the field clear of them", function()
     T.check("rocks: the Maw has asteroids", rocks > 0, rocks)
     T.eq("rocks: none explode on touch", live, 0)
     local near = 0
+    -- Where each was placed (st.posts), not where it is now: a field ship on patrol may pass within 1U of a rock
+    -- before this step looks (a CI flake, 2026-12-16).
     for _, s in ipairs(T.st().field) do
-        local x, y = s:getPosition()
+        local post = T.st().posts[s]
+        local x, y = post.x, post.y
         for _, o in ipairs(getObjectsInRadius(x, y, 1000)) do
             local c = o.components
             if c.spin and c.avoid_object and c.physics then near = near + 1 end
