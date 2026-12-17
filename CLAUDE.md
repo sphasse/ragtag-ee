@@ -158,7 +158,8 @@ Contributors add **universe extensions** and **scenarios** independently.
 - `python3 tools/install.py --ee <EmptyEpsilon dir> [--link] [--labs]` — install into a game. Only The Drift and The Short
   Haul by default; `--labs` adds the labs (`LAB_SCENARIOS` in `install.py`: the Combat Arena, the Maw Lab), which are never
   released. The game tests don't need them
-- `python3 tools/package.py --version N [--radar-icons]` — player release zip in `dist/` (unzip into the EmptyEpsilon folder)
+- `python3 tools/package.py --version N [--radar-icons]` — player release zip in `dist/` (unzip into the EmptyEpsilon folder),
+  and `ragtag-client-N.zip`, the pictures only (`ee/ragtag/img/`), for every bridge PC: EmptyEpsilon can't send files to clients
 - `python3 tools/release.py [--dry-run] [--radar-icons] [--notes FILE] [--draft]` — numbered GitHub release (next number after the
   highest numeric tag): builds the zip, tags, publishes with `gh`. Needs a clean, pushed main and `gh auth login`.
 - `EE_DIR=<EmptyEpsilon checkout with _build/EmptyEpsilon> tools/ci_headless.sh` — headless run + smoke test (Linux).

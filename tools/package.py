@@ -9,6 +9,11 @@ The zip holds what tools/install.py copies, laid out from the EmptyEpsilon folde
   scripts/scenario_*.lua           scenarios/*/ (not folders starting with "_")
   resources/radar/*.png            assets/radar/ (only with --radar-icons; replaces stock icons)
   RAGTAG_README.txt                how to install
+and a second, client-only zip, ragtag-client-<version>.zip: only what the bridge PCs draw (EmptyEpsilon cannot send
+files to clients, and a client loads the Science database's pictures from its own folder):
+  scripts/ragtag/img/              ee/ragtag/img/ (portraits, region maps, the convoy map, the fragment glyphs)
+  resources/radar/*.png            (only with --radar-icons)
+  RAGTAG_CLIENT_README.txt         how to install it
 Regenerates the generated files first (check.py --fix; --no-fix leaves the tree untouched and only
 checks), then runs check.py; refuses to build if it reports errors. Only files tracked by git go
 in. Tests, the template scenario, the labs (install.py's LAB_SCENARIOS: the Combat Arena, the Maw Lab;
@@ -59,6 +64,26 @@ Install
 -----
 scripts/ragtag/          the framework, the universe, story arcs, jobs and sounds
 scripts/scenario_*.lua   the campaign scenario(s)
+"""
+
+CLIENT_README = """Ragtag for EmptyEpsilon, version {version}: client files
+=========================================================
+
+{about}
+
+This zip is for every bridge PC (client), not only the server. EmptyEpsilon does not send files to
+clients, and a client draws the Science database's pictures (people, region maps, the alien fragments'
+glyphs) from its own EmptyEpsilon folder: without these, the pictures are blank. It holds pictures only,
+no scenarios. The server needs the main zip, ragtag-{version}.zip.
+
+Install
+-------
+Unzip this file into the EmptyEpsilon folder on every client (or into the shared folder your clients
+copy from), merging its scripts/ folder with the one already there.
+
+{radar}Files
+-----
+scripts/ragtag/img/      the Science database's pictures
 """
 
 RADAR_NOTE = """Radar icons
@@ -133,6 +158,22 @@ def main() -> int:
             about=ABOUT, requirement=REQUIREMENT, docs=DOCS,
             radar=RADAR_NOTE if args.radar_icons else ""))
     print(f"Wrote {zpath} ({count} files, {zpath.stat().st_size // 1024} KB)")
+
+    # The client-only zip: the pictures the bridge PCs draw.
+    cpath = out / f"ragtag-client-{args.version}.zip"
+    ccount = 0
+    with zipfile.ZipFile(cpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in tracked(ROOT / "ee" / "ragtag" / "img"):
+            if f.is_file():
+                z.write(f, Path("scripts/ragtag") / f.relative_to(ROOT / "ee" / "ragtag"))
+                ccount += 1
+        if args.radar_icons:
+            for f in sorted((ROOT / "assets" / "radar").glob("*.png")):
+                z.write(f, Path("resources/radar") / f.name)
+                ccount += 1
+        z.writestr("RAGTAG_CLIENT_README.txt", CLIENT_README.format(
+            version=args.version, about=ABOUT, radar=RADAR_NOTE if args.radar_icons else ""))
+    print(f"Wrote {cpath} ({ccount} files, {cpath.stat().st_size // 1024} KB)")
     return 0
 
 

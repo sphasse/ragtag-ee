@@ -5,7 +5,8 @@
     python3 tools/release.py               # release N+1 (N = the highest numbered tag, e.g. "1")
     python3 tools/release.py --radar-icons --notes extra.md --draft
 
-Releases are plain numbers: tag "2", title "Release 2", asset ragtag-2.zip (tools/package.py).
+Releases are plain numbers: tag "2", title "Release 2", assets ragtag-2.zip and the client-only
+ragtag-client-2.zip, the pictures every bridge PC needs (tools/package.py).
 The notes are the install steps plus the subject line of every player-facing commit since the
 previous numbered tag (docs/test/tools/chore/refactor commits are left out; the compare link
 lists everything); --notes adds a file's text at the top.
@@ -87,6 +88,11 @@ def notes_for(number: int, previous: int | None, extra: str) -> str:
         "4. Unzip into that folder, merging its `scripts/` with the one already there.",
         f"5. Start EmptyEpsilon and pick a scenario on the server: {_scenario_names()}.",
         "",
+        f"**Bridge PCs (clients):** also unzip **ragtag-client-{number}.zip** into the EmptyEpsilon folder on every "
+        "client, or into the shared folder your clients copy from. It holds only the Science database's pictures "
+        "(people, region maps, the alien fragments' glyphs): EmptyEpsilon does not send files to clients, so "
+        "without it they show blank pictures.",
+        "",
         f"## Changes since release {previous}" if previous is not None else "## Changes",
         "",
     ]
@@ -146,12 +152,14 @@ def main() -> int:
     if subprocess.run(pkg, cwd=ROOT).returncode != 0:
         return 1
     zpath = DIST / f"ragtag-{tag}.zip"
+    cpath = DIST / f"ragtag-client-{tag}.zip"   # the client-only zip (pictures), tools/package.py
     extra = Path(args.notes).read_text(encoding="utf-8") if args.notes else ""
     notes_path = DIST / f"release-{tag}-notes.md"
     notes_path.write_text(notes_for(number, previous, extra), encoding="utf-8")
 
     if args.dry_run:
-        print(f"\nDry run: release {tag} (previous: {previous}).\n  zip:   {zpath}\n  notes: {notes_path}\n")
+        print(f"\nDry run: release {tag} (previous: {previous}).\n  zip:    {zpath}\n  client: {cpath}\n"
+              f"  notes:  {notes_path}\n")
         print(notes_path.read_text(encoding="utf-8"))
         return 0
     if git("status", "--porcelain", "--untracked-files=no"):
@@ -161,7 +169,7 @@ def main() -> int:
     if not git("rev-parse", "--verify", "--quiet", f"refs/tags/{tag}", check=False):
         git("tag", "-a", tag, "-m", f"Release {tag}")
     git("push", "origin", f"refs/tags/{tag}")
-    cmd = ["gh", "release", "create", tag, str(zpath), "--title", f"Release {tag}",
+    cmd = ["gh", "release", "create", tag, str(zpath), str(cpath), "--title", f"Release {tag}",
            "--notes-file", str(notes_path), "--verify-tag"]
     if args.draft:
         cmd.append("--draft")
