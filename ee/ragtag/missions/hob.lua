@@ -91,9 +91,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("hob") == "active" and (phase == nil or MISSIONS.phaseOf("hob") == phase)
-end
+local _active = ARC.accessors("hob")
 
 local function _price()
     return RT.flag("boneyard_hack_done") and M.PRICE or M.PRICE_NO_ARCHIVE
@@ -999,10 +997,8 @@ M.reads = {"rezkov_arc_done", "rezkov_declined", "ledger_arc_done", "boneyard_ar
            "boneyard_hack_done", "boneyard_battlegroup_destroyed", "boneyard_fleet_beaten", "corsair_arc_done", "corsair_battlegroup_destroyed"}
 M.keep_flags = {"hob_jobs_base"}
 
-M.gm_state_fn = function()
-    local st = MISSIONS.stateOf("hob") or {}
-    local ph = MISSIONS.phaseOf("hob")
-    if MISSIONS.statusOf("hob") == "done" then return "Complete (" .. tostring(RT.flag("hob_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "heist" then
         if not st.departed then
             return string.format("Convoy departs in %s", _mmss((st.depart_at or 0) - getScenarioTime()))
@@ -1010,7 +1006,6 @@ M.gm_state_fn = function()
         return string.format("Convoy running, transport %d u/s%s", st.speed or 0, st.disabled and " (disabled)" or "")
     end
     if ph == "deliver" then return string.format("Deliver (haul %s cr)", _cr(RT.flag("hob_haul") or 0)) end
-    return ph or MISSIONS.statusOf("hob")
 end
 
 M.gm_reset = function(st, target)

@@ -103,9 +103,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("ostia") == "active" and (phase == nil or MISSIONS.phaseOf("ostia") == phase)
-end
+local _active = ARC.accessors("ostia")
 
 local function _cr(n)
     local s = tostring(math.floor(n))

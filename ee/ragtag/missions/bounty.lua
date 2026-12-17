@@ -65,9 +65,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("bounty") == "active" and (phase == nil or MISSIONS.phaseOf("bounty") == phase)
-end
+local _active = ARC.accessors("bounty")
 
 local function _cr(n)
     local s = tostring(math.floor(n))
@@ -467,15 +465,12 @@ M.flags = {
 }
 M.reads = {"rezkov_arc_done", "rezkov_declined"}
 
-M.gm_state_fn = function()
-    local st = MISSIONS.stateOf("bounty") or {}
-    local ph = MISSIONS.phaseOf("bounty")
-    if MISSIONS.statusOf("bounty") == "done" then return "Complete (" .. tostring(RT.flag("bounty_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "hunt" then
         return (st.disabled and "Long Odds disabled" or (st.found and "Long Odds running" or "Hiding near " .. _hideSector(st)))
             .. string.format(", %d escort(s)", #ARC.alive(st.escorts or {}))
     end
-    return ph or MISSIONS.statusOf("bounty")
 end
 
 M.gm_reset = function(st, target)

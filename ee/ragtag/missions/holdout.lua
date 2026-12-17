@@ -64,9 +64,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("holdout") == "active" and (phase == nil or MISSIONS.phaseOf("holdout") == phase)
-end
+local _active = ARC.accessors("holdout")
 
 local function _cr(n)
     local s = tostring(math.floor(n))
@@ -382,16 +380,13 @@ M.flags = {
 }
 M.reads = {"rezkov_arc_done", "rezkov_declined"}
 
-M.gm_state_fn = function()
-    local st = MISSIONS.stateOf("holdout") or {}
-    local ph = MISSIONS.phaseOf("holdout")
-    if MISSIONS.statusOf("holdout") == "done" then return "Complete (" .. tostring(RT.flag("holdout_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "defend" then
         local hull = math.floor(M.claimHull() * 100 + 0.5)
         if st.next_at then return string.format("Wave %d next, Claim %d%%", (st.wave or 0) + 1, hull) end
         return string.format("Wave %d: %d left, Claim %d%%", st.wave or 0, #ARC.alive(st.raiders or {}), hull)
     end
-    return ph or MISSIONS.statusOf("holdout")
 end
 
 M.gm_reset = function(st, target)

@@ -53,9 +53,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("icehaul") == "active" and (phase == nil or MISSIONS.phaseOf("icehaul") == phase)
-end
+local _active, _st = ARC.accessors("icehaul")
 
 local function _cr(n)
     local s = tostring(math.floor(n))
@@ -105,7 +103,6 @@ end
 
 -- The berg goes on TOW's list for the arc ship (ee/ragtag/world/shared/tow.lua: the line, the energy it costs,
 -- the speed limit, Engineering's button). The state mirrors whether it is on the line.
-local function _st() return MISSIONS.stateOf("icehaul") end
 
 local function _offerTow(st)
     if not RT.valid(st.berg) then return end
@@ -331,16 +328,13 @@ M.flags = {
 }
 M.reads = {"rezkov_arc_done", "rezkov_declined"}
 
-M.gm_state_fn = function()
-    local st = MISSIONS.stateOf("icehaul") or {}
-    local ph = MISSIONS.phaseOf("icehaul")
-    if MISSIONS.statusOf("icehaul") == "done" then return "Complete (" .. tostring(RT.flag("icehaul_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "haul" then
         local h = _hob()
         local d = (h and RT.valid(st.berg)) and string.format("%.0fU", RT.dist(h, st.berg) / U) or "?"
         return (st.towing and "Towing, " or "Adrift, ") .. d
     end
-    return ph or MISSIONS.statusOf("icehaul")
 end
 
 M.gm_reset = function(st, target)

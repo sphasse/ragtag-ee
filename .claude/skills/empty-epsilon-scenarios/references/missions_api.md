@@ -37,7 +37,8 @@ Add `require("ragtag/missions/<name>.lua")` to `ee/ragtag/missions.lua`.
 | `M.gm_actions` | list | Custom GM buttons; see **GM actions** below |
 | `M.no_auto_cancel` | bool | Suppress the auto-generated "Cancel \<name\>" button |
 | `M.no_criteria_button` | bool | Suppress the "Mission criteria" popup button |
-| `M.gm_state_fn` | function | Called with no args; return string appended as `State: <value>` in the criteria popup |
+| `M.gm_detail(st, phase)` | function | What is going on inside a phase, for the GM's `State:` line ("Wave 2: 3 left"); return nil for just the phase name. The engine frames it (`MISSIONS.stateLabel`): "Complete (\<outcome\>)" when done, else this, else the phase |
+| `M.gm_state_fn` | function | Called with no args; replaces the whole `State:` line. Only for an arc whose ending or phases read differently (Maw, Broadcast, Boneyard, Rezkov, Ostia); otherwise use `gm_detail` |
 | `M.outcome_fn` | function | Called with no args; how the arc ended (string), nil while unfinished. Shown as `Mission outcome:` in the criteria popup (`MISSIONS.outcome`). Default: the `<id>_arc_done` flag's value |
 | `M.init_state()` | function | Returns fresh mutable state table for each run |
 | `M.resolve(st)` | function | Called when entering the terminal `"done"` phase |
@@ -131,7 +132,7 @@ The engine builds the arc's GM screen. Buttons, in order:
 `← Missions` | `Mission criteria` (popup: `M.summary`, the arc in a sentence or two (required: the arc
 tests check it), then each trigger condition, `[MET]` or `[ ? ]`; `Result: ALL MET` or
 `do not start`; `Mission completed: true/false` and, when completed, `Mission outcome: ...`) |
-`Mission state` (popup: status, phase, `gm_state_fn` label, saved flags matching
+`Mission state` (popup: status, phase, the state label (`MISSIONS.stateLabel`), saved flags matching
 `gm_flag_prefixes`, and every variable in the arc's state table) | one `→` button per entry in `M.gm_states`,
 in the arc's order; the arc's current state shows `▶` instead (`MISSIONS.isCurrentState`; none while waiting
 or disabled) | `Disable` / `Enable` (enabled is a switch, not a state; either way it first resets the arc to
@@ -146,7 +147,9 @@ the key is short). Two buttons landing in one phase say which is current with `c
 
 ```lua
 M.gm_flag_prefixes = {"myarc_"}            -- flags shown in "Mission state" (default: id .. "_")
-M.gm_state_fn = function() return "Hacking" end   -- optional one-line state label
+M.gm_detail = function(st, phase)             -- optional: the state label's detail inside a phase
+    if phase == "hack" then return string.format("Hacking %d%%", st.pct or 0) end
+end
 
 -- One "→" button per phase and one per end state. Each jumps from ANY status (forward, back,
 -- or from done/inactive) with the full context the target expects, via MISSIONS.gmJump:
@@ -248,8 +251,8 @@ MISSIONS.isEnabled(id)       -- not GM-disabled
 `_cur_phase` (use the calls above), not `SCIDB._entries` / `_locked` (`SCIDB.has`, `SCIDB.get`,
 `SCIDB.addEntryOnce`, `SCIDB.lockState`), not `RUMORS._injected` (`RUMORS.has`), not `WORLD._state`
 (a plugin's own public calls, e.g. `DEFENDERS.picketShips()`), not `TOW._lines` (`TOW.isTowing`), not
-`HOLLOW._woken` (`HOLLOW.isWoken`). `check.py` rejects it (`ARC_PRIVATE`); a missing public call is
-added to the module that owns the data.
+`HOLLOW._woken` (`HOLLOW.isWoken`). `check.py` rejects it in every file, not only arcs (`PRIVATE_OWNERS`:
+`NAME._x` belongs to the files that define `NAME`); a missing public call is added to the module that owns the data.
 
 **Important**: the transition function is `MISSIONS.phase()`, NOT `MISSIONS.goto()`.
 `goto` is a reserved keyword in Lua 5.4 and will cause a syntax error.
@@ -327,6 +330,7 @@ add it to `_helpers.lua`, not to `core.lua` and not to both arcs.
 
 | Helper | Use |
 |---|---|
+| `ARC.accessors(id)` | `local _active, _st = ARC.accessors("<id>")` at the top of an arc: `_active(phase)` is `MISSIONS.isActive(id, phase)`, `_st()` its state table. `check.py` rejects a hand-written `_active` / `_st`. |
 | `ARC.player()` | The arc ship: the campaign's primary ship (`RT.players[1]`), or nil while it is destroyed. |
 | `ARC.isArcShip(ship)` | True for the arc ship only. |
 | `ARC.withPlayer(fn)` | Run `fn(ship)` on the arc ship (instead of `RT.forEachPlayer`). |
@@ -455,7 +459,7 @@ The engine provides a three-level GM UI with one button per scenario:
 3. **Mission detail** — in order:
    - **← Missions** — back to list
    - **Mission criteria** popup (if `M.triggers` defined and `M.no_criteria_button` not set);
-     appends `State: <value>` from `M.gm_state_fn` when defined
+     appends `State: <value>` (`MISSIONS.stateLabel`: `M.gm_detail` framed by the engine, or `M.gm_state_fn`)
    - **Start \<name\>** (if inactive/triggered)
    - Phase jump buttons (from `M.phase_order`, skipping `no_skip` and current phase)
    - `M.gm_actions` filtered by current phase

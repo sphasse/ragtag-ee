@@ -86,9 +86,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("broadcast") == "active" and (phase == nil or MISSIONS.phaseOf("broadcast") == phase)
-end
+local _active = ARC.accessors("broadcast")
 
 local function _station(cs)
     local s = RT.find(cs)

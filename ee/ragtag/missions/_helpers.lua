@@ -8,6 +8,16 @@
 
 ARC = ARC or {}
 
+-- ── An arc's own status ──────────────────────────────────────────────────────
+-- Every arc wants "am I running (in this phase)?" and "my state table": at the top of the arc,
+--   local _active, _st = ARC.accessors("<id>")
+-- _active(phase) is MISSIONS.isActive(id, phase) (phase optional); _st() is MISSIONS.stateOf(id).
+-- (Each arc used to write both by hand; check.py now rejects a hand-written `_active`.)
+function ARC.accessors(id)
+    return function(phase) return MISSIONS.isActive(id, phase) end,
+           function() return MISSIONS.stateOf(id) end
+end
+
 -- ── Players and distance ─────────────────────────────────────────────────────
 
 -- Story arcs belong to ONE ship: the campaign's primary ship (the Magpie, RT.players[1]). Other

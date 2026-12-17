@@ -94,10 +94,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("maw") == "active" and (phase == nil or MISSIONS.phaseOf("maw") == phase)
-end
-local function _st() return MISSIONS.stateOf("maw") end
+local _active, _st = ARC.accessors("maw")
 local function _phase() return MISSIONS.phaseOf("maw") end
 
 local _WORDS = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}

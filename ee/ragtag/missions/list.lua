@@ -56,11 +56,8 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("list") == "active" and (phase == nil or MISSIONS.phaseOf("list") == phase)
-end
+local _active, _st = ARC.accessors("list")
 
-local function _st() return MISSIONS.stateOf("list") end
 
 -- Saved registry sets as comma-separated strings (flags are plain values).
 local function _split(s)
@@ -448,10 +445,8 @@ M.flags = {
 }
 M.reads = {"boneyard_arc_done", "maw_arc_done", "maw_kittiwake_lost"}
 
-M.gm_state_fn = function()
-    local st = MISSIONS.stateOf("list") or {}
-    local ph = MISSIONS.phaseOf("list")
-    if MISSIONS.statusOf("list") == "done" then return "Complete (" .. tostring(RT.flag("list_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "listing" then
         local job = M.job()
         local paid = #M.paid()
@@ -460,7 +455,6 @@ M.gm_state_fn = function()
         local left = st.reopen_at and math.max(0, st.reopen_at - getScenarioTime()) or 0
         return string.format("Reopens %ds, %d paid", math.floor(left), paid)
     end
-    return ph or MISSIONS.statusOf("list")
 end
 
 M.gm_reset = function(st, target)

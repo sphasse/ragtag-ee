@@ -392,6 +392,28 @@ end
 -- ── GM interface ──────────────────────────────────────────────────────────────
 
 -- Build a human-readable criteria status string for the GM popup.
+-- The GM's one-line state for an arc (its state and criteria texts). The engine gives the frame:
+--   done → "Complete (<outcome>)"; otherwise M.gm_detail(st, phase) when the arc gives one and it returns text
+--   (what is going on inside a phase: "Wave 2: 3 left, Claim 80%"); otherwise the phase, or the status.
+-- M.gm_state_fn(), when an arc defines it, replaces all of this (an arc whose ending reads differently).
+function MISSIONS.stateLabel(id)
+    local M = MISSIONS._registry[id]
+    if not M then return nil end
+    if M.gm_state_fn then
+        local ok, lbl = pcall(M.gm_state_fn)
+        if ok then return lbl end
+        return nil
+    end
+    local status, ph = MISSIONS._status[id], MISSIONS._cur_phase[id]
+    if status == "done" then return "Complete (" .. tostring(MISSIONS.outcome(id) or "?") .. ")" end
+    if M.gm_detail and ph then
+        local ok, d = pcall(M.gm_detail, MISSIONS._state[id] or {}, ph)
+        if ok and d then return d end
+        if not ok then log("[MISSIONS] " .. id .. " gm_detail error: " .. tostring(d)) end
+    end
+    return ph or status
+end
+
 -- How a finished arc ended, as text, or nil while it has not finished: M.outcome_fn() when the arc
 -- defines one, else the value of its "<id>_arc_done" flag.
 function MISSIONS.outcome(id)
@@ -486,12 +508,8 @@ function MISSIONS._criteriaText(id)
         lines[#lines+1] = "Mission outcome: " .. tostring(outcome or "(not recorded)")
     end
 
-    if M.gm_state_fn then
-        local ok, lbl = pcall(M.gm_state_fn)
-        if ok and lbl then
-            lines[#lines+1] = "State:  " .. lbl
-        end
-    end
+    local lbl = MISSIONS.stateLabel(id)
+    if lbl then lines[#lines+1] = "State:  " .. tostring(lbl) end
 
     return table.concat(lines, "\n")
 end
@@ -590,10 +608,8 @@ function MISSIONS._stateText(id)
     local lines = {"=== " .. M.name .. " -- State ===\n"}
     lines[#lines+1] = "Status:  " .. tostring(MISSIONS._status[id])
     lines[#lines+1] = "Phase:   " .. tostring(MISSIONS._cur_phase[id] or "-")
-    if M.gm_state_fn then
-        local ok, lbl = pcall(M.gm_state_fn)
-        if ok and lbl then lines[#lines+1] = "State:   " .. tostring(lbl) end
-    end
+    local lbl = MISSIONS.stateLabel(id)
+    if lbl then lines[#lines+1] = "State:   " .. tostring(lbl) end
     lines[#lines+1] = "Enabled: " .. tostring(MISSIONS._enabled[id])
     if MISSIONS._entered_at[id] and MISSIONS._cur_phase[id] then
         lines[#lines+1] = string.format("In phase: %ds", math.floor(getScenarioTime() - MISSIONS._entered_at[id]))

@@ -76,9 +76,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("lamplighter") == "active" and (phase == nil or MISSIONS.phaseOf("lamplighter") == phase)
-end
+local _active, _st = ARC.accessors("lamplighter")
 
 local function _cr(n)
     local s = tostring(math.floor(n))
@@ -97,7 +95,6 @@ end
 
 local function _down(ship, sys) return ARC.systemDown(ship, sys, M.HACKED_AT, M.HEALTH_AT) end
 
-local function _st() return MISSIONS.stateOf("lamplighter") end
 
 local _BUOY_TRACE = {icon = "radar/blip.png", radius = 150, min_size = 8, max_size = 8,
                      color = {150, 210, 255, 255}, color_by_faction = false, rotate = false, arrow_if_not_scanned = false}
@@ -552,15 +549,12 @@ M.flags = {
 M.reads = {"bounty_arc_done"}
 M.keep_flags = {"lamplighter_jobs_base"}
 
-M.gm_state_fn = function()
-    local st = _st() or {}
-    local ph = MISSIONS.phaseOf("lamplighter")
-    if MISSIONS.statusOf("lamplighter") == "done" then return "Complete (" .. tostring(RT.flag("lamplighter_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "hunt" then
         return st.disabled and "Lamplight disabled" or (st.found and "Lamplight running" or ("Buoy " .. tostring(st.disguise)))
     end
     if ph == "deliver" then return "Deliver: " .. tostring(RT.flag("lamplighter_captured")) end
-    return ph or MISSIONS.statusOf("lamplighter")
 end
 
 M.gm_reset = function(st, target)

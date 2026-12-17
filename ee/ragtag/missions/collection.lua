@@ -56,9 +56,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("collection") == "active" and (phase == nil or MISSIONS.phaseOf("collection") == phase)
-end
+local _active = ARC.accessors("collection")
 
 local function _cr(n)
     local s = tostring(math.floor(n))
@@ -337,15 +335,12 @@ M.flags = {
 }
 M.reads = {"rezkov_arc_done", "rezkov_declined"}
 
-M.gm_state_fn = function()
-    local st = MISSIONS.stateOf("collection") or {}
-    local ph = MISSIONS.phaseOf("collection")
-    if MISSIONS.statusOf("collection") == "done" then return "Complete (" .. tostring(RT.flag("collection_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "jammed" then
         if st.arrive_at then return string.format("Collectors in %ds", math.max(0, math.ceil(st.arrive_at - getScenarioTime()))) end
         return string.format("Fighting: %d of 3 left", #ARC.alive(st.collectors or {}))
     end
-    return ph or MISSIONS.statusOf("collection")
 end
 
 M.gm_reset = function(st, target)

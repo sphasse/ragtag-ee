@@ -72,9 +72,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("claimjumper") == "active" and (phase == nil or MISSIONS.phaseOf("claimjumper") == phase)
-end
+local _active, _st = ARC.accessors("claimjumper")
 
 local function _cr(n)
     local s = tostring(math.floor(n))
@@ -91,7 +89,6 @@ local function _sector(x, y)
     return ok and s or "?"
 end
 
-local function _st() return MISSIONS.stateOf("claimjumper") end
 local function _down(ship, sys) return ARC.systemDown(ship, sys, M.HACKED_AT, M.HEALTH_AT) end
 
 local function _pickHide(st)
@@ -504,17 +501,14 @@ M.flags = {
 M.reads = {"lamplighter_arc_done"}
 M.keep_flags = {"claimjumper_jobs_base"}
 
-M.gm_state_fn = function()
-    local st = _st() or {}
-    local ph = MISSIONS.phaseOf("claimjumper")
-    if MISSIONS.statusOf("claimjumper") == "done" then return "Complete (" .. tostring(RT.flag("claimjumper_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "hunt" then return st.disabled and "Hauler disabled" or (st.found and "Hauler found" or "Hauler dark") end
     if ph == "tow" then
         local b = RT.find(_BREAKERS)
         local d = (RT.valid(b) and RT.valid(st.hauler)) and string.format("%.0fU", RT.dist(b, st.hauler) / U) or "?"
         return (st.towing and "Towing, " or "Adrift, ") .. d
     end
-    return ph or MISSIONS.statusOf("claimjumper")
 end
 
 M.gm_reset = function(st, target)

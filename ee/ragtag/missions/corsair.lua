@@ -1094,15 +1094,9 @@ M.flags = {
 }
 M.reads = {"rezkov_arc_done", "rezkov_declined"}   -- the Phase II gate (M.triggers.requires)
 
-M.gm_state_fn = function()
-    if MISSIONS.statusOf("corsair") == "done" then
-        return "Complete (" .. tostring(RT.flag("corsair_arc_done")) .. ")"
-    end
-    local st = MISSIONS.stateOf("corsair")
-    if MISSIONS.phaseOf("corsair") == "battle" and st then
-        return string.format("Battle (%d Concord left)", #ARC.alive(st.fleet))
-    end
-    return MISSIONS.phaseOf("corsair") or MISSIONS.statusOf("corsair")
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
+    if ph == "battle" then return string.format("Battle (%d Concord left)", #ARC.alive(st.fleet or {})) end
 end
 
 M.gm_reset = function(st, target)

@@ -122,11 +122,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _st() return MISSIONS.stateOf("fragments") end
-
-local function _active(phase)
-    return MISSIONS.statusOf("fragments") == "active" and (phase == nil or MISSIONS.phaseOf("fragments") == phase)
-end
+local _active, _st = ARC.accessors("fragments")
 
 local function _sector(x, y)
     local ok, s = pcall(getSectorName, x, y)
@@ -1198,9 +1194,8 @@ M.flags = {
 }
 M.reads = {"ostia_arc_done"}
 
-M.gm_state_fn = function()
-    local ph = MISSIONS.phaseOf("fragments")
-    if MISSIONS.statusOf("fragments") == "done" then return "Complete (" .. tostring(RT.flag("fragments_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "gate" then
         return RT.flag("fragments_gate_open") and "Gate open" or (RT.flag("fragments_phrase") and "Phrase spoken" or "Gate: phrase")
     end

@@ -555,13 +555,9 @@ M.reads = {"rezkov_ai_planted", "rezkov_m2_done", "rezkov_arc_done", "rezkov_dec
 -- It is forgotten only when the Rezkov arc is rewound (_rezkovOver).
 M.keep_flags = {"ledger_jobs_base"}
 
-M.gm_state_fn = function()
-    local ph = MISSIONS.phaseOf("ledger")
-    if MISSIONS.statusOf("ledger") == "done" then
-        return "Complete (" .. tostring(RT.flag("ledger_arc_done")) .. ")"
-    end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "relay_run" then return string.format("Relay run (%d/3)", _fragCount()) end
-    return ph or MISSIONS.statusOf("ledger")
 end
 
 M.gm_reset = function(st, target)

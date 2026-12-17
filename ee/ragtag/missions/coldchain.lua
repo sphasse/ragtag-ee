@@ -53,9 +53,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("coldchain") == "active" and (phase == nil or MISSIONS.phaseOf("coldchain") == phase)
-end
+local _active = ARC.accessors("coldchain")
 
 local function _mmss(secs)
     secs = math.max(0, math.floor(secs))
@@ -416,10 +414,8 @@ M.flags = {
 M.reads = {"hob_arc_done"}
 M.keep_flags = {"coldchain_jobs_base"}
 
-M.gm_state_fn = function()
-    local st = MISSIONS.stateOf("coldchain") or {}
-    local ph = MISSIONS.phaseOf("coldchain")
-    if MISSIONS.statusOf("coldchain") == "done" then return "Complete (" .. tostring(RT.flag("coldchain_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "approach" then
         return string.format("Port hack %d%%%s", math.floor(M.portHack() * 100 + 0.5), _dockedAtOstia() and " (docked)" or "")
     end
@@ -427,7 +423,6 @@ M.gm_state_fn = function()
         local left = st.spoil_at - getScenarioTime()
         return (left > 0 and ("Serum good for " .. _mmss(left)) or "Serum spoiling") .. (st.chase and ", hunted" or "")
     end
-    return ph or MISSIONS.statusOf("coldchain")
 end
 
 M.gm_reset = function(st, target)

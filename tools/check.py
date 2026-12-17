@@ -431,6 +431,8 @@ ARC_DUPLICATES = [
     (re.compile(r'RT\.addStationHook\('), "ARC.stationHook(callsign, fn)"),
     (re.compile(r'MISSIONS\.gmJump\('), "ARC.jumper(arc_id)"),
     (re.compile(r'pairs\(M\.init_state\(\)\)'), "ARC.resetState(M, st)"),
+    # An arc's own status (2026-12-17): one line, not a hand-written pair.
+    (re.compile(r'local function _(active|st)\s*\('), "local _active, _st = ARC.accessors(\"<id>\")"),
     # Arcs belong to the primary ship only; these address every player ship.
     # Arc fights settle their own consequences: no kill penalty for ships an arc registers.
     (re.compile(r'RT\.register\('), "ARC.register(ship, callsign) (no kill penalty for an arc's ships)"),

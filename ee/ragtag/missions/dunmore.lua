@@ -64,9 +64,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("dunmore") == "active" and (phase == nil or MISSIONS.phaseOf("dunmore") == phase)
-end
+local _active, _st = ARC.accessors("dunmore")
 
 local function _cr(n)
     local s = tostring(math.floor(n))
@@ -83,7 +81,6 @@ local function _sector(x, y)
     return ok and s or "?"
 end
 
-local function _st() return MISSIONS.stateOf("dunmore") end
 
 local function _pickHide(st)
     if st.hide_x then return end
@@ -467,16 +464,13 @@ M.flags = {
 M.reads = {"claimjumper_arc_done", "lamplighter_arc_done", "bounty_arc_done"}
 M.keep_flags = {"dunmore_jobs_base"}
 
-M.gm_state_fn = function()
-    local st = _st() or {}
-    local ph = MISSIONS.phaseOf("dunmore")
-    if MISSIONS.statusOf("dunmore") == "done" then return "Complete (" .. tostring(RT.flag("dunmore_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "hunt" then
         local hull = RT.valid(st.flag) and string.format(" %d%%", math.floor(st.flag:getHull() / st.flag:getHullMax() * 100)) or ""
         return (st.struck and "Struck" or (st.found and "Fighting" or "Waiting")) .. hull
             .. string.format(", wing %d", #ARC.alive(st.wing or {}))
     end
-    return ph or MISSIONS.statusOf("dunmore")
 end
 
 M.gm_reset = function(st, target)

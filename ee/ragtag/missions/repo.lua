@@ -74,9 +74,7 @@ end
 
 -- ── Small helpers ───────────────────────────────────────────────────────────
 
-local function _active(phase)
-    return MISSIONS.statusOf("repo") == "active" and (phase == nil or MISSIONS.phaseOf("repo") == phase)
-end
+local _active = ARC.accessors("repo")
 
 local function _cr(n)
     local s = tostring(math.floor(n))
@@ -467,10 +465,8 @@ M.flags = {
 }
 M.reads = {"rezkov_arc_done", "rezkov_declined"}
 
-M.gm_state_fn = function()
-    local st = MISSIONS.stateOf("repo") or {}
-    local ph = MISSIONS.phaseOf("repo")
-    if MISSIONS.statusOf("repo") == "done" then return "Complete (" .. tostring(RT.flag("repo_arc_done")) .. ")" end
+-- The GM's state line inside a phase (the engine adds "Complete (...)" and the phase name: MISSIONS.stateLabel).
+M.gm_detail = function(st, ph)
     if ph == "chase" and RT.valid(st.cutter) then
         if st.rescued then return "Crew aboard: dock with the Heron" end
         if st.disabled then return "Cutter surrendered: board it" end
@@ -479,7 +475,6 @@ M.gm_state_fn = function()
         return string.format("%s, %.0fU from Arbiter", st.engaged and "Cutter fighting" or "Cutter towing",
             ARC.dist(cx, cy, ax, ay) / U)
     end
-    return ph or MISSIONS.statusOf("repo")
 end
 
 M.gm_reset = function(st, target)
