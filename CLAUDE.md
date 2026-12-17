@@ -251,7 +251,9 @@ Say plainly in PR descriptions what was and wasn't tested.
 (Nine job modules in `ee/ragtag/jobs/`, each setting its own `M.type_mult`.)
 
 **Base multipliers** (delivery = 1.0x baseline):
-1. **Delivery** (1.0x): Ferry cargo between stations. Safest, baseline income.
+1. **Delivery** (1.0x): Ferry cargo between stations. Safest, baseline income. Archetypes may be tied to a faction's
+   ports (`fac`) or one port (`port = <callsign>`, offered there `M.PORT_BIAS` (75%) of the time and nowhere else:
+   the Pit's dead and hurt).
 2. **Salvage** (1.2x): Recover cargo pods from coordinates. Moderate risk.
 3. **Hacking** (1.4x): Breach comms relay systems (75% hack threshold). Technical challenge.
 4. **Destroy** (1.6x): Eliminate hostile targets completely. Combat-focused.

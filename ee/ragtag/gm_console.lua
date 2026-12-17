@@ -180,7 +180,7 @@ function GMCONSOLE.buildDelivery(spec)
     if not pay then return nil, "One of the ports is gone." end
     local arch = spec.arch
     if not arch then
-        local pool = _delivery().archetypesFor(JOBS.stationFaction(spec.origin))
+        local pool = _delivery().archetypesFor(JOBS.stationFaction(spec.origin), spec.origin)
         arch = pool[math.random(#pool)]
     end
     local function typed(s) return type(s) == "string" and s ~= "" and s or nil end

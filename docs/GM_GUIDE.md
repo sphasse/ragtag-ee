@@ -205,6 +205,9 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   up whether it is open and, for each ship, its upgrades against the 1,000 cr (tier 2) the pit boss
   books at, and what else stands in the way (a bout running, a cooldown, too far from the ring). While it is
   open, the station and the ring are on the map whatever the ships' upgrades; only booking a fight waits for tier 2.
+  The Pit's job board has deliveries of its own, three in four of its deliveries: a fighter's remains or ashes, a
+  dead fighter's purse or belongings, a death notice, a flight recorder for a family that doubts the fight, and
+  (urgent) a hurt fighter in a stasis pod or, from tier 1, donor organs (`port = "The Pit"` in `jobs/delivery.lua`).
 
 ### The director console (a browser, beside the GM screen)
 

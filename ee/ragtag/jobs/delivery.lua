@@ -225,6 +225,42 @@ local _ARCHETYPES = {
      lore="Documents, biometric registration, credit history — a full person on paper, for someone who needs to stop being who they are.",
      accept_msg='"The recipient\'s new name is inside the cover. Deliver only to that person."',
      recv_msg='"That\'s me now. I won\'t forget this."'},
+
+    -- ── One port's own (port = its callsign): offered only there, and most of the time (M.PORT_BIAS) ──
+    -- The Pit (playtest, 2026-12-17: its first job was carrying someone's remains home, and that fit a ring where
+    -- people die): the dead, the hurt and what they leave behind.
+    {cargo="the remains of a fallen fighter", urgent=false, reward_mult=1.0, tier_min=0, port="The Pit",
+     lore="Last night's bout went the distance, and one ship never came out. What could be recovered goes home to the family.",
+     accept_msg='"Keep the casket sealed and the music down. They earned that much."',
+     recv_msg='"So that\'s all that came back. We\'ll bury them properly. Thank you for bringing them home."'},
+    {cargo="a fighter's ashes", urgent=false, reward_mult=0.9, tier_min=0, port="The Pit",
+     lore="The pit boss pays for the cremation; the family pays for the passage. Neither likes to talk about it.",
+     accept_msg='"The urn\'s bolted to the crate. Don\'t ask why that\'s standard here."',
+     recv_msg='"We told them not to sign with the Pit. Thank you for bringing them home."'},
+    {cargo="a dead fighter's purse", urgent=false, reward_mult=1.1, tier_min=0, port="The Pit",
+     lore="A fighter won their last bout and died of the damage before they could spend a credit of it. The purse goes to whoever they named.",
+     accept_msg='"Every credit of it. The Pit pays its dead, whatever else you hear."',
+     recv_msg='"They won? ... They always said they would. Thank you."'},
+    {cargo="an injured fighter in a stasis pod", urgent=true, reward_mult=1.3, tier_min=0, port="The Pit",
+     lore="Pulled out of a burning hull with minutes to spare. The Pit's medic can keep them frozen, but can't fix them.",
+     accept_msg='"The pod holds for so long. Fly like it matters, because it does."',
+     recv_msg='"Get them into surgery. Now. ... You\'ve given them a chance."'},
+    {cargo="a wrecked fighter's flight recorder", urgent=false, reward_mult=1.0, tier_min=0, port="The Pit",
+     lore="A family wants to know whether the fight was fair. The Pit is happy to hand over the recorder. Or says it is.",
+     accept_msg='"Sealed by the pit boss. If the seal\'s broken, it\'s worthless to them."',
+     recv_msg='"Sealed. Good. Now we\'ll see what really happened in there."'},
+    {cargo="the belongings of a fighter killed in the ring", urgent=false, reward_mult=0.85, tier_min=0, port="The Pit",
+     lore="A footlocker, a few letters, and a lucky charm that wasn't.",
+     accept_msg='"Don\'t open it. There\'s nothing in there for anyone but family."',
+     recv_msg='"Thank you. We can close the chapter now."'},
+    {cargo="a death notice and a bout recording", urgent=false, reward_mult=0.8, tier_min=0, port="The Pit",
+     lore="Next of kin get the news in person, with the recording, so nobody can call it a lie.",
+     accept_msg='"Hand it over yourself. Don\'t send the news ahead of you."',
+     recv_msg='"... We\'ll watch it when we\'re ready. Thank you for coming yourself."'},
+    {cargo="donor organs in a cryo case", urgent=true, reward_mult=1.4, tier_min=1, port="The Pit",
+     lore="A fighter signed their body over to a clinic before their last bout. Somebody else gets a second chance.",
+     accept_msg='"The case runs cold for a few hours. Don\'t stop to sightsee."',
+     recv_msg='"Still cold. Someone is going to live because of this."'},
 }
 
 local M = {}
@@ -232,6 +268,8 @@ M.type      = "delivery"
 M.weight    = 15
 M.tier_min  = 0
 M.type_mult = 1.0
+-- How often a port with its own deliveries (`port = <callsign>` above) offers one of them rather than the general run.
+M.PORT_BIAS = 0.75
 
 function M.prepareOpts(ctx)
     if not ctx.valid(ctx.station_e) then return nil end
@@ -260,15 +298,21 @@ end
 function M.generate(opts)
     local tier = opts.tier or 0
     local sfac = opts.origin_faction
-    local pool = {}
+    local pool, own = {}, {}
     for _, a in ipairs(_ARCHETYPES) do
-        if (a.tier_min or 0) <= tier and (not a.fac or not sfac or a.fac == sfac) then
-            pool[#pool + 1] = a
+        if (a.tier_min or 0) <= tier then
+            if a.port then
+                if a.port == opts.origin then own[#own + 1] = a end   -- only at that port
+            elseif not a.fac or not sfac or a.fac == sfac then
+                pool[#pool + 1] = a
+            end
         end
     end
+    -- A port with deliveries of its own offers one most of the time.
+    if #own > 0 and (#pool == 0 or math.random() < M.PORT_BIAS) then pool = own end
     if #pool == 0 then
         for _, a in ipairs(_ARCHETYPES) do
-            if (a.tier_min or 0) <= tier and not a.fac then pool[#pool + 1] = a end
+            if (a.tier_min or 0) <= tier and not a.fac and not a.port then pool[#pool + 1] = a end
         end
     end
     if #pool == 0 then pool = _ARCHETYPES end
@@ -328,11 +372,12 @@ end
 -- allow for a run. Archetypes for one faction's ports (fac) only fit there; the GM may use any.
 function M.archetypes() return _ARCHETYPES end
 
--- The archetypes a port of `faction` would offer (the ones for any faction plus its own).
-function M.archetypesFor(faction)
+-- The archetypes a port of `faction` would offer (the ones for any faction plus its own; with `port`, a callsign,
+-- also that port's own).
+function M.archetypesFor(faction, port)
     local out = {}
     for _, a in ipairs(_ARCHETYPES) do
-        if not a.fac or a.fac == faction then out[#out + 1] = a end
+        if (not a.fac or a.fac == faction) and (not a.port or a.port == port) then out[#out + 1] = a end
     end
     return out
 end

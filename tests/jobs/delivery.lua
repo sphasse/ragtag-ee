@@ -32,3 +32,25 @@ end)
 T.talk(function() return T.find(m.dest) end, {})
 T.step("only once", function() T.check("delivery: no second hand-off", not T.hasReply("Hand off")) end)
 T.closeComms()
+
+-- A port's own deliveries (port = its callsign): the Pit's, the dead and the hurt, offered there most of the time
+-- (M.PORT_BIAS) and nowhere else.
+T.step("the Pit's own deliveries", function()
+    local D = JOBS._registry["delivery"]
+    local pit = {}
+    for _, a in ipairs(D.archetypes()) do if a.port == "The Pit" then pit[a.cargo] = true end end
+    T.check("the Pit has deliveries of its own", next(pit) ~= nil)
+    local n, at_pit, elsewhere = 60, 0, 0
+    for _ = 1, n do
+        if pit[T.makeJob("delivery", "The Pit").cargo] then at_pit = at_pit + 1 end
+        if pit[T.makeJob("delivery", HOME).cargo] then elsewhere = elsewhere + 1 end
+    end
+    -- 75% expected (45 of 60): 33 leaves room for an unlucky run.
+    T.check("at the Pit: mostly its own", at_pit >= 33, at_pit .. "/" .. n)
+    T.check("at the Pit: not only its own", at_pit < n, at_pit .. "/" .. n)
+    T.eq("elsewhere: never the Pit's", elsewhere, 0)
+    -- The GM's New delivery: the Pit's own only from the Pit.
+    local function has(list) for _, a in ipairs(list) do if pit[a.cargo] then return true end end return false end
+    T.check("GM list at the Pit: its own", has(D.archetypesFor("Independent", "The Pit")))
+    T.check("GM list elsewhere: not the Pit's", not has(D.archetypesFor("Independent", HOME)))
+end)
