@@ -9,11 +9,13 @@ The zip holds what tools/install.py copies, laid out from the EmptyEpsilon folde
   scripts/scenario_*.lua           scenarios/*/ (not folders starting with "_")
   resources/radar/*.png            assets/radar/ (only with --radar-icons; replaces stock icons)
   RAGTAG_README.txt                how to install
+  RAGTAG_LICENSE.txt               LICENSE (GPL-2.0-or-later: the GPL travels with the code)
 and a second, client-only zip, ragtag-client-<version>.zip: only what the bridge PCs draw (EmptyEpsilon cannot send
 files to clients, and a client loads the Science database's pictures from its own folder):
   scripts/ragtag/img/              ee/ragtag/img/ (portraits, region maps, the convoy map, the fragment glyphs)
   resources/radar/*.png            (only with --radar-icons)
   RAGTAG_CLIENT_README.txt         how to install it
+  RAGTAG_LICENSE.txt               LICENSE
 Regenerates the generated files first (check.py --fix; --no-fix leaves the tree untouched and only
 checks), then runs check.py; refuses to build if it reports errors. Only files tracked by git go
 in. Tests, the template scenario, the labs (install.py's LAB_SCENARIOS: the Combat Arena, the Maw Lab;
@@ -41,6 +43,8 @@ ABOUT = ("Ragtag is a custom scenario script for Empty Epsilon, the open-source 
 REQUIREMENT = ("Requires Empty Epsilon " + EE_REQUIRED + " or newer. It has only been tested on the "
                + EE_REQUIRED + " pre-release of Empty Epsilon; older versions will not work.")
 DOCS = "Player guide, game master guide and other documentation: " + DOCS_URL
+LICENSE_NOTE = ("License: GPL-2.0-or-later. Copyright (C) 2026 Scott Hasse and contributors. Free software, with NO "
+                "WARRANTY; see RAGTAG_LICENSE.txt. Source: https://github.com/sphasse/ragtag-ee")
 
 README = """Ragtag for EmptyEpsilon, version {version}
 =========================================
@@ -64,6 +68,9 @@ Install
 -----
 scripts/ragtag/          the framework, the universe, story arcs, jobs and sounds
 scripts/scenario_*.lua   the campaign scenario(s)
+RAGTAG_LICENSE.txt       the GNU General Public License, version 2
+
+{license}
 """
 
 CLIENT_README = """Ragtag for EmptyEpsilon, version {version}: client files
@@ -84,6 +91,9 @@ copy from), merging its scripts/ folder with the one already there.
 {radar}Files
 -----
 scripts/ragtag/img/      the Science database's pictures
+RAGTAG_LICENSE.txt       the GNU General Public License, version 2
+
+{license}
 """
 
 RADAR_NOTE = """Radar icons
@@ -155,8 +165,9 @@ def main() -> int:
                 count += 1
         z.writestr("RAGTAG_README.txt", README.format(
             version=args.version, scenarios=scenario_titles(scenarios),
-            about=ABOUT, requirement=REQUIREMENT, docs=DOCS,
+            about=ABOUT, requirement=REQUIREMENT, docs=DOCS, license=LICENSE_NOTE,
             radar=RADAR_NOTE if args.radar_icons else ""))
+        z.write(ROOT / "LICENSE", "RAGTAG_LICENSE.txt")
     print(f"Wrote {zpath} ({count} files, {zpath.stat().st_size // 1024} KB)")
 
     # The client-only zip: the pictures the bridge PCs draw.
@@ -172,7 +183,8 @@ def main() -> int:
                 z.write(f, Path("resources/radar") / f.name)
                 ccount += 1
         z.writestr("RAGTAG_CLIENT_README.txt", CLIENT_README.format(
-            version=args.version, about=ABOUT, radar=RADAR_NOTE if args.radar_icons else ""))
+            version=args.version, about=ABOUT, license=LICENSE_NOTE, radar=RADAR_NOTE if args.radar_icons else ""))
+        z.write(ROOT / "LICENSE", "RAGTAG_LICENSE.txt")
     print(f"Wrote {cpath} ({ccount} files, {cpath.stat().st_size // 1024} KB)")
     return 0
 

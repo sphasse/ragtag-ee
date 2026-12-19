@@ -100,6 +100,7 @@ def notes_for(number: int, previous: int | None, extra: str) -> str:
     lines += [f"- {s}" for s in subjects] or ["- (no commits)"]
     if previous is not None:
         lines += ["", f"Full list: {REPO_URL}/compare/{previous}...{number}"]
+    lines += ["", f"License: GPL-2.0-or-later ({REPO_URL}/blob/main/LICENSE)."]
     return "\n".join(lines) + "\n"
 
 

@@ -319,6 +319,17 @@ Universe extensions, new scenarios, and mission types are welcome.
 
 ## License
 
-MIT License. See LICENSE file for details.
+Copyright (C) 2026 Scott Hasse and contributors.
 
-EmptyEpsilon is a separate project: https://daid.github.io/EmptyEpsilon/
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
+version (SPDX: `GPL-2.0-or-later`). It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for
+the full text of the GNU General Public License, version 2.
+
+This covers everything in the repository: the Lua, the director, the tools, the documentation and the art (portraits,
+maps, glyphs, radar icons, sound effects). Until 2026-12-19 the README said MIT; the gun platforms
+(`ee/ragtag/world/shared/platforms.lua`, contributed by Kuri148 in PR #1) are included under GPL-2.0-or-later with
+their agreement.
+
+EmptyEpsilon is a separate project, also GPL-2.0: https://daid.github.io/EmptyEpsilon/

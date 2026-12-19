@@ -2,7 +2,7 @@
 """Draw the radar icons for a ship carrying its launches (core/shuttle.lua): a freighter pointing right with its
 launches clamped on the outside of the hull at the stern, one on the upper flank (one launch aboard) and one on each
 flank (two). 32x32 PNGs, white on transparent (the radar tints them), 4x supersampled, with the stock icons' corner
-marks. Our own drawing, standard library only (the stock icons are GPL-2.0 art; this repo is MIT).
+marks. Our own drawing, standard library only (drawn before the repo took GPL-2.0-or-later, when it said MIT).
 
     python3 tools/make_radar_icons.py            # writes ee/ragtag/img/radar/launch_docked_{1,2}.png
     python3 tools/make_radar_icons.py --print    # and shows them as text

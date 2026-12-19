@@ -84,3 +84,9 @@ labs in `scenarios/_battlelab/` hold 63, 64 and 89.
 CI runs `tools/check.py`, starts the director against a mock game, and builds EmptyEpsilon to run a headless
 smoke test and the in-game regression tests (`tools/game_tests.py`). Say in your PR what you tested by hand and
 what you didn't.
+
+## License
+The repository is GPL-2.0-or-later ([LICENSE](LICENSE), README "License"). By opening a pull request you agree that
+your contribution is licensed the same way. Only contribute what you wrote yourself or may license under GPL-2.0 or
+later: code or art taken from EmptyEpsilon (GPL-2.0) is fine with its origin noted; code under a GPL-compatible
+license (MIT, BSD) keeps its notice.
