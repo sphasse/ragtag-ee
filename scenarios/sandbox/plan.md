@@ -551,49 +551,92 @@ Built since: the tow job on the board, and the raiders.
 
 ### Thin Air (`thinair`) — PLANNED 2026-12-19 (the user: a Firefly "Out of Gas" kind of mission)
 
-**Premise.** An ordinary fare across a long empty stretch. Halfway, the ship's scrubber regulator burns out: the
-engines die and the air starts going bad. The nearest yard that has a regulator is too far for a dead ship, but not
-for its launch. Someone takes the launch, flies to the yard, buys the part with the ship's money and races back
-before the air runs out on the engineers and everyone else who stayed aboard. Its own story and names (not the
-show's): the part is a scrubber regulator, the yard is one of the Drift's ports.
+**Premise.** A charter fare across a long empty stretch, paying well over the odds. Halfway, the reactor's power bus
+fails: every system limps along on a trickle (5%), the warp drive is dead, and the air scrubbers on the same bus fail.
+The nearest yard with a bus regulator is too far for a dead ship, but not for its launch. Some of the crew take the
+launch, fly to the yard, buy the part with the ship's money and race back before the air runs out on everyone who
+stayed aboard. Halfway there, a towing outfit finds the dark ship and wants to know why it is sitting still. Its own
+story and names (not the show's): the part is a power bus regulator, the yard is one of the Drift's ports, the
+towers are the Drift's own recovery outfits.
 
 **Trigger.** The primary ship has a launch: the shuttle bay or the heavy frame, and its launch alive this session
-(`RT.SHUTTLE.of(ARC.player())`); Rezkov over; then 2 board jobs. One-time.
+(`RT.SHUTTLE.of(ARC.player())`); Rezkov over; then 2 board jobs. One-time (open question 4).
 
-**The fare (it looks like any passenger job).** A priority-3 seed with `ensure` on one port's board, not tagged
-[SPECIAL]: an ordinary passenger fare (no special request, or "in a hurry") whose route crosses open space with no
-port near its middle (picked from the universe: the longest legs between ports, the breakdown point at least 40U
-from any port; e.g. Port Vesper to Ostia Highport the long way round, or Halcyon Rest to Breaker's Claim). Needs
-`JOBS.build("passenger", ...)` (the passenger job has no hand-built form yet: add `M.build` like delivery's). The
-fare's clock is paused while the ship is dead, so the job does not also fail.
+**The fare (it looks like a passenger job, but pays like a charter).** A priority-3 seed with `ensure` on one port's
+board, not tagged [SPECIAL]: a passenger fare whose route crosses open space with no port near its middle (picked from
+the universe: the longest legs between ports, the breakdown point at least 40U from any port; e.g. Port Vesper to
+Ostia Highport the long way round, or Halcyon Rest to Breaker's Claim). It pays a good deal more than the board's
+fares, so the crew takes it (the user, 2026-12-19): about twice a passenger fare, "a party who wants to travel quietly
+and pays for it". Its clock is long (about twice the board's for that distance) and **keeps running** through the
+breakdown: a crew that dawdles delivers late (half the fare). Needs `JOBS.build("passenger", ...)` (the passenger job
+has no hand-built form yet: add `M.build` like delivery's).
 
 **Flow.**
 `hook` (the seed on the board) → `transit` (the fare taken; past the route's halfway point, out of sight of ports,
-**the breakdown**) → `stranded` (the run for the part) → `fit` (the launch back with it) → `done`.
+**the breakdown**) → `stranded` (the run for the part; the towers come) → `fit` (the part aboard) → `done`.
 
-- **The breakdown.** Engineering's alarm, a bang, the lights. Impulse and warp cut: their health maximum set to 0
-  (`setSystemHealthMax`), so the repair crews cannot bring them back (a damaged system they could). Reactor on low.
-  The diagnostic in the log names the part and the yard that has one (the nearest port with a shipwright that sells
-  hull or engine work, chosen at the breakdown, 45-60U away: at the launch's warp 1, 30U a minute, about two minutes
-  each way). The passengers' chatter turns anxious.
+- **The breakdown: the power bus (the user, 2026-12-19: every system at 5%, the warp drive dead).** Engineering's
+  alarm, a bang, the lights flicker. Every system gets a health maximum of 5% (`ship:setSystemHealthMax(system,
+  0.05)`): reactor, beams, missiles, maneuvering, impulse, jump drive, both shields; and **warp 0**. The repair crews
+  cannot lift a maximum (a damaged system they could). What that does: the ship **creeps** (impulse 5%) and **turns
+  very slowly** (maneuvering 5%), so it can inch a beam arc round or crawl to look alive; its **shields and weapons are
+  nearly useless**, so it cannot win a fight on its own; the **reactor's trickle** makes energy scarce (Engineering
+  chooses what little to run). What is not a system keeps working in full: **Science's scans** and **Relay's comms,
+  probes and hacking**: the crew's real tools while stranded. The diagnostic in the log names the part and the yard
+  that has one (the nearest port with a shipwright, chosen at the breakdown, 45-60U away: at the launch's warp 1, 30U
+  a minute, about two minutes each way). The passengers' chatter turns anxious.
 - **The air.** A life support countdown, `LIFE_SECS` (default 10 minutes), on every console of the ship (custom info,
-  Engineering's in big type) and in the log at 5, 2 and 1 minute. It slows when the crew powers systems down (the less
-  the reactor's load, the slower: a choice for Engineering), and it is the whole ship's air: it counts down for
-  everyone aboard, the passengers included.
-- **The run.** Someone goes to the launch (its Helm or Single Pilot) and takes it out. The ship may keep a crew aboard
-  or send more than the pilot (players choose who; the launch's screens are real). At the yard the launch docks and
-  the yard's new comms option sells it the regulator for credits from the ship's account (the launch shares it: `RT.credits(launch)` is the
-  ship's): a price with one haggle, more for a rush job, refused when the ship cannot pay (the GM can lend).
-- **The part comes home** in the launch's hold (`RT.toHold`): the launch docks back and the ship gets it.
-- **Fit.** Engineering fits it: power the engines' system to 100% for 30 s (the coupler's pattern: a short task with
-  a readout, so Engineering has a moment). Impulse and warp come back; the air stops falling and recovers.
-- **Done:** *saved* (the fare delivered: the fare, a tip from shaken passengers, Independent standing); *late* (the
-  air ran out first: see below).
+  Engineering's in big type) and in the log at 5, 2 and 1 minute. It slows when Engineering cuts the load (the less the
+  reactor feeds, the slower: crawling and firing cost air), and it is the whole ship's air: it counts for everyone
+  aboard, the passengers included.
+- **The run.** One or more of the crew take the launch (its own Helm, Weapons and the rest, or Single Pilot): the
+  players choose how to split themselves between the two ships, so both can be worked as hard as the crew can manage
+  (the user: "more than one player can take the launch if we want to squeeze performance"). At the yard the launch
+  docks and the yard's new comms option sells it the regulator for credits from the ship's account (the launch shares
+  it: `RT.credits(launch)` is the ship's): a price with one haggle, more for a rush job, refused when the ship cannot
+  pay (the GM can lend). The part rides home in the launch's hold (`RT.toHold`): docking back hands it over.
+- **Fit.** Engineering fits it: a 30 s task with a readout on Engineering (the coupler's pattern; the reactor is on its
+  trickle, so not "power to 100%": hold the reactor's coolant and power steady while the bus comes back). Every
+  system's maximum goes back to 1, warp included; the air stops falling and recovers.
 
-**When the air runs out (default; open question 1).** Nobody dies (the campaign's tone): the crew aboard black out,
-the passengers with them. A Drift rescue tug finds the ship an hour later and tows it to the nearest port: the ship
-loses a share of its credits (the tow fee: `RT.DEATH_PENALTY`'s half, or less), the fare is lost with its standing,
-and the passengers file a complaint (a news rumor). The launch's pilot, out in it, is the one who reaches the tug.
+**The towers (a salvage crew; the user, 2026-12-19).** When the launch is **halfway to the yard** (too late to turn
+back with nothing), a recovery outfit drops out of warp near the dark ship: a tug and one or two armed escorts,
+named from the tow job's deck of outfits (`TOW.INTERCEPT_NAMES`, dealt by `RT.pickName`, so the same names never
+turn up twice in a row across the two: "Jake's Towing & Salvage", "Lien Machine", "Possession Is Nine"...). They are
+not hostile yet. Their captain hails: "Saw you sitting dark out here. Everything all right over there?"
+
+- **The bluff: cat and mouse over comms.** They suspect the ship is disabled; the crew must convince them it is not.
+  A **suspicion** score (0-100, starting about 40) decides it; the captain's lines show it ("Uh huh." / "Funny, your
+  drive's reading cold."). It rises while the ship sits still (they watch: every 30 s it has not moved), when they
+  scan it and see the shields down (once), with a weak or repeated answer, and when Relay is silent too long. It
+  falls with a good answer, each once: "Running a cold drive test, leave us to it", "Our escort is two minutes out"
+  (better with a Concord or Corsair ship within 20U, PARLEY's bluff odds), a Relay stall in the Concord stop's style,
+  or a threat ("Our guns are hot") that lands only if their ships sit inside the crew's beam arcs (the ship turns too
+  slowly to cover them quickly: Helm, Weapons and Relay together; at 5% the guns could not back it up, so it is a pure
+  bluff). Creeping helps: a ship that is moving, however slowly, does not count as sitting still. The crew may also
+  **ask for the part** ("You wouldn't carry a bus regulator?"): that gives it away at once (suspicion 100), the price
+  for a chance at a closer part (see the drop).
+- **At 100 they move in to tow.** The escorts open fire to break the ship down, not to kill it (they stop at about
+  40% hull); the tug closes and puts a tow line on (the engine's orbit component, as `TOW` uses, or a drag each tick)
+  and hauls the ship away toward their yard (Blackwater or the Deep Shroud) at a crawl. The line breaks if the tug is
+  destroyed (in practice by the launch: the ship's own guns are at 5%), or if Relay **hacks** its impulse or
+  maneuvering to half: a reason to hack. A ship towed far away is harder for the launch to reach, and the countdown
+  keeps running.
+- **If the bluff holds** until the part is fitted and the ship moves, they give up: "Huh. Guess you're fine. Fly safe."
+- **The tug carries a regulator.** Destroyed, it drops one (`PICKUP.spawn` with `goods`): it lands by the wreck, out of
+  the dead ship's reach; only the launch can collect it. Picked up and docked before the fix: the fix without the
+  yard. Picked up after the fix, Relay's log says "Good to have a spare one of these..." (flag `thinair_spare`).
+
+**Done:** *saved* (the fare delivered on time: the charter fare, a tip from shaken passengers, Independent standing);
+*saved late* (delivered after its clock ran out: half the fare); *towed* (the tug got away with the ship: see below);
+*out of air* (see below).
+
+**When the air runs out, or the ship is towed off (default; open question 1).** Nobody dies (the campaign's tone).
+Out of air: the crew aboard black out, the passengers with them; a Drift rescue tug finds the ship an hour later and
+tows it to the nearest port. Towed: the outfit holds the ship at its yard and names a ransom. Either way the ship
+loses a share of its credits (the fee or the ransom: up to `RT.DEATH_PENALTY`'s half), the fare is lost with its
+standing, and the passengers file a complaint (a news rumor). The launch's crew, out in it, are the ones who reach
+the rescue (or the ransom desk).
 
 **What it needs outside the arc.**
 - **The launch in arc dialogs.** Arcs talk only to the primary ship (`ARC.isArcShip`, `ARC.comms`, `ARC.docked`), and
@@ -601,26 +644,36 @@ and the passengers file a complaint (a news rumor). The launch's pilot, out in i
   asks for it (`ARC.comms(fn, other, {craft = true})`, `ARC.docked(src, tgt, msg, {craft = true})`), so no other
   arc changes. The shipwright's refusal ("We fit the ship, not its launch") stays: the regulator is the yard's
   counter, not an upgrade.
-- `JOBS.build("passenger", ...)` (above) and a way to pause a job's clock (`m.paused`, read by the job engine).
-- The breakdown uses the engine's `ship:setSystemHealthMax("impulse", 0)` (and "warp"): bound in EE's
-  `scripts/api/entity/spaceship.lua` (checked 2026-12-19); put back to 1 when the part is fitted.
+- `JOBS.build("passenger", ...)` (above), with a time limit the arc sets.
+- The breakdown uses the engine's `ship:setSystemHealthMax(system, max)`: 0.05 for "reactor", "beamweapons",
+  "missilesystem", "maneuver", "impulse", "jumpdrive", "frontshield", "rearshield", and 0 for "warp" (bound in EE's
+  `scripts/api/entity/spaceship.lua`, checked 2026-12-19); every maximum back to 1 when the part is fitted. (The user,
+  2026-12-19, chose this over an earlier draft that killed movement, turning and shields outright and left weapons
+  whole: at 5% the ship still creeps and turns, and its guns cannot win the fight. A playtest check: how a 5% reactor
+  feels, and whether 5% is the right trickle.)
+- An NPC towing a player ship: new (TOW tows things behind a player ship); the orbit component may serve, else a
+  scripted drag.
 
-**Tuning.** `LIFE_SECS` 600; the yard 45-60U away; the regulator 400-600 cr (rush +200); the fare about a normal
-passenger fare plus a 300-500 cr tip when saved. The run should be tight but doable for a crew that moves at once:
-launch, two minutes out, dock and buy (one minute), two minutes back, dock, fit 30 s, leaving three or four minutes.
+**Tuning.** `LIFE_SECS` 600; every system's maximum `TRICKLE` 0.05 (warp 0); the yard 45-60U away; the regulator 400-600 cr (rush +200); the fare about twice a
+passenger fare, plus a 300-500 cr tip when saved; the towers arrive at the launch's halfway point; suspicion starts at
+40, +10 per 30 s still, +20 for the shields scan, -15 to -25 for a good answer; escorts break off at 40% hull. The run
+should be tight but doable for a crew that moves at once: launch, two minutes out, dock and buy (one minute), two
+minutes back, dock, fit 30 s, leaving three or four minutes; the towers make it harder, the dropped part easier.
 
-**Test.** `tests/arcs/thinair.lua`: the seed on the board, the breakdown past halfway (the systems' maximum 0, the
-countdown up), the launch flown to the yard and the part bought from the ship's account, the hold handed over on
-docking, the fit, *saved*; and *late* (the countdown moved on), with the tug, the fee and the lost fare.
+**Test.** `tests/arcs/thinair.lua`: the seed on the board (paying over a normal fare); the breakdown past halfway
+(every system's maximum 5%, warp's 0, Science and Relay unaffected, the countdown on); the launch flown to the yard and the
+part bought from the ship's account; the towers at the launch's halfway point; the bluff (suspicion up while still,
+down with an answer, 100 when the part is asked for); the move-in and the tow line, broken by a hack and by the tug's
+destruction; the dropped part collected by the launch, before the fix (the fix) and after it (the spare's log line);
+the fit; *saved*, *saved late*, *towed*, *out of air*.
 
 **Open questions (for the user).**
-1. When the air runs out: the rescue-tug ending above, or harder (the ship lost, or the crew who stayed behind
-   "injured": repair crews lost for the session)?
-2. A complication while they wait: a salvage crew sniffing round the drifting ship halfway through the countdown
-   (the ship's beams still work on reserve power), or keep it a clean race against the clock?
-3. Can the crew fix it some other way: strip the Finch's own regulator (it then cannot fly home), or a passing
-   freighter that sells one at a robber's price (`traffic`)?
-4. One-time, or a rare repeatable breakdown on long fares?
+1. Out of air or towed off: the gentle endings above (a fee or a ransom, the fare lost), or harder (the ship lost, or
+   the crew who stayed behind "injured": repair crews lost for the session)?
+2. Answered 2026-12-19: a salvage crew, the towers above.
+3. Any other way out besides the yard and the tug's part: strip the launch's own regulator (it then cannot fly home),
+   or a passing freighter that sells one at a robber's price (`traffic`)?
+4. One-time, or a rare repeatable breakdown on long fares (the spare regulator would then save the crew a run)?
 
 ---
 
