@@ -21,7 +21,9 @@ Contributors add **universe extensions** and **scenarios** independently.
     if the name is already flying), a stock "Player Fighter" cut to one forward laser and one forward tube with three HVLI, warp 1 only; a real
     player ship but a craft (`RT.isCraft` / `RT.carrierOf`): its record is the carrier's, it is never outfitted with
     the carrier's upgrades, upgrade calls on it go to the carrier, what it picks up counts for the carrier
-    (`RT.pickupShip`; goods for the ship itself ride home in its hold, `RT.toHold`, handed over when it docks), the shipwright won't sell to it, losing it costs
+    (`RT.pickupShip`; goods for the ship itself ride home in its hold, `RT.toHold`, handed over when it docks), docked at a
+    port it can "Buy supplies for the <carrier>" (missiles for the carrier's racks, a hull patch, an energy cell, into its
+    hold: `RT.suppliesMenu`, `RT.SUPPLIES`, at most `RT.LAUNCH_HOLD_MAX` loads) besides restocking its own HVLI, the shipwright won't sell to it, losing it costs
     nothing and it is rebuilt next session, patrols don't pick it while aboard (`PROX.livePlayers`), and aboard it is
     out of sight (`RT.SHUTTLE.hide/show`: no radar_trace, mesh_render, engine_emitter or beam_weapons, and a blank
     callsign, since the radars draw a name label from the callsign alone; `RT.SHUTTLE.nameOf` keeps it; put back on
@@ -64,7 +66,9 @@ Contributors add **universe extensions** and **scenarios** independently.
     The Bootlegger's Guide to Concord Patrols (entry "Concord Patrol Guide": one column, no key/values, the full title heading
     the text), a top-level field guide whose numbers `tests/world/sciencedb.lua` checks against `PROX`,
     and its companion The Bootlegger's Guide to Shroud Raiders ("Shroud Raider Guide"), the raiders' tolls, choices, halts and surrender, formatted from
-    and checked against `PARLEY`), the stock Ships section cut to the ships the game uses (`SCIDB.SHIPS_USED`, generated into `ee/ragtag/ships_used.lua` by `check.py --fix` from every template name in the Lua; `tools/ship_templates.py`), Ports and Ship Upgrades built from `RT.UPGRADES` and the stations' `shop`,
+    and checked against `PARLEY`), "<Ship> Systems" (`SCIDB.SHIP_SYSTEMS`, named after the campaign's ship: the ship's
+    manual; Engineering Presets and Tow Beam always, numbers from `RT.PRESETS` / `TOW`; The Launch from the moment the ship
+    has a bay, a live rule; other layers add their own pages under it, e.g. a story's part or a future cloak), the stock Ships section cut to the ships the game uses (`SCIDB.SHIPS_USED`, generated into `ee/ragtag/ships_used.lua` by `check.py --fix` from every template name in the Lua; `tools/ship_templates.py`), Ports and Ship Upgrades built from `RT.UPGRADES` and the stations' `shop`,
     and Achievements: every `ACH` achievement, earned or not; new ones are also announced in the ship log)
   - `missions/` — story arcs: `_engine.lua` (MISSIONS phase machine), `_helpers.lua` (`ARC`: helpers shared by arcs),
     `_aftermath.lua` (`AFTERMATH`: the news rumors that follow arc outcomes, each told once across sessions; each arc

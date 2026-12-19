@@ -74,6 +74,11 @@ function RT.stationComms(source, target)
         local price = RT.missilePrice(target)
         addCommsReply(price > 0 and string.format("Restock missiles (%d cr each)", price) or "Restock missiles (free)",
             function(s, t) RT.restockMenu(s, t) end)
+        -- A launch also buys for the ship it belongs to (carried home in its hold).
+        local carrier = RT.carrierOf and RT.carrierOf(source)
+        if RT.valid(carrier) then
+            addCommsReply("Buy supplies for the " .. carrier:getCallSign(), function(s, t) RT.suppliesMenu(s, t) end)
+        end
     end
 
     addCommsReply("Any news worth hearing?", function(s, t)
@@ -197,6 +202,70 @@ function RT.missilePrice(station)
     local p = cs and RT._missile_price[cs]
     if p == nil then return RT.MISSILE_PRICE end
     return p
+end
+
+-- ── Supplies a launch buys for its ship (the user, 2026-12-19) ──────────────
+-- Docked at a port, a launch (core/shuttle.lua) can buy for the ship it belongs to: missiles for the ship's racks, a
+-- hull patch, an energy cell. They ride home in its hold (RT.toHold) and go to the ship when it docks back, paid from
+-- the ship's account (a launch has none of its own). Its own missiles it restocks like any ship (Restock missiles).
+RT.SUPPLIES = {
+    {key = "hull",   label = "a hull patch",   reply = "Hull patch (+%d hull, %d cr)",     amount = 50,  cost = 120},
+    {key = "energy", label = "an energy cell", reply = "Energy cell (+%d energy, %d cr)", amount = 300, cost = 60},
+}
+RT.LAUNCH_HOLD_MAX = 6   -- loads a launch's hold carries at once
+
+local function _supplyApply(key, amount)
+    if key == "hull" then
+        return function(c) c:setHull(math.min(c:getHullMax(), c:getHull() + amount)) end
+    end
+    return function(c) c:setEnergyLevel(math.min(c:getEnergyLevelMax(), c:getEnergyLevel() + amount)) end
+end
+
+function RT.suppliesMenu(source, target)
+    local carrier = RT.carrierOf and RT.carrierOf(source)
+    if not RT.valid(carrier) then
+        setCommsMessage('"Supplies for what ship?"')
+        addCommsReply("Back", function(s, t) RT.stationComms(s, t) end)
+        return
+    end
+    local held = #RT.SHUTTLE.holdOf(source)
+    local cname = carrier:getCallSign()
+    if held >= RT.LAUNCH_HOLD_MAX then
+        setCommsMessage(string.format('"Your hold\'s full. Take this lot home to the %s first."', cname))
+        addCommsReply("Back", function(s, t) RT.stationComms(s, t) end)
+        return
+    end
+    setCommsMessage(string.format('"Supplies for the %s: they ride home in your hold."\n\nBalance: %d credits. Hold: %d of %d.',
+        cname, RT.credits(source), held, RT.LAUNCH_HOLD_MAX))
+    local function bought(s, cost, why, label, fn)
+        if RT.credits(s) < cost then
+            setCommsMessage("\"You're short.\"")
+        else
+            if cost > 0 then RT.addCredits(-cost, "supplies: " .. why, s) end
+            RT.toHold(s, label, fn)
+            setCommsMessage(string.format('"Loaded. %s goes to the %s when you dock with her."', label:gsub("^%l", string.upper), cname))
+        end
+        addCommsReply("More supplies", function(s2, t2) RT.suppliesMenu(s2, t2) end)
+        addCommsReply("Back", function(s2, t2) RT.stationComms(s2, t2) end)
+    end
+    -- Missiles: what the ship's racks are short of now.
+    for _, w in ipairs({"Homing", "HVLI", "Mine"}) do
+        local missing = carrier:getWeaponStorageMax(w) - carrier:getWeaponStorage(w)
+        if missing > 0 then
+            local price = RT.missilePrice(target)
+            addCommsReply(string.format("%s for the %s (%d for %d cr)", w, cname, missing, missing * price), function(s, t)
+                bought(s, missing * RT.missilePrice(t), w, string.format("%d %s", missing, w), function(c)
+                    c:setWeaponStorage(w, math.min(c:getWeaponStorageMax(w), c:getWeaponStorage(w) + missing))
+                end)
+            end)
+        end
+    end
+    for _, sup in ipairs(RT.SUPPLIES) do
+        addCommsReply(string.format(sup.reply, sup.amount, sup.cost), function(s, t)
+            bought(s, sup.cost, sup.key, string.format("%s (+%d %s)", sup.label, sup.amount, sup.key), _supplyApply(sup.key, sup.amount))
+        end)
+    end
+    addCommsReply("Back", function(s, t) RT.stationComms(s, t) end)
 end
 
 function RT.restockMenu(source, target)

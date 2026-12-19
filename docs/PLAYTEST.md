@@ -372,10 +372,15 @@ comes up.
       still is, say so: the text gets split or shortened next)
 - [ ] Scanned from the Finch: unmasked the same
 
-## S3. The Bootlegger's Guides (Science DB, top level)
+## S3. The Bootlegger's Guides and the ship's manual (Science DB, top level)
 
 - [ ] "Concord Patrol Guide" and "Shroud Raider Guide" fit their buttons; one column, the full title heading the text.
       Easier to read? Does anyone read one before a Concord stop or a raider toll?
+- [ ] **"Magpie Systems"** (named after the ship): Engineering Presets and Tow Beam always there; "The Launch" appears
+      (announced) when the bay is bought. Do the pages answer what the crew asks? Anything missing?
+- [ ] **Supplies from the launch:** docked at a port, the Finch's "Buy supplies for the Magpie": missiles for the
+      ship's racks, a hull patch, an energy cell, into its hold (six loads at most), handed over when it docks back.
+      Prices right (patch 120, cell 60, missiles at the port's price)? Useful on a long run?
 
 ## S4. The Pit's deliveries (the Pit's job board)
 

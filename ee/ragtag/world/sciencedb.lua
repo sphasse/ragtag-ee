@@ -702,6 +702,90 @@ function SCIDB.refreshAchievements()
     e:setLongDescription(text)
 end
 
+-- ── <Ship> Systems: the crew's own ship's manual (the user, 2026-12-19) ───────
+-- A top-level section named after the campaign's ship ("Magpie Systems"): how the ship's own gear works. Always
+-- there: Engineering presets and the tow beam. The launch's page arrives with the shuttle bay (a live rule). Other
+-- layers add their own pages under SCIDB.SHIP_SYSTEMS as they become part of the ship (a story's part, a cloaking
+-- device once there is one): SCIDB.addEntryOnce(key, SCIDB.SHIP_SYSTEMS, name, text) or a rule / defineLore of theirs.
+SCIDB.SHIP_SYSTEMS = "ship_systems"
+
+function SCIDB.shipSystemsName()
+    local name = RT and RT.campaign and RT.campaign.ship_name
+    return ((type(name) == "string" and name ~= "") and name or "Ship") .. " Systems"
+end
+
+function SCIDB.presetsText()
+    local P = RT.PRESETS or {}
+    local slots = table.concat(P.SLOTS or {"A", "B", "C"}, ", ")
+    return "ENGINEERING PRESETS\n\n" ..
+        "Engineering (and Engineering+) has six buttons: Restore A, Restore B, Restore C, then Save A, Save B, Save C. " ..
+        "A preset holds every system's power and coolant: set the sliders the way you like them (a combat setup, a " ..
+        "cruising setup, a quiet one), press Save, and Restore puts them back later. Presets: " .. slots .. ".\n\n" ..
+        "Restoring moves the sliders the way a hand would: power and coolant change at their usual rate, with the " ..
+        "usual heat. Coolant is let go before it is taken, so one system's share is free when another asks for it.\n\n" ..
+        "The presets belong to the ship, by name, and are kept on the server between sessions: whichever console " ..
+        "runs Engineering next time, they are there.\n"
+end
+
+function SCIDB.towText()
+    local T = TOW or {}
+    local reach = math.floor((T.REACH or 2000) / 100 + 0.5) / 10
+    local len = math.floor((T.LENGTH or 1500) / 100 + 0.5) / 10
+    return "TOW BEAM\n\n" ..
+        "The ship carries a tow beam for recovery work: the tow jobs on the boards (a broken-down ship brought home), " ..
+        "and anything else worth hauling.\n\n" ..
+        "Within " .. reach .. "U of something that can be towed, Engineering gets an \"Attach tow line\" button. The " ..
+        "line holds it " .. len .. "U behind and nothing knocks it loose.\n\n" ..
+        "LIMITS\n" ..
+        "Speed: no faster than " .. (T.LIMIT_TEXT or "half of warp 1") .. ". Faster and the line snaps. Science reads " ..
+        "the tow speed; with warp power at about half, warp 1 is right at the limit.\n" ..
+        "Power: hauling costs up to " .. (T.DRAIN or 3) .. " extra energy a second at full impulse or at warp.\n" ..
+        "A tow is slow: anything faster can catch it. Raiders know it, and some come for the prize.\n" ..
+        "Engineering lets go with the same button.\n"
+end
+
+function SCIDB.launchText()
+    local S = RT.SHUTTLE or {}
+    local names = S.NAMES or {"Finch", "Linnet"}
+    local hold = RT.LAUNCH_HOLD_MAX or 6
+    return "THE LAUNCH\n\n" ..
+        "The shuttle bay puts a clamp on the hull and a small launch in it, the " .. names[1] .. "; the heavy frame has " ..
+        "room for a second, the " .. (names[2] or "second") .. ". One forward laser, one forward tube with three HVLI, " ..
+        "warp 1 and no higher.\n\n" ..
+        "IN THE CLAMP\n" ..
+        "Built once the ship is in open space, it backs into the clamp and rides along, out of sight on every radar. " ..
+        "Docked, it is recharged, repaired and reloaded. The ship list shows it as \"Independent Launch " .. names[1] ..
+        "\": pick it there and take its Helm or Single Pilot, one crew member or several.\n\n" ..
+        "OUT\n" ..
+        "Launch with its Helm's Undock. It keeps up at warp 1; when the ship goes faster it rides the clamp. Dock back " ..
+        "with Helm's Dock, close to the ship.\n\n" ..
+        "THE SHIP'S BOOKS\n" ..
+        "It has no money or standing of its own: it spends and earns the ship's. What it picks up counts for the ship: " ..
+        "salvage pays the ship, and the ship's own salvage-job cargo is the ship's to deliver.\n\n" ..
+        "THE HOLD\n" ..
+        "Goods for the ship (munitions crates, hull patch kits, power cells) ride home in the launch's hold and go to " ..
+        "the ship when it docks back. Docked at a port, it can buy supplies for the ship the same way: missiles for " ..
+        "the ship's racks, a hull patch, an energy cell (\"Buy supplies for the ship\"; up to " .. hold .. " loads at a " ..
+        "time). Its own HVLI it restocks like any ship. A launch lost loses its hold.\n\n" ..
+        "Shipwrights fit the ship, not its launch. A launch lost is rebuilt free at the next session.\n"
+end
+
+local function _buildShipSystems()
+    SCIDB._entries[SCIDB.SHIP_SYSTEMS] = _entry(nil, SCIDB.shipSystemsName(),
+        "How the ship's own gear works: the crew's manual, added to as the ship changes.")
+    SCIDB._entries["presets_manual"] = _entry(SCIDB._entries[SCIDB.SHIP_SYSTEMS], "Engineering Presets",
+        SCIDB.presetsText())
+    SCIDB._entries["tow_manual"] = _entry(SCIDB._entries[SCIDB.SHIP_SYSTEMS], "Tow Beam", SCIDB.towText())
+end
+
+-- The launch's page: from the moment the primary ship has a bay (bought, granted, or the heavy frame), announced.
+SCIDB.rule("launch_manual", {live = true,
+    want = function()
+        local p = RT.players and RT.players[1]
+        return RT.valid(p) and RT.SHUTTLE and RT.SHUTTLE.slots and RT.SHUTTLE.slots(p) > 0
+    end,
+    add = function() SCIDB.addEntryOnce("launch_manual", SCIDB.SHIP_SYSTEMS, "The Launch", SCIDB.launchText()) end})
+
 local function _buildAchievements()
     SCIDB._entries["achievements"] = _entry(nil, "Achievements", "")
     SCIDB._ach_sig = nil
@@ -969,6 +1053,8 @@ local function _build()
         "WHERE ELSE YOU'LL MEET THEM\n" ..
         "On a tow: once a crew has a few upgrades, some recovery jobs draw raiders posing as a rival outfit. They " ..
         "come for the prize as the tow beam locks on, hail to warn you off, then fire. They don't parley.\n")
+
+    _buildShipSystems()
 
     -- ── People, Records, Mission Briefings ───────────────────────────────────
     -- What used to be one Lore section (split 2026-11-26): People are the profiles (SCIDB.PROFILES, added as

@@ -560,7 +560,7 @@ story and names (not the show's): the part is a power bus regulator, the yard is
 towers are the Drift's own recovery outfits.
 
 **Trigger.** The primary ship has a launch: the shuttle bay or the heavy frame, and its launch alive this session
-(`RT.SHUTTLE.of(ARC.player())`); Rezkov over; then 2 board jobs. One-time (open question 4).
+(`RT.SHUTTLE.of(ARC.player())`); Rezkov over; then 2 board jobs. One-time (the user, 2026-12-19).
 
 **The fare (it looks like a passenger job, but pays like a charter).** A priority-3 seed with `ensure` on one port's
 board, not tagged [SPECIAL]: a passenger fare whose route crosses open space with no port near its middle (picked from
@@ -628,15 +628,22 @@ not hostile yet. Their captain hails: "Saw you sitting dark out here. Everything
   yard. Picked up after the fix, Relay's log says "Good to have a spare one of these..." (flag `thinair_spare`).
 
 **Done:** *saved* (the fare delivered on time: the charter fare, a tip from shaken passengers, Independent standing);
-*saved late* (delivered after its clock ran out: half the fare); *towed* (the tug got away with the ship: see below);
-*out of air* (see below).
+*saved late* (delivered after its clock ran out: half the fare); *towed* (the tug reached its yard with the ship: a
+ransom); *out of air* (the crew aboard die: below).
 
-**When the air runs out, or the ship is towed off (default; open question 1).** Nobody dies (the campaign's tone).
-Out of air: the crew aboard black out, the passengers with them; a Drift rescue tug finds the ship an hour later and
-tows it to the nearest port. Towed: the outfit holds the ship at its yard and names a ransom. Either way the ship
-loses a share of its credits (the fee or the ransom: up to `RT.DEATH_PENALTY`'s half), the fare is lost with its
-standing, and the passengers file a complaint (a news rumor). The launch's crew, out in it, are the ones who reach
-the rescue (or the ransom desk).
+**When the air runs out, the crew aboard die (the user, 2026-12-19).** No other way out: only the yard's regulator or
+the tug's (the user: no stripping the launch, no passing freighter). At zero the ship goes dark for good: everyone
+aboard, crew and passengers, is lost, and the ship with them (destroyed: the usual loss, `RT.chargeLoss`, half the
+ship's credits). Whoever is out in the launch survives and limps home; the next session the campaign's name comes
+back on a new hull (`RT.promotePrimary`, as any lost primary ship). The passengers' deaths are news (an `M.news`
+rumor). Towed off before that: the outfit reaches its yard, restores the air (a dead hull is worth nothing to them)
+and names a ransom (up to the ship's half); the fare is lost.
+
+**The regulator's page in the ship's manual.** At the breakdown Engineering's diagnostic adds "Power Bus Regulator"
+under the ship's systems section (`SCIDB.SHIP_SYSTEMS`, "Magpie Systems", built 2026-12-19): what it does, why the
+ship dies without it, and the yard that sells one (not before: a crew cannot buy a spare in advance and skip the
+scene). After the fix it gains "Always keep a spare aboard", and, with the tug's spare collected (`thinair_spare`),
+"A spare is stowed in the hold".
 
 **What it needs outside the arc.**
 - **The launch in arc dialogs.** Arcs talk only to the primary ship (`ARC.isArcShip`, `ARC.comms`, `ARC.docked`), and
@@ -665,15 +672,11 @@ minutes back, dock, fit 30 s, leaving three or four minutes; the towers make it 
 part bought from the ship's account; the towers at the launch's halfway point; the bluff (suspicion up while still,
 down with an answer, 100 when the part is asked for); the move-in and the tow line, broken by a hack and by the tug's
 destruction; the dropped part collected by the launch, before the fix (the fix) and after it (the spare's log line);
-the fit; *saved*, *saved late*, *towed*, *out of air*.
+the fit; the regulator's page (added at the breakdown, the spare advice after the fix); *saved*, *saved late*,
+*towed*, *out of air* (the ship lost, the launch's crew alive).
 
-**Open questions (for the user).**
-1. Out of air or towed off: the gentle endings above (a fee or a ransom, the fare lost), or harder (the ship lost, or
-   the crew who stayed behind "injured": repair crews lost for the session)?
-2. Answered 2026-12-19: a salvage crew, the towers above.
-3. Any other way out besides the yard and the tug's part: strip the launch's own regulator (it then cannot fly home),
-   or a passing freighter that sells one at a robber's price (`traffic`)?
-4. One-time, or a rare repeatable breakdown on long fares (the spare regulator would then save the crew a run)?
+**Decided (2026-12-19).** The towers are the complication; out of air kills everyone aboard (the ship lost); no way
+out but the yard's part or the tug's; one-time.
 
 ---
 

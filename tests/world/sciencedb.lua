@@ -112,6 +112,39 @@ T.step("the Bootlegger's Guide to Shroud Raiders", function()
     T.check("raider guide: no friends in the Shroud", says("Blackwater's name buys nothing here"))
 end)
 
+-- <Ship> Systems: the ship's own manual. Engineering presets and the tow beam always; the launch's page with the bay.
+local ann0
+T.step("the ship's systems: always there", function()
+    local name = SCIDB.shipSystemsName()
+    T.eq("ship systems: named after the campaign's ship", name, RT.campaign.ship_name .. " Systems")
+    T.eq("ship systems: top level, once", top_names()[name], 1)
+    local kids = child_names(SCIDB.SHIP_SYSTEMS)
+    T.check("ship systems: Engineering Presets", kids["Engineering Presets"])
+    T.check("ship systems: Tow Beam", kids["Tow Beam"])
+    T.check("ship systems: no launch page without a bay", not kids["The Launch"])
+    local p = desc("presets_manual") or ""
+    T.check("presets: the buttons", p:find("Restore A", 1, true) and p:find("Save C", 1, true), p)
+    local t = desc("tow_manual") or ""
+    T.check("tow: the button", t:find("Attach tow line", 1, true) ~= nil, t)
+    T.check("tow: the speed limit (TOW's)", t:find(TOW.LIMIT_TEXT, 1, true) ~= nil, t)
+    T.check("tow: the energy (TOW's)", t:find(TOW.DRAIN .. " extra energy", 1, true) ~= nil, t)
+    T.check("tow: fitted for towing jobs", t:find("tow jobs", 1, true) ~= nil, t)
+    ann0 = count()
+    RT.grantUpgrade("shuttle_bay")
+end)
+T.waitFor("the ship's systems: the bay fitted, the launch's page arrives", function() return SCIDB.get("launch_manual") ~= nil end, 5)
+T.step("the ship's systems: the launch's page", function()
+    local d = desc("launch_manual") or ""
+    for _, part in ipairs({"recharged, repaired and reloaded", "Independent Launch Finch", "THE HOLD",
+                           "Buy supplies for the ship", "warp 1 and no higher", "Shipwrights fit the ship"}) do
+        T.check("launch page: " .. part, d:find(part, 1, true) ~= nil, d)
+    end
+    T.check("launch page: announced", count() > ann0 and tostring(last()):find("The Launch", 1, true) ~= nil, tostring(last()))
+    RT.revokeUpgrade("shuttle_bay")
+    SCIDB.sync()
+    T.check("launch page: gone with the bay (after a sync)", SCIDB.get("launch_manual") == nil)
+end)
+
 T.step("People, Records and Mission Briefings replace Lore", function()
     local tops = top_names()
     T.check("sections: no Lore any more", tops["Lore"] == nil)
