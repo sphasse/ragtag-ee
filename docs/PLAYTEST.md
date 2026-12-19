@@ -2,8 +2,10 @@
 
 Covers what the headless tests (`tools/game_tests.py`) cannot play: real fights and hacks, several
 clients, and the numbers left for a playtest. Tick items off, and note what felt wrong and *where*
-(grid, phase, which station). Last updated 2026-12-15: Session 6 (the Shroud bounties, the Twelve Fragments, the
-Finch) is the new, unplayed work; Session 5 (the finale) before it. Sessions 1–4 cover what was built from 2026-11-19 to 2026-11-25; the sections after them
+(grid, phase, which station). Last updated 2026-12-18: Session 7 (everything since release 7: the launches reworked,
+fragment polish, the Pit's deliveries, rated fights and the director's session summaries, and a regression pass over
+the week's architecture clean-up) is the new, unplayed work; Session 6 (the Shroud bounties, the Twelve Fragments, the
+Finch) and Session 5 (the finale) before it. Sessions 1–4 cover what was built from 2026-11-19 to 2026-11-25; the sections after them
 were played in RC1/RC2 and are regression checks if time allows. The List, the Maw, the Collection and Repo were
 played in early December; their GM guides keep their open questions ("Open for playtest" / Design notes).
 
@@ -21,7 +23,8 @@ section, then play the section for real.
 | 3 | The one-off jobs: Cold Chain, The Bounty (and the asteroid ring), The Holdout | 3a–3d |
 | 4 | The sniper beam, the Combat Arena, the Pit, the faction-zone tint and the other world changes | 4a–4d |
 | 5 | The finale (The Broadcast, then the Road to Ostia) and the latest world changes | 5a–5c |
-| 6 | The newest work: the Shroud bounties, the Twelve Fragments, the Finch, the heavy frame, passengers, the session report | N1–N4 |
+| 6 | The Shroud bounties, the Twelve Fragments, the Finch, the heavy frame, passengers, the session report | N1–N4 |
+| 7 | Since release 7: the launches reworked, fragment polish, the Pit's deliveries, rated fights and session summaries; then a regression pass over the architecture clean-up | S1–S6 |
 | Later | Regression: two ships, the older arcs, every job type | R1–R6 |
 
 Already flown in spot checks: the tow line itself (it played well), the faction-zone tint, Ice Haul before its raiders
@@ -312,7 +315,8 @@ Details: [GM_LAMPLIGHTER_MISSION.md](GM_LAMPLIGHTER_MISSION.md), [GM_CLAIMJUMPER
 
 Details: [GM_FRAGMENTS_MISSION.md](GM_FRAGMENTS_MISSION.md). **The glyph images need the client install** on the
 bridge PCs (the release 7 client zip); without it Science shows the text and no picture.
-- [ ] Does a crew notice the faint ring and pull of an anomaly in passing? Do they scan "Unknown salvage" fully?
+- [ ] Does a crew notice the faint ring and pull of an anomaly in passing? Do they scan the "Unknown Salvage" in it
+      (one scan now unmasks it: Session 7, S2)?
 - [ ] The glyphs on the Science screen: readable at that size? Do crews start decoding the Cistercian numerals?
 - [ ] The bearings: does anyone draw lines on Relay's map before Lisk (We Read It First)?
 - [ ] Lisk at Ostia Highport, the breakthrough, the coupler: Relay presents, Engineering powers the socket for 20 s
@@ -335,6 +339,78 @@ bridge PCs (the release 7 client zip); without it Science shows the text and no 
       way)? Do crews plan around them? Is the chatter fun, or noise? Pay right (1.3 times a delivery)?
 - [ ] **Session report** at the end of the night (GM **Session report...** → Preview, then **Show the crew**): on every
       console? Readable? Anything missing that the crew wanted to see?
+
+---
+
+# Session 7: since release 7 (built 2026-12-16 to 2026-12-18)
+
+Before this session: install main (or the next release) into the play build **and** the client folder; for S5, start
+the director with your model (`cd director && python3 main.py`, `config.toml` pointed at Qwen) before the scenario.
+Plan about 2.5 hours: S1–S4 in the first 90 minutes, a long fight or two for S5, close with the report, then S6 as it
+comes up.
+
+## S1. The launches, reworked (Port Vesper's shipwright; GM Ship Upgrades can grant the bay and the frame)
+
+- [ ] **Docked, out of sight:** with the Finch in the clamp, nothing of it on the carrier's radars (no blip, no name, no
+      laser arc) or the main screen. Launched, all of it back. With the heavy frame: the Linnet the same
+- [ ] **The ship list** shows "Independent Launch Finch" (and "... Linnet") docked or out; picking it while docked works
+- [ ] **The launch's own Helm while docked:** does its pilot still see where they are? Can they launch at once?
+- [ ] **Its pickups count for the ship:** fly the Finch into a salvage pod (credits on the ship's line), the ship's own
+      salvage-job container (the job moves on to "Return ..."), a munitions crate or hull patch kit (the log says it is in
+      the hold; dock, and the ship gets it: "Finch unloads: ..."). Lose the Finch with something in its hold: gone
+- [ ] **Repair and resupply in the clamp:** shot up, HVLI spent, energy low, it comes back full after docking (about a
+      minute for the hull)
+- [ ] Does the launch earn its 1,200 cr now? Does anyone use it as a scout or salvage runner?
+
+## S2. The Twelve Fragments' polish
+
+- [ ] An unscanned fragment looks like any other salvage ("Unknown Salvage", "Small object"): does anyone notice it is
+      different before scanning? One scan turns it into a gold "Ancient artifact": a satisfying reveal?
+- [ ] The log gives grid squares only. Easy to fly to?
+- [ ] The glyph's two numbers further apart: easier to read?
+- [ ] The hub's full-scan description: is its last line still cut off on Science? (A carriage return was added; if it
+      still is, say so: the text gets split or shortened next)
+- [ ] Scanned from the Finch: unmasked the same
+
+## S3. The Bootlegger's Guides (Science DB, top level)
+
+- [ ] "Concord Patrol Guide" and "Shroud Raider Guide" fit their buttons; one column, the full title heading the text.
+      Easier to read? Does anyone read one before a Concord stop or a raider toll?
+
+## S4. The Pit's deliveries (the Pit's job board)
+
+- [ ] About three in four of the Pit's deliveries are its own: a fighter's remains or ashes, a dead fighter's purse or
+      belongings, a death notice, a flight recorder, a hurt fighter in a stasis pod (urgent), donor organs (tier 1,
+      urgent). Do they land, or get morbid fast? Too many? Other ports never offer them
+- [ ] Do the briefs and the hand-off replies read well?
+
+## S5. Rated fights and the session summary
+
+- [ ] **Fights, rated by their numbers.** After each fight, Preview the report (GM **Session report...** → Preview): is
+      it in FIGHTS, with the right enemies, region, how low the hull went, kills and outcome? Does the rating match how
+      it felt to the crew (Easy / Solid / Hard / Brutal) and do the odds read right (favoured / even / outmatched)?
+      Ask the crew after a fight: "how hard was that, 1 to 5?" and note it beside the rating
+- [ ] A stray shot or a short brush (under 5 s) is not listed; a long standoff ends the fight after 45 s quiet
+- [ ] Fights the old fight log never saw are listed too: a Concord patrol turned hostile, raiders on a tow, a destroy or
+      boarding target, an arc fleet
+- [ ] **The session summary** (director running): close with **Show the crew**, then open
+      `director/sessions/sandbox-sNNN.md`. Is the title fun? Is the "Last time..." recap accurate (no invented ships,
+      places or people) and worth reading aloud? Are the hardest fights described with their ratings?
+- [ ] Read the recap to the crew at the start of the next session: does it land? (Next step, if so: the director's
+      console shows it for the GM to send to the crews)
+- [ ] A night closed without the report: its summary appears when the next session starts
+
+## S6. Regression: the week's architecture clean-up (watch, don't hunt)
+
+These moved code without meaning to change play. Anything odd here is a bug.
+- [ ] **Job boards:** offers look normal at Concord, Independent and Corsair-friendly ports, at tiers 0–2 (every job
+      type now picks its variant through one shared picker); faction-only jobs only at their faction's ports
+- [ ] **Concord stops:** the hail, stalling, the fine, refusing, the 60 s timeout turning them hostile; combat warp
+      jammers dropping and braking; the faction-zone tint on the long-range radars (all moved to `world/proximity/`)
+- [ ] **Pickups:** salvage pods pay, munitions crates restock, hull kits patch, a patrol's wreck drops debris that pays,
+      the salvage job's decoys pay a little (all one spawner now)
+- [ ] **The GM's Missions screens:** each arc's state line reads as before ("Wave 2: 3 left", "Complete (...)")
+- [ ] **Backup slots** show when they were made ("2: S12 1h05 4200cr")
 
 ---
 
@@ -454,3 +530,5 @@ bridge PCs (the release 7 client zip); without it Science shows the text and no 
 - Numbers to retune (constant, arc, what felt wrong)
 - Anything that broke, with the grid and phase; a `LUA-Error` line from the log if there was one
 - Moments that worked well (so they are not "fixed" later)
+- For each fight in S5: the report's rating beside the crew's own 1–5, so the thresholds can be tuned
+- The `director/sessions/` files from the night, if the director ran (the summary's quality is the thing to judge)
