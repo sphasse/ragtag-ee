@@ -11,7 +11,7 @@
 T.suite("core")
 
 local S = RT.SHUTTLE
-local launch, c0, icon0
+local launch, c0, icon0, speed0
 
 local function dist(a, b)
     local ax, ay = a:getPosition()
@@ -69,6 +69,8 @@ T.step("the launch", function()
     T.check("warp: fitted", w ~= nil)
     T.eq("warp: 1 and no higher", w and w.max_level, 1)
     T.eq("warp 1: the Magpie's", w and w.speed_per_level, T.P().components.warp_drive.speed_per_level)
+    speed0 = launch:getImpulseMaxSpeed()
+    T.check("impulse: fitted", launch.components.impulse_engine ~= nil and speed0 > 0, tostring(speed0))
     launch:setCanBeDestroyed(false)
 end)
 T.waitFor("backs into the clamp", function() return S.isAboard(launch) end, 20)
@@ -78,6 +80,7 @@ T.step("aboard", function()
     T.check("aboard: no model", launch.components.mesh_render == nil)
     T.eq("icon: the ship with one launch on its hull", T.P().components.radar_trace.icon, S.ICONS[1])
     T.check("aboard: no exhaust", launch.components.engine_emitter == nil)
+    T.check("aboard: no impulse engine (no ghost dots on the radars)", launch.components.impulse_engine == nil)
     T.eq("aboard: no name label (callsign blank)", launch:getCallSign(), "")
     T.eq("aboard: its name kept", S.nameOf(launch), "Finch")
     T.eq("aboard: the ship list still reads Launch Finch (type name)", launch:getTypeName(), "Launch Finch")
@@ -127,6 +130,8 @@ T.step("out", function()
     T.eq("out: its name back", launch:getCallSign(), "Finch")
     T.eq("out: its type name back", launch:getTypeName(), "Launch")
     T.eq("out: its laser back", launch:getBeamWeaponRange(0), S.BEAM.range)
+    T.check("out: its impulse engine back", launch.components.impulse_engine ~= nil)
+    T.eq("out: the template's impulse speed", launch:getImpulseMaxSpeed(), speed0)
     local found = false
     for _, p in ipairs(PROX.livePlayers()) do if p == launch then found = true end end
     T.check("patrols: out, it can be a target", found)

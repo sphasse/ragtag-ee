@@ -31,11 +31,13 @@ Contributors add **universe extensions** and **scenarios** independently.
     port it can "Buy supplies for the <carrier>" (missiles for the carrier's racks, a hull patch, an energy cell, into its
     hold: `RT.suppliesMenu`, `RT.SUPPLIES`, at most `RT.LAUNCH_HOLD_MAX` loads) besides restocking its own HVLI, the shipwright won't sell to it, losing it costs
     nothing and it is rebuilt next session, patrols don't pick it while aboard (`PROX.livePlayers`), and aboard it is
-    out of sight (`RT.SHUTTLE.hide/show`: no radar_trace, mesh_render, engine_emitter or beam_weapons, and a blank
+    out of sight (`RT.SHUTTLE.hide/show`: no radar_trace, mesh_render, engine_emitter, impulse_engine (every radar
+    drops a "ghost dot" every 5 s at each ship with an impulse engine) or beam_weapons, and a blank
     callsign, since the radars draw a name label from the callsign alone; `RT.SHUTTLE.nameOf` keeps it; put back on
     launch; its type name is "Launch", and "Launch Finch" while docked, so the ship list always reads "Independent Launch Finch"),
     and the carrier's radar icon shows its docked launches on the outside of its hull at the stern (`RT.SHUTTLE.ICONS`,
-    `ee/ragtag/img/radar/launch_docked_{1,2}.png` from `tools/make_radar_icons.py`, our own drawing; its own icon with
+    `ee/ragtag/img/radar/launch_docked_{1,2}.png` from `tools/make_radar_icons.py`: the stock tug.png (EmptyEpsilon's,
+    GPL-2.0, embedded in the tool) with a small dart per launch against the hull at the stern; its own icon with
     none aboard; a client without the client zip sees the engine's magenta stand-in square), the Short Haul
     leaves it off the board. External docking, not internal: an internally docked ship has no position).
     The heavy frame ("heavy_frame", hull line, 20,000 cr; `RT.HEAVY_FRAME`) is an upgrade marked `last`: applied after

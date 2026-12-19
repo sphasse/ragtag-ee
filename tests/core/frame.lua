@@ -107,6 +107,7 @@ T.waitFor("both out of sight in the clamp", function()
     local l = S.launches(T.P())
     return #l == 2 and l[1].components.radar_trace == nil and l[2].components.radar_trace == nil
         and l[1].components.mesh_render == nil and l[2].components.mesh_render == nil
+        and l[1].components.impulse_engine == nil and l[2].components.impulse_engine == nil
 end, 3)
 T.step("both still named on the ship list", function()
     T.eq("Launch Finch", S.of(T.P(), 1):getTypeName(), "Launch Finch")

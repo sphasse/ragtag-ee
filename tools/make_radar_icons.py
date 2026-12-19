@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Draw the radar icons for a ship carrying its launches (core/shuttle.lua): a freighter pointing right with its
-launches clamped on the outside of the hull at the stern, one on the upper flank (one launch aboard) and one on each
-flank (two). 32x32 PNGs, white on transparent (the radar tints them), 4x supersampled, with the stock icons' corner
-marks. Our own drawing, standard library only (drawn before the repo took GPL-2.0-or-later, when it said MIT).
+"""Draw the radar icons for a ship carrying its launches (core/shuttle.lua): the ship's own stock icon (EmptyEpsilon's
+tug.png, the Flavia's, which the Light Freighter flies) with a small launch (EmptyEpsilon's fighter.png, shrunk)
+clamped to the outside of the hull at the stern: one on the upper flank (one launch aboard), one on each flank (two).
+32x32 PNGs, white on transparent (the radar tints them). Standard library only.
+
+Both stock icons are EmptyEpsilon's (resources/radar/, GPL-2.0, like this repository: README "License"), embedded
+below so the tool needs no EmptyEpsilon checkout. (The first version, 2026-12-19, was a drawing of our own with a
+corner mark in every corner; the playtest wanted the normal ship icon plus a small launch.)
 
     python3 tools/make_radar_icons.py            # writes ee/ragtag/img/radar/launch_docked_{1,2}.png
     python3 tools/make_radar_icons.py --print    # and shows them as text
@@ -13,6 +17,7 @@ The images are drawn by each client from its own files (EmptyEpsilon sends none)
 from __future__ import annotations
 
 import argparse
+import base64
 import struct
 import zlib
 from pathlib import Path
@@ -20,20 +25,28 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ee" / "ragtag" / "img" / "radar"
 N = 32
-SS = 4
 
-# The freighter: a long body, a tapered bow (right), two engine blocks at the stern (left).
-HULL = [(9, 12), (21, 12), (27.5, 15.5), (21, 19), (9, 19)]
-ENGINES = [[(5.5, 12.5), (9, 12.5), (9, 14.5), (5.5, 14.5)], [(5.5, 16.5), (9, 16.5), (9, 18.5), (5.5, 18.5)]]
-# The stock icons' corner marks: a short diagonal stroke in each corner.
-CORNERS = [((0.5, 0.5), (5.5, 5.5)), ((31.5, 0.5), (26.5, 5.5)), ((0.5, 31.5), (5.5, 26.5)), ((31.5, 31.5), (26.5, 26.5))]
+# EmptyEpsilon's resources/radar/tug.png and fighter.png (GPL-2.0): 32x32 intensities (gray x alpha), row by row,
+# zlib-compressed and base64-encoded.
+TUG = ("eNrbv7+cAR/Yvx+/gnL6KNDHr8ADrx8YdBkGGETNRAIqEDFbTpgss/Hq/0jABiyosX9TqgBEnv//f0z5OmCo7C5Xgsp/S0MACbC8/5L9IACV/4DF"
+       "UfaT9u/fh0feagpC/2djBOABy7rNRTYf033tIPcVS+P0n+7+bVlCMKsqziABA4iYFy/dokcev3T6blu80kCP6uKV3t/AglM6iyJpBgLSDASkGQDm"
+       "75zA")
+FIGHTER = ("eNrbv7+cAR/Yvx+/gnL6KNAHs+wVcSjwgEh/e4JdgS6Y5Hn7/z8OBRDg9I0YBSqUKviweCYQJNty4lDw5j8IbN6/KVUAi4K8/xBwERgqu8uV"
+           "MORt/v+/nQYEtUv2gwA2+cMQlv2k/fv34ZG3moJD/3ljIIibi938RKj7roLcVyyNLm3w7v9zsPzW/duyhDB0GwDj6MfFM0DQ4sXLgFX6rTHO"
+           "0DUGSRuQLi0PSR9Ah73CJp2+2xZMh/zELg30KCSFeeOQ3t/AgtNRWRRJMxCQZiAgzQAAEKen9Q==")
+
+# The launch: a small solid dart pointing the way the ship does (right), the fighter icon's shape in miniature (the
+# fighter itself, shrunk to 10 pixels, turned to a blob). The tug's hull runs rows 11-20, its stern on the left
+# (columns 5-19); a launch sits against the hull's outer edge there, clear of the corner marks (columns 0-7).
+DART = [(0.0, 0.0), (8.0, 3.5), (0.0, 7.0), (2.2, 3.5)]   # a notched arrowhead, 8 x 7
+UPPER = (9.5, 3.6)           # top-left of the upper launch: its belly on the hull's top edge (row 11)
+LOWER = (9.5, 21.4)          # top-left of the lower launch: its back on the hull's bottom edge (row 20)
+SS = 4                       # supersampling
 
 
-def _launch(top: bool):
-    """A launch: a small dart pointing right, clamped to the hull's flank at the stern by a short strut."""
-    if top:
-        return [(8, 6.5), (13, 7.2), (16, 8.5), (13, 9.8), (8, 10.5)], (11.5, 10.5, 11.5, 12)
-    return [(8, 20.5), (13, 21.2), (16, 22.5), (13, 23.8), (8, 24.5)], (11.5, 19, 11.5, 20.5)
+def _decode(blob: str) -> list[list[int]]:
+    data = zlib.decompress(base64.b64decode(blob))
+    return [list(data[y * N:(y + 1) * N]) for y in range(N)]
 
 
 def _inside(poly, x, y) -> bool:
@@ -47,35 +60,23 @@ def _inside(poly, x, y) -> bool:
     return c
 
 
-def _seg_dist(px, py, ax, ay, bx, by) -> float:
-    dx, dy = bx - ax, by - ay
-    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
-    return ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5
-
-
-def _hit(launches: int, x: float, y: float) -> bool:
-    polys, struts = [HULL] + ENGINES, []
-    for top in ([True] if launches >= 1 else []) + ([False] if launches >= 2 else []):
-        p, s = _launch(top)
-        polys.append(p)
-        struts.append(s)
-    if any(_inside(p, x, y) for p in polys):
-        return True
-    if any(_seg_dist(x, y, *s) <= 0.7 for s in struts):
-        return True
-    return any(_seg_dist(x, y, a[0], a[1], b[0], b[1]) <= 1.2 for a, b in CORNERS)
+def _launch_at(img: list[list[float]], left: float, top: float) -> None:
+    """Draw a launch (the dart) with its top-left at (left, top)."""
+    poly = [(left + x, top + y) for x, y in DART]
+    for py in range(N):
+        for px in range(N):
+            hits = sum(_inside(poly, px + (sx + 0.5) / SS, py + (sy + 0.5) / SS) for sy in range(SS) for sx in range(SS))
+            if hits:
+                img[py][px] = max(img[py][px], 255 * hits / (SS * SS))
 
 
 def render(launches: int) -> list[list[int]]:
-    """The icon's alpha, row by row (0-255)."""
-    rows = []
-    for py in range(N):
-        row = []
-        for px in range(N):
-            hits = sum(_hit(launches, px + (sx + 0.5) / SS, py + (sy + 0.5) / SS) for sy in range(SS) for sx in range(SS))
-            row.append(round(255 * hits / (SS * SS)))
-        rows.append(row)
-    return rows
+    """The icon's alpha, row by row (0-255): the stock ship icon with `launches` (1 or 2) on its stern."""
+    img = [[float(v) for v in row] for row in _decode(TUG)]
+    _launch_at(img, *UPPER)
+    if launches >= 2:
+        _launch_at(img, *LOWER)
+    return [[min(255, round(v)) for v in row] for row in img]
 
 
 def png_bytes(rows) -> bytes:

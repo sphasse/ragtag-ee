@@ -250,8 +250,13 @@ end
 -- Its callsign goes too (the radars draw a name label from the callsign alone, blip or no blip) and its beam mount
 -- (they draw its arc): both put back on launch. The ship list (faction, type name, callsign) still reads
 -- "Independent Launch Finch" (playtest, 2026-12-16): docked, the name moves into its type name ("Launch Finch").
+-- Its impulse engine goes too (playtest, 2026-12-19: a second line of dots beside the carrier's on the radars, on
+-- whichever side it was clamped): every radar drops a fading "ghost dot" every 5 s at each ship that has an impulse
+-- engine (EmptyEpsilon's radarView.cpp, updateGhostDots), blip or no blip. A docked ship needs no engine: the clamp
+-- carries it. All of them come back from the template on launch (the build changes none of them but the beam).
 S.TYPE = "Launch"
-S.HIDDEN_PARTS = {"radar_trace", "mesh_render", "engine_emitter", "beam_weapons"}
+S.HIDDEN_PARTS = {"radar_trace", "mesh_render", "engine_emitter", "impulse_engine", "beam_weapons"}
+S.RESTORED_PARTS = {"radar_trace", "mesh_render", "engine_emitter", "impulse_engine"}   -- (the beam is set by hand)
 S._hidden = S._hidden or {}   -- launch -> its callsign while hidden
 
 function S.setType(s, name)
@@ -275,7 +280,7 @@ function S.show(s)
     s:setCallSign(name)
     S.setType(s, S.TYPE)
     local t = __ship_templates and __ship_templates[S.TEMPLATE]
-    for _, part in ipairs({"radar_trace", "mesh_render", "engine_emitter"}) do
+    for _, part in ipairs(S.RESTORED_PARTS) do
         if t and t[part] then pcall(function() s.components[part] = table.deepcopy(t[part]) end) end
     end
     local b = S.BEAM
