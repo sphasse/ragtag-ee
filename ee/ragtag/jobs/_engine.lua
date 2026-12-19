@@ -661,6 +661,22 @@ function JOBS.accept(m, skip_log, ship)
     return true
 end
 
+-- Drop an active job with no pay and no penalty (an arc tidying up its own job: a GM jump, the ship towed off).
+-- Returns true when the job was active. Its on_fail is not called.
+function JOBS.cancel(m)
+    for i, e in ipairs(JOBS._active) do
+        if e.mission == m then
+            local mod = JOBS._registry[m.type]
+            if mod and mod.cleanup then pcall(mod.cleanup, m) end
+            e.phase = "failed"
+            table.remove(JOBS._active, i)
+            JOBS.updateObj()
+            return true
+        end
+    end
+    return false
+end
+
 -- A job's time limit in seconds: its own time_limit, else its type's duration, else 20 min;
 -- always whole minutes (rounded down, at least one), so the clock starts at exactly the
 -- minutes the board, the contract log and the Relay countdown show.
@@ -733,17 +749,22 @@ function JOBS.update()
             if m._expires_at and now > m._expires_at then
                 local mod = JOBS._registry[m.type]
                 local handled = mod and mod.expire and mod.expire(m)
-                if not handled then
-                    JOBS.log(m, "[Contract] " .. m.short .. " -- time expired. Contract lost.", "#FF8080")
-                    if m.origin_faction and not m.story then
-                        JOBS.rep(m, m.origin_faction, -m.reward, "failed: " .. m.short)
+                if handled == "extend" then
+                    -- The type keeps the job going (a late passenger fare: half pay, the clock running on).
+                    JOBS.updateObj()
+                else
+                    if not handled then
+                        JOBS.log(m, "[Contract] " .. m.short .. " -- time expired. Contract lost.", "#FF8080")
+                        if m.origin_faction and not m.story then
+                            JOBS.rep(m, m.origin_faction, -m.reward, "failed: " .. m.short)
+                        end
                     end
+                    if mod and mod.cleanup then mod.cleanup(m) end
+                    entry.phase = "failed"
+                    JOBS._failed(m)
+                    table.remove(JOBS._active, i)
+                    JOBS.updateObj()
                 end
-                if mod and mod.cleanup then mod.cleanup(m) end
-                entry.phase = "failed"
-                JOBS._failed(m)
-                table.remove(JOBS._active, i)
-                JOBS.updateObj()
             else
                 local mod = JOBS._registry[m.type]
                 if mod and mod.update then

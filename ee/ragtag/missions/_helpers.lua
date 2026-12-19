@@ -46,8 +46,13 @@ function ARC.withPlayer(fn)
     if p then return fn(p) end
 end
 
-function ARC.isArcShip(ship)
-    return ship ~= nil and ship == ARC.player()
+-- opts.craft = true: the arc ship's own launch counts too (core/shuttle.lua; Thin Air's yard sells the launch the
+-- part). Opt-in per dialog, so no other arc talks to a launch.
+function ARC.isArcShip(ship, opts)
+    local p = ARC.player()
+    if ship == nil or p == nil then return false end
+    if ship == p then return true end
+    return opts ~= nil and opts.craft == true and RT.carrierOf ~= nil and RT.carrierOf(ship) == p
 end
 
 -- Ship log line on the arc ship only (RT.shipLog writes to every player ship).
@@ -149,9 +154,9 @@ end
 -- (default: no answer). Use it for every arc comms function that offers a choice or changes
 -- arc state:
 --     ship:setCommsFunction(ARC.comms(function(src, tgt) ... end))
-function ARC.comms(fn, other)
+function ARC.comms(fn, other, opts)
     return function(src, tgt)
-        if not ARC.isArcShip(src) then
+        if not ARC.isArcShip(src, opts) then
             setCommsMessage(other or "No response on this channel.")
             return
         end
@@ -162,8 +167,8 @@ end
 -- For dialogs that only happen docked. Returns true when src is the arc ship and is docked at
 -- tgt; otherwise sets `message` (when given) as the comms text and returns false:
 --     if not ARC.docked(src, tgt, '"Dock. We do not do business at a distance."') then return end
-function ARC.docked(src, tgt, message)
-    if ARC.isArcShip(src) and RT.valid(tgt) and src:isDocked(tgt) then return true end
+function ARC.docked(src, tgt, message, opts)
+    if ARC.isArcShip(src, opts) and RT.valid(tgt) and src:isDocked(tgt) then return true end
     if message then setCommsMessage(message) end
     return false
 end
@@ -172,12 +177,12 @@ end
 -- restart re-enters it). Keyed by callsign and function. The hook only runs for the arc ship:
 -- other ships get the station's ordinary menu.
 local _hooked = {}
-function ARC.stationHook(callsign, fn)
+function ARC.stationHook(callsign, fn, opts)
     _hooked[callsign] = _hooked[callsign] or {}
     if _hooked[callsign][fn] then return end
     _hooked[callsign][fn] = true
     RT.addStationHook(callsign, function(src, ...)
-        if ARC.isArcShip(src) then return fn(src, ...) end
+        if ARC.isArcShip(src, opts) then return fn(src, ...) end
     end)
 end
 

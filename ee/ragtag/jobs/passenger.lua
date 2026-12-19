@@ -200,6 +200,43 @@ function M.update(m, entry, ctx)
     return nil
 end
 
+-- A hand-built fare (an arc's: Thin Air's charter). o = {origin, dest, cargo, who, reward, brief, complete_msg, chat,
+-- ask, urgent, late_grace, on_late, tier}; the distance is computed. JOBS.build adds time_limit, on_accept/complete/fail.
+function M.build(o)
+    local oe, de = RT.find(o.origin), RT.find(o.dest)
+    local dist = 0
+    if RT.valid(oe) and RT.valid(de) then
+        local ox, oy = oe:getPosition()
+        local dx, dy = de:getPosition()
+        dist = math.sqrt((dx - ox) ^ 2 + (dy - oy) ^ 2)
+    end
+    local dest_short = JOBS.shortName(o.dest)
+    return {
+        id = JOBS.nextId(), type = "passenger", tier = o.tier or 0,
+        origin = o.origin, dest = o.dest, cargo = o.cargo, who = o.who or o.cargo, need = "plain",
+        reward = o.reward, base_reward = o.reward,
+        short = (o.urgent and "URGENT: " or "") .. "Passage: " .. o.cargo .. " → " .. dest_short,
+        obj = "Take " .. o.cargo .. " to " .. dest_short,
+        brief = o.brief or "", complete_msg = o.complete_msg, chat = o.chat, ask = o.ask or "",
+        urgent = o.urgent or false, distance_u = dist, dest_faction = JOBS.stationFaction(o.dest),
+        late_grace = o.late_grace, on_late = o.on_late,
+    }
+end
+
+-- Out of time: a fare with late_grace (seconds) is late, not lost (Thin Air's charter: the user, 2026-12-19): half the
+-- fare, and the clock runs on for late_grace more. Any other fare is lost as usual.
+function M.expire(m)
+    if m.late_grace and not m.late then
+        m.late = true
+        m.reward = math.max(5, math.floor(m.base_reward / 2 / 5 + 0.5) * 5)
+        m._expires_at = getScenarioTime() + m.late_grace
+        JOBS.log(m, string.format("[Passenger] We're late. %s will still pay, but only half: %d cr.", m.cargo, m.reward), "#FFAA40")
+        if m.on_late then pcall(m.on_late, m) end
+        return "extend"
+    end
+    return nil
+end
+
 function M.completable(m, cs) return m.dest == cs end
 
 function M.completeReply(m, entry)

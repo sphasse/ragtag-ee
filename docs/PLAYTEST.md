@@ -389,6 +389,19 @@ comes up.
       urgent). Do they land, or get morbid fast? Too many? Other ports never offer them
 - [ ] Do the briefs and the hand-off replies read well?
 
+## S4b. Thin Air (the ship has a launch, Rezkov over, then 2 board jobs; or GM jump)
+
+Details: [GM_THINAIR_MISSION.md](GM_THINAIR_MISSION.md).
+- [ ] The charter on the board: does it read as an ordinary fare that pays well? Does the crew take it for the money?
+- [ ] The breakdown: does it land as a shock? Do Engineering and the captain work out the plan from the log and the
+      manual page ("Magpie Systems" → Power Bus Regulator)?
+- [ ] The crew splits between the two ships: who goes in the launch? Is the countdown (10 minutes) tight but fair?
+      Does cutting power to slow the air become a real choice?
+- [ ] The yard: buying the regulator from the launch (500 cr, one haggle). The hand-over on docking, the 30 s fit.
+- [ ] The towers: does the bluff feel like a game (suspicion, answers, creeping) or a coin flip? Does anyone ask for
+      the part? The move in, the tow line, Relay's hack, the launch going after the tug and its regulator
+- [ ] Endings: saved / late / towed / out of air. Did anyone die? Did it feel earned?
+
 ## S5. Rated fights and the session summary
 
 - [ ] **Fights, rated by their numbers.** After each fight, Preview the report (GM **Session report...** → Preview): is

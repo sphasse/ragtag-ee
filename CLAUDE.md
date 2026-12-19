@@ -91,6 +91,11 @@ Contributors add **universe extensions** and **scenarios** independently.
     mined rocks, towed home; never alongside `holdout.lua`, both gates check), `dunmore.lua` (Saint Brennan's: the
     Shroud Raiders' captain; strikes at 35% hull). Blackwater handovers are a "Corsair Friendly" cutter at (72, 68)
     (`ARC.meetingShip`), not a dock at Blackwater (hostile unless the Corsair arc befriended it).
+    Thin Air (`thinair.lua`, needs the launch): a charter passenger fare (`JOBS.build("passenger")`, late not lost);
+    halfway the power bus fails (every system's maximum 5%, warp 0: `setSystemHealthMax`), a life-support countdown on
+    every console; the launch buys a regulator at the nearest yard (`ARC.comms/docked/stationHook(..., {craft = true})`)
+    and brings it home in its hold; a towing outfit (the tow job's names) bluffed over comms or fought (it tows the
+    ship to Blackwater; its tug drops a regulator); out of air everyone aboard dies (`M.killCrew`). One-time.
     Core never depends on this folder; shared arc code goes in `_helpers.lua`, not `core.lua`. Story content (factions,
     upgrades, people, lore, news) is registered from here into the lower layers, which hold none of their own.
     The finale: `broadcast.lua` (The Broadcast, three relays; the Concord Republic faction, `missions/_factions.lua`;
@@ -323,7 +328,8 @@ standing; only that ship is stopped, fined, jammed and attacked. Zone cooldowns 
 Arcs seed station boards with `JOBS.inject{category, priority, origin, when, record}` (priority 3 = filler,
 5 = `story` contract tagged `[SPECIAL]`, bypassing the 2-job cap with no failure penalty). Injected jobs are
 offered to the primary ship only (`any_ship = true` opens one to every ship; not for arcs). Build records
-with `JOBS.build("delivery"|"salvage", opts)`; remove by category in `M.on_unload`/phase `exit`. Details:
+with `JOBS.build("delivery"|"salvage"|"passenger", opts)` (a passenger fare's `late_grace`: late, not lost, half the
+fare); remove by category in `M.on_unload`/phase `exit`; `JOBS.cancel(m)` drops an arc's own job with no pay or penalty. Details:
 `.claude/skills/empty-epsilon-scenarios/references/jobs_api.md`.
 
 ### Proximity Spawn System (Replaced Intercepts)

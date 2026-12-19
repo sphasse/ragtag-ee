@@ -29,3 +29,4 @@ require("ragtag/missions/maw.lua")
 require("ragtag/missions/broadcast.lua")
 require("ragtag/missions/ostia.lua")
 require("ragtag/missions/fragments.lua")
+require("ragtag/missions/thinair.lua")      -- Thin Air: a fare, a dead power bus, the launch sent for the part

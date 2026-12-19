@@ -332,7 +332,7 @@ add it to `_helpers.lua`, not to `core.lua` and not to both arcs.
 |---|---|
 | `ARC.accessors(id)` | `local _active, _st = ARC.accessors("<id>")` at the top of an arc: `_active(phase)` is `MISSIONS.isActive(id, phase)`, `_st()` its state table. `check.py` rejects a hand-written `_active` / `_st`. |
 | `ARC.player()` | The arc ship: the campaign's primary ship (`RT.players[1]`), or nil while it is destroyed. |
-| `ARC.isArcShip(ship)` | True for the arc ship only. |
+| `ARC.isArcShip(ship, opts)` | True for the arc ship only; with `{craft = true}` also for the arc ship's own launch (core/shuttle.lua). `ARC.comms`, `ARC.docked` and `ARC.stationHook` take the same `opts` as their last argument (Thin Air's yard sells the launch the part). Opt-in per dialog. |
 | `ARC.withPlayer(fn)` | Run `fn(ship)` on the arc ship (instead of `RT.forEachPlayer`). |
 | `ARC.log(msg, color)` | Ship log line on the arc ship only (instead of `RT.shipLog`). |
 | `ARC.hail(from, text, speaker)` | Hail the arc ship only (instead of `RT.hail`); false when comms are busy. |

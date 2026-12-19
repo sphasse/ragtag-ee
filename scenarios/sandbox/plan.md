@@ -30,7 +30,7 @@ Status at last update (2026-12-03):
 | — | The Lamplighter (Shroud bounty 2, Halcyon Rest) | **BUILT** (2026-12-14) | `ee/ragtag/missions/lamplighter.lua` + `docs/GM_LAMPLIGHTER_MISSION.md` |
 | — | The Claim Jumper (Shroud bounty 3, Breaker's Claim; never with the Holdout) | **BUILT** (2026-12-14) | `ee/ragtag/missions/claimjumper.lua` + `docs/GM_CLAIMJUMPER_MISSION.md` |
 | — | The Raider Captain (Shroud bounty 4, Saint Brennan's; planned as "Rook") | **BUILT** (2026-12-14) | `ee/ragtag/missions/dunmore.lua` + `docs/GM_DUNMORE_MISSION.md` |
-| — | Thin Air (a fare that goes wrong; needs the launch) | **PLANNED** (2026-12-19, "Thin Air" below) | `ee/ragtag/missions/thinair.lua` (to build) |
+| — | Thin Air (a fare that goes wrong; needs the launch) | **BUILT** (2026-12-19, "Thin Air" below) | `ee/ragtag/missions/thinair.lua` + `docs/GM_THINAIR_MISSION.md` |
 
 ## Shape of the campaign
 
@@ -549,7 +549,7 @@ of Hob's Landing: 2,000 cr, Independent +75), **lost** (the Magpie).
 
 Built since: the tow job on the board, and the raiders.
 
-### Thin Air (`thinair`) — PLANNED 2026-12-19 (the user: a Firefly "Out of Gas" kind of mission)
+### Thin Air (`thinair`) — BUILT 2026-12-19 (the user: a Firefly "Out of Gas" kind of mission; details: `docs/GM_THINAIR_MISSION.md`)
 
 **Premise.** A charter fare across a long empty stretch, paying well over the odds. Halfway, the reactor's power bus
 fails: every system limps along on a trickle (5%), the warp drive is dead, and the air scrubbers on the same bus fail.
