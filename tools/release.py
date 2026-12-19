@@ -89,9 +89,10 @@ def notes_for(number: int, previous: int | None, extra: str) -> str:
         f"5. Start EmptyEpsilon and pick a scenario on the server: {_scenario_names()}.",
         "",
         f"**Bridge PCs (clients):** also unzip **ragtag-client-{number}.zip** into the EmptyEpsilon folder on every "
-        "client, or into the shared folder your clients copy from. It holds only the Science database's pictures "
-        "(people, region maps, the alien fragments' glyphs): EmptyEpsilon does not send files to clients, so "
-        "without it they show blank pictures.",
+        "client, or into the shared folder your clients copy from. It holds only pictures: the Science database's "
+        "(people, region maps, the alien fragments' glyphs) and the radar icon of a ship carrying its launches. "
+        "EmptyEpsilon does not send files to clients, so without it they show blank pictures, and a small magenta "
+        "square for a ship with its launches aboard.",
         "",
         f"## Changes since release {previous}" if previous is not None else "## Changes",
         "",

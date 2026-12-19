@@ -342,4 +342,33 @@ function S.update()
             if S.slots(c) == 0 then c.components.docking_bay = nil end
         end
     end
+    for c in pairs(S._of) do
+        if RT.valid(c) then S.updateIcon(c) end
+    end
+end
+
+-- ── The carrier's radar icon (the user, 2026-12-19) ──────────────────────────
+-- With launches in its clamp, the carrier's radar blip shows them on the outside of its hull at the stern: one on the
+-- upper flank, or one on each (tools/make_radar_icons.py draws them). With none aboard, its own icon again. Each client
+-- draws the images from its own files (the client zip: scripts/ragtag/img/); one without them shows the engine's
+-- stand-in, a small magenta square.
+S.ICONS = {"ragtag/img/radar/launch_docked_1.png", "ragtag/img/radar/launch_docked_2.png"}
+S._icon0 = S._icon0 or {}   -- carrier -> its own icon (from its template), put back when the clamp is empty
+
+function S.aboardCount(c)
+    local n = 0
+    for _, l in ipairs(S.launches(c)) do if S.isAboard(l) then n = n + 1 end end
+    return n
+end
+
+local function _ours(icon) return icon == S.ICONS[1] or icon == S.ICONS[2] end
+
+function S.updateIcon(c)
+    local tr = c.components.radar_trace
+    if not tr then return end
+    local cur = tr.icon
+    local n = S.aboardCount(c)
+    if n > 0 and not _ours(cur) then S._icon0[c] = cur end   -- (also after a refit rebuilt the component)
+    local want = n > 0 and S.ICONS[math.min(n, #S.ICONS)] or S._icon0[c]
+    if want and cur ~= want then pcall(function() c.components.radar_trace.icon = want end) end
 end

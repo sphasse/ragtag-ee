@@ -111,6 +111,7 @@ end, 3)
 T.step("both still named on the ship list", function()
     T.eq("Launch Finch", S.of(T.P(), 1):getTypeName(), "Launch Finch")
     T.eq("Launch Linnet", S.of(T.P(), 2):getTypeName(), "Launch Linnet")
+    T.eq("icon: the ship with a launch on each flank", T.P().components.radar_trace.icon, S.ICONS[2])
 end)
 
 -- ── Taken off ────────────────────────────────────────────────────────────────

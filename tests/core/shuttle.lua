@@ -11,7 +11,7 @@
 T.suite("core")
 
 local S = RT.SHUTTLE
-local launch, c0
+local launch, c0, icon0
 
 local function dist(a, b)
     local ax, ay = a:getPosition()
@@ -28,6 +28,8 @@ T.step("on sale at Port Vesper only", function()
         T.eq("sold at " .. cs .. ": only Port Vesper", RT.stocks(info, "shuttle_bay"), cs == "Port Vesper")
     end
     T.check("no launch yet", S.of(T.P()) == nil)
+    icon0 = T.P().components.radar_trace.icon
+    T.check("icon: the ship's own (stock) before", icon0 ~= S.ICONS[1] and icon0 ~= S.ICONS[2], tostring(icon0))
     RT.setCredits(2000)
 end)
 T.dock("Port Vesper")
@@ -74,6 +76,7 @@ T.waitFor("aboard: out of sight", function() return launch.components.radar_trac
 T.step("aboard", function()
     T.check("aboard: no blip, no name on the radars", launch.components.radar_trace == nil)
     T.check("aboard: no model", launch.components.mesh_render == nil)
+    T.eq("icon: the ship with one launch on its hull", T.P().components.radar_trace.icon, S.ICONS[1])
     T.check("aboard: no exhaust", launch.components.engine_emitter == nil)
     T.eq("aboard: no name label (callsign blank)", launch:getCallSign(), "")
     T.eq("aboard: its name kept", S.nameOf(launch), "Finch")
@@ -120,6 +123,7 @@ T.step("out", function()
     T.check("out: on the radars again (the template's blip)", launch.components.radar_trace ~= nil
         and tostring(launch.components.radar_trace.icon):find("fighter", 1, true) ~= nil)
     T.check("out: the model back", launch.components.mesh_render ~= nil)
+    T.eq("icon: the ship's own again, the launch out", T.P().components.radar_trace.icon, icon0)
     T.eq("out: its name back", launch:getCallSign(), "Finch")
     T.eq("out: its type name back", launch:getTypeName(), "Launch")
     T.eq("out: its laser back", launch:getBeamWeaponRange(0), S.BEAM.range)

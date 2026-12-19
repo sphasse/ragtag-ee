@@ -166,7 +166,9 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   clamp. A crew member flies it by picking it on the ship list. It keeps its carrier's books (credits and standing),
   never takes the carrier's upgrades, costs nothing when lost, and is rebuilt at the next session. While it rides the
   clamp it is out of sight (no blip, name or beam arc on any radar, no model) and patrols ignore it; launched, it
-  reappears. The ship list shows it as "Independent Launch Finch" either way.
+  reappears. The ship list shows it as "Independent Launch Finch" either way. With launches in the clamp, the ship's
+  radar icon shows them on the outside of its hull at the stern (one, or one on each flank with the heavy frame); the
+  bridge PCs need the client zip for that icon (without it they show a small magenta square for the ship).
   What it picks up counts for the ship: credits, the ship's salvage-job cargo and story pickups (fragments, cash
   boxes) at once; munitions crates, hull patch kits and the Ledger's power cells ride home in its hold and go to the
   ship when it docks (the GM status sheet lists the hold; lost with the launch).
