@@ -56,9 +56,9 @@ crew) before its own upgrades go on. Details: `docs/GM_SHIP_MANAGEMENT.md`.
 - Salvage supplements missions rather than replacing them
 
 ### Upgrade
-- **35 upgrades** in 11 component lines (hull, shields, beams, missiles, tubes, engines,
+- **38 upgrades** in 12 component lines (hull, shields, beams, missiles, tubes, engines,
   thrusters, reactor (with coolant: Coolant I 300 cr, 110%; Coolant II 800 cr, 125%), engineering crew,
-  sensors, probes), from 150 to 2,500 credits; the top levels
+  sensors, probes, shuttle bay), from 150 to 2,500 credits, and the heavy freighter frame at 20,000; the top levels
   escalate (sensors 500 / 1,000 / 2,000, turn 200 / 800 / 2,000, acceleration 300 / 1,000 / 2,500,
   Shield IV 1,800, Armour III 1,100). Full list: `ee/ragtag/core/upgrades.lua`.
 - **Handling** (each level needs the one before; the stock Light Freighter turns at 10°/s and
@@ -82,6 +82,15 @@ crew) before its own upgrades go on. Details: `docs/GM_SHIP_MANAGEMENT.md`.
   with the list in the description).
 - **Engineering crew** (the repair crew line: "Two more hands", "Another two hands", "Full crew
   complement") are *hired*, 150 cr for two, up to 8. **Probes**: 60 → 120 → 180 U a minute (200, 250 cr): level 1 keeps pace with the ship at warp 4 (120 U a minute), level 2 outruns it.
+- **The killdeer** (probe line, 300 cr): named for the bird that drags a wing as if broken to lead predators from its
+  nest. Relay links a probe to Science and presses "Killdeer: <probe>": a fake distress call for 90 s, once per probe.
+  Concord patrols, port guards and lane pickets within 20U go to look for a minute (never ships an arc spawned,
+  pirates, or a Concord ship already fighting or holding the crew); the ship within 8U when they arrive: -50 Concord.
+  Code: `ee/ragtag/core/killdeer.lua`; details in `docs/GM_GUIDE.md`.
+- **The launch and the heavy frame**: the shuttle bay (1,200 cr, Port Vesper) gives the ship a launch, the Finch,
+  flown from its own screens; the heavy freighter frame (20,000 cr, hull shipwrights) rebuilds the ship bigger with
+  room for a second, the Linnet. Docked launches show on the ship's radar icon (the client zip's pictures). Details
+  in `docs/GM_GUIDE.md` ("Launches and the heavy frame").
 - **Hob's Landing (the Hob Works)** is the independent science and engineering port: sensors,
   engines, thrusters, reactor, shields and probes, everything Ostia Highport's yard fits, with no
   Concord papers. No upgrade is sold only at Concord ports. (In the Hob Works arc it builds Lullaby, the

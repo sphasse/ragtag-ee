@@ -31,16 +31,18 @@ and the **Maw Lab**, a test bed for one of the campaign's set pieces
 - **23 regions** with varying danger levels (safe, risky, dangerous, deadly)
 - **Dynamic trade traffic**: AI freighters following trade routes, docking and departing
 - **Salvage economy**: 25+ salvage clusters (credits, missiles, hull patches) respawn each session
-- **Progressive upgrades**: 37 upgrades in 12 lines (hull, shields, beams, missiles, tubes, engines, thrusters, reactor and coolant, engineering crew, sensors, probes, shuttle bay), each line sold at the shipwrights that specialise in it, up to the heavy freighter frame (20,000 cr: the whole ship rebuilt bigger, every upgrade carried over), plus a fake transponder code (a 500 cr consumable; availability earned in-game)
-- **Launches**: a shuttle bay gives the ship a small launch, the Finch, flown from its own screens (the heavy frame has room for a second, the Linnet)
+- **Progressive upgrades**: 38 upgrades in 12 lines (hull, shields, beams, missiles, tubes, engines, thrusters, reactor and coolant, engineering crew, sensors, probes, shuttle bay), each line sold at the shipwrights that specialise in it, up to the heavy freighter frame (20,000 cr: the whole ship rebuilt bigger, every upgrade carried over), plus a fake transponder code (a 500 cr consumable; availability earned in-game)
+- **The killdeer**: a probe upgrade that lets Relay make a probe fake a distress call, drawing Concord patrols, port guards and lane pickets off to look (named for the bird that drags a wing as if broken to lead predators from its nest)
+- **Launches**: a shuttle bay gives the ship a small launch, the Finch, flown from its own screens (the heavy frame has room for a second, the Linnet); it can buy supplies for the ship at ports, and the ship's radar icon shows its launches clamped at the stern (the client zip's pictures)
 - **Engineering presets** (save and restore three power and coolant setups) and an **end-of-session report** the GM shows on every console
 - **Proximity spawn system**: faction patrols that scale with player strength, region danger, and reputation (see below)
 - **Gun platforms** (contributed by Kuri148): old Relic guns standing in the Boneyard
 - **The Pit**: a fighting ring south of the Deep Shroud, where crews fight matched opponents for a purse
 - **A Science database** that grows with the campaign: maps of every region, ports and their shipwrights, the ship
-  upgrades, the people the crew has met, mission briefings, achievements, field guides to Concord patrols and Shroud
-  Raiders, and the ancient alien artifacts the crew finds
-- **Nineteen story arcs** for the campaign ship, unlocked by standing, upgrade investment and earlier arcs, building to
+  upgrades, the ship's own manual (presets, the tow beam, the launch, the killdeer, as the ship gains them), the
+  people the crew has met, mission briefings, achievements, field guides to Concord patrols and Shroud Raiders, and
+  the ancient alien artifacts the crew finds
+- **Twenty story arcs** for the campaign ship, unlocked by standing, upgrade investment and earlier arcs, building to
   a two-part finale, with a chain of four Shroud bounties and a long-running mystery beside them (the flowchart:
   [docs/MISSION_FLOW.md](docs/MISSION_FLOW.md); spoilers)
 

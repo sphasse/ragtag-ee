@@ -753,7 +753,8 @@ function SCIDB.launchText()
         "room for a second, the " .. (names[2] or "second") .. ". One forward laser, one forward tube with three HVLI, " ..
         "warp 1 and no higher.\n\n" ..
         "IN THE CLAMP\n" ..
-        "Built once the ship is in open space, it backs into the clamp and rides along, out of sight on every radar. " ..
+        "Built once the ship is in open space, it backs into the clamp and rides along, out of sight on every radar: " ..
+        "instead the ship's own radar icon shows it clamped to the hull at the stern (one on each flank with two). " ..
         "Docked, it is recharged, repaired and reloaded. The ship list shows it as \"Independent Launch " .. names[1] ..
         "\": pick it there and take its Helm or Single Pilot, one crew member or several.\n\n" ..
         "OUT\n" ..

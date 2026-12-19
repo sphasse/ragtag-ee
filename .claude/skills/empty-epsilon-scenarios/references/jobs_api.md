@@ -43,7 +43,7 @@ Every module exposes a table `M` with these fields.
 | `M.spawn(m)` | function | Spawns world objects when the player accepts (called by engine) |
 | `M.acceptLog(m)` | function | Returns the ship-log string shown on accept; engine fallback if nil |
 | `M.update(m, entry, ctx)` | function | Called each `JOBS.update()` cycle; return `"remove"` to pull from active list without completing |
-| `M.expire(m)` | function | Called when time limit hit; return `true` to suppress generic "time expired" log |
+| `M.expire(m)` | function | Called when time limit hit; return `true` to suppress generic "time expired" log, or `"extend"` to keep the job (the module has moved `m._expires_at` on; passenger's `late_grace`) |
 | `M.cleanup(m)` | function | Called on complete **and** expire; destroy/dismiss spawned objects |
 | `M.completable(m, cs)` | function | Return true when `cs` (docked station callsign) can complete the mission |
 | `M.completeReply(m, entry)` | function | Returns `{label=string, msg=string}` for the comms reply |
@@ -219,6 +219,13 @@ JOBS.removeCategory("MYARC_JOBS")        -- in M.on_unload / phase exit / _clear
 - `salvage`: `{origin, wx, wy, cargo, reward, brief, complete_msg, region_name}`. A pod
   cluster spawns at `(wx, wy)` (world units); Science scans to find the target pod; the
   crew returns it to `origin`.
+- `passenger`: `{origin, dest, cargo, who, reward, tier, brief, complete_msg, chat, ask, urgent, late_grace, on_late}`.
+  A hand-built fare with no request (`need = "plain"`). `late_grace` (seconds): past the clock the fare is late, not
+  lost: `M.expire` halves the reward, calls `on_late(m)` and runs the clock on for `late_grace` more; past that it
+  fails as usual (Thin Air's charter).
+
+**Ending an arc's own job**: `JOBS.cancel(m)` drops an active job with no pay, no penalty and no `on_fail` (the
+module's `cleanup` runs). For a GM jump or a story turn that takes the job away.
 
 **Common opts** (every type):
 

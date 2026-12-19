@@ -72,10 +72,17 @@ Single Pilot screen. It has warp 1 only, so it keeps up at warp 1 and rides the 
 the ship) and it recharges, repairs and reloads. It shares the ship's credits and standing, and what it picks up counts for the ship: salvage pays the ship, and
 crates and kits ride home in its hold and go to the ship when it docks. Docked at a port, it can also **buy supplies
 for the ship** (missiles for the ship's racks, a hull patch, an energy cell), carried home the same way. Lose it, and
-the yard has a new one ready next session, free.
+the yard has a new one ready next session, free. While it rides the clamp, the ship's radar icon shows it on the hull
+at the stern (every bridge PC needs the client pictures for that).
+
+**The killdeer.** The shipwrights who fit probe upgrades also sell a distress spoofer (300 cr), named for the killdeer,
+a bird that leads predators away from its nest by dragging a wing as if it were broken. Relay links a probe to Science
+and presses **Killdeer**: the probe fakes a mayday for 90 seconds, and Concord patrols, port guards and lane pickets
+within 20U go to look. Slip past while they're busy, and don't be near the probe when they get there.
 
 **The ship's manual.** Science's database has a section named after your ship ("Magpie Systems"): how its own gear
-works. Engineering presets and the tow beam are always there; the launch's page arrives when you buy the bay.
+works. Engineering presets and the tow beam are always there; the launch's page arrives when you buy the bay, and the
+killdeer's when you buy that.
 
 **The heavy frame.** The end-game hull upgrade (20,000 cr, at the hull shipwrights): the whole ship rebuilt on a heavy
 corvette frame with every upgrade moved across, and anything bought later fitted to it too. Half as much hull again,
