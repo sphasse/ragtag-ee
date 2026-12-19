@@ -210,6 +210,13 @@ RT.UPGRADES = {
     {id = "ludicrous_probes", line = "probes", name = "Ludicrous-speed probe mod", gm_name = "Ludicrous", cost = 250, requires = "fast_probes",
      desc = "Scan probe speed 120 -> 180 U a minute: outruns the ship at full warp. They've hit the plaid.", probe_speed = 3000,
      apply = function(p) p:onProbeLaunch(function(ship, probe) probe:setSpeed(3000) end) end},
+    -- The killdeer (core/killdeer.lua): a comms fitting, nothing to apply; Relay's button checks for it.
+    {id = "killdeer", line = "probes", name = "Killdeer distress spoofer", gm_name = "Killdeer", cost = 300,
+     desc = "Named for the killdeer, a bird that leads predators away from its nest by crying out and dragging a wing "
+         .. "as if it were broken. Any probe can fake a distress call once: link it to Science and Relay gets "
+         .. "\"Killdeer\". Concord patrols, port guards and lane pickets within 20U go to look. Don't be near it when "
+         .. "they get there.",
+     apply = function(p) end},
     -- Second tier: what it takes to survive Blackwater, the Boneyard and, eventually, the Maw.
     {id = "reactor_overhaul", line = "reactor", name = "Reactor overhaul", gm_name = "Reactor", cost = 200,
      desc = "+50% energy capacity.",

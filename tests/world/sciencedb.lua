@@ -69,6 +69,15 @@ T.step("the Bootlegger's Guide to Concord Patrols", function()
     -- The Galen donation (scenario_80_ragtag.lua: 100 cr, +50 Concord): the station is real and a Concord port.
     T.check("guide: the Galen donation", says("Galen Medical Relief Fund: 100 credits a time, +50 standing a time"))
     T.eq("guide: Galen is a Concord port", T.find("Concord Waypoint Galen") and T.find("Concord Waypoint Galen"):getFaction(), "Concord")
+    -- the killdeer (core/killdeer.lua): its numbers are RT.KILLDEER's and the upgrade's.
+    local CB = RT.KILLDEER
+    T.check("guide: the killdeer", says("THE KILLDEER"))
+    T.check("guide: killdeer reach", says("within " .. CB.REACH_U .. "U goes to look"), CB.REACH_U)
+    T.check("guide: killdeer caught", says("within " .. CB.EXPOSE_U .. "U of the probe"), CB.EXPOSE_U)
+    T.check("guide: killdeer cost in standing", says(math.abs(CB.EXPOSE_REP) .. " standing"), CB.EXPOSE_REP)
+    T.check("guide: killdeer price", says("for " .. RT.upgradeById("killdeer").cost .. " credits"))
+    T.check("guide: a search of a minute", CB.SEARCH_SECS == 60 and says("searches a minute"), CB.SEARCH_SECS)
+    T.check("guide: pirates ignore it", says("Corsairs and Shroud Raiders don't answer maydays"))
 end)
 
 -- Its companion, The Bootlegger's Guide to Shroud Raiders: the gangs (PROX) and how they talk (PARLEY).

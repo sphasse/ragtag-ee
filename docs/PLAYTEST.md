@@ -389,6 +389,13 @@ comes up.
       urgent). Do they land, or get morbid fast? Too many? Other ports never offer them
 - [ ] Do the briefs and the hand-off replies read well?
 
+## S4a. the killdeer (300 cr where probe upgrades are sold; or GM Ship Upgrades)
+
+- [ ] Does Relay find the button (select a probe, Link to Science, "Killdeer")? Does the countdown read clearly?
+- [ ] A Concord patrol, a port guard or a lane picket within 20U goes to look: does slipping past it work in practice?
+- [ ] Caught within 8U of the probe: does the -50 feel fair, and do crews learn to drop it and run?
+- [ ] Is it too strong (a probe a patrol, every time) or too weak (90 s, one call a probe)?
+
 ## S4b. Thin Air (the ship has a launch, Rezkov over, then 2 board jobs; or GM jump)
 
 Details: [GM_THINAIR_MISSION.md](GM_THINAIR_MISSION.md).

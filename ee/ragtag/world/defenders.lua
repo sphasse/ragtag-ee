@@ -17,6 +17,9 @@
 -- enemies on the way); the rest of the group keeps formation on it. Plugin off: back to holding
 -- the post.
 --
+-- A killdeer (a probe's fake distress call, core/killdeer.lua) within 20U draws a Concord guard or picket group off to
+-- look, unless it is hunting a wanted ship; then back to its post or beat.
+--
 -- Player-command flags:
 --   RT.flag("defender_cmds_independent", true)  -- enables orders for Indie defenders
 --   RT.flag("defender_cmds_concord",     true)  -- enables orders for Concord defenders
@@ -219,12 +222,24 @@ local function _spawnDefender(state, cs, fac)
     slot.ship_name = name
     slot.respawn_at = nil
     slot.hostile_to = nil
+    slot.cb, slot.cb_ended = nil, nil   -- a new ship has answered no killdeer
 end
 
 -- ── Concord guards and wanted ships ─────────────────────────────────────────
 
 local function _wanted(p)
     return RT.concordSees(p) < WORLD.get("defenders", "hostile_below", -200)   -- a fake code reads as clean
+end
+
+-- A killdeer (RT.KILLDEER, core/killdeer.lua): a Concord guard or picket group within reach of a probe's fake distress
+-- call goes to look, unless it is hunting a wanted ship. True while it is looking; `r.cb_ended` once it is done (the
+-- caller puts it back to work). `r` is the guard's slot or the picket's record.
+local function _answering(r, ships, can_start)
+    if not RT.KILLDEER then return false end
+    r.cb = r.cb or {}
+    local busy, ended = RT.KILLDEER.respond(r.cb, ships, getScenarioTime(), can_start)
+    if ended then r.cb_ended = true end
+    return busy == true
 end
 
 -- Back to its post: Concord again, defending its port.
@@ -252,8 +267,11 @@ local function _tickGuards(state)
                 slot.ship:setFaction(port_fac)
                 slot.ship:orderDefendTarget(port)
             end
+        elseif slot.fac == "Concord" and RT.valid(slot.ship) and _answering(slot, {slot.ship}, not slot.hostile_to) then
+            -- Answering a killdeer (core/killdeer.lua): gone to look, nothing else for now.
         elseif slot.fac == "Concord" and RT.valid(slot.ship) then
             local g = slot.ship
+            if slot.cb_ended then slot.cb_ended = nil; _standDown(slot, cs) end   -- back to its post
             -- Its port is plain Concord again (a siege reset): so is the guard.
             if not slot.hostile_to and g:getFaction() ~= "Concord" then _standDown(slot, cs) end
             if slot.hostile_to then
@@ -335,7 +353,7 @@ local function _tickPickets(state, now)
     for _, p in ipairs(state.pickets or {}) do
         local lead
         for _, s in ipairs(p.ships) do if _onDuty(s) then lead = s; break end end
-        if lead and not p.hostile_to then
+        if lead and not p.hostile_to and not p.decoyed then
             if p.holding_until then
                 if now >= p.holding_until then            -- move on to the next corner
                     p.holding_until = nil
@@ -365,6 +383,10 @@ local function _tickPicketGuards(state)
     for _, p in ipairs(state.pickets or {}) do
         local alive = {}
         for _, s in ipairs(p.ships) do if _onDuty(s) then alive[#alive + 1] = s end end
+        -- Answering a killdeer: gone to look; afterwards the beat picks up from its corner.
+        p.decoyed = _answering(p, alive, not p.hostile_to and #alive > 0) or nil
+        if p.cb_ended then p.cb_ended = nil; p.lead, p.holding_until = nil, nil end
+        if p.decoyed then goto continue end
         if p.hostile_to then
             local t = p.hostile_to
             local tx, ty
@@ -397,6 +419,7 @@ local function _tickPicketGuards(state)
                     alive[1]:getCallSign(), best:getCallSign()), "#FF4444")
             end
         end
+        ::continue::
     end
 end
 

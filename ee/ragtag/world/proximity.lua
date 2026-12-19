@@ -232,7 +232,7 @@ end
 -- called off (it waits by where it came from: _tickCover).
 local function _engage(group)
     local t = _target(group)
-    if not t or group.despawn_at then return end
+    if not t or group.despawn_at or group.decoyed then return end   -- (decoyed: answering a killdeer, _tickDecoy)
     if PARLEY and PARLEY.holds(group) then return end   -- talking terms, a deal, or surrendered
     if group.covered then
         for _, s in ipairs(group.ships) do
@@ -274,7 +274,7 @@ local function _hookProvoke(group)
 end
 
 function PROX.tickCover(group)
-    if not group.concord then return end
+    if not group.concord or group.decoyed then return end
     if group.is_shakedown and not group.shakedown_hostile then return end
     local t = _target(group)
     local covered = t ~= nil and not group.provoked and RT.codeCovers(t)
@@ -302,6 +302,44 @@ function PROX.tickCover(group)
         end
         RT.emit("prox_covered", {region = group.region_name, covered = false}, "low")
         if not group.recalled then _engage(group) end
+    end
+end
+
+-- A killdeer (RT.KILLDEER, core/killdeer.lua): a Concord patrol within reach of a probe's fake distress call goes to
+-- look (group.decoyed: nothing else gives it orders meanwhile), then back to its hunt. It does not answer while it
+-- has a ship stopped, is in a fight (its target within RT.KILLDEER.ENGAGED_U), is going home or talking terms.
+local function _canAnswer(group)
+    if group.recalled or group.despawn_at then return false end
+    if group.is_shakedown and group.shakedown_state == "pending" and not group.shakedown_done then return false end
+    if PARLEY and PARLEY.holds(group) then return false end
+    local peaceful = group.is_shakedown and not group.shakedown_hostile
+    local t = _target(group)
+    if t and not peaceful and not group.covered then
+        local tx, ty = t:getPosition()
+        local r = RT.KILLDEER.ENGAGED_U * U
+        for _, s in ipairs(group.ships) do
+            if RT.valid(s) then
+                local sx, sy = s:getPosition()
+                if (sx - tx) ^ 2 + (sy - ty) ^ 2 <= r * r then return false end
+            end
+        end
+    end
+    return true
+end
+
+function PROX.tickDecoy(group, now)
+    if not group.concord or not RT.KILLDEER then return end
+    group.cb = group.cb or {}
+    local busy, ended = RT.KILLDEER.respond(group.cb, group.ships, now, group.decoyed or _canAnswer(group))
+    group.decoyed = busy or nil
+    if ended then
+        if group.covered then
+            for _, s in ipairs(group.ships) do
+                if RT.valid(s) then s:orderFlyTowards(group.spawn_x, group.spawn_y) end
+            end
+        else
+            _engage(group)
+        end
     end
 end
 
@@ -549,6 +587,8 @@ local function _processGroup(st, group, now)
         if group.jammer and RT.valid(group.jammer) then group.jammer:destroy() end
         return true
     end
+
+    if group.decoyed then return false end   -- answering a killdeer (_tickDecoy): its own orders wait
 
     _retarget(st, group)
     local player = _target(group)   -- the ship this patrol hunts (nil: none alive)
@@ -907,6 +947,9 @@ function _P.update(state, delta, now)
         end
     end
 
+    -- A killdeer (a probe's fake distress call, core/killdeer.lua) draws Concord patrols within reach off to look.
+    for _, group in ipairs(state.active) do PROX.tickDecoy(group, now) end
+
     -- A fake transponder code calls hostile Concord patrols off the ship it covers, and back on
     -- when it ends.
     for _, group in ipairs(state.active) do PROX.tickCover(group) end
@@ -914,7 +957,7 @@ function _P.update(state, delta, now)
     -- Pirate gangs that talk (PARLEY): tolls, mid-fight halts, surrenders. Not while recalled.
     if PARLEY then
         for _, group in ipairs(state.active) do
-            if group.parley and not group.recalled then PARLEY.tick(group, now) end
+            if group.parley and not group.recalled and not group.decoyed then PARLEY.tick(group, now) end
         end
     end
 
@@ -922,7 +965,7 @@ function _P.update(state, delta, now)
     -- brake needs it).
     do
         for _, group in ipairs(state.active) do
-            if group.concord and group.cjam and not group.covered
+            if group.concord and group.cjam and not group.covered and not group.decoyed
                and (not group.is_shakedown or group.shakedown_hostile) and not group.recalled then
                 PROX.tickCombatJammers(group.cjam, group.ships, _target(group), now)
             end

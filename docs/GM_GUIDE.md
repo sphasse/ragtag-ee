@@ -179,6 +179,17 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 - GM: both are in **Ship Upgrades** (Hull and Shuttle); the ship's status sheet lists its launches (aboard or out,
   hull, HVLI). Taking the frame off removes the Linnet; taking the bay off (without the frame) removes the Finch.
 
+### the killdeer
+
+- **Distress-call spoofer** (300 cr, sold where probe upgrades are). Relay selects a probe and presses **Link to
+  Science**; Relay (and Operations) then has **Killdeer: <probe>**. Pressed, the probe fakes a distress call for 90
+  seconds (once per probe). Concord patrols, Concord port guards and lane pickets within 20U go to look, search about
+  a minute, then go back to work; each answers a call once. Ships an arc spawns never answer, nor do pirates, a
+  Concord ship already fighting the crew (its target within 5U), or one with a ship stopped for inspection.
+- **Caught**: if the crew's ship is within 8U of the probe when the searchers get there, -50 Concord standing.
+- It has a page in the ship's systems ("Killdeer") and a section in the Bootlegger's Guide to Concord Patrols.
+- GM: in **Ship Upgrades** (Probes, "Killdeer").
+
 ### World Plugins: Rumors, Combat and the Pit
 
 - **Combat...**: **Combat status** pops up the fight log's size and, for each ship, its crew number, Pit skill and

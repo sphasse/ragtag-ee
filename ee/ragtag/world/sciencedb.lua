@@ -770,6 +770,28 @@ function SCIDB.launchText()
         "Shipwrights fit the ship, not its launch. A launch lost is rebuilt free at the next session.\n"
 end
 
+function SCIDB.killdeerText()
+    local C = RT.KILLDEER or {}
+    return "KILLDEER\n\n" ..
+        "A distress-call spoofer wired into the probe launcher: any probe the ship launches can fake an emergency " ..
+        "once, a mayday on every Concord channel.\n\n" ..
+        "WHY \"KILLDEER\"\n" ..
+        "The killdeer is a small plover that nests on open ground. When a predator comes near its nest, it runs off " ..
+        "crying, dragging one wing as if it were broken: an easy meal. The predator follows, and once it is far " ..
+        "enough from the nest the bird flies off. The probe is the broken wing; the ship is the nest.\n\n" ..
+        "USING IT\n" ..
+        "Relay selects a probe and links it to Science. While it is linked, Relay (and Operations) has a \"Killdeer\" " ..
+        "button with the probe's name. Press it and the probe calls for " .. (C.SECS or 90) .. " seconds, or until " ..
+        "it is gone. Each probe calls once; launch another for the next.\n\n" ..
+        "WHO COMES\n" ..
+        "The Concord's own: its patrols, its port guards and its lane pickets within " .. (C.REACH_U or 20) .. "U of " ..
+        "the probe break off and go to look, search about a minute, then go back to what they were doing. A ship " ..
+        "already in a fight, or with a ship stopped for inspection, stays where it is. Pirates don't answer maydays.\n\n" ..
+        "DON'T BE THERE\n" ..
+        "If they find the probe with the ship within " .. (C.EXPOSE_U or 8) .. "U of it, they know where the call " ..
+        "came from: " .. math.abs(C.EXPOSE_REP or 50) .. " Concord standing. Drop it and get clear.\n"
+end
+
 local function _buildShipSystems()
     SCIDB._entries[SCIDB.SHIP_SYSTEMS] = _entry(nil, SCIDB.shipSystemsName(),
         "How the ship's own gear works: the crew's manual, added to as the ship changes.")
@@ -785,6 +807,14 @@ SCIDB.rule("launch_manual", {live = true,
         return RT.valid(p) and RT.SHUTTLE and RT.SHUTTLE.slots and RT.SHUTTLE.slots(p) > 0
     end,
     add = function() SCIDB.addEntryOnce("launch_manual", SCIDB.SHIP_SYSTEMS, "The Launch", SCIDB.launchText()) end})
+
+-- the killdeer's page: from the moment the primary ship has the spoofer, announced.
+SCIDB.rule("killdeer_manual", {live = true,
+    want = function()
+        local p = RT.players and RT.players[1]
+        return RT.valid(p) and RT.KILLDEER ~= nil and RT.KILLDEER.fitted(p)
+    end,
+    add = function() SCIDB.addEntryOnce("killdeer_manual", SCIDB.SHIP_SYSTEMS, "Killdeer", SCIDB.killdeerText()) end})
 
 local function _buildAchievements()
     SCIDB._entries["achievements"] = _entry(nil, "Achievements", "")
@@ -963,6 +993,11 @@ local function _build()
     -- One column, no key/values (the playtest, 2026-12-16: easier to read; every number is in the text), and a
     -- short name for the database's button: the full title heads the text.
     SCIDB.PATROL_GUIDE = "Concord Patrol Guide"
+    local _CB = RT.KILLDEER or {REACH_U = 20, EXPOSE_U = 8, EXPOSE_REP = -50}
+    local function _killdeerCost()
+        local u = RT.upgradeById and RT.upgradeById("killdeer")
+        return u and u.cost or 300
+    end
     SCIDB._entries["patrol_guide"] = _entry(nil, SCIDB.PATROL_GUIDE,
         "THE BOOTLEGGER'S GUIDE TO CONCORD PATROLS\n\n" ..
         "WHERE THEY ARE\n" ..
@@ -999,7 +1034,16 @@ local function _build()
         "lasts 2 minutes, and the next can't come until 2 minutes after the last.\n\n" ..
         "KILLING A JAMMER\n" ..
         "Every Concord jammer is flimsy: 10 hull, two hits from a 6-damage beam. It sits a quarter of a unit " ..
-        "behind you, so bring the ship round until it's in a beam arc and let Weapons take it.\n")
+        "behind you, so bring the ship round until it's in a beam arc and let Weapons take it.\n\n" ..
+        "THE KILLDEER\n" ..
+        "The Concord answers a mayday. A killdeer (a distress spoofer named for the bird that drags a wing as if " ..
+        "broken to lead hunters away from its nest; the probe shipwrights fit one for " ..
+        _killdeerCost() .. " credits) lets any probe fake one: link it to Science and Relay sets it calling. Every " ..
+        "Concord patrol, port guard and lane picket within " .. _CB.REACH_U .. "U goes to look, searches a minute, " ..
+        "and goes back to work. Park a probe on the far side of a patrol's beat and slip past while it's busy. A " ..
+        "ship already shooting at you, or with you stopped for inspection, won't leave you for it. And don't be " ..
+        "within " .. _CB.EXPOSE_U .. "U of the probe when they get there: they'll know whose it was, and it costs " ..
+        math.abs(_CB.EXPOSE_REP) .. " standing. Corsairs and Shroud Raiders don't answer maydays.\n")
 
     -- ── The Bootlegger's Guide to Shroud Raiders ─────────────────────────────
     -- Its companion (the user, 2026-12-14): the Shroud Raider gangs (world/proximity.lua) and how they talk

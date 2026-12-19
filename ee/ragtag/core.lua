@@ -890,6 +890,7 @@ function RT.update(delta)
     RT.updateSounds()
     if STATS then STATS.update(delta) end
     if RT.tickTransponders then RT.tickTransponders() end
+    if RT.KILLDEER and RT.KILLDEER.tick then RT.KILLDEER.tick() end
     if TOW and TOW.update then TOW.update(delta) end
 
     -- Sync RT.players with EmptyEpsilon's active player ships.
@@ -954,6 +955,7 @@ require("ragtag/core/reputation.lua")   -- RT.addReputation, RT.getReputation, R
 require("ragtag/core/upgrades.lua")     -- RT.UPGRADES, RT.applyUpgrade, RT.grantUpgrade
 require("ragtag/core/stations.lua")     -- RT.station, station hooks, RT.stationComms, shipwright, restock
 require("ragtag/core/transponder.lua")  -- the fake transponder code: sold at the Hob Works, RT.concordSees
+require("ragtag/core/killdeer.lua")      -- RT.KILLDEER: a probe's fake distress call (the killdeer upgrade), what answers it
 require("ragtag/core/gm_tools.lua")     -- RT.addCampaignGMFunctions, campaign backup / restore
 require("ragtag/core/names.lua")        -- RT.pickName: ship names dealt from a shuffled deck, no quick repeats
 require("ragtag/core/presets.lua")      -- RT.PRESETS: Engineering's Save / Restore A, B, C (power and coolant)

@@ -626,7 +626,7 @@ GMCONSOLE.UPGRADE_GROUPS = {
     {label = "Reactor",   ids = {"reactor_overhaul", "coolant_pump", "coolant_pump_2", "military_fuel"}},
     {label = "Repair",    ids = {"repair_crew", "repair_crew_2", "repair_crew_3"}},
     {label = "Sensors",   ids = {"sensor_suite", "sensor_suite_2", "sensor_suite_3", "resonance_coupler"}},
-    {label = "Probes",    ids = {"fast_probes", "ludicrous_probes"}},
+    {label = "Probes",    ids = {"fast_probes", "ludicrous_probes", "killdeer"}},
     {label = "Shuttle",   ids = {"shuttle_bay"}},
 }
 
@@ -749,6 +749,10 @@ function GMCONSOLE.addUpgradesButton(back)
             if RT.hasUpgrade(id, p) then spd = RT.upgradeById(id).probe_speed; break end
         end
         add(string.format("  speed: %d wu/s (%d U/min)", spd, spd * 60 / 1000))
+        add(uline("killdeer"))
+        for _, b in ipairs(RT.KILLDEER.active()) do
+            if b.ship == p then add(string.format("  killdeer calling: %ds left", math.max(0, math.floor(b.ends - getScenarioTime())))) end
+        end
 
         sec("FRAME AND LAUNCHES")
         add(uline("heavy_frame")); add(uline("shuttle_bay"))
