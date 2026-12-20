@@ -9,7 +9,7 @@ require("utils.lua")
 require("ragtag/CustomObjects/whale/whale.lua")
 
 function init()
-    PlayerSpaceship():setTemplate("Atlantis"):setFaction("Independent"):setCallSign("Test Ship")
+    PlayerSpaceship():setTemplate("Flavia P.Falcon"):setFaction("Independent"):setCallSign("Test Ship")
         :setPosition(0, 0):setRotation(0)
 
     WHALES.spawn{x = 2500, y = -500, heading = 100, callsign = "Old Mother"}
