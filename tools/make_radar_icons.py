@@ -38,9 +38,13 @@ FIGHTER = ("eNrbv7+cAR/Yvx+/gnL6KNAHs+wVcSjwgEh/e4JdgS6Y5Hn7/z8OBRDg9I0YBSqUKviw
 # The launch: a small solid dart pointing the way the ship does (right), the fighter icon's shape in miniature (the
 # fighter itself, shrunk to 10 pixels, turned to a blob). The tug's hull runs rows 11-20, its stern on the left
 # (columns 5-19); a launch sits against the hull's outer edge there, clear of the corner marks (columns 0-7).
+# The radars draw y downward with the bow to the right, so the lower flank is starboard: the Finch (core/shuttle.lua
+# puts its model to starboard), and the Linnet on the upper (port) flank (playtest, 2026-12-20: the icon showed the
+# Finch to port, the 3D view to starboard). Both sit as far aft as the corner marks allow (the model is 40 units aft
+# of the centre, about 7 pixels).
 DART = [(0.0, 0.0), (8.0, 3.5), (0.0, 7.0), (2.2, 3.5)]   # a notched arrowhead, 8 x 7
-UPPER = (9.5, 3.6)           # top-left of the upper launch: its belly on the hull's top edge (row 11)
-LOWER = (9.5, 21.4)          # top-left of the lower launch: its back on the hull's bottom edge (row 20)
+STARBOARD = (8.5, 21.4)      # top-left of the Finch: its back on the hull's bottom edge (row 20)
+PORT = (8.5, 3.6)            # top-left of the Linnet: its belly on the hull's top edge (row 11)
 SS = 4                       # supersampling
 
 
@@ -73,9 +77,9 @@ def _launch_at(img: list[list[float]], left: float, top: float) -> None:
 def render(launches: int) -> list[list[int]]:
     """The icon's alpha, row by row (0-255): the stock ship icon with `launches` (1 or 2) on its stern."""
     img = [[float(v) for v in row] for row in _decode(TUG)]
-    _launch_at(img, *UPPER)
+    _launch_at(img, *STARBOARD)
     if launches >= 2:
-        _launch_at(img, *LOWER)
+        _launch_at(img, *PORT)
     return [[min(255, round(v)) for v in row] for row in img]
 
 

@@ -29,7 +29,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     player ship but a craft (`RT.isCraft` / `RT.carrierOf`): its record is the carrier's, it is never outfitted with
     the carrier's upgrades, upgrade calls on it go to the carrier, what it picks up counts for the carrier
     (`RT.pickupShip`; goods for the ship itself ride home in its hold, `RT.toHold`, handed over when it docks), docked at a
-    port it can "Buy supplies for the <carrier>" (missiles for the carrier's racks, a hull patch, an energy cell, into its
+    port it can "Buy supplies for the <carrier>" (missile packs, `RT.MISSILE_PACKS`: 6 HVLI, 4 Homing, 2 Mines for a ship
+    with mine racks, always offered, the racks take what fits; a hull patch, an energy cell; one load each, into its
     hold: `RT.suppliesMenu`, `RT.SUPPLIES`, at most `RT.LAUNCH_HOLD_MAX` loads) besides restocking its own HVLI, the shipwright won't sell to it, losing it costs
     nothing and it is rebuilt next session, patrols don't pick it while aboard (`PROX.livePlayers`), and aboard it is
     seated on the bow and shown on the stern (`RT.SHUTTLE.seat/place`: the engine holds a docked ship where it touched

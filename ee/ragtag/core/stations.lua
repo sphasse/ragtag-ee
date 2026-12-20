@@ -212,6 +212,10 @@ RT.SUPPLIES = {
     {key = "hull",   label = "a hull patch",   reply = "Hull patch (+%d hull, %d cr)",     amount = 50,  cost = 120},
     {key = "energy", label = "an energy cell", reply = "Energy cell (+%d energy, %d cr)", amount = 300, cost = 60},
 }
+-- Missile packs, one hold slot each, at the port's missile price apiece (playtest, 2026-12-20: with the racks full no
+-- missiles were offered at all; now always, for every kind of rack the ship has). Docked back, her racks take what
+-- fits. Mines only for a ship with mine racks (the heavy frame).
+RT.MISSILE_PACKS = {{w = "HVLI", n = 6}, {w = "Homing", n = 4}, {w = "Mine", n = 2}}
 RT.LAUNCH_HOLD_MAX = 6   -- loads a launch's hold carries at once
 
 local function _supplyApply(key, amount)
@@ -248,14 +252,13 @@ function RT.suppliesMenu(source, target)
         addCommsReply("More supplies", function(s2, t2) RT.suppliesMenu(s2, t2) end)
         addCommsReply("Back", function(s2, t2) RT.stationComms(s2, t2) end)
     end
-    -- Missiles: what the ship's racks are short of now.
-    for _, w in ipairs({"Homing", "HVLI", "Mine"}) do
-        local missing = carrier:getWeaponStorageMax(w) - carrier:getWeaponStorage(w)
-        if missing > 0 then
-            local price = RT.missilePrice(target)
-            addCommsReply(string.format("%s for the %s (%d for %d cr)", w, cname, missing, missing * price), function(s, t)
-                bought(s, missing * RT.missilePrice(t), w, string.format("%d %s", missing, w), function(c)
-                    c:setWeaponStorage(w, math.min(c:getWeaponStorageMax(w), c:getWeaponStorage(w) + missing))
+    -- Missile packs (RT.MISSILE_PACKS): one for every kind of rack the ship has, full or not.
+    for _, pack in ipairs(RT.MISSILE_PACKS) do
+        local w, n = pack.w, pack.n
+        if carrier:getWeaponStorageMax(w) > 0 then
+            addCommsReply(string.format("%d %s (%d cr)", n, w, n * RT.missilePrice(target)), function(s, t)
+                bought(s, n * RT.missilePrice(t), w, string.format("%d %s", n, w), function(c)
+                    c:setWeaponStorage(w, math.min(c:getWeaponStorageMax(w), c:getWeaponStorage(w) + n))
                 end)
             end)
         end

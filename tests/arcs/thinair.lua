@@ -15,6 +15,25 @@ local S = RT.SHUTTLE
 local c0, launch
 
 local function st() return T.st() end
+
+-- Every credit movement, with its reason: the payouts are counted from this, not from the balance (a salvage pod or a
+-- region's survey pay can land in the same moment: the full suite once saw 10 cr extra on the delivery).
+local paid = {}
+local _addCredits = RT.addCredits
+RT.addCredits = function(amount, reason, who)
+    paid[#paid + 1] = {amount = amount, reason = tostring(reason)}
+    return _addCredits(amount, reason, who)
+end
+local mark = 0
+local function arcPay()   -- the fare (the job's pay) and Thin Air's own payments since the mark
+    local total, seen = 0, {}
+    for i = mark + 1, #paid do
+        local p = paid[i]
+        if p.reason:find("Varga party", 1, true) or p.reason:find("Thin Air:", 1, true) then total = total + p.amount end
+        seen[#seen + 1] = p.amount .. " " .. p.reason
+    end
+    return total, table.concat(seen, " | ")
+end
 local function finishJob()
     local m = T.makeJob("delivery", "Port Vesper")
     JOBS.accept(m, true)
@@ -174,12 +193,14 @@ T.step("deliver", function()
 end)
 T.dock(function() return T.find(st().route.b) end)
 T.wait(1.5)   -- (a new region's survey credits land first)
-T.step("note", function() c0 = T.credits() end)
+T.step("note", function() c0 = T.credits(); mark = #paid end)
 T.talk(function() return T.find(st().route.b) end, {function() return string.format("Drop off the Varga party (+%d cr)", st().fare.reward) end})
 T.waitFor("saved", function() return T.status() == "done" end, 3)
 T.step("saved", function()
     T.eq("saved: outcome", T.flag("thinair_arc_done"), "saved")
-    T.eq("saved: the fare and the tip", T.credits() - c0, st().fare.reward + M_t.TIP)
+    local got, seen = arcPay()
+    T.check("saved: the fare and the tip", got == st().fare.reward + M_t.TIP,
+        string.format("got %d, want %d (%s)", got, st().fare.reward + M_t.TIP, seen))
 end)
 T.closeComms()
 T.undock()

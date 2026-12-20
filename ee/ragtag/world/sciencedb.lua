@@ -765,8 +765,9 @@ function SCIDB.launchText()
         "salvage pays the ship, and the ship's own salvage-job cargo is the ship's to deliver.\n\n" ..
         "THE HOLD\n" ..
         "Goods for the ship (munitions crates, hull patch kits, power cells) ride home in the launch's hold and go to " ..
-        "the ship when it docks back. Docked at a port, it can buy supplies for the ship the same way: missiles for " ..
-        "the ship's racks, a hull patch, an energy cell (\"Buy supplies for the ship\"; up to " .. hold .. " loads at a " ..
+        "the ship when it docks back. Docked at a port, it can buy supplies for the ship the same way: missile packs " ..
+        "for the ship's racks (6 HVLI, 4 Homing; her racks take what fits), a hull patch, an energy cell (\"Buy " ..
+        "supplies for the ship\"; one load each, up to " .. hold .. " loads at a " ..
         "time). Its own HVLI it restocks like any ship. A launch lost loses its hold.\n\n" ..
         "Shipwrights fit the ship, not its launch. A launch lost is rebuilt free at the next session.\n"
 end

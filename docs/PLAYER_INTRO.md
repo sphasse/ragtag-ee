@@ -71,7 +71,7 @@ are in open space, a small tug riding on the stern where the main screen shows i
 Single Pilot screen. It has warp 1 only, so it keeps up at warp 1 and rides the clamp when the ship goes faster; dock it back (Helm's Dock button, close to
 the ship) and it recharges, repairs and reloads. It shares the ship's credits and standing, and what it picks up counts for the ship: salvage pays the ship, and
 crates and kits ride home in its hold and go to the ship when it docks. Docked at a port, it can also **buy supplies
-for the ship** (missiles for the ship's racks, a hull patch, an energy cell), carried home the same way. Lose it, and
+for the ship** (missile packs for the ship's racks, 6 HVLI or 4 Homing; a hull patch; an energy cell), carried home the same way. Lose it, and
 the yard has a new one ready next session, free. While it rides the clamp, the ship's radar icon shows it on the hull
 at the stern (every bridge PC needs the client pictures for that).
 
