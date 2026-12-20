@@ -1,5 +1,7 @@
 -- The launch (RT.SHUTTLE, ee/ragtag/core/shuttle.lua; the "shuttle_bay" upgrade): sold at Port Vesper's shipwright
--- (and only there), bought through its menu; built once the ship is in open space, backing into the clamp; its
+-- (and only there), bought through its menu; built once the ship is in open space, seated on the bow (facing the
+-- carrier's heading, straight ahead of it, turning with it; its model shown slid aft onto the stern flank, the GM's
+-- placement nudges move it; docked at an angle by its pilot, it is seated again); its
 -- loadout (one forward laser, one forward tube, three HVLI and nothing else; warp 1, no higher, at the Magpie's warp 1); the clamp (only a launch fits;
 -- it rides along); the books (the carrier's credits, standing and upgrades; none of the carrier's upgrades fitted;
 -- the shipwright won't sell to it); flown out and back (reloads its HVLI docked); patrols don't pick it while it is
@@ -17,6 +19,19 @@ local function dist(a, b)
     local ax, ay = a:getPosition()
     local bx, by = b:getPosition()
     return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
+end
+local function angDiff(a, b) return math.abs((a - b + 180) % 360 - 180) end
+-- Seated: facing the carrier's heading, and straight ahead of its centre, just clear of its hull.
+local function seated(l, c)
+    local lx, ly = l:getPosition()
+    local cx, cy = c:getPosition()
+    local bearing = math.deg(math.atan(ly - cy, lx - cx))
+    return S.isAboard(l) and angDiff(l:getRotation(), c:getRotation()) < 2 and angDiff(bearing, c:getRotation()) < 2
+end
+local function offset(l)
+    local m = l.components.mesh_render
+    local o = m and m.mesh_offset
+    return o and {o[1], o[2], o[3]} or nil
 end
 
 -- ── On sale ──────────────────────────────────────────────────────────────────
@@ -51,15 +66,14 @@ end)
 T.waitFor("the launch is built", function() return S.of(T.P()) ~= nil end, 3)
 T.step("the launch", function()
     launch = S.of(T.P())
-    T.eq("name: the Finch", launch:getCallSign(), "Finch")
+    -- Built straight into its seat, so out of sight from the start: its name is kept aside (S.nameOf), its laser
+    -- and impulse engine come back when it launches (checked under "out").
+    T.eq("name: the Finch", S.nameOf(launch), "Finch")
     -- A second ship's launch while the Finch flies: "<ship>'s Finch".
     T.eq("name: a second ship's", RT.SHUTTLE.nameFor(T.secondShip()), T.secondShip():getCallSign() .. "'s Finch")
     T.eq("name: its own carrier keeps it", RT.SHUTTLE.nameFor(T.P()), "Finch")
     T.check("a craft of the Magpie", RT.isCraft(launch) and RT.carrierOf(launch) == T.P())
-    T.eq("its type on the ship list: Launch", launch:getTypeName(), "Launch")
-    T.eq("one beam: forward", launch:getBeamWeaponDirection(0), 0)
-    T.check("one beam: in range", launch:getBeamWeaponRange(0) > 0)
-    T.eq("no second beam", launch:getBeamWeaponRange(1), 0)
+    T.eq("its type on the ship list: Launch Finch", launch:getTypeName(), "Launch Finch")
     T.eq("one tube", launch:getWeaponTubeCount(), 1)
     T.check("can dock", launch.components.docking_port ~= nil)
     T.eq("three HVLI", launch:getWeaponStorageMax("HVLI"), 3)
@@ -69,15 +83,23 @@ T.step("the launch", function()
     T.check("warp: fitted", w ~= nil)
     T.eq("warp: 1 and no higher", w and w.max_level, 1)
     T.eq("warp 1: the Magpie's", w and w.speed_per_level, T.P().components.warp_drive.speed_per_level)
-    speed0 = launch:getImpulseMaxSpeed()
-    T.check("impulse: fitted", launch.components.impulse_engine ~= nil and speed0 > 0, tostring(speed0))
+    -- The template's impulse speed, for the launched ship to match.
+    local probe = PlayerSpaceship():setTemplate(S.TEMPLATE):setPosition(-900000, -900000)
+    speed0 = probe:getImpulseMaxSpeed()
+    probe:destroy()
+    T.check("impulse: the template has one", speed0 > 0, tostring(speed0))
     launch:setCanBeDestroyed(false)
 end)
-T.waitFor("backs into the clamp", function() return S.isAboard(launch) end, 20)
+T.waitFor("seated on the bow", function() return seated(launch, T.P()) end, 5)
 T.waitFor("aboard: out of sight", function() return launch.components.radar_trace == nil end, 3)
 T.step("aboard", function()
     T.check("aboard: no blip, no name on the radars", launch.components.radar_trace == nil)
-    T.check("aboard: no model", launch.components.mesh_render == nil)
+    -- Its model, on the stern flank: slid aft by the seat's distance plus S.PLACE.aft, out to starboard.
+    local o = offset(launch)
+    local d = dist(launch, T.P())
+    T.check("seat: just clear of the hull (circles 80 + 40, plus the engine's 2)", math.abs(d - 121.5) < 2, string.format("%.1f", d))
+    T.check("model: shown, slid aft onto the stern", o ~= nil and math.abs(o[1] - (d + S.PLACE.aft)) < 1, o and o[1])
+    T.check("model: out to starboard", o ~= nil and math.abs(o[2] + S.PLACE.out) < 0.01, o and o[2])
     T.eq("icon: the ship with one launch on its hull", T.P().components.radar_trace.icon, S.ICONS[1])
     T.check("aboard: no exhaust", launch.components.engine_emitter == nil)
     T.check("aboard: no impulse engine (no ghost dots on the radars)", launch.components.impulse_engine == nil)
@@ -99,13 +121,29 @@ T.step("aboard", function()
     local found = false
     for _, p in ipairs(picks) do if p == launch then found = true end end
     T.check("patrols: not a target aboard", not found)
-    -- It rides along.
+    -- It rides along, and turns with the ship.
     local x, y = T.P():getPosition()
     T.P():setPosition(x + 30000, y)
+    T.P():setRotation(T.P():getRotation() + 75)
 end)
 T.wait(1)
 T.step("rides along", function()
     T.check("rides along: still aboard", S.isAboard(launch))
+    T.check("rides along: still seated after the ship turned", seated(launch, T.P()),
+        string.format("%.1f vs %.1f", launch:getRotation(), T.P():getRotation()))
+    -- The GM's placement nudges move the model.
+    S.nudge("aft", 5)
+    S.nudge("scale", 0.1)
+end)
+T.wait(0.5)
+T.step("the GM nudges the model", function()
+    local o = offset(launch)
+    T.check("nudge: 5 further aft", o ~= nil and math.abs(o[1] - (dist(launch, T.P()) + S.PLACE.aft)) < 1 and S.PLACE.aft == 45, o and o[1])
+    local t = __ship_templates[S.TEMPLATE].mesh_render.scale
+    T.check("nudge: 10% bigger", math.abs(launch.components.mesh_render.scale - t * 1.1) < 0.01, launch.components.mesh_render.scale)
+    T.check("nudge: the numbers for the GM", S.placementText():find("aft 45", 1, true) ~= nil, S.placementText())
+    S.nudge("aft", -5)
+    S.nudge("scale", -0.1)
     T.check("rides along: still beside her", dist(launch, T.P()) < 600, string.format("%.0f", dist(launch, T.P())))
     -- Its carrier's upgrades are never fitted to it.
     c0 = launch:getHullMax()
@@ -126,10 +164,14 @@ T.step("out", function()
     T.check("out: on the radars again (the template's blip)", launch.components.radar_trace ~= nil
         and tostring(launch.components.radar_trace.icon):find("fighter", 1, true) ~= nil)
     T.check("out: the model back", launch.components.mesh_render ~= nil)
+    local o = offset(launch)
+    T.check("out: the model where the ship is (no stern offset)", o ~= nil and o[1] == 0 and o[2] == 0, o and (o[1] .. "," .. o[2]))
     T.eq("icon: the ship's own again, the launch out", T.P().components.radar_trace.icon, icon0)
     T.eq("out: its name back", launch:getCallSign(), "Finch")
     T.eq("out: its type name back", launch:getTypeName(), "Launch")
     T.eq("out: its laser back", launch:getBeamWeaponRange(0), S.BEAM.range)
+    T.eq("out: one beam, forward", launch:getBeamWeaponDirection(0), 0)
+    T.eq("out: no second beam", launch:getBeamWeaponRange(1), 0)
     T.check("out: its impulse engine back", launch.components.impulse_engine ~= nil)
     T.eq("out: the template's impulse speed", launch:getImpulseMaxSpeed(), speed0)
     local found = false
@@ -144,7 +186,12 @@ T.step("out", function()
     launch:commandDock(T.P())
 end)
 T.waitFor("docked again", function() return S.isAboard(launch) end, 25)
+T.waitFor("docked again from the side: seated on the bow again", function() return seated(launch, T.P()) end, 5)
 T.waitFor("docked again: out of sight", function() return launch.components.radar_trace == nil end, 3)
+T.step("docked again: the model on the stern", function()
+    local o = offset(launch)
+    T.check("docked again: model slid aft", o ~= nil and o[1] > 100, o and o[1])
+end)
 T.waitFor("reloaded docked", function() return launch:getWeaponStorage("HVLI") == 3 end, 30)
 T.step("repairing in the clamp", function()
     T.check("repair: under way", launch:getHull() > 20 and launch:getHull() < launch:getHullMax(), launch:getHull())

@@ -95,24 +95,34 @@ T.step("into open space", function()
 end)
 T.waitFor("two launches built", function() return #S.launches(T.P()) == 2 end, 3)
 T.step("the Finch and the Linnet", function()
-    T.eq("first: the Finch", S.of(T.P(), 1):getCallSign(), "Finch")
-    T.eq("second: the Linnet", S.of(T.P(), 2):getCallSign(), "Linnet")
+    T.eq("first: the Finch", S.nameOf(S.of(T.P(), 1)), "Finch")
+    T.eq("second: the Linnet", S.nameOf(S.of(T.P(), 2)), "Linnet")
     for _, s in ipairs(S.launches(T.P())) do s:setCanBeDestroyed(false) end
 end)
 T.waitFor("both in the clamp", function()
     local l = S.launches(T.P())
     return #l == 2 and S.isAboard(l[1]) and S.isAboard(l[2])
 end, 20)
-T.waitFor("both out of sight in the clamp", function()
+T.waitFor("both out of sight in the clamp (their models on the hull)", function()
     local l = S.launches(T.P())
     return #l == 2 and l[1].components.radar_trace == nil and l[2].components.radar_trace == nil
-        and l[1].components.mesh_render == nil and l[2].components.mesh_render == nil
         and l[1].components.impulse_engine == nil and l[2].components.impulse_engine == nil
+        and l[1].components.mesh_render ~= nil and l[2].components.mesh_render ~= nil
 end, 3)
 T.step("both still named on the ship list", function()
     T.eq("Launch Finch", S.of(T.P(), 1):getTypeName(), "Launch Finch")
     T.eq("Launch Linnet", S.of(T.P(), 2):getTypeName(), "Launch Linnet")
     T.eq("icon: the ship with a launch on each flank", T.P().components.radar_trace.icon, S.ICONS[2])
+    -- Both seated on the bow, facing the ship's heading; their models on opposite flanks.
+    local c = T.P()
+    for slot = 1, 2 do
+        local l = S.of(c, slot)
+        T.check("seated: launch " .. slot .. " faces the ship's heading",
+            math.abs((l:getRotation() - c:getRotation() + 180) % 360 - 180) < 2, l:getRotation() .. " vs " .. c:getRotation())
+    end
+    local o1 = S.of(c, 1).components.mesh_render.mesh_offset
+    local o2 = S.of(c, 2).components.mesh_render.mesh_offset
+    T.check("models: on opposite flanks", o1[2] * o2[2] < 0, o1[2] .. " / " .. o2[2])
 end)
 
 -- ── Taken off ────────────────────────────────────────────────────────────────

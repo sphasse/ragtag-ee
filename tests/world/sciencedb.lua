@@ -146,7 +146,7 @@ T.step("the ship's systems: the launch's page", function()
     local d = desc("launch_manual") or ""
     for _, part in ipairs({"recharged, repaired and reloaded", "Independent Launch Finch", "THE HOLD",
                            "Buy supplies for the ship", "warp 1 and no higher", "Shipwrights fit the ship",
-                           "radar icon shows it clamped"}) do
+                           "where the main screen shows it", "the ship's radar icon shows it instead"}) do
         T.check("launch page: " .. part, d:find(part, 1, true) ~= nil, d)
     end
     T.check("launch page: announced", count() > ann0 and tostring(last()):find("The Launch", 1, true) ~= nil, tostring(last()))

@@ -227,17 +227,9 @@ function S.build(carrier, slot)
     s:setFaction(carrier:getFaction()):setCallSign(S.nameFor(carrier, slot))
     S._carrier_name[s] = carrier:getCallSign()
     S.fit(s)
-    -- Just clear of the carrier's side (the first to starboard, the second to port), facing away: it backs the last
-    -- few metres into the clamp.
-    local x, y = carrier:getPosition()
-    local r = carrier:getRotation()
-    local side = slot == 2 and -90 or 90
-    local a = math.rad(r + side)
-    local gap = _radius(carrier, 150) + _radius(s, 60) + S.GAP_EXTRA
-    s:setPosition(x + math.cos(a) * gap, y + math.sin(a) * gap)
-    s:setRotation(r + side)
-    S.dock(s, carrier)
-    S._docking[s] = getScenarioTime()
+    -- Straight into its seat on the bow (S.seat), out of sight until it is there.
+    S.hide(s)
+    S.seat(s)
     pcall(function() carrier:addToShipLog(s:getCallSign() .. " is in the clamp: one laser, three HVLI. Pick it on the "
         .. "ship list to fly it.", "#80FF80") end)
     log("[RT] " .. s:getCallSign() .. " built for " .. carrier:getCallSign())
@@ -276,10 +268,14 @@ function S.show(s)
     local name = S._hidden[s]
     if not name then return end
     S._hidden[s] = nil
+    S._placed[s] = nil
     if not RT.valid(s) then return end
     s:setCallSign(name)
     S.setType(s, S.TYPE)
     local t = __ship_templates and __ship_templates[S.TEMPLATE]
+    -- (removed first: assigning a table to a component a ship still has only sets the fields it lists, and the
+    -- template's model has no mesh_offset, so the stern offset would stay on the launched ship)
+    pcall(function() s.components.mesh_render = nil end)
     for _, part in ipairs(S.RESTORED_PARTS) do
         if t and t[part] then pcall(function() s.components[part] = table.deepcopy(t[part]) end) end
     end
@@ -289,6 +285,88 @@ end
 
 -- A launch's name, hidden or not.
 function S.nameOf(s) return S._hidden[s] or (RT.valid(s) and s:getCallSign()) or nil end
+
+-- ── Seated on the bow, shown on the stern (the user, 2026-12-20; docs/BACKLOG.md had the plan) ────────────────
+-- The engine holds a docked ship at the spot where it touched the carrier, and turns it every frame to face straight
+-- away from the carrier's centre (EmptyEpsilon's docking.cpp); a script can set neither. So a launch is seated on the
+-- bow, on the centreline: there "facing away" is the carrier's own heading, and it turns with the carrier. Only its
+-- 3D model is shown, slid aft onto the stern flank with mesh_render.mesh_offset (applied after the rotation, synced to
+-- every client): the Finch to starboard, the Linnet to port. Blip, callsign, exhaust, impulse engine and beam stay
+-- hidden. A launch docked any other way (its pilot, at an angle) is seated again, out of sight meanwhile.
+-- Seating: set just ahead of the nose, touching by SEAT_GAP, facing forward, moving with the carrier, docking; the
+-- engine docks it on contact and adds 2 units, so the two hulls end up just clear (no push between them).
+S.SEAT_GAP = 0.5         -- units of overlap when set to dock (the circles: carrier 80, launch 40)
+S.SEAT_TOLERANCE = 3     -- degrees: a docked launch this close to the carrier's heading is seated
+S.SEAT_TIMEOUT = 3       -- seconds: a seating that has not docked by then gives up (the launch is shown, undocked)
+-- Where the model sits, from the carrier's centre: units aft, out to the side (the second launch mirrored), up; and
+-- its size against the template's. The GM nudges these live (Ship Upgrades -> <ship> -> Launch placement...).
+S.PLACE = S.PLACE or {aft = 40, out = 30, up = 0, scale = 1.0}
+S._seating = S._seating or {}   -- launch -> when its seating began
+S._placed  = S._placed or {}    -- launch -> the placement its model was last given
+
+local function _angleDiff(a, b) return (a - b + 180) % 360 - 180 end
+
+function S.isSeated(s)
+    local c = S._craft[s]
+    return S.isAboard(s) and RT.valid(c) and math.abs(_angleDiff(s:getRotation(), c:getRotation())) < S.SEAT_TOLERANCE
+end
+
+-- Put the launch on the carrier's nose to dock there (see above). Out of sight meanwhile (it is hidden first).
+function S.seat(s)
+    local c = S._craft[s]
+    local dp = RT.valid(s) and s.components.docking_port
+    if not dp or not RT.valid(c) then return end
+    S._seating[s] = getScenarioTime()
+    S._placed[s] = nil
+    pcall(function() s.components.mesh_render = nil end)
+    dp.state = "not_docking"
+    local x, y = c:getPosition()
+    local r = c:getRotation()
+    local d = _radius(c, 80) + _radius(s, 40) - S.SEAT_GAP
+    s:setPosition(x + math.cos(math.rad(r)) * d, y + math.sin(math.rad(r)) * d)
+    s:setRotation(r)
+    pcall(function() s.components.maneuvering_thrusters.target = r end)
+    pcall(function()
+        local vx, vy = c:getVelocity()
+        s.components.physics.velocity = {vx, vy}
+    end)
+    S.dock(s, c)
+end
+
+-- The seated launch's model on the stern flank (only when the placement changed: a component write is sent to
+-- every client). The offset is in the launch's own frame, which the engine turns half a turn before applying it.
+function S.place(s)
+    local c = S._craft[s]
+    if not RT.valid(c) then return end
+    local P = S.PLACE
+    local side = (S._slot[s] == 2) and -1 or 1
+    local sx, sy = s:getPosition()
+    local cx, cy = c:getPosition()
+    local d = math.sqrt((sx - cx) ^ 2 + (sy - cy) ^ 2)
+    local sig = string.format("%.1f %.1f %.1f %.2f %.1f", P.aft, P.out, P.up, P.scale, d)
+    if S._placed[s] == sig and s.components.mesh_render then return end
+    local t = __ship_templates and __ship_templates[S.TEMPLATE]
+    if not (t and t.mesh_render) then return end
+    local m = table.deepcopy(t.mesh_render)
+    m.mesh_offset = {d + P.aft, -side * P.out, P.up}
+    m.scale = (t.mesh_render.scale or 1) * P.scale
+    pcall(function() s.components.mesh_render = m end)
+    S._placed[s] = sig
+end
+
+-- GM: change the placement (one of aft / out / up / scale) for every seated launch; returns the new table.
+function S.nudge(key, delta)
+    local P = S.PLACE
+    if P[key] == nil then return P end
+    P[key] = (key == "scale") and math.max(0.2, math.floor((P[key] + delta) * 100 + 0.5) / 100) or (P[key] + delta)
+    return P
+end
+
+function S.placementText()
+    local P = S.PLACE
+    return string.format("Launch placement (from the carrier's centre): aft %g, out %g, up %g, size x%.2f. "
+        .. "Tell the developer these numbers to keep them (S.PLACE in core/shuttle.lua).", P.aft, P.out, P.up, P.scale)
+end
 
 -- Per frame: build the launches the bays want (in open space), stop one that can't catch its carrier, hide the
 -- ones riding the clamp, and scrap a launch its carrier no longer has room for (the GM took the bay or the frame off).
@@ -326,13 +404,32 @@ function S.update()
     end
     for s in pairs(S._craft) do
         if RT.valid(s) then
-            if S.isAboard(s) then S.hide(s); S.unload(s) else S.show(s) end
+            if S.isAboard(s) then
+                S.hide(s)
+                if not S.isSeated(s) and not S._seating[s] then
+                    S.seat(s)                -- docked at an angle (its pilot): seated on the bow, still out of sight
+                else
+                    S._seating[s] = nil      -- (a seating that docked askew anyway is left as it is: no loop)
+                    S.unload(s)
+                    S.place(s)
+                end
+            elseif S._seating[s] then
+                if now - S._seating[s] > S.SEAT_TIMEOUT then
+                    S._seating[s] = nil      -- it never touched (blocked): undocked, in sight, for its pilot
+                    local dp = s.components.docking_port
+                    if dp and dp.state == "docking" then dp.state = "not_docking" end
+                    S.show(s)
+                end
+            else
+                S.show(s)
+            end
         end
     end
     for s, c in pairs(S._craft) do
         local slot = S._slot[s] or 1
         if not RT.valid(s) then
             S._hidden[s], S._hold[s] = nil, nil
+            S._seating[s], S._placed[s] = nil, nil
             S._craft[s], S._slot[s] = nil, nil
             if S._of[c] and S._of[c][slot] == s then
                 S._of[c][slot] = nil

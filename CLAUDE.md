@@ -31,8 +31,13 @@ Contributors add **universe extensions** and **scenarios** independently.
     port it can "Buy supplies for the <carrier>" (missiles for the carrier's racks, a hull patch, an energy cell, into its
     hold: `RT.suppliesMenu`, `RT.SUPPLIES`, at most `RT.LAUNCH_HOLD_MAX` loads) besides restocking its own HVLI, the shipwright won't sell to it, losing it costs
     nothing and it is rebuilt next session, patrols don't pick it while aboard (`PROX.livePlayers`), and aboard it is
-    out of sight (`RT.SHUTTLE.hide/show`: no radar_trace, mesh_render, engine_emitter, impulse_engine (every radar
-    drops a "ghost dot" every 5 s at each ship with an impulse engine) or beam_weapons, and a blank
+    seated on the bow and shown on the stern (`RT.SHUTTLE.seat/place`: the engine holds a docked ship where it touched
+    and turns it to face away from the carrier's centre, so it is docked dead ahead on the centreline, where that is
+    the carrier's heading, and only its model is slid aft onto the stern flank with `mesh_render.mesh_offset`;
+    `RT.SHUTTLE.PLACE` aft/out/up/scale, nudged live from the GM's Ship Upgrades -> <ship> -> Launch placement...; a
+    launch docked at an angle is seated again) and otherwise out of sight (`RT.SHUTTLE.hide/show`: no radar_trace,
+    engine_emitter, impulse_engine (every radar drops a "ghost dot" every 5 s at each ship with an impulse engine) or
+    beam_weapons, and a blank
     callsign, since the radars draw a name label from the callsign alone; `RT.SHUTTLE.nameOf` keeps it; put back on
     launch; its type name is "Launch", and "Launch Finch" while docked, so the ship list always reads "Independent Launch Finch"),
     and the carrier's radar icon shows its docked launches on the outside of its hull at the stern (`RT.SHUTTLE.ICONS`,

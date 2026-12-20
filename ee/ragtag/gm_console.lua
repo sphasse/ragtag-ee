@@ -633,6 +633,25 @@ GMCONSOLE.UPGRADE_GROUPS = {
 -- "Ship Upgrades...": pick a player ship, then grant or revoke its upgrades and see its status sheet.
 -- `back` is what "← Back" does: by default the campaign's main GM screen (addSessionGMFunctions);
 -- the Combat Arena passes its own.
+-- Where a docked launch's model sits on its carrier (RT.SHUTTLE.PLACE: aft, out, up, size), nudged live for every
+-- seated launch; the numbers are shown so they can be kept in core/shuttle.lua. Not saved.
+local _PLACEMENT_NUDGES = {
+    {"Aft +5", "aft", 5}, {"Aft -5", "aft", -5}, {"Out +5", "out", 5}, {"Out -5", "out", -5},
+    {"Up +2", "up", 2}, {"Up -2", "up", -2}, {"Size +10%", "scale", 0.1}, {"Size -10%", "scale", -0.1},
+}
+function GMCONSOLE.showLaunchPlacement(p, back)
+    clearGMFunctions()
+    addGMFunction("← Back", back)
+    addGMFunction("Show numbers", function() addGMMessage(RT.SHUTTLE.placementText()) end)
+    for _, n in ipairs(_PLACEMENT_NUDGES) do
+        local key, delta = n[2], n[3]
+        addGMFunction(n[1], function()
+            RT.SHUTTLE.nudge(key, delta)
+            GMCONSOLE.showLaunchPlacement(p, back)
+        end)
+    end
+end
+
 function GMCONSOLE.addUpgradesButton(back)
     back = back or function() clearGMFunctions(); addSessionGMFunctions() end
     local _UPGRADE_GROUPS = GMCONSOLE.UPGRADE_GROUPS
@@ -777,6 +796,9 @@ function GMCONSOLE.addUpgradesButton(back)
         addGMFunction("← Ships", function() showUpgradesMenu() end)
         if not RT.valid(p) then return end
         addGMFunction("Ship Status", function() showShipStatusPopup(p) end)
+        if RT.SHUTTLE.slots(p) > 0 then
+            addGMFunction("Launch placement...", function() GMCONSOLE.showLaunchPlacement(p, function() showShipUpgradesMenu(p) end) end)
+        end
         for _, group in ipairs(_UPGRADE_GROUPS) do
             for idx, uid in ipairs(group.ids) do
                 local u = RT.upgradeById(uid)
