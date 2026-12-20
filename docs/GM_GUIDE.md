@@ -165,7 +165,7 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   forward tube with three HVLI, warp 1) that is built straight into the clamp once the ship is in open space. A crew
   member flies it by picking it on the ship list. It keeps its carrier's books (credits and standing),
   never takes the carrier's upgrades, costs nothing when lost, and is rebuilt at the next session. While it rides the
-  clamp the main screen shows it on the ship's stern flank (the Linnet on the other flank), but it has no blip, name
+  clamp the main screen shows it (a small tug) on the ship's stern flank (the Linnet on the other flank), but it has no blip, name
   or beam arc on any radar and patrols ignore it; launched, it reappears. (The engine turns a docked ship to face away
   from its carrier's centre, so the launch actually docks on the bow and only its model is drawn on the stern. A launch
   docked from any angle is reseated there. **Ship Upgrades → <ship> → Launch placement...** nudges the model aft,

@@ -264,6 +264,50 @@ function S.hide(s)
     S.setType(s, S.TYPE .. " " .. name)
 end
 
+-- ── The launch's looks: a small tug (the user, 2026-12-20: "less like a fighter, more like a shuttle"; then "the tug
+-- looks like a good model") ───────────────────────────────────────────────────────────────────────────────────
+-- Its 3D model is EmptyEpsilon's stock "space_tug" (scripts/model_data.lua: as big as the Magpie at its own scale, so
+-- shrunk to S.MINI), docked on the stern and flying alike; flying, its exhaust is the tug's two engines at the same
+-- scale. Taken from the model data (__model_data, as EmptyEpsilon's own ScanProbe() does). Its body, blip, beam and
+-- handling are still the Player Fighter's.
+S.MODEL = "space_tug"
+S.MINI = 0.35
+
+local function _modelData(part)
+    local md = __model_data and __model_data[S.MODEL]
+    return md and md[part] and table.deepcopy(md[part]) or nil
+end
+
+-- The launch's model at S.MINI x size, moved by offset (in the launch's frame). The template's fighter if the model
+-- data is missing.
+function S.model(s, offset, size)
+    local m = _modelData("mesh_render")
+    if m then
+        m.scale = (m.scale or 1) * S.MINI * (size or 1)
+    else
+        local t = __ship_templates and __ship_templates[S.TEMPLATE]
+        m = table.deepcopy(t and t.mesh_render or {})
+        m.scale = (m.scale or 1) * (size or 1)
+    end
+    m.mesh_offset = offset or {0, 0, 0}
+    return m
+end
+
+-- Flying: the model's engine emitters at the launch's scale (the template's single red one if there are none).
+function S.exhaust(s)
+    local e = _modelData("engine_emitter")
+    if not e then return end
+    local list = e.emitters or e
+    for _, em in ipairs(list) do
+        if type(em.position) == "table" then
+            for i = 1, 3 do em.position[i] = (em.position[i] or 0) * S.MINI end
+        end
+        if em.scale then em.scale = em.scale * S.MINI end
+    end
+    pcall(function() s.components.engine_emitter = nil end)
+    pcall(function() s.components.engine_emitter = e end)
+end
+
 function S.show(s)
     local name = S._hidden[s]
     if not name then return end
@@ -273,12 +317,14 @@ function S.show(s)
     s:setCallSign(name)
     S.setType(s, S.TYPE)
     local t = __ship_templates and __ship_templates[S.TEMPLATE]
-    -- (removed first: assigning a table to a component a ship still has only sets the fields it lists, and the
-    -- template's model has no mesh_offset, so the stern offset would stay on the launched ship)
+    -- (removed first: assigning a table to a component a ship still has only sets the fields it lists, so the
+    -- stern offset would stay on the launched ship)
     pcall(function() s.components.mesh_render = nil end)
     for _, part in ipairs(S.RESTORED_PARTS) do
         if t and t[part] then pcall(function() s.components[part] = table.deepcopy(t[part]) end) end
     end
+    pcall(function() s.components.mesh_render = S.model(s) end)   -- the small tug, where it is
+    S.exhaust(s)
     local b = S.BEAM
     pcall(function() s:setBeamWeapon(0, b.arc, b.dir, b.range, b.cycle, b.damage) end)
 end
@@ -299,7 +345,7 @@ S.SEAT_GAP = 0.5         -- units of overlap when set to dock (the circles: carr
 S.SEAT_TOLERANCE = 3     -- degrees: a docked launch this close to the carrier's heading is seated
 S.SEAT_TIMEOUT = 3       -- seconds: a seating that has not docked by then gives up (the launch is shown, undocked)
 -- Where the model sits, from the carrier's centre: units aft, out to the side (the second launch mirrored), up; and
--- its size against the template's. The GM nudges these live (Ship Upgrades -> <ship> -> Launch placement...).
+-- its size against S.MINI. The GM nudges these live (Ship Upgrades -> <ship> -> Launch placement...).
 S.PLACE = S.PLACE or {aft = 40, out = 30, up = 0, scale = 1.0}
 S._seating = S._seating or {}   -- launch -> when its seating began
 S._placed  = S._placed or {}    -- launch -> the placement its model was last given
@@ -343,13 +389,9 @@ function S.place(s)
     local sx, sy = s:getPosition()
     local cx, cy = c:getPosition()
     local d = math.sqrt((sx - cx) ^ 2 + (sy - cy) ^ 2)
-    local sig = string.format("%.1f %.1f %.1f %.2f %.1f", P.aft, P.out, P.up, P.scale, d)
+    local sig = string.format("%.1f %.1f %.1f %.2f %.1f %s %.2f", P.aft, P.out, P.up, P.scale, d, S.MODEL, S.MINI)
     if S._placed[s] == sig and s.components.mesh_render then return end
-    local t = __ship_templates and __ship_templates[S.TEMPLATE]
-    if not (t and t.mesh_render) then return end
-    local m = table.deepcopy(t.mesh_render)
-    m.mesh_offset = {d + P.aft, -side * P.out, P.up}
-    m.scale = (t.mesh_render.scale or 1) * P.scale
+    local m = S.model(s, {d + P.aft, -side * P.out, P.up}, P.scale)
     pcall(function() s.components.mesh_render = m end)
     S._placed[s] = sig
 end

@@ -24,7 +24,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     targets and the Pit via `JOBS.uniqueName`, escorts, tows, tow raiders, traffic. Not the Hollow registries),
     `shuttle` (RT.SHUTTLE: the "shuttle_bay" upgrade, line "hangar", sold at Port Vesper: a clamp on the carrier and
     a launch, the Finch (and with the heavy frame a second, the Linnet: `RT.SHUTTLE.slots/launches`; "<ship>'s Finch"
-    if the name is already flying), a stock "Player Fighter" cut to one forward laser and one forward tube with three HVLI, warp 1 only; a real
+    if the name is already flying), a stock "Player Fighter" cut to one forward laser and one forward tube with three HVLI, warp 1 only,
+    drawn as a small tug (EmptyEpsilon's "space_tug" model and its two engines at `RT.SHUTTLE.MINI`, `S.MODEL`, from `__model_data`); a real
     player ship but a craft (`RT.isCraft` / `RT.carrierOf`): its record is the carrier's, it is never outfitted with
     the carrier's upgrades, upgrade calls on it go to the carrier, what it picks up counts for the carrier
     (`RT.pickupShip`; goods for the ship itself ride home in its hold, `RT.toHold`, handed over when it docks), docked at a

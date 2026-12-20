@@ -100,6 +100,11 @@ T.step("aboard", function()
     T.check("seat: just clear of the hull (circles 80 + 40, plus the engine's 2)", math.abs(d - 121.5) < 2, string.format("%.1f", d))
     T.check("model: shown, slid aft onto the stern", o ~= nil and math.abs(o[1] - (d + S.PLACE.aft)) < 1, o and o[1])
     T.check("model: out to starboard", o ~= nil and math.abs(o[2] + S.PLACE.out) < 0.01, o and o[2])
+    -- A small tug: EmptyEpsilon's space_tug model at S.MINI of its size.
+    local lm, tug = launch.components.mesh_render, __model_data[S.MODEL].mesh_render
+    T.eq("model: the tug", tostring(lm.mesh), tostring(tug.mesh))
+    T.eq("model: the tug's colours", tostring(lm.texture), tostring(tug.texture))
+    T.check("model: at S.MINI of its size", math.abs(lm.scale - tug.scale * S.MINI * S.PLACE.scale) < 0.01, lm.scale)
     T.eq("icon: the ship with one launch on its hull", T.P().components.radar_trace.icon, S.ICONS[1])
     T.check("aboard: no exhaust", launch.components.engine_emitter == nil)
     T.check("aboard: no impulse engine (no ghost dots on the radars)", launch.components.impulse_engine == nil)
@@ -139,7 +144,7 @@ T.wait(0.5)
 T.step("the GM nudges the model", function()
     local o = offset(launch)
     T.check("nudge: 5 further aft", o ~= nil and math.abs(o[1] - (dist(launch, T.P()) + S.PLACE.aft)) < 1 and S.PLACE.aft == 45, o and o[1])
-    local t = __ship_templates[S.TEMPLATE].mesh_render.scale
+    local t = __model_data[S.MODEL].mesh_render.scale * S.MINI
     T.check("nudge: 10% bigger", math.abs(launch.components.mesh_render.scale - t * 1.1) < 0.01, launch.components.mesh_render.scale)
     T.check("nudge: the numbers for the GM", S.placementText():find("aft 45", 1, true) ~= nil, S.placementText())
     S.nudge("aft", -5)
@@ -166,6 +171,12 @@ T.step("out", function()
     T.check("out: the model back", launch.components.mesh_render ~= nil)
     local o = offset(launch)
     T.check("out: the model where the ship is (no stern offset)", o ~= nil and o[1] == 0 and o[2] == 0, o and (o[1] .. "," .. o[2]))
+    local lm, tug = launch.components.mesh_render, __model_data[S.MODEL].mesh_render
+    T.eq("out: still the small tug", tostring(lm.mesh), tostring(tug.mesh))
+    T.check("out: at S.MINI of its size", math.abs(lm.scale - tug.scale * S.MINI) < 0.01, lm.scale)
+    local le = launch.components.engine_emitter
+    T.eq("out: the tug's two engines", le and #le, 2)
+    T.check("out: blue exhaust, the tug's", le and le[1].color[3] == 1 and le[1].color[1] < 0.5, le and le[1].color[1])
     T.eq("icon: the ship's own again, the launch out", T.P().components.radar_trace.icon, icon0)
     T.eq("out: its name back", launch:getCallSign(), "Finch")
     T.eq("out: its type name back", launch:getTypeName(), "Launch")
