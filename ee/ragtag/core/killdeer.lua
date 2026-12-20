@@ -2,7 +2,7 @@
 -- the killdeer (the user, 2026-12-19; named for the bird that fakes a broken wing to lead predators away): the "killdeer" upgrade, a modest comms fitting sold with the
 -- probe upgrades. From then on every probe the ship launches can broadcast a fake distress call once. Relay selects
 -- a probe and presses "Link to Science" (the engine tells no script what Relay has selected, but a link it does):
--- while a probe is linked, Relay and Operations get "Killdeer" (the probe's name), and pressing it starts the call:
+-- while a probe is linked, Relay and Operations get a "Killdeer" button, and pressing it starts that probe's call:
 -- RT.KILLDEER.SECS seconds, or until the probe is gone.
 --
 -- Who answers: the Concord's own ordinary ships within REACH_U of the call: the patrols PROX sends
@@ -169,8 +169,9 @@ function CB.tick(force)
                     local left = math.max(0, b.ends - now)
                     info = string.format("Killdeer %d:%02d", math.floor(left / 60), math.floor(left % 60))
                 elseif not CB._called[probe] then
-                    local name = probe:getCallSign()
-                    button = (name and name ~= "") and ("Killdeer: " .. name) or "Killdeer"
+                    -- Just "Killdeer": one probe is linked at a time, and its own name is the engine's ("1320P",
+                    -- playtest 2026-12-19: it read as noise).
+                    button = "Killdeer"
                 end
             end
             if st.cb_ship ~= p then st.cb_button, st.cb_info, st.cb_probe, st.cb_ship = false, false, nil, p end

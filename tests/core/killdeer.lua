@@ -89,7 +89,7 @@ T.step("without the upgrade: no button", function()
     RT.grantUpgrade("killdeer", "test", A)
 end)
 T.waitFor("fitted: the button for the linked probe", function()
-    return type(stateOf(A).cb_button) == "string" and stateOf(A).cb_button:find("Killdeer", 1, true) == 1
+    return stateOf(A).cb_button == "Killdeer"   -- just that: not the probe's engine-made name ("1320P")
 end, 3)
 T.waitFor("fitted: the ship's systems page", function() return SCIDB.get("killdeer_manual") ~= nil end, 5)
 T.step("the page", function()

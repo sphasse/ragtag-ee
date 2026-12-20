@@ -83,7 +83,7 @@ crew) before its own upgrades go on. Details: `docs/GM_SHIP_MANAGEMENT.md`.
 - **Engineering crew** (the repair crew line: "Two more hands", "Another two hands", "Full crew
   complement") are *hired*, 150 cr for two, up to 8. **Probes**: 60 → 120 → 180 U a minute (200, 250 cr): level 1 keeps pace with the ship at warp 4 (120 U a minute), level 2 outruns it.
 - **The killdeer** (probe line, 300 cr): named for the bird that drags a wing as if broken to lead predators from its
-  nest. Relay links a probe to Science and presses "Killdeer: <probe>": a fake distress call for 90 s, once per probe.
+  nest. Relay links a probe to Science and presses "Killdeer": a fake distress call for 90 s, once per probe.
   Concord patrols, port guards and lane pickets within 20U go to look for a minute (never ships an arc spawned,
   pirates, or a Concord ship already fighting or holding the crew); the ship within 8U when they arrive: -50 Concord.
   Code: `ee/ragtag/core/killdeer.lua`; details in `docs/GM_GUIDE.md`.

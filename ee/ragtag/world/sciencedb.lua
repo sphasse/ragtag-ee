@@ -782,7 +782,7 @@ function SCIDB.killdeerText()
         "enough from the nest the bird flies off. The probe is the broken wing; the ship is the nest.\n\n" ..
         "USING IT\n" ..
         "Relay selects a probe and links it to Science. While it is linked, Relay (and Operations) has a \"Killdeer\" " ..
-        "button with the probe's name. Press it and the probe calls for " .. (C.SECS or 90) .. " seconds, or until " ..
+        "button. Press it and the linked probe calls for " .. (C.SECS or 90) .. " seconds, or until " ..
         "it is gone. Each probe calls once; launch another for the next.\n\n" ..
         "WHO COMES\n" ..
         "The Concord's own: its patrols, its port guards and its lane pickets within " .. (C.REACH_U or 20) .. "U of " ..

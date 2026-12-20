@@ -182,7 +182,7 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 ### the killdeer
 
 - **Distress-call spoofer** (300 cr, sold where probe upgrades are). Relay selects a probe and presses **Link to
-  Science**; Relay (and Operations) then has **Killdeer: <probe>**. Pressed, the probe fakes a distress call for 90
+  Science**; Relay (and Operations) then has **Killdeer**. Pressed, the linked probe fakes a distress call for 90
   seconds (once per probe). Concord patrols, Concord port guards and lane pickets within 20U go to look, search about
   a minute, then go back to work; each answers a call once. Ships an arc spawns never answer, nor do pirates, a
   Concord ship already fighting the crew (its target within 5U), or one with a ship stopped for inspection.
