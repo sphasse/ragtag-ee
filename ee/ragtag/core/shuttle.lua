@@ -346,7 +346,9 @@ S.SEAT_TOLERANCE = 3     -- degrees: a docked launch this close to the carrier's
 S.SEAT_TIMEOUT = 3       -- seconds: a seating that has not docked by then gives up (the launch is shown, undocked)
 -- Where the model sits, from the carrier's centre: units aft, out to the side (the second launch mirrored), up; and
 -- its size against S.MINI. The GM nudges these live (Ship Upgrades -> <ship> -> Launch placement...).
-S.PLACE = S.PLACE or {aft = 40, out = 30, up = 0, scale = 1.0}
+-- (Seen 2026-12-20: the location and size are right; up 0 sat a little below the Magpie's centreline, so it is raised
+-- by about 1.2 times its own height.)
+S.PLACE = S.PLACE or {aft = 40, out = 30, up = 15, scale = 1.0}
 S._seating = S._seating or {}   -- launch -> when its seating began
 S._placed  = S._placed or {}    -- launch -> the placement its model was last given
 
