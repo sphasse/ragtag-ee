@@ -119,6 +119,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     Arcs belong to the primary ship only (`ARC.player()`; other player ships just work the job board; if it is lost, a ship
     that joins under or is renamed to the campaign's ship name becomes the primary again: `RT.promotePrimary`), and declare
     their saved flags in `M.flags` / `M.reads` (`check.py` rejects undeclared flag names).
+- `docs/BACKLOG.md` — refinements decided but not built (polish and mechanics; story plans stay in `plan.md`): check it
+  when asked what's next, add to it when the user says "backlog", remove an item once built
 - `scenarios/<campaign>/scenario_NN_name.lua` (+ `bible.md`, `plan.md`); `scenarios/_template/` is not installed
 - `scenarios/shorthaul/scenario_81_shorthaul.lua` — The Short Haul: a one-shot, timed job-running competition between
   crews (no arcs, nothing saved, a taken job is replaced at once, short runs; see its `bible.md`). Number 81 is shared with
