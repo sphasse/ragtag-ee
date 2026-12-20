@@ -46,6 +46,14 @@ def _compact(obj: Any, limit: int = 300) -> str:
     return s if len(s) <= limit else s[: limit - 3] + "..."
 
 
+def _write_atomic(path: Path, text: str) -> None:
+    """Write a file whole or not at all: a reader never sees it half-written (a session summary is written from a
+    background thread while the console or a test may be reading it; CI caught a test reading it empty, 2026-12-20)."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+
+
 class Director:
     def __init__(self, cfg: dict, ee: EELink, llm: LLMClient, base_dir: Path):
         self.cfg = cfg
@@ -127,9 +135,7 @@ class Director:
         return base
 
     def save_memory(self) -> None:
-        tmp = self.memory_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.memory, indent=2, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(self.memory_path)
+        _write_atomic(self.memory_path, json.dumps(self.memory, indent=2, ensure_ascii=False))
 
     # --------------------------------------------------------------------- log
 
@@ -692,7 +698,7 @@ class Director:
         }
         try:
             self.sessions_dir.mkdir(parents=True, exist_ok=True)
-            self._summary_path(key).write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
+            _write_atomic(self._summary_path(key), json.dumps(record, indent=2, ensure_ascii=False))
             md = [f"# {record['title']}", "", f"*{key}{(': ' + title) if title else ''}, written {record['written']}*", ""]
             if record["recap"]:
                 md += ["## Last time...", "", record["recap"], ""]
@@ -701,7 +707,7 @@ class Director:
                 md += ["## Fights", ""] + [f"- {fight_line(f)}" for f in fights] + [""]
             if report:
                 md += ["## End-of-session report", "", "```", report, "```", ""]
-            (self.sessions_dir / f"{key}.md").write_text("\n".join(md), encoding="utf-8")
+            _write_atomic(self.sessions_dir / f"{key}.md", "\n".join(md))
         except OSError as e:
             self._log("error", f"Could not save the summary of {key}: {e}")
         with self.lock:
