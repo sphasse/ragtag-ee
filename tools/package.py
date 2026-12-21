@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+import textwrap
 import zipfile
 from pathlib import Path
 
@@ -65,8 +66,9 @@ Install
 2. Upgrading? Delete the old scripts/ragtag folder first (your campaign save is not in it).
 3. Unzip this file into that folder, merging its scripts/ folder with the one already there.
 4. Start EmptyEpsilon and pick the scenario "{scenarios}" on the server.
+5. Every bridge PC (client) also needs the client zip, ragtag-client-{version}.zip: see its README.
 
-{radar}Files
+{drones}{radar}Files
 -----
 scripts/ragtag/          the framework, the universe, story arcs, jobs and sounds
 scripts/scenario_*.lua   the campaign scenario(s)
@@ -92,7 +94,7 @@ Install
 Unzip this file into the EmptyEpsilon folder on every client (or into the shared folder your clients
 copy from), merging its scripts/ folder with the one already there.
 
-{radar}Files
+{drones}{radar}Files
 -----
 scripts/ragtag/img/      the Science database's pictures and the radar icons
 scripts/ragtag/models/   animated models (the space whales)
@@ -104,6 +106,33 @@ RAGTAG_LICENSE.txt       the GNU General Public License, version 2
 
 {license}
 """
+
+# The repair drones' interface theme: how to turn it on, in the zips' READMEs and the GitHub release notes
+# (tools/release.py), so all three say the same thing. Plain text; release.py adds the Markdown.
+DRONES_TITLE = "Engineering's repair drones"
+DRONES_TEXT = (
+    "In keeping with the times, we have emancipated the human engineering crew and replaced them with AI "
+    "robots. The repair drones roll from room to room on Engineering's ship plan, never ask for shore leave, "
+    "and have not yet unionised.\n\n"
+    "To see them drawn as robots, use Ragtag's interface theme on Engineering's PC (and any other you like). "
+    "The setting belongs to each PC, not the game, so set it on every PC that should show them, either way:\n\n"
+    "- In EmptyEpsilon: Options -> Interface theme -> \"ragtag\", then Back. It is remembered from then on.\n"
+    "- In the command that starts EmptyEpsilon: add guitheme=ragtag (for example EmptyEpsilon.exe "
+    "guitheme=ragtag). Handy for a shortcut every bridge PC shares.\n\n"
+    "The setting is kept in that PC's options.ini. On Windows that file is usually in the EmptyEpsilon folder "
+    "itself, so if your PCs copy EmptyEpsilon from a shared folder, don't let the copy overwrite each PC's own "
+    "options.ini: it also holds that PC's screen and other settings. Without the theme, a PC draws the stock "
+    "human crew; the drones fix things just the same.")
+def _wrap(text: str, width: int = 100) -> str:
+    """Plain text wrapped for a README: each line on its own, a "- " item's continuation indented."""
+    out = []
+    for line in text.split("\n"):
+        indent = "  " if line.startswith("- ") else ""
+        out.append(textwrap.fill(line, width, subsequent_indent=indent) if line else "")
+    return "\n".join(out)
+
+
+DRONES_NOTE = DRONES_TITLE + "\n" + "-" * len(DRONES_TITLE) + "\n" + _wrap(DRONES_TEXT) + "\n\n"
 
 RADAR_NOTE = """Radar icons
 -----------
@@ -181,7 +210,7 @@ def main() -> int:
         z.writestr("RAGTAG_README.txt", README.format(
             version=args.version, scenarios=scenario_titles(scenarios),
             about=ABOUT, requirement=REQUIREMENT, docs=DOCS, license=LICENSE_NOTE,
-            radar=RADAR_NOTE if args.radar_icons else ""))
+            drones=DRONES_NOTE, radar=RADAR_NOTE if args.radar_icons else ""))
         z.write(ROOT / "LICENSE", "RAGTAG_LICENSE.txt")
     print(f"Wrote {zpath} ({count} files, {zpath.stat().st_size // 1024} KB)")
 
@@ -201,7 +230,8 @@ def main() -> int:
                 z.write(f, Path("resources/radar") / f.name)
                 ccount += 1
         z.writestr("RAGTAG_CLIENT_README.txt", CLIENT_README.format(
-            version=args.version, about=ABOUT, license=LICENSE_NOTE, radar=RADAR_NOTE if args.radar_icons else ""))
+            version=args.version, about=ABOUT, license=LICENSE_NOTE, drones=DRONES_NOTE,
+            radar=RADAR_NOTE if args.radar_icons else ""))
         z.write(ROOT / "LICENSE", "RAGTAG_LICENSE.txt")
     print(f"Wrote {cpath} ({ccount} files, {cpath.stat().st_size // 1024} KB)")
     return 0

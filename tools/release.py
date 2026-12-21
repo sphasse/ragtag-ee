@@ -89,10 +89,19 @@ def notes_for(number: int, previous: int | None, extra: str) -> str:
         f"5. Start EmptyEpsilon and pick a scenario on the server: {_scenario_names()}.",
         "",
         f"**Bridge PCs (clients):** also unzip **ragtag-client-{number}.zip** into the EmptyEpsilon folder on every "
-        "client, or into the shared folder your clients copy from. It holds only pictures: the Science database's "
-        "(people, region maps, the alien fragments' glyphs) and the radar icon of a ship carrying its launches. "
-        "EmptyEpsilon does not send files to clients, so without it they show blank pictures, and a small magenta "
-        "square for a ship with its launches aboard.",
+        "client, or into the shared folder your clients copy from. It holds what the clients draw and play: the "
+        "Science database's pictures (people, region maps, the alien fragments' glyphs), the radar icons (a ship "
+        "carrying its launches, the whales), the space whales' models and songs, and Ragtag's interface theme. "
+        "EmptyEpsilon does not send files to clients, so without it they show blank pictures, a small magenta "
+        "square for a ship with its launches aboard, and no whales.",
+        "",
+        f"## {package.DRONES_TITLE}",
+        "",
+        # The README's plain text as Markdown: the setting and the launch argument as code.
+        package.DRONES_TEXT.replace('Options -> Interface theme -> "ragtag"', "**Options → Interface theme → ragtag**")
+                           .replace("add guitheme=ragtag (for example EmptyEpsilon.exe guitheme=ragtag)",
+                                    "add `guitheme=ragtag` (for example `EmptyEpsilon.exe guitheme=ragtag`)")
+                           .replace("options.ini", "`options.ini`"),
         "",
         f"## Changes since release {previous}" if previous is not None else "## Changes",
         "",
