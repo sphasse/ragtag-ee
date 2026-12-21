@@ -23,8 +23,8 @@ WAV (no OGG encoder on the dev machine; `brew install vorbis-tools` and
 - **Client positional (opt-in).** With `RT.sound_client_enabled = true` a cue
   given `{x, y}` also spawns an `sfx` entity that every client plays — but only
   screens with a 3D view (the main screen) hear positional sound. Clients then
-  need the file too: put it under `~/.emptyepsilon/resources/ragtag/sfx/` on
-  each client, or run the main screen on the server machine.
+  need the file too: the client zip carries this folder (since 2026-12-21), or
+  run the main screen on the server machine.
 - Formats: `.wav`, `.ogg`, `.flac` all work. Positional files must be mono
   (the generated cues are).
 
@@ -38,6 +38,12 @@ WAV (no OGG encoder on the dev machine; `brew install vorbis-tools` and
 | `jammer_engage` | Warp jammer deploys (Concord stop) | 3.1 s | rising surge sweep into a sub thud and crackle |
 | `jammer_bed` | Re-fired every 10 s while jammed | 8.0 s | detuned 62 Hz hum, band-limited hiss, wobbling whine; quieter (peak 0.275) |
 | `jammer_release` | Jammer clears / crew is free to go | 1.5 s | falling tone and a soft click |
+| `whale_song_1` .. `_3` | A space whale sings (a ship within 10U) | 8.5 / 9.5 / 7.0 s | gliding moans with harmonics in a long dark echo |
+
+The whale songs (`whale_song_*.ogg`) are Kuri148's, made by `tools/make_whale_sounds.py` (numpy and soundfile: Ogg
+Vorbis, a tenth the size of WAV). They are registered in `RT.SOUNDS` by `ee/ragtag/world/whales.lua`, which plays
+them on the server through `RT.sound` or, when the GM picks clients, on every client (an `sfx` entity with no
+position: every screen hears it, not only the main screen). This folder is in the client zip for that.
 
 ## Replacing a cue with a sourced file
 

@@ -1,0 +1,510 @@
+-- ee/ragtag/world/whales.lua
+-- Space whales (world plugin "whales", WHALES): peaceful giants with glowing freckles. They swim with a slow fin
+-- stroke (FLIPBOOK, world/shared/flipbook.lua: the model in ee/ragtag/models/whale/), turn away and swim faster when
+-- a ship comes within 1.5U, and sing while one is within 10U. Ships pass through them; nothing shoots at them.
+-- By Kuri148 (PR #2, 2026-12-20): the whale, its model, songs, movement and the Whale Range lab; made a world plugin
+-- with spawning options when it was brought in (2026-12-21).
+--
+-- Whales come only when the GM sends them (World Plugins -> Whales) or, if the GM switches it on, now and then on
+-- their own:
+--   a whale by a ship (demo)     WHALES.demo(ship): 2.5U dead ahead, crossing its bow, on the main screen at once
+--   a lone whale near a ship     WHALES.lone{x, y}: drifts round where it was put for `linger` seconds, then leaves
+--   a lone whale passing a ship  WHALES.passing(ship): crosses the ship's path about 3U off and swims on out of sight
+--   a migration                  WHALES.migrate{from = {x, y}, to = {x, y}, adults, calves, speed}: a pod swims the
+--                                whole way and is gone at the far end; the GM's routes cross the Drift between two
+--                                regions (WHALES.ROUTES) or pass the ship
+--   ambient (off by default)     every `ambient_secs`, maybe a whale passing a ship in quiet space (danger 0)
+-- Songs (config `sound`): "server" (default: the server machine's speakers, RT.sound, like every other cue), "client"
+-- (played on every connected screen, louder the nearer the ship: for remote crews; each client needs the files, in
+-- the client zip) or "off". Nothing is saved: whales are gone at the end of a session.
+-- Test: tests/world/whales.lua.
+
+WHALES = WHALES or {}
+
+local U = 1000
+local ID = "whales"
+
+FLIPBOOK.define("whale", {
+    frames = 24,                                            -- keep in step with tools/make_space_whale.py FRAMES
+    mesh = "ragtag/models/whale/whale_%02d.obj",
+    texture = "ragtag/models/whale/whale.jpg",
+    illumination = "ragtag/models/whale/whale_illumination.png",
+})
+WHALES.RADAR_ICON = "ragtag/img/radar/whale.png"
+
+-- The songs (tools/make_whale_sounds.py), registered as cues so the server plays them as it does every other cue
+-- (the GM's Sounds... menu lists them too).
+WHALES.SONGS = {"whale_song_1", "whale_song_2", "whale_song_3"}
+RT.SOUNDS.whale_song_1 = {file = "ragtag/sfx/whale_song_1.ogg", seconds = 8.5}
+RT.SOUNDS.whale_song_2 = {file = "ragtag/sfx/whale_song_2.ogg", seconds = 9.5}
+RT.SOUNDS.whale_song_3 = {file = "ragtag/sfx/whale_song_3.ogg", seconds = 7.0}
+
+-- One whale's nature; WHALES.spawn's options override any of them.
+WHALES.TRAITS = {
+    size = 10,               -- mesh scale: 10 is about 1U nose to tail; a calf is 4
+    speed = 60,              -- cruising speed, world units a second (0.06U/s)
+    startle_speed = 180,     -- while swimming away from a ship that came close
+    startle_range = 1.5 * U,
+    turn_rate = 6,           -- degrees a second
+    home_radius = 8 * U,     -- a lingering whale turns back beyond this from where it was put
+    flap_period = 4,         -- seconds a stroke when cruising (half that when startled)
+    pitch = 1.0,             -- voice, on clients only (the server's speakers play every song as recorded)
+}
+
+-- The GM's settings (World Plugins -> Whales); WORLD.set overrides them.
+local _P = {id = ID, name = "Whales", default_enabled = true}
+_P.defaults = {
+    sound = "server",        -- "server" | "client" | "off"
+    song_range = 10 * U,     -- whales sing while a player ship is this close
+    linger = 600,            -- seconds a lone whale stays before it moves on
+    adults = 4,              -- a migration's pod
+    calves = 2,
+    migration_speed = 150,   -- world units a second (0.15U/s: 100U in about 11 minutes)
+    ambient = false,         -- lone whales on their own
+    ambient_secs = 1200,     -- how often one may come (half the time it does)
+}
+local function cfg(key) return WORLD.get(ID, key) end
+
+-- Migration routes across the Drift for the GM's menu: in from beyond the first region, out beyond the second.
+WHALES.ROUTES = {
+    {label = "Deep Shroud→Cinder", from = "the Deep Shroud", to = "the Cinder Fields"},
+    {label = "Rim→Arbiter Line", from = "the Rim", to = "the Arbiter Line"},
+    {label = "Brennan's→Gauntlet", from = "Saint Brennan's", to = "the Gauntlet"},   -- (labels: 18 characters at most)
+}
+
+WHALES.list = {}           -- live whales: {body, book, x, y, heading, mode, route, leg, pod, ...}
+WHALES.pods = {}           -- live migrations: {label, whales, started}
+WHALES.sung = {}           -- songs this session, newest last: {mode, id, file, at, volume, whale}
+local _count = 0
+local _quiet_until = 0     -- so two whales don't sing over each other
+local _next_ambient = nil
+
+-- ── Geometry ────────────────────────────────────────────────────────────────
+
+local function _angle(x1, y1, x2, y2) return math.deg(math.atan(y2 - y1, x2 - x1)) end
+local function _dist(x1, y1, x2, y2) return math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) end
+local function _turnToward(from, to) return (to - from + 180) % 360 - 180 end
+local function _ahead(x, y, deg, d) return x + math.cos(math.rad(deg)) * d, y + math.sin(math.rad(deg)) * d end
+
+local function _region(name)
+    for _, r in ipairs((VERSE and VERSE.REGIONS) or {}) do
+        if r.name == name then return r end
+    end
+end
+
+-- A route's two ends in world units: from just outside `from` on the far side from `to`, to just past `to`.
+function WHALES.routeEnds(from_name, to_name)
+    local a, b = _region(from_name), _region(to_name)
+    if not (a and b) then return nil end
+    local dx, dy = b.x - a.x, b.y - a.y
+    local len = math.sqrt(dx * dx + dy * dy)
+    if len == 0 then return nil end
+    dx, dy = dx / len, dy / len
+    return {(a.x - dx * (a.r + 5)) * U, (a.y - dy * (a.r + 5)) * U}, {(b.x + dx * (b.r + 5)) * U, (b.y + dy * (b.r + 5)) * U}
+end
+
+-- ── Spawning ───────────────────────────────────────────────────────────────
+
+local function _body(w)
+    local e = Artifact()
+    e.components.mesh_render = nil                       -- the FLIPBOOK poses draw it
+    e.components.physics = {type = "sensor", size = w.size * 40}
+    e.components.radar_trace = {icon = WHALES.RADAR_ICON, radius = w.size * 50, min_size = 24, max_size = 256,
+        color = {120, 220, 255, 255}, rotate = true}
+    e.components.radar_signature = {gravity = 0.1, electrical = 0.2, biological = 1.0}
+    e:setPosition(w.x, w.y)
+    e:setRotation(w.heading)
+    e:setCallSign(w.callsign)
+    e:setDescriptions("A very large contact. Its outline keeps changing.",
+        "A living creature, gliding on broad fins. It shows no weapons and no hostile intent.")
+    e:setScanningParameters(1, 2)
+    return e
+end
+
+-- A whale at (opts.x, opts.y). opts: heading, mode ("wander" round where it was put, the default, or "travel"
+-- along opts.route, a list of {x, y}, and gone at its end), linger (wander: seconds before it moves on; 0 = stays),
+-- callsign, pod, and any of WHALES.TRAITS. Returns the whale record (its entity is w.body).
+function WHALES.spawn(opts)
+    assert(opts and opts.x and opts.y, "WHALES.spawn needs x and y")
+    local w = {}
+    for k, v in pairs(WHALES.TRAITS) do w[k] = v end
+    for k, v in pairs(opts) do w[k] = v end
+    _count = _count + 1
+    w.n = _count
+    w.callsign = w.callsign or string.format("Leviathan %d", _count)
+    w.heading = w.heading or random(0, 360)
+    w.mode = w.mode or "wander"
+    w.home_x, w.home_y = w.x, w.y
+    w.wander, w.wander_timer = w.heading, 0
+    w.leg = 1
+    w.song_timer = random(3, 6)
+    if w.mode == "wander" and (w.linger or 0) > 0 then w.leave_at = getScenarioTime() + w.linger end
+    w.body = _body(w)
+    w.book = FLIPBOOK.create("whale", w.x, w.y, w.heading, w.size, random(0, 1))
+    WHALES.list[#WHALES.list + 1] = w
+    return w
+end
+
+-- A lone whale lingering near (x, y). opts as WHALES.spawn; linger defaults to the GM's setting.
+function WHALES.lone(opts)
+    local o = {mode = "wander", linger = cfg("linger")}
+    for k, v in pairs(opts) do o[k] = v end
+    return WHALES.spawn(o)
+end
+
+-- A whale to show off (the GM's "Whale by ship", for testing and demos): 2.5U dead ahead of `ship`, just outside
+-- where it would shy away, swimming across the ship's bow so the main screen sees it at once. It lingers as a lone
+-- whale does.
+WHALES.DEMO_U = 2.5
+function WHALES.demo(ship, opts)
+    if not RT.valid(ship) then return nil end
+    local sx, sy = ship:getPosition()
+    local facing = ship:getRotation()
+    local x, y = _ahead(sx, sy, facing, WHALES.DEMO_U * U)
+    local o = {x = x, y = y, heading = facing + ((random(0, 1) < 0.5) and 90 or -90)}
+    for k, v in pairs(opts or {}) do o[k] = v end
+    return WHALES.lone(o)
+end
+
+-- A lone whale crossing `ship`'s position about 3U off, from 20U before it to 30U beyond: gone at the far end.
+function WHALES.passing(ship, opts)
+    if not RT.valid(ship) then return nil end
+    local sx, sy = ship:getPosition()
+    local across = random(0, 360)
+    local side = (random(0, 1) < 0.5) and -1 or 1
+    local px, py = _ahead(sx, sy, across + 90 * side, 3 * U)       -- the point it passes the ship
+    local x, y = _ahead(px, py, across + 180, 20 * U)
+    local ex, ey = _ahead(px, py, across, 30 * U)
+    local o = {x = x, y = y, heading = across, mode = "travel", route = {{px, py}, {ex, ey}}}
+    for k, v in pairs(opts or {}) do o[k] = v end
+    return WHALES.spawn(o)
+end
+
+-- A migration from opts.from to opts.to (each {x, y}): opts.adults and opts.calves (defaults: the GM's settings),
+-- opts.speed, opts.label. The pod swims in a loose band, calves beside the adults, and is gone at the far end.
+function WHALES.migrate(opts)
+    local fx, fy, tx, ty = opts.from[1], opts.from[2], opts.to[1], opts.to[2]
+    local heading = _angle(fx, fy, tx, ty)
+    local adults = opts.adults or cfg("adults")
+    local calves = opts.calves or cfg("calves")
+    local speed = opts.speed or cfg("migration_speed")
+    local pod = {label = opts.label or "Migration", whales = {}, started = getScenarioTime(), from = opts.from, to = opts.to}
+    local function member(i, side_u, back_u, trait)
+        local ox, oy = _ahead(0, 0, heading + 90, side_u * U)
+        local bx, by = _ahead(0, 0, heading + 180, back_u * U)
+        local o = {x = fx + ox + bx, y = fy + oy + by, heading = heading, mode = "travel", pod = pod,
+            route = {{tx + ox, ty + oy}}, speed = speed * random(0.92, 1.08), startle_speed = speed * 2.5,
+            callsign = string.format("%s %d", trait.calf and "Leviathan calf" or "Leviathan", _count + 1)}
+        for k, v in pairs(trait) do if k ~= "calf" then o[k] = v end end
+        pod.whales[#pod.whales + 1] = WHALES.spawn(o)
+    end
+    for i = 1, adults do
+        member(i, (i - (adults + 1) / 2) * 2.5 + random(-0.6, 0.6), random(0, 4), {})
+    end
+    for i = 1, calves do
+        local beside = ((i - 1) % math.max(1, adults)) + 1
+        local side = (beside - (adults + 1) / 2) * 2.5 + 0.8
+        member(adults + i, side, random(0, 4) + 0.6, {calf = true, size = 4, pitch = 1.6})
+    end
+    WHALES.pods[#WHALES.pods + 1] = pod
+    RT.emit("whale_migration", {label = pod.label, whales = #pod.whales}, "low")
+    return pod
+end
+
+-- A migration along one of WHALES.ROUTES (by label). nil if a region it names is gone.
+function WHALES.migrateRoute(label, opts)
+    for _, r in ipairs(WHALES.ROUTES) do
+        if r.label == label then
+            local a, b = WHALES.routeEnds(r.from, r.to)
+            if not a then return nil end
+            local o = {from = a, to = b, label = r.label}
+            for k, v in pairs(opts or {}) do o[k] = v end
+            return WHALES.migrate(o)
+        end
+    end
+end
+
+-- A migration crossing `ship`'s position: from 40U before it to 40U beyond.
+function WHALES.migratePast(ship, opts)
+    if not RT.valid(ship) then return nil end
+    local sx, sy = ship:getPosition()
+    local across = random(0, 360)
+    local px, py = _ahead(sx, sy, across + 90, random(-2, 2) * U)
+    local fx, fy = _ahead(px, py, across + 180, 40 * U)
+    local ex, ey = _ahead(px, py, across, 40 * U)
+    local o = {from = {fx, fy}, to = {ex, ey}, label = "Past " .. ship:getCallSign()}
+    for k, v in pairs(opts or {}) do o[k] = v end
+    return WHALES.migrate(o)
+end
+
+local function _remove(i)
+    local w = WHALES.list[i]
+    FLIPBOOK.destroy(w.book)
+    if RT.valid(w.body) then w.body:destroy() end
+    table.remove(WHALES.list, i)
+end
+
+function WHALES.removeAll()
+    for i = #WHALES.list, 1, -1 do _remove(i) end
+    WHALES.pods = {}
+end
+
+-- ── Songs ──────────────────────────────────────────────────────────────────
+
+-- One song from whale `w`, heard by a ship `d` away, played the way the GM's `sound` setting says.
+function WHALES.sing(w, d)
+    local mode = cfg("sound")
+    if mode == "off" or not RT.sound_enabled then return false end
+    local id = WHALES.SONGS[irandom(1, #WHALES.SONGS)]
+    local entry = RT.SOUNDS[id]
+    local volume = math.floor(30 + 70 * (1 - math.min(1, d / cfg("song_range"))))
+    local played
+    if mode == "client" then
+        -- An sfx entity with no position plays once on every connected screen, at this volume and the whale's pitch.
+        local s = createEntity()
+        s.components.sfx = {sound = entry.file, volume = volume, pitch = w.pitch}
+        RT.after(entry.seconds + 5, function() if s:isValid() then s:destroy() end end, "whale_song_cleanup")
+        played = true
+    else
+        played = RT.sound(id, {skip_if_busy = true})   -- the server's speakers; skipped if another cue is playing
+    end
+    if played then
+        WHALES.sung[#WHALES.sung + 1] = {mode = mode, id = id, file = entry.file, at = getScenarioTime(),
+            volume = volume, whale = w.body}
+    end
+    return played
+end
+
+-- ── Each frame ────────────────────────────────────────────────────────────
+
+local function _steer(w, delta, now)
+    local x, y = w.x, w.y
+    local ship, d = RT.nearestPlayer(x, y)
+    local speed, period, turn = w.speed, w.flap_period, w.turn_rate
+    local want
+    if ship and d < w.startle_range then
+        local sx, sy = ship:getPosition()
+        want = _angle(sx, sy, x, y)                                     -- away from the ship
+        speed, period, turn = w.startle_speed, w.flap_period * 0.5, w.turn_rate * 3
+    elseif w.mode == "travel" then
+        local target = w.route[w.leg]
+        if _dist(x, y, target[1], target[2]) < 1.5 * U then
+            w.leg = w.leg + 1
+            if not w.route[w.leg] then return "done", ship, d end
+            target = w.route[w.leg]
+        end
+        want = _angle(x, y, target[1], target[2])
+    elseif w.leave_at and now >= w.leave_at then
+        -- Time to move on: out the way it is facing, and gone 40U away.
+        w.mode, w.leg = "travel", 1
+        w.route = {{_ahead(x, y, w.heading, 40 * U)}}
+        want = w.heading
+    elseif _dist(x, y, w.home_x, w.home_y) > w.home_radius then
+        want = _angle(x, y, w.home_x, w.home_y)
+    else
+        w.wander_timer = w.wander_timer - delta
+        if w.wander_timer <= 0 then
+            w.wander_timer = random(15, 40)
+            w.wander = w.heading + random(-60, 60)
+        end
+        want = w.wander
+    end
+    local step = turn * delta
+    w.heading = (w.heading + math.max(-step, math.min(step, _turnToward(w.heading, want)))) % 360
+    w.x, w.y = _ahead(x, y, w.heading, speed * delta)
+    w.period = period
+    return nil, ship, d
+end
+
+function WHALES.tick(delta, now)
+    for i = #WHALES.list, 1, -1 do
+        local w = WHALES.list[i]
+        if not RT.valid(w.body) then
+            _remove(i)
+        else
+            local done, ship, d = _steer(w, delta, now)
+            if done then
+                _remove(i)
+            else
+                w.body:setPosition(w.x, w.y)
+                w.body:setRotation(w.heading)
+                FLIPBOOK.place(w.book, w.x, w.y, w.heading)
+                FLIPBOOK.advance(w.book, delta, w.period)
+                -- Sing soon after a ship comes near, then every so often while it stays.
+                if ship and d <= cfg("song_range") then
+                    w.song_timer = w.song_timer - delta
+                    if w.song_timer <= 0 and now >= _quiet_until then
+                        WHALES.sing(w, d)
+                        w.song_timer = random(20, 35)
+                        _quiet_until = now + 10
+                    end
+                else
+                    w.song_timer = math.min(w.song_timer, 2)
+                end
+            end
+        end
+    end
+    -- A pod is over when its last whale is.
+    for i = #WHALES.pods, 1, -1 do
+        local left = 0
+        for _, w in ipairs(WHALES.pods[i].whales) do if RT.valid(w.body) then left = left + 1 end end
+        if left == 0 then table.remove(WHALES.pods, i) end
+    end
+end
+
+-- Now and then (if the GM switched it on), a whale passing a ship in quiet space.
+local function _ambient(now)
+    if not cfg("ambient") then _next_ambient = nil; return end
+    if not _next_ambient then _next_ambient = now + cfg("ambient_secs"); return end
+    if now < _next_ambient then return end
+    _next_ambient = now + cfg("ambient_secs")
+    if random(0, 1) < 0.5 then return end
+    local ships = {}
+    for _, p in ipairs(RT.players) do
+        if RT.valid(p) and not (RT.isCraft and RT.isCraft(p)) then
+            local x, y = p:getPosition()
+            local reg = VERSE and VERSE.regionAt and VERSE.regionAt(x, y)
+            if not reg or (reg.danger or 0) == 0 then ships[#ships + 1] = p end
+        end
+    end
+    if #ships > 0 then WHALES.passing(ships[irandom(1, #ships)]) end
+end
+
+-- ── The plugin ──────────────────────────────────────────────────────────────
+
+function _P.update(st, delta, now)
+    WHALES.tick(delta, now)
+    _ambient(now)
+end
+
+function _P.cleanup(st)
+    WHALES.removeAll()
+    _next_ambient = nil
+end
+
+-- The ship the GM's buttons act on: a player ship selected on the map, else the campaign's ship.
+local function _gmShip()
+    for _, obj in ipairs(getGMSelection() or {}) do
+        local p = RT.playerShip(obj)
+        if p then return p end
+    end
+    local p = RT.players[1]
+    if RT.valid(p) then return p end
+end
+
+local SOUND_LABEL = {server = "server speakers", client = "every client", off = "off"}
+local SOUND_NEXT = {server = "client", client = "off", off = "server"}
+local ADULTS = {2, 4, 6, 8}
+local CALVES = {0, 1, 2, 3}
+local SPEEDS = {100, 150, 250, 400}
+local LINGER = {300, 600, 1200, 0}
+local function _cycle(list, cur)
+    for i, v in ipairs(list) do if v == cur then return list[i % #list + 1] end end
+    return list[1]
+end
+
+function WHALES.statusText()
+    local lines = {string.format("WHALES: %d swimming, %d migration(s). Songs: %s. Lone whales on their own: %s.",
+        #WHALES.list, #WHALES.pods, SOUND_LABEL[cfg("sound")] or cfg("sound"), cfg("ambient") and "on" or "off")}
+    for _, pod in ipairs(WHALES.pods) do
+        local left = 0
+        for _, w in ipairs(pod.whales) do if RT.valid(w.body) then left = left + 1 end end
+        lines[#lines + 1] = string.format("  %s: %d whale(s), %d min under way.", pod.label, left,
+            math.floor((getScenarioTime() - pod.started) / 60))
+    end
+    for _, w in ipairs(WHALES.list) do
+        if not w.pod then
+            local reg = VERSE and VERSE.regionAt and VERSE.regionAt(w.x, w.y)
+            lines[#lines + 1] = string.format("  %s: %s, in %s.", w.callsign,
+                w.mode == "travel" and "passing through" or "lingering", reg and reg.name or "open space")
+        end
+    end
+    lines[#lines + 1] = "Client songs need the client zip (scripts/ragtag/sfx/) on every bridge PC; whales need its models/ folder."
+    return table.concat(lines, "\n")
+end
+
+local function _need(ship)
+    if ship then return true end
+    addGMMessage("No player ship to send a whale to.")
+end
+
+local function _migrationMenu(add, back)
+    clearGMFunctions()
+    add("← Back to Whales", back)
+    local again = function() _migrationMenu(add, back) end
+    add("Adults: " .. cfg("adults"), function() WORLD.set(ID, "adults", _cycle(ADULTS, cfg("adults"))); again() end)
+    add("Calves: " .. cfg("calves"), function() WORLD.set(ID, "calves", _cycle(CALVES, cfg("calves"))); again() end)
+    add(string.format("Speed: %.2fU/s", cfg("migration_speed") / U), function()
+        WORLD.set(ID, "migration_speed", _cycle(SPEEDS, cfg("migration_speed"))); again()
+    end)
+    add("Past the ship", function()
+        local p = _gmShip()
+        if _need(p) then
+            local pod = WHALES.migratePast(p)
+            addGMMessage(string.format("A migration of %d whales will cross %s's position, 40U each way.",
+                #pod.whales, p:getCallSign()))
+        end
+    end)
+    for _, r in ipairs(WHALES.ROUTES) do
+        local route = r
+        add(route.label, function()
+            local pod = WHALES.migrateRoute(route.label)
+            if pod then
+                local a, b = WHALES.routeEnds(route.from, route.to)
+                addGMMessage(string.format("A migration of %d whales sets out from beyond %s for %s, about %dU, %d minutes.",
+                    #pod.whales, route.from, route.to, math.floor(_dist(a[1], a[2], b[1], b[2]) / U),
+                    math.floor(_dist(a[1], a[2], b[1], b[2]) / cfg("migration_speed") / 60)))
+            else
+                addGMMessage("That route names a region the universe no longer has.")
+            end
+        end)
+    end
+end
+
+function _P.gmMenu(add, showSelf)
+    add("Whale status", function() addGMMessage(WHALES.statusText()) end)
+    add("Whale by ship", function()
+        local p = _gmShip()
+        if _need(p) then
+            WHALES.demo(p)
+            addGMMessage(string.format("A whale %.1fU ahead of %s, crossing its bow (on the main screen now).",
+                WHALES.DEMO_U, p:getCallSign()))
+        end
+    end)
+    add("Whale near ship", function()
+        local p = _gmShip()
+        if _need(p) then
+            local x, y = p:getPosition()
+            local wx, wy = _ahead(x, y, random(0, 360), 6 * U)
+            WHALES.lone{x = wx, y = wy}
+            local l = cfg("linger")
+            addGMMessage(string.format("A whale 6U from %s%s.", p:getCallSign(),
+                l > 0 and string.format(", staying about %d minutes", math.floor(l / 60)) or ", staying until removed"))
+        end
+    end)
+    add("Whale passing ship", function()
+        local p = _gmShip()
+        if _need(p) then
+            WHALES.passing(p)
+            addGMMessage("A whale will cross " .. p:getCallSign() .. "'s position about 3U off, coming from 20U away.")
+        end
+    end)
+    add("Migration...", function() _migrationMenu(add, showSelf) end)
+    add("Songs: " .. (cfg("sound") == "server" and "server" or cfg("sound")), function()
+        WORLD.set(ID, "sound", SOUND_NEXT[cfg("sound")] or "server"); showSelf()
+    end)
+    local l = cfg("linger")
+    add("Linger: " .. (l > 0 and (math.floor(l / 60) .. " min") or "always"), function()
+        WORLD.set(ID, "linger", _cycle(LINGER, cfg("linger"))); showSelf()
+    end)
+    add("On their own: " .. (cfg("ambient") and "ON" or "OFF"), function()
+        WORLD.set(ID, "ambient", not cfg("ambient")); showSelf()
+    end)
+    add("Remove all whales", function()
+        local n = #WHALES.list
+        WHALES.removeAll()
+        addGMMessage(string.format("Removed %d whale(s).", n))
+    end)
+end
+
+WORLD.register(_P)

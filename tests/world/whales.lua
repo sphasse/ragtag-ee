@@ -1,0 +1,217 @@
+-- Space whales (WHALES, world/whales.lua) and the flipbook that draws them (FLIPBOOK, world/shared/flipbook.lua):
+-- a whale's pose entities and the one on show, the stroke moving on, swimming, startling, singing on the server, on
+-- the clients or not at all, a lingering whale moving on and leaving, a whale passing a ship, a migration (its pod,
+-- calves, route ends, the GM's routes across the Drift), the GM's buttons, whales on their own, and the plugin
+-- switched off taking every whale with it.
+--
+-- Not covered: what the whales look like and how the songs sound (a headless game draws and plays nothing); a whole
+-- migration flown (tens of minutes: the test moves whales to their route's end).
+
+T.suite("world")
+
+local A, w, book
+local migrations = {}
+local function shown(b)
+    local n, which = 0, nil
+    for f, p in pairs(b.poses) do
+        if p:isValid() and p.components.mesh_render.scale > 0 then n, which = n + 1, f end
+    end
+    return n, which
+end
+local function d(x1, y1, x2, y2) return math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) end
+
+T.step("setup", function()
+    A = T.P()
+    A:setPosition(400000, 400000)     -- open space, away from everything
+    T.check("setup: the plugin is running", WORLD.isEnabled("whales"))
+    T.eq("setup: no whales until someone sends them", #WHALES.list, 0)
+    T.eq("setup: songs on the server by default", WORLD.get("whales", "sound"), "server")
+    T.eq("setup: whales don't come on their own by default", WORLD.get("whales", "ambient"), false)
+    T.eq("flipbook: the whale has 24 poses", FLIPBOOK.models.whale.frames, 24)
+    T.eq("flipbook: pose files", FLIPBOOK.poseFile("whale", 7), "ragtag/models/whale/whale_07.obj")
+    for _, id in ipairs(WHALES.SONGS) do
+        T.check("songs: registered as a cue " .. id, RT.SOUNDS[id] and RT.SOUNDS[id].file:find("%.ogg$") ~= nil)
+    end
+    RT.on(function(ev) if ev.type == "whale_migration" then migrations[#migrations + 1] = ev end end)
+end)
+
+-- ── A lone whale ─────────────────────────────────────────────────────────────
+T.step("a lone whale near the ship", function()
+    w = WHALES.lone{x = 406000, y = 400000, heading = 0, linger = 300}
+    book = w.book
+    T.check("whale: a body on the radar", RT.valid(w.body) and w.body.components.radar_trace ~= nil)
+    T.eq("whale: its radar icon", w.body.components.radar_trace.icon, "ragtag/img/radar/whale.png")
+    T.check("whale: no model of its own (the poses draw it)", w.body.components.mesh_render == nil)
+    local poses = 0
+    for _, p in pairs(book.poses) do if p:isValid() then poses = poses + 1 end end
+    T.eq("flipbook: one entity per pose", poses, 24)
+    local n, f = shown(book)
+    T.eq("flipbook: exactly one pose on show", n, 1)
+    T.eq("flipbook: the one it says", f, book.frame)
+    T.eq("flipbook: at the whale's size", book.poses[f].components.mesh_render.scale, 10)
+    T.eq("flipbook: the pose's mesh", book.poses[f].components.mesh_render.mesh, FLIPBOOK.poseFile("whale", f))
+    T.check("whale: leaves in time", w.leave_at and w.leave_at > T.now() + 290)
+    w.x0, w.y0, w.f0 = w.x, w.y, book.frame
+end)
+T.wait(1.5)
+T.step("it swims and its fins move", function()
+    T.check("swims: it moved", d(w.x0, w.y0, w.x, w.y) > 50, string.format("%.0f", d(w.x0, w.y0, w.x, w.y)))
+    T.check("strokes: another pose is on show", book.frame ~= w.f0, tostring(book.frame))
+    local n, f = shown(book)
+    T.eq("strokes: still exactly one pose on show", n, 1)
+    local px, py = book.poses[f]:getPosition()
+    local bx, by = w.body:getPosition()
+    T.check("strokes: the pose is where the whale is", d(px, py, bx, by) < 1, string.format("%.1f", d(px, py, bx, by)))
+end)
+
+-- ── Songs ────────────────────────────────────────────────────────────────────
+T.waitFor("a ship within 10U: it sings, on the server's speakers", function()
+    local s = WHALES.sung[#WHALES.sung]
+    return s and s.mode == "server" and s.whale == w.body
+end, 10)
+T.step("songs: clients, then none", function()
+    local s = WHALES.sung[#WHALES.sung]
+    T.check("server: a whale song", s.id:find("^whale_song_") ~= nil, s.id)
+    WORLD.set("whales", "sound", "client")
+    local before = #WHALES.sung
+    T.check("client: played", WHALES.sing(w, 2000))
+    s = WHALES.sung[#WHALES.sung]
+    T.eq("client: one more song", #WHALES.sung, before + 1)
+    T.eq("client: on the clients", s.mode, "client")
+    T.check("client: louder nearer (2U of 10U)", s.volume > 80 and s.volume <= 100, tostring(s.volume))
+    WORLD.set("whales", "sound", "off")
+    T.check("off: silent", not WHALES.sing(w, 2000))
+    T.eq("off: nothing played", #WHALES.sung, before + 1)
+    WORLD.set("whales", "sound", "server")
+end)
+
+-- ── Startled ─────────────────────────────────────────────────────────────────
+T.step("a ship comes within 1.5U", function()
+    A:setPosition(w.x - 1000, w.y)
+    w.d0 = 1000
+end)
+T.wait(1.5)
+T.step("it swims away, faster, with a quicker stroke", function()
+    local ax, ay = A:getPosition()
+    T.check("startled: further away", d(ax, ay, w.x, w.y) > w.d0 + 150, string.format("%.0f", d(ax, ay, w.x, w.y)))
+    T.eq("startled: half the stroke", w.period, 2)
+    A:setPosition(400000, 400000)
+end)
+
+-- ── Moving on ────────────────────────────────────────────────────────────────
+T.step("its time is up", function() w.leave_at = T.now() end)
+T.wait(0.5)
+T.step("it moves on, out the way it faces", function()
+    T.eq("moving on: travelling", w.mode, "travel")
+    local e = w.route[1]
+    T.check("moving on: 40U away", math.abs(d(w.x, w.y, e[1], e[2]) - 40000) < 1000, string.format("%.0f", d(w.x, w.y, e[1], e[2])))
+    w.x, w.y = e[1] - 500, e[2]     -- (the test does not wait 11 minutes)
+end)
+T.wait(0.5)
+T.step("at its route's end it is gone", function()
+    T.check("gone: the body", not w.body:isValid())
+    T.check("gone: every pose", next(book.poses) == nil)
+    T.eq("gone: off the list", #WHALES.list, 0)
+end)
+
+-- ── Passing ──────────────────────────────────────────────────────────────────
+T.step("a whale passing the ship", function()
+    w = WHALES.passing(A)
+    local ax, ay = A:getPosition()
+    T.eq("passing: on a route", w.mode, "travel")
+    T.check("passing: starts 20U off", math.abs(d(ax, ay, w.x, w.y) - d(0, 0, 20000, 3000)) < 500,
+        string.format("%.0f", d(ax, ay, w.x, w.y)))
+    local p = w.route[1]
+    T.check("passing: about 3U from the ship", math.abs(d(ax, ay, p[1], p[2]) - 3000) < 50)
+    T.eq("passing: two legs", #w.route, 2)
+    WHALES.removeAll()
+    T.check("remove: gone", not w.body:isValid() and #WHALES.list == 0)
+end)
+
+-- ── A migration ──────────────────────────────────────────────────────────────
+local pod
+T.step("a migration past the ship", function()
+    WORLD.set("whales", "adults", 3)
+    WORLD.set("whales", "calves", 1)
+    pod = WHALES.migratePast(A)
+    T.eq("pod: adults and calves", #pod.whales, 4)
+    local calves = 0
+    for _, m in ipairs(pod.whales) do
+        if m.size == 4 then calves = calves + 1 end
+        T.eq("pod: travelling", m.mode, "travel")
+        T.check("pod: each knows its pod", m.pod == pod)
+    end
+    T.eq("pod: one calf", calves, 1)
+    T.check("pod: 80U end to end", math.abs(d(pod.from[1], pod.from[2], pod.to[1], pod.to[2]) - 80000) < 5000)
+    T.eq("pod: listed", WHALES.pods[#WHALES.pods], pod)
+    T.eq("event: the director hears of it", migrations[#migrations] and migrations[#migrations].data.whales, 4)
+    for _, m in ipairs(pod.whales) do m.x, m.y = m.route[1][1], m.route[1][2] end   -- (the far end, at once)
+end)
+T.wait(0.5)
+T.step("the pod reaches the far end and is gone", function()
+    T.eq("pod: no whales left", #WHALES.list, 0)
+    T.eq("pod: off the list", #WHALES.pods, 0)
+end)
+T.step("the GM's routes cross the Drift", function()
+    for _, r in ipairs(WHALES.ROUTES) do
+        local a, b = WHALES.routeEnds(r.from, r.to)
+        T.check("route " .. r.label .. ": both regions exist", a ~= nil)
+        if a then
+            T.eq("route " .. r.label .. ": starts outside " .. r.from, VERSE.regionAt(a[1], a[2]).name ~= r.from, true)
+            T.check("route " .. r.label .. ": a long way", d(a[1], a[2], b[1], b[2]) > 100000)
+        end
+        T.check("route " .. r.label .. ": a short GM label", #r.label <= 18 + 2)   -- (the arrow is 3 bytes)
+    end
+end)
+
+-- ── The GM's buttons ─────────────────────────────────────────────────────────
+T.step("the GM's buttons", function()
+    local buttons = {}
+    WORLD._registry.whales.gmMenu(function(label, fn) buttons[#buttons + 1] = {label = label, fn = fn} end, function() end)
+    local function press(prefix)
+        for _, b in ipairs(buttons) do if b.label:find(prefix, 1, true) == 1 then b.fn(); return true end end
+        T.check("GM: a button " .. prefix, false)
+    end
+    A:setRotation(90)
+    press("Whale by ship")
+    T.eq("GM: a whale by the ship", #WHALES.list, 1)
+    local ax, ay = A:getPosition()
+    local demo = WHALES.list[1]
+    T.check("demo: 2.5U away", math.abs(d(ax, ay, demo.x, demo.y) - 2500) < 50)
+    T.check("demo: dead ahead (the ship faces +y)", math.abs(demo.x - ax) < 50 and demo.y > ay)
+    T.check("demo: crossing the bow", math.abs(math.abs((demo.heading - 90 + 180) % 360 - 180) - 90) < 1)
+    T.check("demo: outside where it would shy away", d(ax, ay, demo.x, demo.y) > demo.startle_range)
+    T.eq("demo: lingers", demo.mode, "wander")
+    press("Whale near ship")
+    T.eq("GM: a whale near the ship", #WHALES.list, 2)
+    T.check("GM: 6U away", math.abs(d(ax, ay, WHALES.list[2].x, WHALES.list[2].y) - 6000) < 100)
+    press("Whale passing ship")
+    T.eq("GM: and one passing", #WHALES.list, 3)
+    press("Songs: server")
+    T.eq("GM: songs to the clients", WORLD.get("whales", "sound"), "client")
+    WORLD.set("whales", "sound", "server")
+    press("Remove all whales")
+    T.eq("GM: all removed", #WHALES.list, 0)
+    for _, b in ipairs(buttons) do
+        T.check("GM: label fits (" .. b.label .. ")", #b.label <= 18)
+    end
+end)
+
+-- ── On their own ─────────────────────────────────────────────────────────────
+T.step("whales on their own, every second", function()
+    WORLD.set("whales", "ambient", true)
+    WORLD.set("whales", "ambient_secs", 1)
+end)
+T.waitFor("a whale comes by (half the chances)", function() return #WHALES.list > 0 end, 15)
+T.step("the plugin switched off takes every whale with it", function()
+    WORLD.set("whales", "ambient", false)
+    local whale = WHALES.list[1]
+    T.eq("ambient: passing", whale.mode, "travel")
+    WORLD.disable("whales")
+    T.eq("off: no whales", #WHALES.list, 0)
+    T.check("off: the body gone", not whale.body:isValid())
+    WORLD.enable("whales")
+    WORLD.set("whales", "adults", nil)
+    WORLD.set("whales", "calves", nil)
+    WORLD.set("whales", "ambient_secs", nil)
+end)

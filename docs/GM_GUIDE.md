@@ -201,6 +201,34 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 - It has a page in the ship's systems ("Killdeer") and a section in the Bootlegger's Guide to Concord Patrols.
 - GM: in **Ship Upgrades** (Probes, "Killdeer").
 
+### World Plugins: Whales
+
+Space whales (contributed by Kuri148) come only when you send them, from **World Plugins... → Whales**. They are
+harmless: no weapons, ships pass through them, and they turn away and swim off faster when a ship comes within
+1.5U. While a ship is within 10U they sing now and then. The buttons act on the player ship you have selected on
+the map, or the campaign's ship:
+
+- **Whale status**: how many are swimming, each migration and how long it has been under way, each lone whale's region.
+- **Whale by ship** (for testing and demos): a whale 2.5U dead ahead of the ship, crossing its bow, so the main
+  screen shows it at once; just outside the 1.5U where it would shy away. It lingers like the next one.
+- **Whale near ship**: a whale 6U from the ship that drifts round there for the **Linger** time (5, 10 or 20 min,
+  or always), then swims off and is gone 40U on.
+- **Whale passing ship**: a whale that comes from 20U away, passes about 3U from the ship and swims on out of sight.
+- **Migration...**: a pod (**Adults** 2-8, **Calves** 0-3, swimming beside them) at a **Speed** of 0.1-0.4U/s
+  (0.15 by default: 100U in about 11 minutes). **Past the ship** sends one across the ship's position, 40U each way;
+  the routes (**Deep Shroud→Cinder**, **Rim→Arbiter Line**, **Brennan's→Gauntlet**) cross the Drift from beyond one
+  region to beyond the other, through the regions between. The pod is gone at the far end.
+- **Songs: server / client / off**: **server** (the default) plays them on the server machine's speakers, like every
+  other sound cue; **client** plays them on every connected screen, louder the nearer the ship, which suits remote
+  crews (each client needs the client zip, which carries the songs); **off** silences them.
+- **On their own: ON/OFF** (off by default): every 20 minutes, half the time, a whale passes a ship in quiet space
+  (danger 0).
+- **Remove all whales**.
+
+Every client draws the whales from its own copy of the client zip (`scripts/ragtag/models/`): a bridge PC without it
+shows a whale's radar blip but nothing on the main screen. Nothing about the whales is saved between sessions. The
+**Whale Range** lab (`install.py --labs`) is a test range with the same menu.
+
 ### World Plugins: Rumors, Combat and the Pit
 
 - **Combat...**: **Combat status** pops up the fight log's size and, for each ship, its crew number, Pit skill and

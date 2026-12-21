@@ -76,12 +76,29 @@ without touching comms, and a small renderer shows it and wires the "Take:" repl
 `salvage` (debris clusters with density/reward settings; never within 20U of a station),
 `traffic` (freighters on their routes, with a density setting),
 `sciencedb` (the Drift's Science database, which follows the campaign flags),
-`combat` (the fight log and skill-matched opponents, `world/combat/`) and
-`pit` (the Pit: a fighting ring south of the Deep Shroud, bouts for purses).
+`combat` (the fight log and skill-matched opponents, `world/combat/`),
+`pit` (the Pit: a fighting ring south of the Deep Shroud, bouts for purses) and
+`whales` (space whales the GM sends: lone ones and migrations; Kuri148, PR #2).
 Plugins can be toggled and tuned by the GM at runtime. Each has a regression test in
 `tests/world/`. Pieces several layers share but that are not plugins (the tow beam, the
-Hollow registries, gun platforms, set-piece battles, NPC voices, pirate parley, and `PICKUP`, the one
-spawner for every salvage pod, job cargo and wreck debris) are in `world/shared/`, loaded by core.
+Hollow registries, gun platforms, set-piece battles, NPC voices, pirate parley, `PICKUP`, the one
+spawner for every salvage pod, job cargo and wreck debris, and `FLIPBOOK`, animated models) are in
+`world/shared/`, loaded by core.
+
+**Client files.** EmptyEpsilon sends clients no files: every bridge PC reads pictures, models and the sounds it
+plays from its own folder. Those live in three folders of `ee/ragtag/`, which the client zip carries
+(`tools/package.py`, `CLIENT_FOLDERS`): `img/` (the Science database's pictures, radar icons), `models/` (animated
+models, one folder each: `models/whale/`) and `sfx/` (sound cues; the server plays them with `RT.sound`, and a
+client plays one only when a feature asks for it, like the whales' songs set to clients). `check.py` fails if the
+Lua names a file in them that is missing.
+
+**Animated models** (`FLIPBOOK`, `world/shared/flipbook.lua`): the engine has no model animation, so a model that
+bends is a flipbook, one mesh per pose, each pose its own entity with only the one on show at a non-zero scale (a
+changed mesh name is ignored by the engine and never reaches clients). To add one: write a generator in `tools/`
+that writes `ee/ragtag/models/<name>/` (poses, textures; keep the meshes light, since every pose is drawn every
+frame and loaded the first time the model is seen), `FLIPBOOK.define` it where it is used, and add a staleness check
+to `check.py` as the whale's has (`check_models`, `tools/make_space_whale.py --check`). See
+`ee/ragtag/models/README.md`.
 
 **MISSIONS arcs** are multi-phase story events with trigger conditions and GM controls. Each arc
 is a module in `ee/ragtag/missions/`. Arcs inject and remove rumors to set up and tear down

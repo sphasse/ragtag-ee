@@ -27,6 +27,8 @@ Checks:
   * arcs use the shared ARC helpers (missions/_helpers.lua) instead of local copies, and core
     files (core.lua, verse.lua, ...) never reference the missions layer (ARC, MISSIONS)
   * the Twelve Fragments' phrase data and glyph images match tools/fragments/ (tools/make_glyphs.py --check)
+  * every picture, model and sound file the Lua names ("ragtag/img|models|sfx/...") exists, and the whale's
+    flipbook poses match tools/make_space_whale.py (--fix rewrites them)
   * the two skill copies of missions_api.md are identical
   * the director's Python compiles
 """
@@ -280,13 +282,32 @@ def check_world_tests() -> None:
 
 
 def check_images() -> None:
-    """Every image the Lua names ("ragtag/img/<file>", read by EmptyEpsilon from scripts/) must exist."""
+    """Every picture, model or sound the Lua names ("ragtag/img|models|sfx/<file>", read by EmptyEpsilon from
+    scripts/) must exist. A name with a format in it (a FLIPBOOK model's "whale_%02d.obj") is checked for its
+    first pose."""
     for f in sorted((ROOT / "ee" / "ragtag").rglob("*.lua")):
         code = f.read_text(encoding="utf-8")
-        for m in re.finditer(r'"ragtag/(img/[^"]+)"', code):
-            if not (ROOT / "ee" / "ragtag" / m.group(1)).is_file():
+        for m in re.finditer(r'"ragtag/((?:img|models|sfx)/[^"]+)"', code):
+            name = re.sub(r"%0?(\d*)d", lambda d: "0" * int(d.group(1) or 1), m.group(1))
+            if "<" in name:
+                continue                       # a placeholder in a comment ("ragtag/sfx/<name>.wav")
+            if not (ROOT / "ee" / "ragtag" / name).is_file():
                 line = code.count("\n", 0, m.start()) + 1
-                errors.append(f"{f.relative_to(ROOT)}:{line}: image ee/ragtag/{m.group(1)} does not exist")
+                errors.append(f"{f.relative_to(ROOT)}:{line}: file ee/ragtag/{name} does not exist")
+
+
+def check_models(fix: bool) -> None:
+    """The whale's flipbook poses (ee/ragtag/models/whale/) match tools/make_space_whale.py; --fix rewrites them
+    (stdlib only: the textures and radar icon need Pillow and are made by running the tool itself)."""
+    tool = ROOT / "tools" / "make_space_whale.py"
+    r = subprocess.run([sys.executable, str(tool), "--check"], capture_output=True, text=True)
+    if r.returncode == 0:
+        return
+    if fix:
+        subprocess.run([sys.executable, str(tool), "--meshes"], check=True, capture_output=True)
+        print("regenerated ee/ragtag/models/whale/ (the flipbook poses)")
+        return
+    errors.append("models: " + (r.stdout.strip() or r.stderr.strip() or "make_space_whale.py --check failed"))
 
 
 def check_glyphs() -> None:
@@ -725,6 +746,7 @@ def main() -> int:
     check_arc_tests()
     check_world_tests()
     check_images()
+    check_models(args.fix)
     check_glyphs()
     check_jobs()
     check_ship_args()

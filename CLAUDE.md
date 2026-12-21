@@ -65,8 +65,14 @@ Contributors add **universe extensions** and **scenarios** independently.
     `core.lua`: `tow` (TOW), `hollow` (HOLLOW), `platforms` (PLATFORMS), `battle` (BATTLE), `voice` (RT.voice),
     `parley` (PARLEY: pirate tolls, ceasefires, surrender), `pickup` (PICKUP: every pickup jobs, world plugins and core
     make, `PICKUP.spawn{...}`: credits to the record, a launch's finds to its carrier, goods in its hold; `check.py`
-    rejects a bare `:onPickUp(` outside it and the arcs). Not
+    rejects a bare `:onPickUp(` outside it and the arcs), `flipbook` (FLIPBOOK: animated models, one entity per pose,
+    only the one on show at a non-zero scale, since the engine ignores a changed mesh name; `FLIPBOOK.define/create/
+    advance/place/destroy`; the whale is the first). Not
     world plugins (none registers with WORLD), so `check.py` does not ask for a test per file
+  - `models/<model>/` — animated models' poses and textures, made by a generator in `tools/`, never hand-edited (the
+    whale: `tools/make_space_whale.py`, 24 OBJ poses of 2,016 triangles, a JPEG skin, a PNG glow; `check.py` fails when
+    stale and `--fix` rewrites the poses). Like `img/` and `sfx/` it goes in the client zip (`CLIENT_FOLDERS` in
+    `tools/package.py`): every client draws and plays from its own copy. How to add one: `models/README.md`
   - `world/combat/` — what balances the combat experience, kept long-term: `bout` (BOUT: the fight log), `match`
     (MATCH: opponents by a learned skill), `trim` (TRIM: enemy levers, the difficulty dial, mercy), `tune` (TUNE:
     the GM's live tuning of enemies within 20U of the crews or selected on the map: each one's dial and engine
@@ -77,6 +83,12 @@ Contributors add **universe extensions** and **scenarios** independently.
     sandbox, ticks TUNE and shows the GM their state (Combat status, Combat tuning...)
   - `experiments/<experiment>/` — files only an experiment (a lab scenario) uses: `experiments/arena/` (`arena`, `sim`:
     the Combat Arena's range and its unattended series). A lab's scenario file stays in `scenarios/<lab>/`
+  - `world/whales.lua` — space whales (WHALES, the `whales` world plugin; Kuri148, PR #2): only when the GM sends them
+    (World Plugins -> Whales: a whale by a ship for demos, 2.5U ahead across its bow (`WHALES.demo`), one near a ship, one passing it, a migration past it or along `WHALES.ROUTES` between
+    two regions, with adults, calves and speed; whales on their own, off by default); they shy from ships within 1.5U
+    and sing within 10U, the songs (`sfx/whale_song_{1,2,3}.ogg`, `RT.SOUNDS`, `tools/make_whale_sounds.py`) on the
+    server's speakers (`sound = "server"`, the default, through `RT.sound`), on every client (an sfx entity with no
+    position) or off; nothing saved. Lab: `scenarios/whale_range/scenario_67_whale_range.lua` (Whale Range, `--labs`)
   - `world/` — ambient plugins: `_engine.lua` (WORLD), `proximity` (zones, spawns, the patrol watchdog, the GM menu;
     its pieces in `world/proximity/`, loaded by it: `jammers` (the combat warp jammers), `shakedown` (what a Concord
     stop says), `control` (the faction-zone tint)), `defenders`, `salvage`, `traffic`, `rumors`, `sciencedb`, `combat`, `pit` (the Pit: a fighting ring south of the Deep Shroud, the station and region in
@@ -198,7 +210,7 @@ Contributors add **universe extensions** and **scenarios** independently.
 ## Commands
 - `python3 tools/check.py` (add `--fix` to regenerate generated files) — run after every change
 - `python3 tools/install.py --ee <EmptyEpsilon dir> [--link] [--labs]` — install into a game. Only The Drift and The Short
-  Haul by default; `--labs` adds the labs (`LAB_SCENARIOS` in `install.py`: the Combat Arena, the Maw Lab), which are never
+  Haul by default; `--labs` adds the labs (`LAB_SCENARIOS` in `install.py`: the Combat Arena, the Maw Lab, Whale Range), which are never
   released. The game tests don't need them
 - `python3 tools/package.py --version N [--radar-icons]` — player release zip in `dist/` (unzip into the EmptyEpsilon folder),
   and `ragtag-client-N.zip`, the pictures only (`ee/ragtag/img/`), for every bridge PC: EmptyEpsilon can't send files to clients

@@ -37,6 +37,9 @@ and the **Maw Lab**, a test bed for one of the campaign's set pieces
 - **Engineering presets** (save and restore three power and coolant setups) and an **end-of-session report** the GM shows on every console
 - **Proximity spawn system**: faction patrols that scale with player strength, region danger, and reputation (see below)
 - **Gun platforms** (contributed by Kuri148): old Relic guns standing in the Boneyard
+- **Space whales** (contributed by Kuri148): animated giants that drift near a ship, pass by, or cross the Drift
+  in migrations when the GM sends them; they shy away from ships and sing (on the server's speakers or every
+  client). The client zip carries their models and songs
 - **The Pit**: a fighting ring south of the Deep Shroud, where crews fight matched opponents for a purse
 - **A Science database** that grows with the campaign: maps of every region, ports and their shipwrights, the ship
   upgrades, the ship's own manual (presets, the tow beam, the launch, the killdeer, as the ship gains them), the
@@ -330,6 +333,7 @@ the full text of the GNU General Public License, version 2.
 This covers everything in the repository: the Lua, the director, the tools, the documentation and the art (portraits,
 maps, glyphs, radar icons, sound effects). Until 2026-12-19 the README said MIT; the gun platforms
 (`ee/ragtag/world/shared/platforms.lua`, contributed by Kuri148 in PR #1) are included under GPL-2.0-or-later with
-their agreement.
+their agreement, as are the space whales (Kuri148, PR #2: the model and song generators, the whale's movement and
+songs, the Whale Range lab).
 
 EmptyEpsilon is a separate project, also GPL-2.0: https://daid.github.io/EmptyEpsilon/

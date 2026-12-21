@@ -971,3 +971,4 @@ require("ragtag/world/shared/tow.lua")         -- TOW: the tow beam (Ice Haul, t
 require("ragtag/world/shared/hollow.lua")      -- HOLLOW: Hollow ships' registries (the verse, the Maw's patrols, the Maw arc)
 require("ragtag/world/shared/parley.lua")      -- PARLEY: pirate tolls, mid-fight ceasefires and surrender (proximity patrols)
 require("ragtag/world/shared/pickup.lua")      -- PICKUP: salvage pods, job cargo, wreck debris (one set of pickup rules)
+require("ragtag/world/shared/flipbook.lua")    -- FLIPBOOK: animated models (ee/ragtag/models/), one entity per pose

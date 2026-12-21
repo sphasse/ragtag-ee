@@ -1,0 +1,114 @@
+-- ee/ragtag/world/shared/flipbook.lua
+-- FLIPBOOK: animated models. EmptyEpsilon has no model animation (a mesh is a fixed shape, and a script can only
+-- move an entity, turn it about the vertical axis and scale it), so anything that bends is a flipbook: a set of
+-- fixed meshes, one per pose, shown in turn. The space whales (world/whales.lua) are the first; a new animated model
+-- is defined here once by its files and drawn by whatever layer uses it. Loaded by core.lua. Test: tests/world/whales.lua.
+--
+-- Why one entity per pose: a model caches its mesh the first time it is drawn and ignores a later change of name
+-- (MeshRenderComponent::getMesh), and clients are sent only the new name, so swapping one entity's mesh never shows on
+-- the bridge screens (taking the component off and putting it back in the same frame reaches only the server's own
+-- screen). So each pose is its own visual-only entity and only the one shown has a non-zero scale (scale is read on
+-- every draw and replicates). The engine still draws the hidden poses (it does not skip scale 0) and loads every pose
+-- the first time the model comes into view: keep the meshes light. An engine change that reloads a mesh when its name
+-- changes would let one entity do the job (docs/BACKLOG.md). Technique from Kuri148's space whales (PR #2).
+--
+-- The files: ee/ragtag/models/<model>/ (installed to scripts/ragtag/models/<model>/), made by a generator in
+-- tools/ (the whale's: tools/make_space_whale.py), never edited by hand. Every client draws them, so they go in the
+-- client zip (tools/package.py), like the Science database's pictures; a client without them draws nothing.
+--
+--   FLIPBOOK.define("whale", {frames = 24, mesh = "ragtag/models/whale/whale_%02d.obj",
+--                             texture = "ragtag/models/whale/whale.jpg", illumination = "...png"})
+--   local book = FLIPBOOK.create("whale", x, y, rotation, scale)
+--   FLIPBOOK.advance(book, delta, period)   -- the cycle moves on by delta / period
+--   FLIPBOOK.place(book, x, y, rotation)    -- every frame the model moves
+--   FLIPBOOK.destroy(book)
+
+FLIPBOOK = FLIPBOOK or {}
+FLIPBOOK.models = FLIPBOOK.models or {}   -- name -> {frames, mesh (a format with one %d), texture, ...}
+
+-- A model: frames (poses in one cycle, numbered from 0), mesh (a string.format pattern for the pose files),
+-- texture, and optionally illumination, specular and normal textures.
+function FLIPBOOK.define(name, spec)
+    assert(type(name) == "string" and spec and spec.frames and spec.frames > 0 and spec.mesh,
+        "FLIPBOOK.define(name, {frames, mesh, texture, ...})")
+    FLIPBOOK.models[name] = spec
+end
+
+-- The file of one pose.
+function FLIPBOOK.poseFile(name, frame)
+    local m = FLIPBOOK.models[name]
+    return m and string.format(m.mesh, frame)
+end
+
+local function _pose(m, frame, x, y, rotation)
+    local p = createEntity()
+    p.components.transform = {rotation = rotation or 0}
+    p.components.mesh_render = {mesh = string.format(m.mesh, frame), texture = m.texture,
+        illumination_texture = m.illumination, specular_texture = m.specular, normal_texture = m.normal, scale = 0}
+    p:setPosition(x, y)
+    return p
+end
+
+-- Draws a model at (x, y): every pose made, the first one shown (or the pose at `phase`, 0..1).
+-- Returns the book: {model, poses (0-based), frame, phase, scale}.
+function FLIPBOOK.create(name, x, y, rotation, scale, phase)
+    local m = FLIPBOOK.models[name]
+    assert(m, "FLIPBOOK.create: no model called " .. tostring(name))
+    local book = {model = name, frames = m.frames, poses = {}, scale = scale or 1, phase = (phase or 0) % 1,
+                  x = x, y = y, rotation = rotation or 0}
+    for f = 0, m.frames - 1 do book.poses[f] = _pose(m, f, x, y, rotation) end
+    book.frame = math.floor(book.phase * m.frames) % m.frames
+    book.poses[book.frame].components.mesh_render.scale = book.scale
+    return book
+end
+
+-- The entity of the pose on show.
+function FLIPBOOK.shown(book)
+    return book and book.poses[book.frame]
+end
+
+-- Moves the model. Only the pose on show follows: a hidden one is put in place when it is shown.
+function FLIPBOOK.place(book, x, y, rotation)
+    book.x, book.y, book.rotation = x, y, rotation or book.rotation
+    local p = book.poses[book.frame]
+    if p and p:isValid() then
+        p:setPosition(x, y)
+        p:setRotation(book.rotation)
+    end
+end
+
+-- Shows the pose at `phase` (0..1 through the cycle).
+function FLIPBOOK.setPhase(book, phase)
+    book.phase = phase % 1
+    local frame = math.floor(book.phase * book.frames) % book.frames
+    if frame == book.frame then return end
+    local new = book.poses[frame]
+    if new and new:isValid() then
+        new:setPosition(book.x, book.y)     -- in place before it shows
+        new:setRotation(book.rotation)
+        new.components.mesh_render.scale = book.scale
+    end
+    local old = book.poses[book.frame]
+    if old and old:isValid() then old.components.mesh_render.scale = 0 end
+    book.frame = frame
+end
+
+-- Moves the cycle on: a whole cycle every `period` seconds.
+function FLIPBOOK.advance(book, delta, period)
+    FLIPBOOK.setPhase(book, book.phase + delta / math.max(0.05, period))
+end
+
+-- A new size for the pose on show (and every pose shown after it).
+function FLIPBOOK.setScale(book, scale)
+    book.scale = scale
+    local p = book.poses[book.frame]
+    if p and p:isValid() then p.components.mesh_render.scale = scale end
+end
+
+function FLIPBOOK.destroy(book)
+    if not book then return end
+    for _, p in pairs(book.poses) do
+        if p:isValid() then p:destroy() end
+    end
+    book.poses = {}
+end

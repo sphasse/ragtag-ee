@@ -10,9 +10,11 @@ The zip holds what tools/install.py copies, laid out from the EmptyEpsilon folde
   resources/radar/*.png            assets/radar/ (only with --radar-icons; replaces stock icons)
   RAGTAG_README.txt                how to install
   RAGTAG_LICENSE.txt               LICENSE (GPL-2.0-or-later: the GPL travels with the code)
-and a second, client-only zip, ragtag-client-<version>.zip: only what the bridge PCs draw (EmptyEpsilon cannot send
-files to clients, and a client loads the Science database's pictures from its own folder):
-  scripts/ragtag/img/              ee/ragtag/img/ (portraits, region maps, the convoy map, the fragment glyphs)
+and a second, client-only zip, ragtag-client-<version>.zip: only what the bridge PCs draw and play (EmptyEpsilon
+cannot send files to clients, and a client loads pictures, models and sounds from its own folder):
+  scripts/ragtag/img/              ee/ragtag/img/ (portraits, region maps, the convoy map, the fragment glyphs, radar icons)
+  scripts/ragtag/models/           ee/ragtag/models/ (animated models: the space whales' poses and textures)
+  scripts/ragtag/sfx/              ee/ragtag/sfx/ (sounds a client plays: the whales' songs when the GM picks clients)
   resources/radar/*.png            (only with --radar-icons)
   RAGTAG_CLIENT_README.txt         how to install it
   RAGTAG_LICENSE.txt               LICENSE
@@ -80,8 +82,9 @@ CLIENT_README = """Ragtag for EmptyEpsilon, version {version}: client files
 
 This zip is for every bridge PC (client), not only the server. EmptyEpsilon does not send files to
 clients, and a client draws the Science database's pictures (people, region maps, the alien fragments'
-glyphs) from its own EmptyEpsilon folder: without these, the pictures are blank. It holds pictures only,
-no scenarios. The server needs the main zip, ragtag-{version}.zip.
+glyphs), the radar icons and the space whales, and plays the whales' songs, from its own EmptyEpsilon
+folder: without these, the pictures are blank and the whales invisible. It holds no scenarios. The
+server needs the main zip, ragtag-{version}.zip.
 
 Install
 -------
@@ -90,7 +93,9 @@ copy from), merging its scripts/ folder with the one already there.
 
 {radar}Files
 -----
-scripts/ragtag/img/      the Science database's pictures
+scripts/ragtag/img/      the Science database's pictures and the radar icons
+scripts/ragtag/models/   animated models (the space whales)
+scripts/ragtag/sfx/      sounds a client plays
 RAGTAG_LICENSE.txt       the GNU General Public License, version 2
 
 {license}
@@ -108,6 +113,10 @@ same names; leave that folder out if you prefer the stock art.
 # released: scenario_files leaves them out unless asked for.
 def release_scenarios() -> list[Path]:
     return scenario_files(None)
+
+
+# The folders of ee/ragtag/ a client reads itself (EmptyEpsilon sends clients no files): pictures, models, sounds.
+CLIENT_FOLDERS = ["img", "models", "sfx"]
 
 
 def tracked(folder: Path) -> list[Path]:
@@ -170,14 +179,15 @@ def main() -> int:
         z.write(ROOT / "LICENSE", "RAGTAG_LICENSE.txt")
     print(f"Wrote {zpath} ({count} files, {zpath.stat().st_size // 1024} KB)")
 
-    # The client-only zip: the pictures the bridge PCs draw.
+    # The client-only zip: what the bridge PCs draw and play (CLIENT_FOLDERS).
     cpath = out / f"ragtag-client-{args.version}.zip"
     ccount = 0
     with zipfile.ZipFile(cpath, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in tracked(ROOT / "ee" / "ragtag" / "img"):
-            if f.is_file():
-                z.write(f, Path("scripts/ragtag") / f.relative_to(ROOT / "ee" / "ragtag"))
-                ccount += 1
+        for folder in CLIENT_FOLDERS:
+            for f in tracked(ROOT / "ee" / "ragtag" / folder):
+                if f.is_file():
+                    z.write(f, Path("scripts/ragtag") / f.relative_to(ROOT / "ee" / "ragtag"))
+                    ccount += 1
         if args.radar_icons:
             for f in sorted((ROOT / "assets" / "radar").glob("*.png")):
                 z.write(f, Path("resources/radar") / f.name)
