@@ -362,15 +362,21 @@ local function _halcyonHook(src, tgt, info)
     elseif phase == "deliver" then
         if RT.flag("lamplighter_captured") == "dead" then
             addCommsReply("Hand over the Lamplight's log", function()
-                setCommsMessage('The dockmaster reads the beacon log twice, then adds a mark beside three names on the wall.\n\n"'
-                    .. _cr(M.PAY_DEAD) .. '. We\'d have liked the trial. This will do."')
-                _finish("dead", M.PAY_DEAD, M.REP_DEAD, "The Lamplighter: the Lamplight's log to Halcyon")
+                ARC.confirm("Halcyon takes the log as proof, and pays what it pays for a dead wrecker.",
+                    "Yes, hand over the log.", function()
+                    setCommsMessage('The dockmaster reads the beacon log twice, then adds a mark beside three names on the wall.\n\n"'
+                        .. _cr(M.PAY_DEAD) .. '. We\'d have liked the trial. This will do."')
+                    _finish("dead", M.PAY_DEAD, M.REP_DEAD, "The Lamplighter: the Lamplight's log to Halcyon")
+                end)
             end)
         else
             addCommsReply("Hand Corran to Halcyon", function()
-                setCommsMessage('Halcyon\'s people walk Corran down the dock past the wall of names. Nobody says anything. '
-                    .. 'Nobody has to.\n\n"' .. _cr(M.PAY_BOUNTY) .. '. She\'ll stand trial. Thank you."')
-                _finish("bounty", M.PAY_BOUNTY, M.REP_BOUNTY, "The Lamplighter: Petra Corran handed to Halcyon")
+                ARC.confirm("Halcyon takes Corran to stand trial, and the bounty is yours. The raiders' schedule she offered goes with her.",
+                    "Yes, hand her over.", function()
+                    setCommsMessage('Halcyon\'s people walk Corran down the dock past the wall of names. Nobody says anything. '
+                        .. 'Nobody has to.\n\n"' .. _cr(M.PAY_BOUNTY) .. '. She\'ll stand trial. Thank you."')
+                    _finish("bounty", M.PAY_BOUNTY, M.REP_BOUNTY, "The Lamplighter: Petra Corran handed to Halcyon")
+                end)
             end)
         end
     end
@@ -379,11 +385,14 @@ end
 local function _dustmoteHook(src, tgt, info)
     if not ARC.docked(src, tgt) or not _active("deliver") or RT.flag("lamplighter_captured") ~= "alive" then return end
     addCommsReply("Let Corran off here", function()
-        setCommsMessage('Corran writes out the raiders\' schedule from memory, every ambush for the next three months, and '
-            .. 'walks off into Dustmote\'s crowds. The haulers\' masters pay for the schedule within the hour: '
-            .. _cr(M.PAY_RELEASE) .. ' credits.')
-        ARC.log("[Lamplighter] Halcyon will hear she walked. The haulers won't complain.", "#FFAA40")
-        _finish("released", M.PAY_RELEASE, M.REP_RELEASE, "The Lamplighter: let Petra Corran go for the raiders' schedule")
+        ARC.confirm("Corran walks free at Dustmote, for the raiders' schedule. Halcyon's bounty is gone, and Halcyon will hear she walked.",
+            "Yes, let her go.", function()
+            setCommsMessage('Corran writes out the raiders\' schedule from memory, every ambush for the next three months, and '
+                .. 'walks off into Dustmote\'s crowds. The haulers\' masters pay for the schedule within the hour: '
+                .. _cr(M.PAY_RELEASE) .. ' credits.')
+            ARC.log("[Lamplighter] Halcyon will hear she walked. The haulers won't complain.", "#FFAA40")
+            _finish("released", M.PAY_RELEASE, M.REP_RELEASE, "The Lamplighter: let Petra Corran go for the raiders' schedule")
+        end)
     end)
 end
 

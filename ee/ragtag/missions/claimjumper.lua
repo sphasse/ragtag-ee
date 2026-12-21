@@ -223,7 +223,7 @@ local _sold, _spawnCutter   -- (defined with Marsh's offer, below)
 
 local function _tickTow(st)
     local p = ARC.player()
-    if p and RT.valid(st.cutter) and p:isDocked(st.cutter) then _sold(st); return end
+    if p and RT.valid(st.cutter) then ARC.hailOnDock(st, "cutter_hailed", st.cutter) end   -- (handing her over: its comms)
     if not RT.valid(st.hauler) then return end
     local b = RT.find(_BREAKERS)
     if RT.valid(b) and RT.dist(b, st.hauler) <= M.DELIVER_R then
@@ -318,12 +318,21 @@ local function _breakersHook(src, tgt, info)
     end
 end
 
--- Blackwater's cutter, waiting for Marsh (spawned with her offer). Docked with it: sold.
+-- Blackwater's cutter, waiting for Marsh (spawned with her offer). Docked with it, it hails: hand her across (confirmed).
 _spawnCutter = function(st)
     if RT.valid(st.cutter) then return end
     st.cutter = ARC.meetingShip({callsign = _CUTTER_CS, x = M.CUTTER.x * U, y = M.CUTTER.y * U, faction = "Corsair Friendly",
         desc = "A Corsair cutter out of Blackwater, holding station.",
-        says = '"Got Juno? Dock, and hand her across. Leave the hauler: her partners know where it is."'})
+        says = '"Got Juno? Dock, and hand her across. Leave the hauler: her partners know where it is."',
+        offer = {label = "Hand Marsh across",
+                 docked_says = '"Docked. Send Juno across and leave the hauler: her partners know where it is."',
+                 what = "Marsh goes to Blackwater, the Honest Day to her partners. Breaker's Claim and the dead crew's "
+                     .. "families get nothing, and Breaker's will hear where she went.",
+                 yes = "Yes, hand her across.",
+                 fn = function()
+                     if _active("tow") then _sold(st) end
+                     setCommsMessage('"Pleasure doing business."')
+                 end}})
 end
 
 _sold = function(st)

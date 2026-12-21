@@ -55,7 +55,8 @@ The raider (Adder MK5, `Corsair Friendly`) hails when the crew closes to 6U: "We
 Drift, and we know you are someone who is not intimidated by the Concord… Follow us."
 - **Lead the way** → the escort.
 - **Not right now** → the raider leaves; Greywater re-offers the message after 10 minutes.
-- **Tell your people to forget us** → ends **declined**.
+- **Tell your people to forget us** → "Are you sure?" → **Yes, tell them to forget us.** → ends **declined**
+  (**No, go back** returns to the offer: playtest, 2026-12-20).
 
 ### Escort
 
@@ -101,7 +102,8 @@ Docked at Blackwater: Reva thanks the crew, and **the haul's mines go into Black
 fly out and join our defense?"
 - **We'll stand with you** → Reva's advice (hack their big ships; they're short of missiles since the
   depot fell; any distraction helps), then **Understood. We're on our way.** → the battle.
-- **This isn't our fight** → ends **failed** (the defense went on without them).
+- **This isn't our fight** → "Are you sure?" → **Yes, it isn't our fight.** → ends **failed** (the defense went on
+  without them). **No, go back** asks again, with "We'll stand with you." on offer.
 
 ### Battle
 

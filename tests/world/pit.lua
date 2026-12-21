@@ -60,6 +60,18 @@ T.step("the ring", function()
     end
     T.eq("ring: every rock in the band (15U across)", off_band, 0)
     T.eq("ring: the opening is clear", in_gap, 0)
+    -- The route planner's fence: invisible markers all round the band, the opening included.
+    T.eq("fence: markers all round", #st.markers, PIT.MARKERS)
+    local fenced_gap, bare = 0, 0
+    for _, m in ipairs(st.markers) do
+        T.check("fence: an avoid range", m.components.avoid_object ~= nil and m.components.avoid_object.range == PIT.MARKER_RANGE)
+        if m.components.radar_trace or m.components.mesh_render or m.components.physics then bare = bare + 1 end
+        local x, y = m:getPosition()
+        local ang = math.deg(math.atan(x - cx, -(y - cy))) % 360
+        if math.abs(((ang - PIT.OPEN_ANGLE) + 180) % 360 - 180) < PIT.OPEN_WIDTH / 2 then fenced_gap = fenced_gap + 1 end
+    end
+    T.eq("fence: invisible (no blip, model or body)", bare, 0)
+    T.check("fence: across the opening too", fenced_gap > 0, fenced_gap)
     T.eq("rumors: four seeds point the way", T.rumors("PIT"), 4)
     local named = false
     for _, r in ipairs(RUMORS._injected) do
@@ -257,29 +269,32 @@ T.step("rated in the hail", function()
 end)
 T.closeComms()
 
--- ── An opponent leaves the ring: won ─────────────────────────────────────────
+-- ── An opponent can't leave the ring (the wall, PIT.holdInside) ──────────────
+local function distFromCentre(e) local x, y = e:getPosition(); return math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2) / 1000 end
 T.step("book, and go in", function()
     T.check("run: booked", book("hard"))
     c0 = T.credits(A)
     T.moveTo(cx, cy)
 end)
 T.waitFor("run: fighting", function() return st.bout and st.bout.phase == "fighting" end, 3)
-T.step("one of them runs", function()
+T.step("one of them tries to run", function()
     opp = st.bout.enemies
-    opp[1]:setPosition(cx + 11000, cy)
+    opp[1]:setPosition(cx + 11000, cy)   -- far out past the rocks
+end)
+T.wait(0.5)
+T.step("the wall holds it in", function()
+    T.check("wall: back inside the ring", distFromCentre(opp[1]) <= PIT.WALL_U + 0.05, string.format("%.2f U", distFromCentre(opp[1])))
+    T.check("wall: the bout goes on", st.bout ~= nil and st.bout.phase == "fighting")
+    for _, s in ipairs(opp) do if RT.valid(s) then s:destroy() end end
 end)
 T.waitFor("run: the bout ends", function() return st.bout == nil end, 3)
-T.step("won by default", function()
+T.step("won", function()
     T.check("run: paid", T.credits(A) > c0)
-    T.check("run: the runner is no longer hostile", not opp[1]:isEnemy(A))
     T.eq("run: won", lastRow().outcome, "won")
 end)
 T.talk(PIT.STATION, {}, {answer = true, name = "the pit boss"})
-T.step("the pit boss hails: the runner, and the purse", function()
-    T.check("hail: the runner, and the purse", T.msg():find('ran out of my ring', 1, true) ~= nil, T.msg())
-end)
 T.reply({"4 Hard"})
-T.step("the runner's bout rated", function() T.eq("rate: rated 4", lastRow().rating, 4) end)
+T.step("the bout rated", function() T.eq("rate: rated 4", lastRow().rating, 4) end)
 T.closeComms()
 
 -- ── The crew leaves the ring: lost ───────────────────────────────────────────

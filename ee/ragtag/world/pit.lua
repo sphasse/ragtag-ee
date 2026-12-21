@@ -50,6 +50,7 @@ PIT.ASTEROIDS   = 170        -- dense: a ship that crosses the band hits rock (e
 PIT.OPEN_ANGLE  = 270        -- degrees, 0 = up, clockwise: the opening faces west, towards the station
 PIT.OPEN_WIDTH  = 28         -- degrees (about 3.7U of the band)
 PIT.INSIDE_U    = 6.8        -- inside the ring: nearer the centre than this
+PIT.WALL_U      = 6.5        -- the opponents are held inside this (PIT.holdInside), just short of the rocks
 PIT.OUTSIDE_U   = 8.6        -- out of the ring: further than this (the band itself is neither)
 PIT.SPAWN_U     = 5          -- the opponents start this far out, across from the opening
 PIT.COUNTDOWN   = 60         -- seconds to get inside after signing
@@ -172,6 +173,26 @@ end
 function PIT.isInside(e) return RT.valid(e) and _distU(e) < PIT.INSIDE_U end
 function PIT.isOutside(e) return (not RT.valid(e)) or _distU(e) > PIT.OUTSIDE_U end
 
+-- The opponents' wall (playtest, 2026-12-20: they ran right at the start of a bout, likely the engine's path-finding
+-- routing round the rocks or out through the opening). There is no navigation barrier in the engine, so an opponent
+-- beyond PIT.WALL_U of the centre is put back on it every frame, its outward motion taken away; it slides along the
+-- wall and comes back at the crew. The crew's own ship is free (leaving the ring still forfeits).
+function PIT.holdInside(s)
+    if not RT.valid(s) then return end
+    local cx, cy = _centre()
+    local x, y = s:getPosition()
+    local d = math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
+    local lim = PIT.WALL_U * U
+    if d <= lim or d <= 0 then return end
+    local nx, ny = (x - cx) / d, (y - cy) / d
+    s:setPosition(cx + nx * lim, cy + ny * lim)
+    pcall(function()
+        local vx, vy = s:getVelocity()
+        local out = vx * nx + vy * ny
+        if out > 0 then s.components.physics.velocity = {vx - out * nx, vy - out * ny} end
+    end)
+end
+
 -- ── The ring ─────────────────────────────────────────────────────────────────
 -- Asteroids blow up when something hits them, so the ring wears down. Between bouts it is filled up
 -- again to PIT.ASTEROIDS (never on top of a ship).
@@ -195,7 +216,29 @@ function PIT.fillRing(st)
             end
         end
     end
+    PIT.placeMarkers(st)
     return #st.rocks
+end
+
+-- The route planner's fence (the user, 2026-12-20: "a barrier, naturally, like how they avoid mines"). The engine's
+-- AI plans its routes round anything with an avoid_object (the rocks have one, so today the only way out is the
+-- opening). PIT.MARKERS invisible markers (a position and an avoid range, nothing else: no model, blip or body) all
+-- round the band, the opening included, overlapping, so an AI ship's routes stay inside; the crew's ship, flown by
+-- hand, never plans and passes freely. It shapes routes only: PIT.holdInside stays as the backstop.
+PIT.MARKERS = 48
+PIT.MARKER_RANGE = 700       -- world units: neighbours (about 1U apart) overlap; the inner edge about 6.8U out
+function PIT.placeMarkers(st)
+    st.markers = st.markers or {}
+    for i = 1, PIT.MARKERS do
+        if not RT.valid(st.markers[i]) then
+            local x, y = _at((i - 1) * 360 / PIT.MARKERS, PIT.RING_R)
+            local e = createEntity()
+            e.components.transform = {}
+            e:setPosition(x, y)
+            e.components.avoid_object = {range = PIT.MARKER_RANGE}
+            st.markers[i] = e
+        end
+    end
 end
 
 -- The bearing (0 = up, clockwise) from the ring's centre to (x, y), and the distance in U.
@@ -639,6 +682,7 @@ function PIT.tick(st, now)
         return
     end
     if not RT.valid(b.ship) then return PIT.finish(st, "lost", "The ship was lost.", "destroyed") end
+    for _, s in ipairs(_liveEnemies(b)) do PIT.holdInside(s) end   -- they never leave the ring
     if b.phase == "countdown" then
         local left = math.ceil(b.deadline - now)
         _shipLines(b.ship, string.format("The Pit: get in! %d s", math.max(0, left)))
@@ -764,6 +808,8 @@ end
 
 local function _clearWorld(st)
     for _, a in ipairs(st.rocks or {}) do if RT.valid(a) then a:destroy() end end
+    for _, m in pairs(st.markers or {}) do if RT.valid(m) then m:destroy() end end
+    st.markers = {}
     for _, s in pairs(st.spectators or {}) do if RT.valid(s) then s:destroy() end end
     for _, b in ipairs(st.leaving or {}) do
         for _, s in ipairs(b.enemies) do if RT.valid(s) then s:destroy() end end

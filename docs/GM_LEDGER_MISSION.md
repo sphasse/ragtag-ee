@@ -89,7 +89,9 @@ with CAS *Debit* and *Credit* (Adder MK5). They are plain `Concord` and make it 
 drops a warp jammer that rides behind the crew and brakes them, then Debit and Credit drop two more,
 three jammers in a triangle round the ship. Double Entry then hails:
 
-- **Transmit the data.** → surrender (ends **lost**).
+- **Transmit the data.** → "Are you sure?" (the AI goes to the auditors, the job is over) → **Yes, transmit the
+  data.** → surrender (ends **lost**). **No, go back** returns to the audit (playtest, 2026-12-20: Relay transmitted
+  it with one tap they didn't mean).
 - **Up to two stalls**: accounting excuses, each buying another 60 s (the second gets the final notice).
 - **Not today.** → they attack.
 

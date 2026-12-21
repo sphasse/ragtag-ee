@@ -92,6 +92,8 @@ The crew chooses by where it docks:
 - **Saint Brennan's Mission, "Let Ashby off here":** two sisters of the order take him in; a transfer
   of **3,000 cr** "from nowhere in particular". "Word will get back to the guild." **Independent
   −150**. Outcome `released`.
+- Each asks "Are you sure?" first (**Yes, hand him over.** / **Yes, let him go.**); **No, go back** backs out
+  (playtest, 2026-12-20: the decisions that end an arc are confirmed).
 - **The Magpie lost** in this phase: Ashby and the money with it. Outcome `lost`. (Lost during the
   hunt, nothing happens: the hunt carries on.)
 

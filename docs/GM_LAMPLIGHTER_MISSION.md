@@ -51,8 +51,9 @@ together, then dock). **We'll take it.** → hunt; **Not right now.** stays in t
 
 - **Alive**: objective "Deliver Corran". A few seconds in, Corran's offer (a hail; "Petra Corran's side" in Mission
   Briefings): she names **Cass Dunmore** and offers his ambush schedule.
-  - Docked at **Halcyon Rest**: **Hand Corran to Halcyon** → **bounty**: 2,000 cr, Independent +100.
-  - Docked at **Dustmote Salvage**: **Let Corran off here** → **released**: 800 cr from the haulers, Independent +150.
+  - Docked at **Halcyon Rest**: **Hand Corran to Halcyon** → **Yes, hand her over.** → **bounty**: 2,000 cr, Independent +100.
+  - Docked at **Dustmote Salvage**: **Let Corran off here** → **Yes, let her go.** → **released**: 800 cr from the haulers, Independent +150.
+  - Each asks "Are you sure?" first; **No, go back** backs out (playtest, 2026-12-20).
 - **Dead**: objective "Proof to Halcyon". Docked at Halcyon: **Hand over the Lamplight's log** → **dead**: 1,000 cr,
   Independent +50. No release.
 - The Magpie lost with Corran aboard → **lost**.

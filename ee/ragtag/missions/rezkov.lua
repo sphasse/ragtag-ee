@@ -285,16 +285,15 @@ local function _setupKaelComms(st)
     st.m3_boarded = true
     RT.setObjective("Talk to Kael", true)
     ARC.meet("rezkov", "kael_profile", "Commander Kael")
-    st.meridian:setCommsScript(""):setCommsFunction(_safeComms(function(src, tgt)
-        log(string.format("[RZKOV] kael-comms opened: src=%s tgt_valid=%s faction=%s",
-            tostring(src and src:getCallSign()), tostring(RT.valid(tgt)),
-            tostring(RT.valid(tgt) and tgt:getFaction())))
+    -- Kael's choice, each side confirmed first (playtest, 2026-12-20: the decisions that settle an arc get a second page).
+    local kaelPage
+    kaelPage = function()
         setCommsMessage('"CWS Meridian -- engines disabled. I\'ll be direct.\n\nI\'m Commander Kael, Concord Intelligence. I\'ve been monitoring traffic out of Dustmote for three months. I have comms intercepts, cargo manifests, ship registrations -- yours is in the file. So is Rezkov\'s.\n\nYou have a choice. Stand down and let us proceed to Concord space. The Concord will remember that you cooperated, and Rezkov will take the fall. Or wipe the data and run -- but know this won\'t be the last time you see me."')
         addCommsReply("Let the Concord go.", function(s2, t2)
             log("[RZKOV] kael-comms: 'Let the Concord go' clicked")
-            setCommsMessage('"Wise. The Concord will remember."')
-            addCommsReply("Understood.", function(s3, t3)
-                log("[RZKOV] kael-comms: 'Understood' (let go) clicked")
+            ARC.confirm("Kael takes the file to Concord space and Rezkov takes the fall. The Concord will think better of "
+                .. "you; the Independents never will. The job for Rezkov ends here.", "Yes, let them go.", function(s3, t3)
+                log("[RZKOV] kael-comms: let go confirmed")
                 RT.addReputation("Independent", -1000, "Rezkov Arc: cooperated with Concord against Rezkov")
                 RT.addReputation("Concord", 500, "Rezkov Arc: cooperated with Concord investigator")
                 ARC.log("[Rezkov Arc] Done. Concord proceeds with investigation.", "#FF8080")
@@ -304,29 +303,39 @@ local function _setupKaelComms(st)
                     st.meridian:setFaction("Concord")
                     st.meridian:setImpulseMaxSpeed(500):orderFlyTowards(-21000, -27000)
                 end
-                setCommsMessage('"Meridian out."')
+                setCommsMessage('"Wise. The Concord will remember.\n\nMeridian out."')
                 MISSIONS.phase("rezkov", "done")
-            end)
+            end, kaelPage)
         end)
         addCommsReply("Wipe the data.", function(s2, t2)
             log("[RZKOV] kael-comms: 'Wipe the data' clicked")
-            RT.addReputation("Concord", -1000, "Rezkov Arc: wiped Concord investigation data")
-            ARC.log("[Rezkov Arc] Data wiped. Let Thresh know at Dustmote Salvage (grid " .. JOBS.gridRef(104000, -36000) .. ").", "#FFCC80")
-            RT.flag("kael_alive", true)
-            RT.flag("rezkov_m3_data", true)
-            RT.setObjective("Report to Thresh", true)
-            if RT.valid(st.meridian) then
-                st.meridian:setFaction("Independent")
-                st.meridian:orderIdle()
-            end
-            MISSIONS.phase("rezkov", "m3_deliver")
-            setCommsMessage('"Take it then.\n\nUntil we meet again, Magpie."')
-            addCommsReply("We like our odds, Kael.", function(s3, t3)
-                log("[RZKOV] kael-comms: 'We like our odds Kael' clicked")
-                setCommsMessage('"Meridian out."')
-                ARC.log("[Rezkov Arc] Report the data wipe to Thresh at Dustmote Salvage.", "#FFCC80")
-            end)
+            ARC.confirm("Wiping Kael's file protects Rezkov, and the Concord will hold it against you, hard. Kael "
+                .. "won't forget it either.", "Yes, wipe the data.", function(s3, t3)
+                log("[RZKOV] kael-comms: wipe confirmed")
+                RT.addReputation("Concord", -1000, "Rezkov Arc: wiped Concord investigation data")
+                ARC.log("[Rezkov Arc] Data wiped. Let Thresh know at Dustmote Salvage (grid " .. JOBS.gridRef(104000, -36000) .. ").", "#FFCC80")
+                RT.flag("kael_alive", true)
+                RT.flag("rezkov_m3_data", true)
+                RT.setObjective("Report to Thresh", true)
+                if RT.valid(st.meridian) then
+                    st.meridian:setFaction("Independent")
+                    st.meridian:orderIdle()
+                end
+                MISSIONS.phase("rezkov", "m3_deliver")
+                setCommsMessage('"Take it then.\n\nUntil we meet again, Magpie."')
+                addCommsReply("We like our odds, Kael.", function(s4, t4)
+                    log("[RZKOV] kael-comms: 'We like our odds Kael' clicked")
+                    setCommsMessage('"Meridian out."')
+                    ARC.log("[Rezkov Arc] Report the data wipe to Thresh at Dustmote Salvage.", "#FFCC80")
+                end)
+            end, kaelPage)
         end)
+    end
+    st.meridian:setCommsScript(""):setCommsFunction(_safeComms(function(src, tgt)
+        log(string.format("[RZKOV] kael-comms opened: src=%s tgt_valid=%s faction=%s",
+            tostring(src and src:getCallSign()), tostring(RT.valid(tgt)),
+            tostring(RT.valid(tgt) and tgt:getFaction())))
+        kaelPage()
     end))
     ARC.log("[CWS Meridian] Docked. Hail Commander Kael.", "#FFCC80")
 end

@@ -798,6 +798,13 @@ function GMCONSOLE.addUpgradesButton(back)
         addGMFunction("Ship Status", function() showShipStatusPopup(p) end)
         if RT.SHUTTLE.slots(p) > 0 then
             addGMFunction("Launch placement...", function() GMCONSOLE.showLaunchPlacement(p, function() showShipUpgradesMenu(p) end) end)
+            -- A lost launch waits to be bought again; the GM can replace it free.
+            for _, slot in ipairs(RT.SHUTTLE.lostSlots(p)) do
+                addGMFunction("Replace " .. RT.SHUTTLE.NAMES[slot], function()
+                    RT.SHUTTLE.replace(p, slot)
+                    showShipUpgradesMenu(p)
+                end)
+            end
         end
         for _, group in ipairs(_UPGRADE_GROUPS) do
             for idx, uid in ipairs(group.ids) do

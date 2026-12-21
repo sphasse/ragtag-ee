@@ -104,12 +104,12 @@ VERSE.extend({
         {cs = "Hob's Landing", tmpl = "Medium Station", fac = "Independent", x = 86, y = 44,
          -- The Drift's independent science and engineering port: everything Ostia Highport's
          -- yard fits, without asking for Concord papers.
-         shop = {"sensors", "engines", "thrusters", "reactor", "shields", "probes"},
+         shop = {"sensors", "engines", "thrusters", "reactor", "shields", "probes", "hangar"},
          flavor = "Hob's Landing. Dock where you like, pay what you owe, settle disputes outside. The Works is on the lower ring.",
          desc = "The biggest town on the Rim, orbiting the dusty world Hob; home of the Hob Works.",
          lore = "The biggest town on the Rim, and the closest thing it has to a capital. Hob's Landing trades in cattle, ore and whatever else the dusty world of Hob below can sell, and its markets draw ranchers and prospectors from all over the Rim.\n\nIts pride is the Hob Works: a sprawl of labs, test bays and slipways on the station's lower ring, founded after the Settlement War by engineers and scientists who would not work for the Concord. The Works trains the Rim's engineers, and its yard fits the sensors, engines, thrusters and reactors that Concord yards will only sell to crews with the right papers. If a thing can be designed, built and made to work out here, it is built at the Works. Its chief engineer, Anton Marchetti, is barely thirty: a Free Ship engineer's son, orphaned by the war and raised in the Works' test bays.\n\nThe Sheriff keeps the peace, slowly, and never forgets a face. Disputes are settled outside, and debts are paid in full."},
         {cs = "Dustmote Salvage", tmpl = "Small Station", fac = "Independent", x = 104, y = -36,
-         shop = {"beams", "tubes", "hull", "probes"},
+         shop = {"beams", "tubes", "hull", "probes", "hangar"},
          flavor = "Dustmote Salvage. We buy anything. We sell everything. We ask nothing.",
          desc = "A scrapyard and black market. Half its stock fell off the back of a Concord freighter.",
          lore = "A scrapyard in a cloud of wreckage, and the Rim's open secret of a black market. Anything that can be unbolted, salvaged or quietly acquired ends up for sale at Dustmote eventually, and nobody asks where a Concord-issue part came from.\n\nThe yard is run by Thresh, who keeps the books, pays on time and knows which crews can keep their mouths shut. The best upgrades in the Drift can be found here, if you are not too particular about their previous owners."},

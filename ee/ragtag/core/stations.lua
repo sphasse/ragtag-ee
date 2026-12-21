@@ -166,6 +166,8 @@ function RT.shipwrightMenu(source, target)
     end
     local tp = RT.transponderShopReply and RT.transponderShopReply(source, target)
     if tp then any = true; table.insert(lines, tp) end
+    local ln = RT.launchShopReply and RT.launchShopReply(source, target)   -- a lost launch, bought again (core/shuttle.lua)
+    if ln then any = true; table.insert(lines, ln) end
     if not any then table.insert(lines, "Nothing here I can bolt onto that hull. Try another yard.") end
     -- Point the crew at where else to look.
     local elsewhere = {}

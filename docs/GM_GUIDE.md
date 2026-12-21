@@ -103,7 +103,7 @@ The order at a glance, as a flowchart of what opens when and what depends on wha
 | The Collection | Rezkov over, 1,000 cr of upgrades | One-off fight: docked at Calder's Reach, the Concord warp-jams 20U round it and a collection crew (an Atlantis and two Phobos) comes for the Magpie; no running (2,500 cr) | [GM_COLLECTION_MISSION.md](GM_COLLECTION_MISSION.md) |
 | Repo | Rezkov over, 1,000 cr of upgrades | One-off fight: docked at Halcyon Rest, a mayday: a Concord customs cutter (an Atlantis, with a Phobos escort) tows the Grey Heron to Arbiter with her crew aboard; disable it (don't destroy it), board it, return her crew to the Heron (500 cr from them) | [GM_REPO_MISSION.md](GM_REPO_MISSION.md) |
 | Ice Haul | Rezkov over | One-off money job: tow a comet fragment, with two raiders coming for it, from round Kestrel to Hob's Landing (1,000 cr); the first tow line | [GM_ICEHAUL_MISSION.md](GM_ICEHAUL_MISSION.md) |
-| The List | Boneyard over | Small side mission: Marit Sauvola at Lastchance pays for scans of Hollow ships' registries (50 cr each, 200 a job), looking for her parents' ship, the Kittiwake; ends when the crew finds it | [GM_LIST_MISSION.md](GM_LIST_MISSION.md) |
+| The List | Boneyard over | Small side mission: Marit Sauvola at Lastchance pays for scans of Hollow ships' registries (100 cr each, 400 a job), looking for her parents' ship, the Kittiwake; ends when the crew finds it | [GM_LIST_MISSION.md](GM_LIST_MISSION.md) |
 | The Maw | The Hob Works funded, then 3 board jobs, and one set of scans reported to Sauvola (The List) | Tow Lullaby past Hollow that hunt by EM noise to the Maw's release zone, broadcast, sample three sleepers, wake the Pale Sun (Liberation, or Mercy if too many were killed) | [GM_MAW_MISSION.md](GM_MAW_MISSION.md) |
 | The Broadcast | The Maw done and celebrated at Hob's; Thresh hails 10U out | The finale, part 1: Rezkov and Kael (or her deputy Haddad); hack three guarded broadcast relays in Concord space and air the evidence; its strength (1-3) sets how much of the Concord goes Republic | [GM_BROADCAST_MISSION.md](GM_BROADCAST_MISSION.md) |
 | The Twelve Fragments | From the first session (Lisk once the Road to Ostia is won) | Long-running side mission, standalone: twelve alien fragments in faint gravitational anomalies; found by chance, then with Professor Lisk at Ostia Highport; seated in the hub off Vesper, answered with the phrase their glyphs spell (Cistercian numerals, BIP-39 words), they open a gate; flying through ends the session. Glyph images need the client install | [GM_FRAGMENTS_MISSION.md](GM_FRAGMENTS_MISSION.md) |
@@ -161,10 +161,12 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 
 ### Launches and the heavy frame
 
-- **Shuttle bay** (1,200 cr, Port Vesper only) gives a ship the **Finch**: a small launch (one forward laser, one
+- **Shuttle bay** (1,200 cr at Port Vesper, Hob's Landing and Dustmote Salvage) gives a ship the **Finch**: a small launch (one forward laser, one
   forward tube with three HVLI, warp 1) that is built straight into the clamp once the ship is in open space. A crew
-  member flies it by picking it on the ship list. It keeps its carrier's books (credits and standing),
-  never takes the carrier's upgrades, costs nothing when lost, and is rebuilt at the next session. While it rides the
+  member flies it by picking it on the ship list. It keeps its carrier's books (credits and standing) and
+  never takes the carrier's upgrades. Lost, it stays lost (in the save) until one of those three shipwrights sells a
+  replacement (**Replace the Finch**, 800 cr; the clamp survives). The GM can replace it free: **Ship Upgrades →
+  <ship> → Replace Finch** (or Linnet). Lost with the ship itself, it comes back with the ship. While it rides the
   clamp the main screen shows it (a small tug) on the ship's stern flank (the Linnet on the other flank), but it has no blip, name
   or beam arc on any radar and patrols ignore it; launched, it reappears. (The engine turns a docked ship to face away
   from its carrier's centre, so the launch actually docks on the bow and only its model is drawn on the stern. A launch
@@ -213,7 +215,10 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   - **AI by hull: ON/OFF** (on by default): at the same first sight, the fast, forward-armed light hulls (MT52
     Hornet, Adder MK5 and MK8, WX-Lindworm) fly as fighters, making strafing passes; every other hull keeps the
     base AI. The middle frigates (Phobos, Stalker, Nirvana) stay on the base AI until the combat lab says
-    otherwise. A ship you gave an AI by hand keeps it.
+    otherwise. A ship you gave an AI by hand keeps it. The Pit's opponents fly the same way, but they stay in the ring
+    (playtest, 2026-12-20: they ran at the start): invisible markers round the rocks and across the opening make the
+    AI plan its routes inside, as it steers round mines, and an invisible wall just inside the rocks catches any that
+    still try. The crew's ship comes and goes through the opening as before.
   The fight log (BOUT), the opponent offers (MATCH), the dial (TRIM) and the tuning (TUNE) live in
   `ee/ragtag/world/combat/`, with PILOT, which only the Combat Arena uses so far.
 

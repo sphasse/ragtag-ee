@@ -87,7 +87,7 @@ crew) before its own upgrades go on. Details: `docs/GM_SHIP_MANAGEMENT.md`.
   Concord patrols, port guards and lane pickets within 20U go to look for a minute (never ships an arc spawned,
   pirates, or a Concord ship already fighting or holding the crew); the ship within 8U when they arrive: -50 Concord.
   Code: `ee/ragtag/core/killdeer.lua`; details in `docs/GM_GUIDE.md`.
-- **The launch and the heavy frame**: the shuttle bay (1,200 cr, Port Vesper) gives the ship a launch, the Finch,
+- **The launch and the heavy frame**: the shuttle bay (1,200 cr: Port Vesper, Hob's Landing, Dustmote Salvage) gives the ship a launch, the Finch (lost, it is bought again for 800 cr),
   flown from its own screens; the heavy freighter frame (20,000 cr, hull shipwrights) rebuilds the ship bigger with
   room for a second, the Linnet. Docked launches show on the ship's radar icon (the client zip's pictures). Details
   in `docs/GM_GUIDE.md` ("Launches and the heavy frame").

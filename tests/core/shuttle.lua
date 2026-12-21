@@ -5,7 +5,8 @@
 -- loadout (one forward laser, one forward tube, three HVLI and nothing else; warp 1, no higher, at the Magpie's warp 1); the clamp (only a launch fits;
 -- it rides along); the books (the carrier's credits, standing and upgrades; none of the carrier's upgrades fitted;
 -- the shipwright won't sell to it); flown out and back (reloads its HVLI docked); patrols don't pick it while it is
--- aboard; repaired, recharged and reloaded in the clamp; lost (no credits charged, not rebuilt this session; rebuilt at the next); the bay taken off (the launch
+-- aboard; repaired, recharged and reloaded in the clamp; lost (no credits charged, not rebuilt, this session or the next; bought
+-- again at a shipwright that fits shuttle bays, then built in open space); the bay taken off (the launch
 -- and clamp go).
 --
 -- Not covered: flying it from a real Helm or Single Pilot screen, the launch and dock buttons' look.
@@ -40,7 +41,8 @@ T.step("on sale at Port Vesper only", function()
     T.check("catalogue: there", u ~= nil)
     T.eq("catalogue: the hangar line", u.line, "hangar")
     for cs, info in pairs(RT.stations) do
-        T.eq("sold at " .. cs .. ": only Port Vesper", RT.stocks(info, "shuttle_bay"), cs == "Port Vesper")
+        local yard = cs == "Port Vesper" or cs == "Hob's Landing" or cs == "Dustmote Salvage"
+        T.eq("sold at " .. cs .. ": Port Vesper, Hob's Landing and Dustmote Salvage only", RT.stocks(info, "shuttle_bay"), yard)
     end
     T.check("no launch yet", S.of(T.P()) == nil)
     icon0 = T.P().components.radar_trace.icon
@@ -168,6 +170,12 @@ T.step("out", function()
     T.check("out: not aboard", not S.isAboard(launch))
     T.check("out: on the radars again (the template's blip)", launch.components.radar_trace ~= nil
         and tostring(launch.components.radar_trace.icon):find("fighter", 1, true) ~= nil)
+    local rt, tt = launch.components.radar_trace, __ship_templates[S.TEMPLATE].radar_trace
+    T.check("out: its blip at half size (smaller than the Magpie's)",
+        math.abs(rt.max_size - (tt.max_size or 256) * S.ICON_SCALE) < 0.01
+        and math.abs(rt.min_size - (tt.min_size or 16) * S.ICON_SCALE) < 0.01
+        and math.abs(rt.radius - (tt.radius or 0) * S.ICON_SCALE) < 0.01,
+        string.format("radius %.1f min %.1f max %.1f", rt.radius, rt.min_size, rt.max_size))
     T.check("out: the model back", launch.components.mesh_render ~= nil)
     local o = offset(launch)
     T.check("out: the model where the ship is (no stern offset)", o ~= nil and o[1] == 0 and o[2] == 0, o and (o[1] .. "," .. o[2]))
@@ -347,10 +355,11 @@ T.step("lost", function()
     launch:destroy()
 end)
 T.wait(2)
-T.step("lost: nothing charged, not rebuilt now", function()
+T.step("lost: nothing charged, not rebuilt", function()
     T.eq("lost: no credits charged", RT.credits(), c0)
     T.check("lost: no launch", S.of(T.P()) == nil)
-    RT.applyUpgrade(T.P(), "shuttle_bay")   -- as a revoke's refit would: still not this session
+    T.check("lost: kept in the save (bought again, not rebuilt free)", S.isLost(T.P(), 1))
+    RT.applyUpgrade(T.P(), "shuttle_bay")   -- as a revoke's refit would
 end)
 T.wait(1)
 T.step("not this session", function()
@@ -358,7 +367,31 @@ T.step("not this session", function()
     S._built[T.P()] = nil                  -- the next session
     RT.applyUpgrade(T.P(), "shuttle_bay")
 end)
-T.waitFor("the next session: a new launch", function() return S.of(T.P()) ~= nil end, 3)
+T.wait(1)
+T.step("nor the next", function()
+    T.check("no free launch next session", S.of(T.P()) == nil)
+    RT.setCredits(2000)
+    c0 = RT.credits()
+end)
+-- Bought again, at one of the other yards that fit shuttle bays.
+T.dock("Hob's Landing")
+T.talk("Hob's Landing", {"Shipwright: browse upgrades"})
+T.step("a replacement on offer", function()
+    T.check("replace: offered", T.hasReply(string.format("Replace the Finch (%d)", S.REPLACE_COST)), table.concat(T.replies(), " | "))
+    T.check("replace: the shipwright says why", T.msg():find("the Finch was lost", 1, true) ~= nil, T.msg())
+    c0 = RT.credits()   -- (here, after the dock: arriving in a new region pays survey credits)
+end)
+T.reply({string.format("Replace the Finch (%d)", S.REPLACE_COST)})
+T.step("replaced", function()
+    T.eq("replace: paid", RT.credits(), c0 - S.REPLACE_COST)
+    T.check("replace: no longer lost", not S.isLost(T.P(), 1))
+end)
+T.closeComms()
+T.step("into open space", function()
+    T.undock()
+    T.moveTo(-60000, -60000)
+end)
+T.waitFor("the new launch, in open space", function() return S.of(T.P()) ~= nil end, 5)
 T.step("the bay taken off", function()
     launch = S.of(T.P())
     RT.revokeUpgrade("shuttle_bay")

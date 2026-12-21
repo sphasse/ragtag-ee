@@ -95,8 +95,9 @@ health < 30%: it stops, turns Independent, can no longer be destroyed, and hails
 up…". Objective: dock with it (within 1U).
 
 Docked, the crew hails **Commander Kael** (profile added). Her offer:
-- **Let the Concord go.** → she flies on to Arbiter; ends **Concord**.
-- **Wipe the data.** → "Until we meet again, Magpie." → M3 delivery.
+- **Let the Concord go.** → "Are you sure?" → **Yes, let them go.** → she flies on to Arbiter; ends **Concord**.
+- **Wipe the data.** → "Are you sure?" → **Yes, wipe the data.** → "Until we meet again, Magpie." → M3 delivery.
+- **No, go back** on either brings Kael's choice back (playtest, 2026-12-20: the decisions that settle an arc are confirmed).
 
 Other endings while M3 is running:
 - **The Meridian is destroyed** before it is disabled → ends **Destroyed** (Kael dies).

@@ -133,7 +133,11 @@ end
 
 -- A ship waiting at a rendezvous for the arc ship to dock with it (a handover: the Claim Jumper's and the Raider
 -- Captain's Corsair cutters). Idle, not anyone's enemy, undestroyable, and dockable by the arc ship.
---   spec = {callsign, x, y (world units), faction ("Corsair Friendly"), template, desc, says (its comms line)}
+--   spec = {callsign, x, y (world units), faction ("Corsair Friendly"), template, desc, says (its comms line),
+--           offer = {label, what, yes, fn(s, t), docked_says}}
+-- With an offer, docking alone decides nothing (playtest, 2026-12-20): docked, the arc ship is offered `label`, and
+-- ARC.confirm(what, yes, fn) asks before fn runs. Call ARC.hailOnDock(st, key, ship) from the arc's update so the ship
+-- tells the crew, in the ship log, to hail it once they have docked.
 function ARC.meetingShip(spec)
     local s = CpuShip():setTemplate(spec.template or "Adder MK5"):setFaction(spec.faction or "Independent")
     s:setCallSign(spec.callsign):setPosition(spec.x, spec.y)
@@ -142,13 +146,48 @@ function ARC.meetingShip(spec)
     s:setDescriptions(spec.desc or "A ship, waiting.", spec.desc or "A ship, waiting.")
     s:orderIdle()
     pcall(function() s.components.docking_bay = {external_dock_classes = {"Frigate"}} end)
-    s:setCommsScript(""):setCommsFunction(ARC.comms(function() setCommsMessage(spec.says or '"Dock, and we\'ll talk."') end,
-        '"Not you."'))
+    local says = spec.says or '"Dock, and we\'ll talk."'
+    local page
+    page = function(src, tgt)
+        local o = spec.offer
+        if not o then setCommsMessage(says); return end
+        if not ARC.docked(src, tgt, says) then return end
+        setCommsMessage(o.docked_says or says)
+        addCommsReply(o.label, function(s2, t2) ARC.confirm(o.what, o.yes, o.fn, page) end)
+    end
+    s:setCommsScript(""):setCommsFunction(ARC.comms(page, '"Not you."'))
     ARC.register(s)
     return s
 end
 
+-- The meeting ship calls the crew when the arc ship docks with it (once per docking): "hail us". (A channel the ship
+-- opens itself came up with no replies in a headless test, so the crew opens it: the usual comms path.)
+function ARC.hailOnDock(st, key, ship)
+    local p = ARC.player()
+    local docked = p ~= nil and RT.valid(ship) and p:isDocked(ship)
+    if docked and not st[key] then
+        st[key] = true
+        ARC.log("[" .. ship:getCallSign() .. "] Docked. Hail us when you're ready to hand them across.", "#FFAA40")
+    elseif not docked then
+        st[key] = nil
+    end
+end
+
 -- ── Dialogs ──────────────────────────────────────────────────────────────────
+
+-- A second page before a choice that can't be undone (playtest, 2026-12-20: Relay handed the Ledger AI to the
+-- auditors with one tap they didn't mean). `what` says what happens; `yes` is the go-ahead's label and `fn(s, t)` does
+-- it; `back(s, t)` redraws the page the choice came from (nil: the channel just stays open with a line). Use it for
+-- the choices that end or decide an arc (hand someone over, let them go, decline for good, side with one faction),
+-- not for the ones a crew can take back.
+ARC.CONFIRM_NO = "No, go back"
+function ARC.confirm(what, yes, fn, back)
+    setCommsMessage(what .. "\n\nAre you sure?")
+    addCommsReply(yes, fn)
+    addCommsReply(ARC.CONFIRM_NO, function(s, t)
+        if back then back(s, t) else setCommsMessage("Nothing decided yet.") end
+    end)
+end
 
 -- Wrap a comms function so only the arc ship gets the dialog; any other ship gets `other`
 -- (default: no answer). Use it for every arc comms function that offers a choice or changes

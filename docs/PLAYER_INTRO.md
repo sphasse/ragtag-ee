@@ -65,14 +65,14 @@ Reputation matters, and every ship keeps its own. Finish jobs and stations offer
 
 Your starting ship is a Light Freighter — decent shields, basic weapons, warp drive, two homing missiles and a two-person engineering crew. Every shipwright specialises: each one fits a few kinds of upgrade (hull, shields, beams, missiles, engines, thrusters, sensors, probes, the reactor, more engineering crew, a shuttle bay), and Science's database lists which in its **Ports** entries. Its **Ship Upgrades** section rolls it all up: every upgrade by component, what it does, what it costs, what it needs first, and which ports fit it. Upgrade shields before venturing into risky space; faster turning and acceleration help you get out of trouble.
 
-**The launch.** Port Vesper's shipwright sells a shuttle bay (1,200 cr): a clamp on the hull and a small launch to ride
+**The launch.** The shipwrights at Port Vesper, Hob's Landing and Dustmote Salvage sell a shuttle bay (1,200 cr): a clamp on the hull and a small launch to ride
 it, the **Finch**, with one forward laser and one forward tube holding three HVLI. It turns up in the clamp once you
 are in open space, a small tug riding on the stern where the main screen shows it. Anyone can fly it: pick it on the ship list ("Independent Launch Finch") and take its Helm, or its
 Single Pilot screen. It has warp 1 only, so it keeps up at warp 1 and rides the clamp when the ship goes faster; dock it back (Helm's Dock button, close to
 the ship) and it recharges, repairs and reloads. It shares the ship's credits and standing, and what it picks up counts for the ship: salvage pays the ship, and
 crates and kits ride home in its hold and go to the ship when it docks. Docked at a port, it can also **buy supplies
 for the ship** (missile packs for the ship's racks, 6 HVLI or 4 Homing; a hull patch; an energy cell), carried home the same way. Lose it, and
-the yard has a new one ready next session, free. While it rides the clamp, the ship's radar icon shows it on the hull
+it stays lost until you buy a new one (800 cr) from one of those three shipwrights. While it rides the clamp, the ship's radar icon shows it on the hull
 at the stern (every bridge PC needs the client pictures for that).
 
 **The killdeer.** The shipwrights who fit probe upgrades also sell a distress spoofer (300 cr), named for the killdeer,

@@ -52,8 +52,9 @@ for the gap; engines and rear shield; then tow it home). **We'll take it.** → 
   **Black Ferry** appears, waiting at **(72, 68)**, east of the Gauntlet's end. It is "Corsair Friendly": dockable
   whatever the crew's Corsair standing.
 - The hauler within **5U of Breaker's Claim** → **delivered**: Calloway hails, 2,500 cr, Independent +100.
-- **Dock with the Black Ferry** → **sold**: the hauler is cut loose for her partners, 1,800 cr, Corsairs +100,
-  Independent -150.
+- **Dock with the Black Ferry**, then hail it (the log says so). **Hand Marsh across** → "Are you sure?" → **Yes, hand her across.** →
+  **sold**: the hauler is cut loose for her partners, 1,800 cr, Corsairs +100, Independent -150. (Docking alone
+  decides nothing, and **No, go back** backs out: playtest, 2026-12-20, the decisions that end an arc are confirmed.)
 - The Magpie lost → **lost**.
 - Next session: the hauler is back where Marsh hid it (disabled), the mines with it; the cutter waits again if the
   offer was made.

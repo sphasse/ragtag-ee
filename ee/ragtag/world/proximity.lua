@@ -640,8 +640,9 @@ local function _processGroup(st, group, now)
                             local head_rad = math.rad(player:getHeading())
                             local jammer = PROX.makeJammer(
                                 px2 - math.sin(head_rad) * 0.25 * U,
-                                py2 + math.cos(head_rad) * 0.25 * U, 1,
-                                "Active Concord warp suppression emitter. Disrupts warp drive within 1U. Destroy the emitter to clear the field.")
+                                py2 + math.cos(head_rad) * 0.25 * U, PROX.JAMMER.range_u,
+                                "Active Concord warp suppression emitter. Disrupts warp drive within " .. PROX.JAMMER.range_u
+                                .. "U. Destroy the emitter to clear the field.")
                             group.jammer           = jammer
                             group.hailing_ship     = s    -- the entity that will hail
                             group.hailing_name     = cs

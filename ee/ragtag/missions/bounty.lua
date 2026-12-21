@@ -300,9 +300,12 @@ local function _dustmoteHook(src, tgt, info)
         end)
     elseif phase == "deliver" then
         addCommsReply("Hand Ashby to the guild", function()
-            setCommsMessage('The guild\'s agent takes Ashby off your hands, none too gently. Thresh counts out the bounty.\n\n"'
-                .. _cr(M.PAY_BOUNTY) .. '. Alive, as ordered. What they do with him now is their business."')
-            _finish("bounty", M.PAY_BOUNTY, M.REP_BOUNTY, "The Bounty: Pell Ashby handed to the guild")
+            ARC.confirm("The guild takes Ashby, and the bounty is yours. What happens to him then is the guild's business.",
+                "Yes, hand him over.", function()
+                setCommsMessage('The guild\'s agent takes Ashby off your hands, none too gently. Thresh counts out the bounty.\n\n"'
+                    .. _cr(M.PAY_BOUNTY) .. '. Alive, as ordered. What they do with him now is their business."')
+                _finish("bounty", M.PAY_BOUNTY, M.REP_BOUNTY, "The Bounty: Pell Ashby handed to the guild")
+            end)
         end)
     end
 end
@@ -310,10 +313,13 @@ end
 local function _brennanHook(src, tgt, info)
     if not ARC.docked(src, tgt) or not _active("deliver") then return end
     addCommsReply("Let Ashby off here", function()
-        setCommsMessage('Two sisters of the order meet Ashby at the airlock and take him in without a word. A moment later a transfer lands: '
-            .. _cr(M.PAY_RELEASE) .. ' credits, from nowhere in particular.\n\n"Thank you," Ashby says. "Spend it on something good."')
-        ARC.log("[Bounty] Word will get back to the guild. They won't thank you for it.", "#FFAA40")
-        _finish("released", M.PAY_RELEASE, M.REP_RELEASE, "The Bounty: let Pell Ashby go at Saint Brennan's")
+        ARC.confirm("Ashby walks free at Saint Brennan's. The guild's bounty is gone, and the guild will hear who let him go.",
+            "Yes, let him go.", function()
+            setCommsMessage('Two sisters of the order meet Ashby at the airlock and take him in without a word. A moment later a transfer lands: '
+                .. _cr(M.PAY_RELEASE) .. ' credits, from nowhere in particular.\n\n"Thank you," Ashby says. "Spend it on something good."')
+            ARC.log("[Bounty] Word will get back to the guild. They won't thank you for it.", "#FFAA40")
+            _finish("released", M.PAY_RELEASE, M.REP_RELEASE, "The Bounty: let Pell Ashby go at Saint Brennan's")
+        end)
     end)
 end
 

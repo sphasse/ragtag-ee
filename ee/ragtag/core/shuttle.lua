@@ -203,6 +203,71 @@ end
 
 local function _built(carrier, slot) return S._built[carrier] and S._built[carrier][slot] end
 
+-- ── A lost launch is bought again (the user, 2026-12-20; it used to be rebuilt free next session) ─────────────
+-- Lost, a launch's slot is marked in its carrier's record (record.launches_lost, kept in the save: string keys for
+-- JSON) and nothing is built there until a shipwright that fits shuttle bays sells a replacement (S.REPLACE_COST: the
+-- launch only, the clamp survives): RT.launchShopReply, in the shipwright's menu. The GM can replace one free (Ship
+-- Upgrades -> <ship>).
+S.REPLACE_COST = 800
+
+function S.isLost(carrier, slot)
+    local rec = RT.valid(carrier) and RT.shipRecord(carrier)
+    return rec ~= nil and rec ~= false and rec.launches_lost ~= nil and rec.launches_lost[tostring(slot or 1)] == true
+end
+
+function S.setLost(carrier, slot, lost)
+    local rec = RT.valid(carrier) and RT.shipRecord(carrier)
+    if not rec then return end
+    rec.launches_lost = rec.launches_lost or {}
+    rec.launches_lost[tostring(slot or 1)] = lost and true or nil
+    RT.saveCampaign()
+end
+
+-- The lost slots a carrier has room for, in order.
+function S.lostSlots(carrier)
+    local out = {}
+    for slot = 1, S.slots(carrier) do if S.isLost(carrier, slot) then out[#out + 1] = slot end end
+    return out
+end
+
+-- A replacement: the slot is free again and the launch is built once the ship is in open space.
+function S.replace(carrier, slot)
+    if not S.isLost(carrier, slot) then return false end
+    S.setLost(carrier, slot, false)
+    if S._built[carrier] then S._built[carrier][slot] = nil end
+    S.want(carrier)
+    return true
+end
+
+-- The shipwright's offer (core/stations.lua calls this inside its menu): a replacement for each lost launch, at
+-- yards that fit shuttle bays. Returns the line for the menu's text, or nil.
+function RT.launchShopReply(source, target)
+    local info = RT.stations[target:getCallSign()]
+    if not info or not RT.stocks(info, S.UPGRADE) then return nil end
+    local lost = S.lostSlots(source)
+    if #lost == 0 then return nil end
+    local names = {}
+    for _, slot in ipairs(lost) do
+        local name = S.NAMES[slot]
+        names[#names + 1] = name
+        addCommsReply(string.format("Replace the %s (%d)", name, S.REPLACE_COST), function(s, t)
+            if not S.isLost(s, slot) then
+                setCommsMessage("\"Looks like that's already been seen to. No charge.\"")
+            elseif RT.credits(s) < S.REPLACE_COST then
+                setCommsMessage("\"Come back when you can pay for it.\"")
+            else
+                RT.addCredits(-S.REPLACE_COST, "a new launch, the " .. name, s)
+                S.replace(s, slot)
+                setCommsMessage(string.format("\"A new %s, fresh off the slip. She'll be in your clamp once you're clear of "
+                    .. "the station.\"", name))
+                RT.emit("upgrade", {id = "launch_replaced", how = "bought", station = t:getCallSign(), ship = s:getCallSign()})
+            end
+            addCommsReply("Back to shipwright", function(s2, t2) RT.shipwrightMenu(s2, t2) end)
+        end)
+    end
+    return string.format("A new launch for your clamp (%d cr each): the %s was lost.", S.REPLACE_COST, table.concat(names, " and the "))
+end
+
 function S.build(carrier, slot)
     slot = slot or 1
     if not RT.valid(carrier) or RT.isCraft(carrier) then return nil end
@@ -218,7 +283,8 @@ function S.build(carrier, slot)
             return s
         end
     end
-    if _built(carrier, slot) then return nil end   -- lost this session: rebuilt at the next
+    if S.isLost(carrier, slot) then return nil end   -- lost: waits for a replacement (S.replace)
+    if _built(carrier, slot) then return nil end
     S._built[carrier] = S._built[carrier] or {}
     S._built[carrier][slot] = true
     local s = PlayerSpaceship():setTemplate(S.TEMPLATE)
@@ -272,6 +338,7 @@ end
 -- handling are still the Player Fighter's.
 S.MODEL = "space_tug"
 S.MINI = 0.35
+S.ICON_SCALE = 0.5   -- its radar blip, flying, against the template's (the fighter icon)
 
 local function _modelData(part)
     local md = __model_data and __model_data[S.MODEL]
@@ -325,6 +392,14 @@ function S.show(s)
     end
     pcall(function() s.components.mesh_render = S.model(s) end)   -- the small tug, where it is
     S.exhaust(s)
+    -- Its blip at half the template's size (playtest, 2026-12-20: it was bigger than the Magpie's): the icon's size in
+    -- world units (radius) and its clamps on screen (min_size, max_size), so it is half at every zoom.
+    pcall(function()
+        local rt, tt = s.components.radar_trace, t.radar_trace
+        rt.radius = (tt.radius or 0) * S.ICON_SCALE
+        rt.min_size = (tt.min_size or 16) * S.ICON_SCALE
+        rt.max_size = (tt.max_size or 256) * S.ICON_SCALE
+    end)
     local b = S.BEAM
     pcall(function() s:setBeamWeapon(0, b.arc, b.dir, b.range, b.cycle, b.damage) end)
 end
@@ -422,7 +497,7 @@ function S.update()
         else
             local free, waiting = _free(c), false
             for slot = 1, n do
-                if not S.of(c, slot) then
+                if not S.of(c, slot) and not S.isLost(c, slot) then
                     if _built(c, slot) then
                         S.build(c, slot)   -- (re-links an orphan launch; otherwise nothing)
                     elseif free then
@@ -478,7 +553,9 @@ function S.update()
             if S._of[c] and S._of[c][slot] == s then
                 S._of[c][slot] = nil
                 if RT.valid(c) then
-                    pcall(function() c:addToShipLog("A launch is lost. The yard will have a new one ready for next time.", "#FFAA40") end)
+                    S.setLost(c, slot, true)
+                    pcall(function() c:addToShipLog(string.format("The %s is lost. A shipwright that fits shuttle bays can "
+                        .. "build a new one: %d cr.", S.NAMES[slot] or "launch", S.REPLACE_COST), "#FFAA40") end)
                 end
             end
         elseif RT.valid(c) and slot > S.slots(c) then

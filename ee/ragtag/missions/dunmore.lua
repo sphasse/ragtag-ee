@@ -47,7 +47,7 @@ M.CUTTER         = {x = 72, y = 68}   -- Blackwater's cutter waits here, east of
 
 local _BRENNAN = "Saint Brennan's Mission"
 local _CUTTER_CS = "Black Tithe"
-local _spawnCutter   -- (defined with the drops, below)
+local _spawnCutter, _handover   -- (defined with the drops, below; the cutter's offer calls _handover)
 local _FLAG_CS = "Gallows Bird"
 
 function M.init_state()
@@ -270,26 +270,37 @@ local function _brennanHook(src, tgt, info)
         end)
     elseif phase == "deliver" then
         addCommsReply("Hand Dunmore to the Mission", function()
-            setCommsMessage('Sister Aud meets Dunmore at the airlock and looks at him for a long moment. Then she reads him the '
-                .. 'names of the eleven, one by one, and the order takes him below.\n\n"' .. _cr(M.PAY) .. ', from the fund. '
-                .. 'And our thanks, which are worth more than you might think."')
-            _finish("justice", function()
-                RT.addCredits(M.PAY, "The Raider Captain: Cass Dunmore to Saint Brennan's")
-                RT.addReputation("Independent", M.REP, "The Raider Captain: Dunmore brought to justice")
+            ARC.confirm("The Mission takes Dunmore to answer for the eleven, and nobody else gets him.",
+                "Yes, hand him over.", function()
+                setCommsMessage('Sister Aud meets Dunmore at the airlock and looks at him for a long moment. Then she reads him the '
+                    .. 'names of the eleven, one by one, and the order takes him below.\n\n"' .. _cr(M.PAY) .. ', from the fund. '
+                    .. 'And our thanks, which are worth more than you might think."')
+                _finish("justice", function()
+                    RT.addCredits(M.PAY, "The Raider Captain: Cass Dunmore to Saint Brennan's")
+                    RT.addReputation("Independent", M.REP, "The Raider Captain: Dunmore brought to justice")
+                end)
             end)
         end)
     end
 end
 
--- Blackwater's cutter, waiting for Dunmore (spawned with the offer): docked with it, he is theirs.
+-- Blackwater's cutter, waiting for Dunmore (spawned with the offer): docked with it, it hails; hand him across (confirmed).
 _spawnCutter = function(st)
     if RT.valid(st.cutter) then return end
     st.cutter = ARC.meetingShip({callsign = _CUTTER_CS, x = M.CUTTER.x * U, y = M.CUTTER.y * U, faction = "Corsair Friendly",
         desc = "A Corsair cutter out of Blackwater, holding station.",
-        says = '"You have Dunmore? Dock, and hand him across. Blackwater pays on delivery."'})
+        says = '"You have Dunmore? Dock, and hand him across. Blackwater pays on delivery."',
+        offer = {label = "Hand Dunmore across",
+                 docked_says = '"Docked. Send Dunmore across. Blackwater pays on delivery."',
+                 what = "Dunmore goes to Blackwater, not to the Mission's justice. Saint Brennan's will hear where he went.",
+                 yes = "Yes, hand him across.",
+                 fn = function()
+                     if _active("deliver") then _handover(st) end
+                     setCommsMessage('"He\'s ours now."')
+                 end}})
 end
 
-local function _handover(st)
+_handover = function(st)
     ARC.log("[Raider Captain] Four Corsairs take Dunmore across to the Black Tithe without a word. The transfer lands "
         .. "before the airlock closes: " .. _cr(M.PAY_BLACKWATER) .. " credits. Nobody says what happens to him next. "
         .. "Saint Brennan's will hear where he went.", "#FFAA40")
@@ -402,7 +413,7 @@ M.phases.deliver = {
     end,
     update = function(st)
         local p = ARC.player()
-        if p and RT.valid(st.cutter) and p:isDocked(st.cutter) then _handover(st); return end
+        if p and RT.valid(st.cutter) then ARC.hailOnDock(st, "cutter_hailed", st.cutter) end   -- (handing him over: its comms)
         for i, w in ipairs(st.wing or {}) do
             if RT.valid(w) and (not p or RT.dist(w, p) > 20 * U) then ARC.kill(w); st.wing[i] = nil end
         end

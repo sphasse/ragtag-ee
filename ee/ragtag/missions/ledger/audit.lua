@@ -228,8 +228,15 @@ end
 local function _auditReplies(st, hooks)
     local a = st.audit
     addCommsReply("Transmit the data.", function()
-        if hooks.active() then _surrender(st, hooks) end
-        setCommsMessage('"Reconciliation received. Thank you for your cooperation. This audit is closed."')
+        -- Confirmed first (playtest, 2026-12-20: Relay transmitted it with one tap they didn't mean).
+        ARC.confirm("Transmitting hands the AI's data to the Concord Audit Service. The audit closes, and the job for "
+            .. "Rezkov is over: there is no getting it back.", "Yes, transmit the data.", function()
+            if hooks.active() then _surrender(st, hooks) end
+            setCommsMessage('"Reconciliation received. Thank you for your cooperation. This audit is closed."')
+        end, function()
+            setCommsMessage('"We are still waiting on your reconciliation."')
+            _auditReplies(st, hooks)
+        end)
     end)
     if a.state ~= "hostile" and a.stalls < AUDIT.MAX_STALLS then
         addCommsReply(a.excuses[a.stalls + 1], function()

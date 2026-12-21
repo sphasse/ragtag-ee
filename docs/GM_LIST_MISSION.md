@@ -40,22 +40,23 @@ hook ─► listing ─► done (found | thanked)
 
 ### Hook
 
-Docked at Lastchance: **[SPECIAL] The stationmaster's list**. Two pages: she introduces herself ("Marit Sauvola. I run
-Lastchance, for what that's worth."), the Kittiwake and PSC-0417, then the terms:
-"Fifty credits for every Maw ship you fully scan that isn't on my list yet. But I only have 200 credits right now, so
-that's the most I can pay." **We'll do it.** → listing (the profile and the "Sauvola's list" Mission Briefing are
-added). **Not right now.** → stays in the hook.
+Docked at Lastchance: **[SPECIAL] The stationmaster's list**. Two pages, and she is asking, not offering: she
+introduces herself ("You came. Thank you. Marit Sauvola."), the Kittiwake and PSC-0417 ("I think they're still out
+there. I have to think that."), then the terms: "100 credits for every Maw ship you fully scan that isn't on my list
+yet. It's everything I've put by: 400 credits. That's all there is, but it's yours. Please. Bring me the registries."
+**We'll do it.** → listing (the profile and the "Sauvola's list" Mission Briefing are added). **Not right now.** →
+stays in the hook ("If you change your mind, I'll be here. I'm always here.").
 
 ### Listing
 
 A job in hand (objective "Scan Hollow ships"). Every Hollow ship the Magpie **fully scans** (Science) is checked once a
 second; the ship log says what happened:
-- a Maw registry not on her list: "Registry PSC-0213 recorded for Sauvola's list (1 of 4)." Up to **4** (200 cr) a
+- a Maw registry not on her list: "Registry PSC-0213 recorded for Sauvola's list (1 of 4)." Up to **4** (400 cr) a
   job; past that, "Sauvola can't pay for more than 4 this time: report at Lastchance." (objective "Report to Sauvola");
 - one she already has: "already on Sauvola's list." (pays nothing);
 - **PSC-0417**: "The Kittiwake. That's Sauvola's ship." (always recorded, objective "Tell Sauvola").
 
-Docked at Lastchance: **[SPECIAL] Report to Sauvola**: 50 cr each, a line for each ship, "N credits. It's all I
+Docked at Lastchance: **[SPECIAL] Report to Sauvola**: 100 cr each, a line for each ship, "N credits. It's all I
 have." The job closes; she has to earn the money again: the next job opens **15 to 30 minutes** later (the ship log:
 "Sauvola has the money for another look at the Maw.") or at the next session, as **[SPECIAL] Sauvola's list** →
 **We'll do it.**
@@ -107,7 +108,7 @@ A jump clears the arc's flags, her list included. Credits paid are not taken bac
 | `list_arc_done` | `"found"` (the Maw arc: Sauvola's thanks after the wake), `"thanked"` (the List thanked the crew itself after the wake) |
 | `list_paid` | registries she has paid for (the Maw arc starts only once it is not empty) |
 
-Rewards: 50 cr a new registry, up to 200 cr a job (the Kittiwake on top). Science DB: People → Marit Sauvola;
+Rewards: 100 cr a new registry, up to 400 cr a job (the Kittiwake on top). Science DB: People → Marit Sauvola;
 Mission Briefings → Sauvola's list. Achievement: **Next of Kin** (hidden).
 
 ## Design notes
@@ -116,7 +117,7 @@ Mission Briefings → Sauvola's list. Achievement: **Next of Kin** (hidden).
   none yet; unset: no job; kept across sessions), `list_paid` (every registry she has paid for, comma-separated),
   `list_arc_done`, `list_met_sauvola` (profile).
 - State: `st.open` (an offer open), `st.reopen_at`, `st.told` (registries already logged this job).
-- Tuning: `M.PAY_EACH` 50, `M.BUDGET` 200, `M.REOPEN_MIN`/`M.REOPEN_MAX` 900/1800 s, `M.SCAN_R` 30U (scanned ships
+- Tuning: `M.PAY_EACH` 100, `M.BUDGET` 400, `M.REOPEN_MIN`/`M.REOPEN_MAX` 900/1800 s, `M.SCAN_R` 30U (scanned ships
   looked for round the Magpie).
 - Registries are callsigns (`PSC-0213`), from `HOLLOW` (`ee/ragtag/world/shared/hollow.lua`); a ship's full scan description
   names it. Scans are recorded when they happen, so a ship destroyed before the crew gets home still counts.
@@ -131,6 +132,8 @@ Mission Briefings → Sauvola's list. Achievement: **Next of Kin** (hidden).
   Playtest 2026-12-02: with a List job open through the finale, Sauvola only read the list at the report (the thanks
   hidden behind "There's one more", and nothing at all without a job in hand). Now the wake ends the List: she hails
   at the next docking, thanks the crew (or grieves) and pays for the job in hand (`list_arc_done = "thanked"`).
+  Playtest 2026-12-20: the crew passed the List by at first. Pay 50 → 100 a ship (the budget 200 → 400, still four
+  ships a job), and Sauvola pleads (her hook, the repeat offer, the decline and the rumor that points to her).
 
 ### Testing
 

@@ -49,8 +49,11 @@ crew that came out alive), then **Where is he?** (the heart of the Shroud; break
 - Objective "Deliver Dunmore". Shroud patrols resume. A few seconds in, **Blackwater's offer** (a hail; "Blackwater's
   offer" in Mission Briefings), and its cutter **Black Tithe** appears at **(72, 68)**, east of the Gauntlet's end.
   It is "Corsair Friendly": dockable whatever the crew's standing.
-- Docked at **Saint Brennan's**: **Hand Dunmore to the Mission** → **justice**: 3,000 cr, Independent +150.
-- **Dock with the Black Tithe** → **blackwater**: 3,500 cr, Corsairs +200, Independent -100.
+- Docked at **Saint Brennan's**: **Hand Dunmore to the Mission** → "Are you sure?" → **Yes, hand him over.** →
+  **justice**: 3,000 cr, Independent +150.
+- **Dock with the Black Tithe**, then hail it (the log says so). **Hand Dunmore across** → **Yes, hand him across.** → **blackwater**:
+  3,500 cr, Corsairs +200, Independent -100. (Docking alone decides nothing; **No, go back** backs out of either:
+  playtest, 2026-12-20.)
 - The Magpie lost → **lost**.
 
 ### Done

@@ -31,8 +31,10 @@ M.no_auto_cancel = true
 local U = 1000
 
 -- ── Tuning ──────────────────────────────────────────────────────────────────
-M.PAY_EACH   = 50      -- cr for each new registry
-M.BUDGET     = 200     -- the most she can pay for one job ("I only have 200 credits right now")
+-- Playtest, 2026-12-20: the crew passed the List by. Pay 50 -> 100 a ship (the budget with it: still four ships a job),
+-- and Sauvola asks rather than states.
+M.PAY_EACH   = 100     -- cr for each new registry
+M.BUDGET     = 400     -- the most she can pay for one job (all she has saved: four ships)
 M.REOPEN_MIN = 900     -- s before she can hire the crew again (random between the two)
 M.REOPEN_MAX = 1800
 M.SCAN_R     = 30000   -- scanned ships are looked for within this of the Magpie, once a second
@@ -171,30 +173,33 @@ local function _startJob()
 end
 
 local function _jobTerms()
-    return "Fifty credits for every Maw ship you fully scan that isn't on my list yet. But I only have "
-        .. M.BUDGET .. " credits right now, so that's the most I can pay."
+    return M.PAY_EACH .. " credits for every Maw ship you fully scan that isn't on my list yet. It's everything "
+        .. "I've put by: " .. M.BUDGET .. " credits. That's all there is, but it's yours."
 end
 
 local function _firstJob()
     setCommsMessage('The stationmaster is a woman in her thirties, short ash-blonde hair, a heavy green station coat, at a console '
-        .. 'covered in handwritten registry numbers. She doesn\'t look up. "Marit Sauvola. I run Lastchance, for what '
-        .. 'that\'s worth. You heard I pay for scans. I do."\n\n'
+        .. 'covered in handwritten registry numbers. She looks up before you\'re through the hatch. "You came. Thank you. '
+        .. 'Marit Sauvola. I run Lastchance, for what that\'s worth. Please, sit a minute."\n\n'
         .. '"Twenty years ago I was sixteen, on the last shuttle out of the Pale Sun. My parents stayed aboard '
         .. 'the Kittiwake, a colony tender, to get the last families off. Registry PSC-0417. She\'s in no wreck '
-        .. 'report. I think they\'re still out there."')
+        .. 'report. I think they\'re still out there. I have to think that."')
     addCommsReply("Go on.", function()
         setCommsMessage('"Every Hollow ship still carries its colony registry, under whatever they did to the hulls. '
-            .. 'A full scan reads it. I\'ve been matching them against the colony rolls, one by one, for twenty years."\n\n'
-            .. '"' .. _jobTerms() .. ' Bring me the registries."')
+            .. 'A full scan reads it. I\'ve been matching them against the colony rolls, one by one, for twenty years, '
+            .. 'and almost nobody will fly out there for me any more."\n\n'
+            .. '"' .. _jobTerms() .. ' Please. Bring me the registries."')
         addCommsReply("We'll do it.", function()
             RT.flag("list_met", true)
             ARC.meet("list", "sauvola_profile", "Marit Sauvola")
             _startJob()
             MISSIONS.phase("list", "listing")
-            setCommsMessage('"Get close enough to scan them and they\'ll know you\'re there. Don\'t die for my list."')
+            setCommsMessage('She lets out a breath she seems to have been holding for a long time. "Thank you. Get close '
+                .. 'enough to scan them and they\'ll know you\'re there. Please, don\'t die for my list."')
         end)
         addCommsReply("Not right now.", function()
-            setCommsMessage('"The list isn\'t going anywhere. Neither am I."')
+            setCommsMessage('"I understand. Everybody says that." She looks back at the numbers. "If you change your '
+                .. 'mind, I\'ll be here. I\'m always here."')
         end)
     end)
 end
@@ -308,12 +313,12 @@ local function _lastchanceHook(src, tgt, info)
         elseif (_st() or {}).open then
             addCommsReply("[SPECIAL] Sauvola's list", function()
                 setCommsMessage('"I\'ve scraped together another ' .. M.BUDGET .. '. Same terms: ' .. M.PAY_EACH
-                    .. ' a ship I haven\'t got."')
+                    .. ' a ship I haven\'t got. Please. There are still so many I haven\'t found."')
                 addCommsReply("We'll do it.", function()
                     _startJob()
-                    setCommsMessage('"Same as before. Don\'t die for my list."')
+                    setCommsMessage('"Thank you. Same as before. Don\'t die for my list."')
                 end)
-                addCommsReply("Not right now.", function() setCommsMessage('"It\'ll keep."') end)
+                addCommsReply("Not right now.", function() setCommsMessage('"I\'ll be here. I\'m always here."') end)
             end)
         end
     end
@@ -323,8 +328,8 @@ end
 
 M.HOOK_TEXTS = {
     "Lastchance's stationmaster is paying for scans of Hollow ships. Don't ask her why.",
-    "Crew I know got fifty credits a ship from the stationmaster at Lastchance. All she wanted was a full scan of "
-        .. "some Hollow hulls. Easy money, if you don't mind the Maw.",
+    "The stationmaster at Lastchance is asking every crew that docks: a hundred credits a ship, just for a full scan of "
+        .. "a Hollow hull. She's looking for her parents. Good money, if you don't mind the Maw.",
     "Sauvola, out at Lastchance? Keeps a list of every Hollow ship anyone's ever scanned for her. Pays for new ones. "
         .. "Been doing it for twenty years, they say.",
 }

@@ -769,7 +769,9 @@ function SCIDB.launchText()
         "for the ship's racks (6 HVLI, 4 Homing; her racks take what fits), a hull patch, an energy cell (\"Buy " ..
         "supplies for the ship\"; one load each, up to " .. hold .. " loads at a " ..
         "time). Its own HVLI it restocks like any ship. A launch lost loses its hold.\n\n" ..
-        "Shipwrights fit the ship, not its launch. A launch lost is rebuilt free at the next session.\n"
+        "Shipwrights fit the ship, not its launch. A launch lost stays lost until a shipwright that fits shuttle bays " ..
+        "(Port Vesper, Hob's Landing, Dustmote Salvage) builds a new one: " .. ((RT.SHUTTLE and RT.SHUTTLE.REPLACE_COST) or 800) ..
+        " credits. The clamp survives.\n"
 end
 
 function SCIDB.killdeerText()
@@ -995,6 +997,10 @@ local function _build()
     -- One column, no key/values (the playtest, 2026-12-16: easier to read; every number is in the text), and a
     -- short name for the database's button: the full title heads the text.
     SCIDB.PATROL_GUIDE = "Concord Patrol Guide"
+    local _J = (PROX and PROX.JAMMER) or {range_u = 2, hull = 30}
+    local function _hitsWord(n)
+        return ({"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"})[n] or tostring(n)
+    end
     local _CB = RT.KILLDEER or {REACH_U = 20, EXPOSE_U = 8, EXPOSE_REP = -50}
     local function _killdeerCost()
         local u = RT.upgradeById and RT.upgradeById("killdeer")
@@ -1009,7 +1015,7 @@ local function _build()
         "last. They don't work round the ports: nothing jumps you within 15U of a station.\n\n" ..
         "THE STOP\n" ..
         "Let one close to 5U and it drops a warp jammer right behind you and hails: all stop for transponder " ..
-        "verification. The jammer reaches 1U and brakes you dead. You have 60 seconds to answer. Relay can " ..
+        "verification. The jammer reaches " .. _J.range_u .. "U and brakes you dead. You have 60 seconds to answer. Relay can " ..
         "stall twice (\"running checks on our end\"), and each stall buys another minute.\n\n" ..
         "WHAT YOUR STANDING BUYS YOU\n" ..
         "500 or better: they know your callsign and wave you through with a compliment.\n" ..
@@ -1032,11 +1038,12 @@ local function _build()
         "But if things have gotten too bad to fix, proceed carefully, and have your science officer keep their head " ..
         "on a swivel to spot Concord patrols so they can be avoided before they get close enough to want a look.\n\n" ..
         "WHEN THEY'RE HOSTILE\n" ..
-        "A hostile Concord ship that gets within 5U drops a combat jammer behind you: 1U, brakes you to a stop, " ..
+        "A hostile Concord ship that gets within 5U drops a combat jammer behind you: " .. _J.range_u .. "U, brakes you to a stop, " ..
         "lasts 2 minutes, and the next can't come until 2 minutes after the last.\n\n" ..
         "KILLING A JAMMER\n" ..
-        "Every Concord jammer is flimsy: 10 hull, two hits from a 6-damage beam. It sits a quarter of a unit " ..
-        "behind you, so bring the ship round until it's in a beam arc and let Weapons take it.\n\n" ..
+        "Every Concord jammer is armoured: " .. _J.hull .. " hull, " .. _hitsWord(math.ceil(_J.hull / 6)) ..
+        " hits from a 6-damage beam. It sits a quarter of a unit behind you, so bring the ship round until it's in a " ..
+        "beam arc and keep Weapons on it.\n\n" ..
         "THE KILLDEER\n" ..
         "The Concord answers a mayday. A killdeer (a distress spoofer named for the bird that drags a wing as if " ..
         "broken to lead hunters away from its nest; the probe shipwrights fit one for " ..

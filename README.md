@@ -102,7 +102,7 @@ the zone's cooldown (halved on High, doubled on Low) · a cap on patrol ships al
 
 **Leash system (station safety):** Spawned ships are leashed to their region. When no player ship is left in the region, the group is ordered back to its spawn point; after 120s without one returning it despawns. Any patrol ship that comes within 15U of a friendly station is despawned immediately.
 
-**Concord shake-down:** the patrol approaches without attacking. Within 5U it drops a warp jammer behind the ship (1U range, 10 hull), brakes it to a stop, and hails. Relay has one minute to answer; each of two stalling replies buys another minute. What happens next depends on Concord standing:
+**Concord shake-down:** the patrol approaches without attacking. Within 5U it drops a warp jammer behind the ship (2U range, 30 hull), brakes it to a stop, and hails. Relay has one minute to answer; each of two stalling replies buys another minute. What happens next depends on Concord standing:
 
 | Concord standing | Outcome |
 |---|---|

@@ -9,12 +9,13 @@ local U = 1000  -- world units per universe unit
 -- ── Combat warp jammers ───────────────────────────────────────────────────────
 -- Hostile Concord ships (patrols spawned hostile by low reputation, shakedowns gone hostile,
 -- arc fleets) drop a warp jammer behind the player when within PROX.JAMMER.trigger_u. Like the
--- shakedown jammer it reaches only 1U (a limit of the tech) and brakes the ship: it rides
+-- shakedown jammer it reaches range_u and brakes the ship: it rides
 -- 0.25U behind the player, forcing impulse to 0 every tick, until the ship is stopped; then it
 -- stays where it is. Each ship has one jammer at a time: it lasts `lifetime` seconds, and the
 -- ship can drop the next `cooldown` seconds after the last. Every Concord jammer has `hull`
--- hull: two hits from a 6-damage beam destroy it.
-PROX.JAMMER = {trigger_u = 5, cooldown = 120, lifetime = 120, range_u = 1, hull = 10, stop_speed = 25}
+-- hull: five hits from a 6-damage beam destroy it.
+-- Playtest, 2026-12-20: the patrols were easy, their jammers one-shot: hull 10 -> 30, reach 1U -> 2U.
+PROX.JAMMER = {trigger_u = 5, cooldown = 120, lifetime = 120, range_u = 2, hull = 30, stop_speed = 25}
 
 local function _behind(player, j)
     local px, py = player:getPosition()
@@ -23,14 +24,14 @@ local function _behind(player, j)
     if j.components.physics then j.components.physics.velocity = {0, 0} end
 end
 
--- A Concord warp jammer at (x, y), at rest, with the shared low hull.
+-- A Concord warp jammer at (x, y), at rest, with the shared hull.
 function PROX.makeJammer(x, y, range_u, desc)
     local j = WarpJammer():setPosition(x, y)
     if j.components.physics then j.components.physics.velocity = {0, 0} end
     j:setRange((range_u or PROX.JAMMER.range_u) * U)
     j:setFaction("Concord Hostile")
     j:setDescriptions("Concord WarpJammer", desc or
-        "Active Concord warp suppression emitter. Lightly built: a couple of beam hits will knock it out.")
+        "Active Concord warp suppression emitter. Armoured: it takes a sustained burst of beam fire to knock it out.")
     pcall(function() j:setHullMax(PROX.JAMMER.hull):setHull(PROX.JAMMER.hull) end)
     -- Knocked out by a player ship: the "Clear Signal" / "Jammer Junkyard" achievements. (One that
     -- expires or is removed by script has no instigator and does not count.)
