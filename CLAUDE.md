@@ -86,7 +86,10 @@ Contributors add **universe extensions** and **scenarios** independently.
   - `world/whales.lua` — space whales (WHALES, the `whales` world plugin; Kuri148, PR #2): only when the GM sends them
     (World Plugins -> Whales: a whale by a ship for demos, 2.5U ahead across its bow (`WHALES.demo`), one near a ship, one passing it, a migration past it or along `WHALES.ROUTES` between
     two regions, with adults, calves and speed; whales on their own, off by default); they shy from ships within 1.5U
-    and sing within 10U, the songs (`sfx/whale_song_{1,2,3}.ogg`, `RT.SOUNDS`, `tools/make_whale_sounds.py`) on the
+    and sing within 10U; no callsign (no radar label; `w.label` names it on the GM's status), the "Wildlife" faction
+    (`VERSE.addFaction`, at war with nobody) and a hull (`WHALES.HULL`: the engine lets a crew target only what has
+    one), so any ship can target one and an AI ship ordered to attack it does; hurt, it flees whoever hurt it
+    (`WHALES.HURT_SECS`); killed, a "whale_killed" event, no standing cost; the songs (`sfx/whale_song_{1,2,3}.ogg`, `RT.SOUNDS`, `tools/make_whale_sounds.py`) on the
     server's speakers (`sound = "server"`, the default, through `RT.sound`), on every client (an sfx entity with no
     position) or off; nothing saved. Lab: `scenarios/whale_range/scenario_67_whale_range.lua` (Whale Range, `--labs`)
   - `world/` — ambient plugins: `_engine.lua` (WORLD), `proximity` (zones, spawns, the patrol watchdog, the GM menu;

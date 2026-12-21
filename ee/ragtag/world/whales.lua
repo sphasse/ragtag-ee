@@ -1,7 +1,12 @@
 -- ee/ragtag/world/whales.lua
 -- Space whales (world plugin "whales", WHALES): peaceful giants with glowing freckles. They swim with a slow fin
 -- stroke (FLIPBOOK, world/shared/flipbook.lua: the model in ee/ragtag/models/whale/), turn away and swim faster when
--- a ship comes within 1.5U, and sing while one is within 10U. Ships pass through them; nothing shoots at them.
+-- a ship comes within 1.5U, and sing while one is within 10U. Ships pass through them.
+-- No name on the radar (a blank callsign: the radars draw a label from the callsign alone; Science reads "Space
+-- whale"). The "Wildlife" faction, at war with nobody: every ship can select and target a whale (it has a hull,
+-- WHALES.HULL; the engine lets a crew target only what has one), the Weapons "next enemy" button skips it, and AI
+-- ships leave it alone unless ordered to attack (a future whale hunt). Hurt, a whale flees whoever hurt it for
+-- WHALES.HURT_SECS; killed, it goes out as a "whale_killed" event. Killing one costs no standing (yet).
 -- By Kuri148 (PR #2, 2026-12-20): the whale, its model, songs, movement and the Whale Range lab; made a world plugin
 -- with spawning options when it was brought in (2026-12-21).
 --
@@ -31,6 +36,13 @@ FLIPBOOK.define("whale", {
     illumination = "ragtag/models/whale/whale_illumination.png",
 })
 WHALES.RADAR_ICON = "ragtag/img/radar/whale.png"
+
+-- Wildlife: neutral to every faction (VERSE.setupFactions makes it; no enemies, no friends).
+WHALES.FACTION = "Wildlife"
+VERSE.addFaction{name = WHALES.FACTION, color = {120, 220, 255},
+    desc = "Living things that make their home in open space. They belong to no one and fight no one."}
+WHALES.HULL = 400          -- an adult's hull (a calf's is scaled by its size: 160)
+WHALES.HURT_SECS = 30      -- how long a hurt whale flees whoever hurt it
 
 -- The songs (tools/make_whale_sounds.py), registered as cues so the server plays them as it does every other cue
 -- (the GM's Sounds... menu lists them too).
@@ -114,16 +126,30 @@ local function _body(w)
     e.components.radar_signature = {gravity = 0.1, electrical = 0.2, biological = 1.0}
     e:setPosition(w.x, w.y)
     e:setRotation(w.heading)
-    e:setCallSign(w.callsign)
+    e:setCallSign(w.callsign or "")                     -- no label on the radars unless a caller names it
+    e:setFaction(WHALES.FACTION)
+    e.components.typename = {type_name = w.size < 10 and "Space whale calf" or "Space whale"}
+    local hull = math.floor(WHALES.HULL * w.size / 10)
+    e.components.hull = {current = hull, max = hull, allow_destruction = true}   -- targetable: the engine's rule
     e:setDescriptions("A very large contact. Its outline keeps changing.",
         "A living creature, gliding on broad fins. It shows no weapons and no hostile intent.")
     e:setScanningParameters(1, 2)
+    e:onTakingDamage(function(_, instigator)
+        w.hurt_until = getScenarioTime() + WHALES.HURT_SECS
+        if RT.valid(instigator) then w.hurt_by = instigator end
+    end)
+    RT.onKill(e, function(_, instigator)
+        local reg = VERSE and VERSE.regionAt and VERSE.regionAt(w.x, w.y)
+        RT.emit("whale_killed", {calf = w.size < 10, region = reg and reg.name or "open space",
+            by_player = RT.isPlayer(instigator), by = RT.valid(instigator) and instigator:getCallSign() or nil}, "normal")
+    end)
     return e
 end
 
 -- A whale at (opts.x, opts.y). opts: heading, mode ("wander" round where it was put, the default, or "travel"
 -- along opts.route, a list of {x, y}, and gone at its end), linger (wander: seconds before it moves on; 0 = stays),
--- callsign, pod, and any of WHALES.TRAITS. Returns the whale record (its entity is w.body).
+-- callsign (none by default: no radar label), pod, and any of WHALES.TRAITS. Returns the whale record (its entity is
+-- w.body; w.label names it on the GM's status).
 function WHALES.spawn(opts)
     assert(opts and opts.x and opts.y, "WHALES.spawn needs x and y")
     local w = {}
@@ -131,7 +157,7 @@ function WHALES.spawn(opts)
     for k, v in pairs(opts) do w[k] = v end
     _count = _count + 1
     w.n = _count
-    w.callsign = w.callsign or string.format("Leviathan %d", _count)
+    w.label = w.callsign or string.format("%s %d", w.size < 10 and "Calf" or "Whale", _count)
     w.heading = w.heading or random(0, 360)
     w.mode = w.mode or "wander"
     w.home_x, w.home_y = w.x, w.y
@@ -193,8 +219,7 @@ function WHALES.migrate(opts)
         local ox, oy = _ahead(0, 0, heading + 90, side_u * U)
         local bx, by = _ahead(0, 0, heading + 180, back_u * U)
         local o = {x = fx + ox + bx, y = fy + oy + by, heading = heading, mode = "travel", pod = pod,
-            route = {{tx + ox, ty + oy}}, speed = speed * random(0.92, 1.08), startle_speed = speed * 2.5,
-            callsign = string.format("%s %d", trait.calf and "Leviathan calf" or "Leviathan", _count + 1)}
+            route = {{tx + ox, ty + oy}}, speed = speed * random(0.92, 1.08), startle_speed = speed * 2.5}
         for k, v in pairs(trait) do if k ~= "calf" then o[k] = v end end
         pod.whales[#pod.whales + 1] = WHALES.spawn(o)
     end
@@ -282,9 +307,16 @@ local function _steer(w, delta, now)
     local ship, d = RT.nearestPlayer(x, y)
     local speed, period, turn = w.speed, w.flap_period, w.turn_rate
     local want
-    if ship and d < w.startle_range then
-        local sx, sy = ship:getPosition()
-        want = _angle(sx, sy, x, y)                                     -- away from the ship
+    local hurt = w.hurt_until and now < w.hurt_until
+    if hurt or (ship and d < w.startle_range) then
+        -- Away from whoever hurt it (while it can still see them), else from the nearest ship.
+        local from = (hurt and RT.valid(w.hurt_by)) and w.hurt_by or ship
+        if from then
+            local sx, sy = from:getPosition()
+            want = _angle(sx, sy, x, y)
+        else
+            want = w.heading
+        end
         speed, period, turn = w.startle_speed, w.flap_period * 0.5, w.turn_rate * 3
     elseif w.mode == "travel" then
         local target = w.route[w.leg]
@@ -415,7 +447,7 @@ function WHALES.statusText()
     for _, w in ipairs(WHALES.list) do
         if not w.pod then
             local reg = VERSE and VERSE.regionAt and VERSE.regionAt(w.x, w.y)
-            lines[#lines + 1] = string.format("  %s: %s, in %s.", w.callsign,
+            lines[#lines + 1] = string.format("  %s: %s, in %s.", w.label,
                 w.mode == "travel" and "passing through" or "lingering", reg and reg.name or "open space")
         end
     end

@@ -1325,6 +1325,21 @@ already stop on `liberation`; on `mercy` this finishes the job); Core prices dro
 
 ---
 
+## Idea: a whale hunt (the user, 2026-12-21; not planned yet)
+
+Someone is hunting the space whales (WHALES, `ee/ragtag/world/whales.lua`), and the crew has to stop them. What the
+whales give an arc already:
+- **Neutral and targetable:** they are the Wildlife faction, at war with nobody, with a hull, so a hunter ship given
+  `orderAttack(whale.body)` hits one (`tests/world/whales.lua`).
+- **Fleeing:** a hurt whale flees whoever hurt it.
+- **Killed:** a dead whale emits `whale_killed` {calf, region, by_player, by}.
+- **Placing them:** an arc can send a migration (`WHALES.migrate` / `migrateRoute`) and keep its pod's entities.
+
+Open questions:
+- Who hunts them and why: a trade in whale parts, a Concord specimen order?
+- Should killing a whale cost the crew something?
+- Should the hunters carry a whale off on a tow line (`TOW`)?
+
 ## The Twelve Fragments: a long-running side mission — BUILT 2026-12-14
 
 **Built** as `ee/ragtag/missions/fragments.lua` (GM guide: `docs/GM_FRAGMENTS_MISSION.md`, which is current; this

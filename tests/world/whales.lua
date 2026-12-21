@@ -42,6 +42,17 @@ T.step("a lone whale near the ship", function()
     T.check("whale: a body on the radar", RT.valid(w.body) and w.body.components.radar_trace ~= nil)
     T.eq("whale: its radar icon", w.body.components.radar_trace.icon, "ragtag/img/radar/whale.png")
     T.check("whale: no model of its own (the poses draw it)", w.body.components.mesh_render == nil)
+    T.eq("whale: no name on the radar", w.body:getCallSign(), "")
+    T.eq("whale: Wildlife", w.body:getFaction(), "Wildlife")
+    T.eq("whale: Science's type", w.body.components.typename.type_name, "Space whale")
+    T.check("whale: targetable (a hull)", w.body.components.hull ~= nil and w.body.components.hull.max == 400)
+    T.check("neutral: not the crew's enemy", not A:isEnemy(w.body) and not w.body:isEnemy(A))
+    local pirate = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(500000, 500000)
+    local cop = CpuShip():setTemplate("Adder MK5"):setFaction("Concord"):setPosition(500000, 501000)
+    T.check("neutral: not the Corsairs' enemy", not pirate:isEnemy(w.body))
+    T.check("neutral: not the Concord's enemy", not cop:isEnemy(w.body))
+    pirate:destroy()
+    cop:destroy()
     local poses = 0
     for _, p in pairs(book.poses) do if p:isValid() then poses = poses + 1 end end
     T.eq("flipbook: one entity per pose", poses, 24)
@@ -162,6 +173,37 @@ T.step("the GM's routes cross the Drift", function()
         end
         T.check("route " .. r.label .. ": a short GM label", #r.label <= 18 + 2)   -- (the arrow is 3 bytes)
     end
+end)
+
+-- ── Hunted (what a future whale hunt needs) ──────────────────────────────────
+local hunter, prey
+local kills = {}
+T.step("a hunter ordered to attack a whale", function()
+    RT.on(function(ev) if ev.type == "whale_killed" then kills[#kills + 1] = ev end end)
+    local ax, ay = A:getPosition()
+    prey = WHALES.lone{x = ax + 30000, y = ay, heading = 0, linger = 0}
+    hunter = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(ax + 29000, ay)
+    hunter:orderAttack(prey.body)
+end)
+T.waitFor("an AI ship ordered to attack it hits it", function()
+    return prey.body:isValid() and prey.body.components.hull.current < prey.body.components.hull.max
+end, 30)
+T.wait(1)
+T.step("hurt, it flees the hunter", function()
+    T.check("hurt: fleeing for a while", prey.hurt_until and prey.hurt_until > T.now() + 20)
+    T.check("hurt: from the hunter", prey.hurt_by == hunter)
+    T.eq("hurt: the quick stroke", prey.period, 2)
+    applyDamageToEntity(prey.body, 5000, {type = "kinetic", instigator = hunter})
+end)
+T.wait(0.5)
+T.step("killed: reported, and gone", function()
+    local ev = kills[#kills]
+    T.check("killed: a whale_killed event", ev ~= nil)
+    T.eq("killed: not by the crew", ev and ev.data.by_player, false)
+    T.eq("killed: an adult", ev and ev.data.calf, false)
+    T.check("killed: off the list", #WHALES.list == 0)
+    T.check("killed: every pose gone", next(prey.book.poses) == nil)
+    hunter:destroy()
 end)
 
 -- ── The GM's buttons ─────────────────────────────────────────────────────────

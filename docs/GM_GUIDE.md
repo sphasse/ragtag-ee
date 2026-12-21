@@ -205,7 +205,13 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 
 Space whales (contributed by Kuri148) come only when you send them, from **World Plugins... → Whales**. They are
 harmless: no weapons, ships pass through them, and they turn away and swim off faster when a ship comes within
-1.5U. While a ship is within 10U they sing now and then. The buttons act on the player ship you have selected on
+1.5U. While a ship is within 10U they sing now and then. They carry no name on the radar (Science reads
+"Space whale"). They belong to the **Wildlife** faction, at war with nobody:
+- **Targeting:** any ship can target one. It has a hull: 400 for an adult, 160 for a calf.
+- **AI ships** leave them alone unless ordered to attack. For a whale hunt, select a ship and order it to attack a
+  whale.
+- **Hurt:** a whale flees whoever hurt it for 30 seconds.
+- **Killed:** the director hears of it (a `whale_killed` event). Killing one costs no standing. The buttons act on the player ship you have selected on
 the map, or the campaign's ship:
 
 - **Whale status**: how many are swimming, each migration and how long it has been under way, each lone whale's region.

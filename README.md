@@ -39,7 +39,7 @@ and the **Maw Lab**, a test bed for one of the campaign's set pieces
 - **Gun platforms** (contributed by Kuri148): old Relic guns standing in the Boneyard
 - **Space whales** (contributed by Kuri148): animated giants that drift near a ship, pass by, or cross the Drift
   in migrations when the GM sends them; they shy away from ships and sing (on the server's speakers or every
-  client). The client zip carries their models and songs
+  client). Wildlife, at war with nobody, but any ship can target them. The client zip carries their models and songs
 - **The Pit**: a fighting ring south of the Deep Shroud, where crews fight matched opponents for a purse
 - **A Science database** that grows with the campaign: maps of every region, ports and their shipwrights, the ship
   upgrades, the ship's own manual (presets, the tow beam, the launch, the killdeer, as the ship gains them), the

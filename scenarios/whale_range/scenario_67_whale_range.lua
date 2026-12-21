@@ -28,8 +28,8 @@ function init()
         RT.adoptPlayer(ship)
     end)
     VERSE.setupFactions()
-    WHALES.spawn{x = 2500, y = -500, heading = 100, callsign = "Old Mother", linger = 0}
-    WHALES.spawn{x = 2800, y = 900, heading = 100, size = 4, callsign = "Calf", pitch = 1.6, linger = 0}
+    WHALES.spawn{x = 2500, y = -500, heading = 100, linger = 0}
+    WHALES.spawn{x = 2800, y = 900, heading = 100, size = 4, pitch = 1.6, linger = 0}
     showGM()
 end
 
