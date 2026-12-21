@@ -54,13 +54,16 @@ def bend(x, phase):
 class Mesh:
     def __init__(self):
         self.v, self.t, self.f = [], [], []
+        self.g = []          # each vertex's surface (one per grid): normals are smoothed within a surface only
 
     def grid(self, rows, uvs, flip=False):
         base = len(self.v)
         n = len(rows[0])
+        surface = max(self.g, default=-1) + 1
         for row, uvrow in zip(rows, uvs):
             self.v += row
             self.t += uvrow
+            self.g += [surface] * len(row)
         for i in range(len(rows) - 1):
             for j in range(n - 1):
                 a, b = base + i * n + j, base + i * n + j + 1
@@ -69,8 +72,10 @@ class Mesh:
                     self.f.append(tri[::-1] if flip else tri)
 
     def normals(self):
-        # Accumulate by position so seams (body wrap, fin edges) shade smoothly.
-        key = [tuple(round(c, 3) for c in p) for p in self.v]
+        # Accumulate by position within each surface, so the body's wrap seam shades smoothly. Not across surfaces:
+        # at a fin's thin edges its top and bottom meet with opposite normals that all but cancel, and what was left
+        # pointed wherever the last digits of the maths sent it (Linux and macOS disagreed: CI, 2026-12-21).
+        key = [(g,) + tuple(round(c, 3) for c in p) for g, p in zip(self.g, self.v)]
         acc = {}
         for tri in self.f:
             p, q, r = (self.v[i] for i in tri)
@@ -191,16 +196,24 @@ def write_meshes():
             f.write(obj_text(build(i)))
 
 
-def _parse(text):
-    """An OBJ as (kind, numbers) rows, comments dropped: compared with a tolerance, so a last-digit rounding
-    difference between machines' maths libraries is not 'stale'."""
-    rows = []
+def _corners(text):
+    """An OBJ as its triangles' corners, each (x, y, z, u, v, nx, ny, nz): the geometry itself, not how the file
+    numbers it. Another machine's maths library can round a last digit the other way, and then the 'each value
+    once' tables merge or split an entry and every index after it moves (CI on Linux, 2026-12-21): the corners
+    stay the same, within a rounding step."""
+    tables = {"v": [], "vt": [], "vn": []}
+    corners = []
     for line in text.splitlines():
         if not line or line.startswith("#"):
             continue
         kind, *rest = line.split()
-        rows.append((kind, rest))
-    return rows
+        if kind in tables:
+            tables[kind].append([float(x) for x in rest])
+        elif kind == "f":
+            for ref in rest:
+                vi, ti, ni = (int(i) - 1 for i in ref.split("/"))
+                corners.append(tables["v"][vi] + tables["vt"][ti] + tables["vn"][ni])
+    return corners
 
 
 def check_meshes():
@@ -214,21 +227,17 @@ def check_meshes():
         if not p.exists():
             problems.append(f"{p.relative_to(ROOT)} missing")
             continue
-        want, got = _parse(obj_text(build(i))), _parse(p.read_text())
-        if len(want) != len(got):
-            problems.append(f"{p.relative_to(ROOT)} has {len(got)} lines, expected {len(want)}")
+        try:
+            want, got = _corners(obj_text(build(i))), _corners(p.read_text())
+        except (ValueError, IndexError):
+            problems.append(f"{p.relative_to(ROOT)} is not a valid pose")
             continue
-        for (wk, wv), (gk, gv) in zip(want, got):
-            if wk != gk or len(wv) != len(gv):
-                problems.append(f"{p.relative_to(ROOT)} differs")
-                break
-            if wk == "f":
-                if wv != gv:
-                    problems.append(f"{p.relative_to(ROOT)} differs")
-                    break
-            elif any(abs(float(a) - float(b)) > 0.011 for a, b in zip(wv, gv)):
-                problems.append(f"{p.relative_to(ROOT)} differs")
-                break
+        if len(want) != len(got):
+            problems.append(f"{p.relative_to(ROOT)} has {len(got) // 3} triangles, expected {len(want) // 3}")
+            continue
+        # 0.011: one rounding step of the 2-decimal positions and normals (UVs have 3 decimals).
+        if any(abs(a - b) > 0.011 for w, g in zip(want, got) for a, b in zip(w, g)):
+            problems.append(f"{p.relative_to(ROOT)} differs")
     return problems
 
 
