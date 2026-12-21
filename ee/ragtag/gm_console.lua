@@ -751,9 +751,9 @@ function GMCONSOLE.addUpgradesButton(back)
         add(uline("military_fuel"))
         add(string.format("  energy: %.0f / %.0f  coolant: %.0f%%", p:getEnergy(), p:getMaxEnergy(), p:getMaxCoolant() * 10))
 
-        sec("REPAIR")
+        sec("REPAIR DRONES")
         add(uline("repair_crew")); add(uline("repair_crew_2")); add(uline("repair_crew_3"))
-        add(string.format("  crew: %d / 8 max", p:getRepairCrewCount()))
+        add(string.format("  drones: %d / 8 max", p:getRepairCrewCount()))
 
         sec("SENSORS")
         add(uline("sensor_suite")); add(uline("sensor_suite_2")); add(uline("sensor_suite_3"))

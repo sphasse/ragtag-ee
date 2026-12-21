@@ -20,8 +20,8 @@ cannot send files to clients, and a client loads pictures, models and sounds fro
   RAGTAG_LICENSE.txt               LICENSE
 Regenerates the generated files first (check.py --fix; --no-fix leaves the tree untouched and only
 checks), then runs check.py; refuses to build if it reports errors. Only files tracked by git go
-in. Tests, the template scenario, the labs (install.py's LAB_SCENARIOS: the Combat Arena, the Maw Lab;
-the parked Battle and Audit Labs) and the Python director are not included.
+in. Tests, the template scenario, the labs (install.py's LAB_SCENARIOS: the Combat Arena, the Maw Lab,
+Whale Range; the parked Battle and Audit Labs) and the Python director are not included.
 """
 from __future__ import annotations
 
@@ -142,7 +142,7 @@ same names; leave that folder out if you prefer the stock art.
 """
 
 
-# The labs (developer test beds: install.py's LAB_SCENARIOS, the Combat Arena and the Maw Lab) are never
+# The labs (developer test beds: install.py's LAB_SCENARIOS, the Combat Arena, the Maw Lab, Whale Range) are never
 # released: scenario_files leaves them out unless asked for.
 def release_scenarios() -> list[Path]:
     return scenario_files(None)

@@ -56,7 +56,7 @@ standing. Then the campaign's statistics, story arcs and achievements.
 ### Ship Upgrades... → *ship* → Ship Status
 A status sheet for the ship you picked: every upgrade by group (owned ■, available □, locked ×
 with what it needs), and the ship's live numbers (hull, shields, beams, tubes and missiles,
-impulse, acceleration, turn rate, warp, energy and coolant, repair crew, sensor range, probe speed, a killdeer call
+impulse, acceleration, turn rate, warp, energy and coolant, repair drones, sensor range, probe speed, a killdeer call
 while one runs, the launches aboard or out with their hull and HVLI, and what the launch carries in its hold).
 
 ## Changing

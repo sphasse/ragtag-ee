@@ -167,7 +167,8 @@ Standing with each faction, kept per ship (see [docs/REPUTATION.md](docs/REPUTAT
    python tools/install.py --ee /path/to/EmptyEpsilon
    ```
    The path should contain the `scripts/` folder. Re-run after pulling updates. This installs The Drift
-   and The Short Haul; add `--labs` for the Combat Arena and the Maw Lab.
+   and The Short Haul; add `--labs` for the Combat Arena, the Maw Lab and Whale Range. It also puts Ragtag's
+   interface theme in `scripts/gui/` (Options → Interface theme → ragtag: Engineering's repair drones).
 
 2. **Enable HTTP API** (required for AI director, optional otherwise):
    - Edit `options.ini` and set `httpserver=8080`

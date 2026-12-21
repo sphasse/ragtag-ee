@@ -188,6 +188,33 @@ punctuation (`! " # $ % & ' ( ) * + , - . / : ; < = > ? @ [ \ ] ^ _ \` { | } ~`)
 - `gameGlobalInfo->playSoundOnMainScreen` (shields up/down, self-destruct voice) is engine-internal, not exposed to Lua.
 - In this repo use `RT.sound(id)` / `RT.soundLoop` (core.lua) rather than calling `playSoundFile` directly; cue ids and files are listed in `ee/ragtag/sfx/SOURCES.md`.
 
+## 14. Models, animation, targeting and the client's own files (verified in engine source, EE-2026.09.22PR, 2026-12-21)
+
+- **No model animation.** A mesh is a fixed shape; a script can move an entity, turn it about the vertical axis and
+  scale it (`mesh_render.scale`, read every draw, replicated). Anything that bends is a flipbook of poses: use
+  `FLIPBOOK` (`ee/ragtag/world/shared/flipbook.lua`), and see `ee/ragtag/models/README.md`.
+- **A changed `mesh_render.mesh` is ignored.** `MeshRenderComponent::getMesh()` caches the pointer the first time it
+  draws and never rechecks the name; clients are sent only the name (`multiplayer/rendering.cpp`), so they never
+  reload either. Taking the component off and on in one frame fixes the server's own screen only. Hence one entity
+  per pose. A scale-0 model is still drawn (no skip), and every pose loads the first time it comes into view.
+- **Assigning a table to an existing component sets only the listed fields** (`e.components.mesh_render = {...}` on
+  a ship keeps its old offset): set the component to nil first for a clean one.
+- **OBJ:** the loader swaps y and z and flips v; faces need `v/vt/vn`. The binary `.model` is unindexed (every corner
+  stored), so it is larger than compact OBJ text. Textures: `.png` and `.jpg` (stock EE ships station skins as JPEG).
+- **Targetable means a hull.** The crews' target selection (`TargetsContainer::isValidTarget`, Targetable) accepts
+  an entity only if it has a `hull` component; Science also selects anything with a scan state or description. A
+  neutral faction plus a hull: anyone can target it, the Weapons "next enemy" button skips it, and AI ships ignore it
+  unless ordered (`orderAttack` works on it). `e:onTakingDamage(fn)` and `RT.onKill` work on a non-ship with a hull.
+- **No callsign, no radar label.** The radars draw a name only from the callsign: `setCallSign("")` hides it.
+- **The repair crew's picture is a GUI theme setting** (`[ship_crew] image:` in `gui/<theme>.theme.txt`, six frames
+  57 px facing +x), client-side and not scriptable. A theme inherits `default` implicitly; EE lists every
+  `gui/*.theme.txt` at a resource root (so `scripts/gui/` works) in Options -> Interface theme. Ragtag's:
+  `ee/ragtag/gui/ragtag.theme.txt`, installed to `scripts/gui/`.
+- **Settings are per PC**: `options.ini` in `$EE_CONF_DIR`, else `$HOME/.emptyepsilon`, else the folder EE runs from
+  (usually Windows). A `name=value` launch argument sets one for that run (`guitheme=ragtag`).
+- **Clients read their own files**: pictures, models, sounds a client plays, themes. EE sends none, so they go in the
+  client zip (`tools/package.py`, `CLIENT_FOLDERS`); a missing texture is the magenta square above.
+
 ## Science database images
 
 A ScienceDatabase entry can show one image: `entry:setImage("ragtag/img/file.png")`. EmptyEpsilon loads it

@@ -6,7 +6,8 @@
     python3 tools/release.py --radar-icons --notes extra.md --draft
 
 Releases are plain numbers: tag "2", title "Release 2", assets ragtag-2.zip and the client-only
-ragtag-client-2.zip, the pictures every bridge PC needs (tools/package.py).
+ragtag-client-2.zip, what every bridge PC draws and plays: pictures, models, sounds and the interface theme
+(tools/package.py).
 The notes are the install steps plus the subject line of every player-facing commit since the
 previous numbered tag (docs/test/tools/chore/refactor commits are left out; the compare link
 lists everything); --notes adds a file's text at the top.
@@ -163,7 +164,7 @@ def main() -> int:
     if subprocess.run(pkg, cwd=ROOT).returncode != 0:
         return 1
     zpath = DIST / f"ragtag-{tag}.zip"
-    cpath = DIST / f"ragtag-client-{tag}.zip"   # the client-only zip (pictures), tools/package.py
+    cpath = DIST / f"ragtag-client-{tag}.zip"   # the client-only zip (what clients draw and play), tools/package.py
     extra = Path(args.notes).read_text(encoding="utf-8") if args.notes else ""
     notes_path = DIST / f"release-{tag}-notes.md"
     notes_path.write_text(notes_for(number, previous, extra), encoding="utf-8")

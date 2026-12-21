@@ -222,7 +222,8 @@ Contributors add **universe extensions** and **scenarios** independently.
   Haul by default; `--labs` adds the labs (`LAB_SCENARIOS` in `install.py`: the Combat Arena, the Maw Lab, Whale Range), which are never
   released. The game tests don't need them
 - `python3 tools/package.py --version N [--radar-icons]` — player release zip in `dist/` (unzip into the EmptyEpsilon folder),
-  and `ragtag-client-N.zip`, the pictures only (`ee/ragtag/img/`), for every bridge PC: EmptyEpsilon can't send files to clients
+  and `ragtag-client-N.zip` for every bridge PC, what clients draw and play (`ee/ragtag/img/`, `models/`, `sfx/`, `CLIENT_FOLDERS`,
+  and the interface theme `scripts/gui/ragtag.theme.txt`, also in the main zip): EmptyEpsilon can't send files to clients
 - `python3 tools/release.py [--dry-run] [--radar-icons] [--notes FILE] [--draft]` — numbered GitHub release (next number after the
   highest numeric tag): builds the zip, tags, publishes with `gh`. Needs a clean, pushed main and `gh auth login`.
 - `EE_DIR=<EmptyEpsilon checkout with _build/EmptyEpsilon> tools/ci_headless.sh` — headless run + smoke test (Linux).
@@ -259,7 +260,10 @@ Contributors add **universe extensions** and **scenarios** independently.
 7. Generated files (`extensions/index.lua`, `director/actions/index.lua`, `director/generated/world.md`, `docs/verse_map.svg`,
    `docs/verse_control_map.svg`, `ee/ragtag/ships_used.lua`, the map SVGs and PNGs in `assets/maps/` and `ee/ragtag/img/`)
    come from `check.py --fix`; never hand-edit. Likewise the Twelve Fragments' `missions/fragments/data.lua` and
-   `ee/ragtag/img/fragments/*.png` come from `tools/make_glyphs.py` (`check.py` fails when they are stale).
+   `ee/ragtag/img/fragments/*.png` come from `tools/make_glyphs.py` (`check.py` fails when they are stale), the
+   whale's poses `ee/ragtag/models/whale/*.obj` from `tools/make_space_whale.py` (`check.py` checks them, `--fix`
+   rewrites them; its textures, radar icon and Fauna portrait from the same tool), and the repair drones'
+   `ee/ragtag/img/crew/robot*.png` from `tools/make_crew_robots.py`.
 8. **Game code never names `DIR`.** Core, jobs, world plugins and arcs report with `RT.emit(type, data, priority)`
    (`core/events.lua`); the director's mailbox is one listener (`RT.on`). Only `director.lua`, `director/`, `gm_console.lua`
    and scenarios may reference `DIR` (`check.py` enforces). The game must play the same with no director.

@@ -93,10 +93,19 @@ handled automatically by `WORLD.update()`.
 
 ## Registered plugins (current)
 
+In load order (`ee/ragtag/world.lua`); each has `tests/world/<id>.lua`.
+
 | id | Name | Notes |
 |---|---|---|
+| `sciencedb` | Science Database | The Drift's Science database (regions and maps, ports, ship upgrades, people, records, briefings, the field guides, achievements), following the campaign flags; other layers add to it (`SCIDB.addSection`, `defineProfile`, `defineLore`, `onSync`) |
+| `rumors` | Rumors | What stations and ships say when hailed for news; arcs inject and remove hooks by category |
 | `defenders` | Station Defenders | One MT52 Hornet per Concord/Independent station; respawns on death. Also walks the lane pickets (garrisons with `beat_u`) round their posts |
 | `proximity` | Proximity Spawns | Ambient faction patrols; zone-based; GM-controllable spawn mode |
+| `salvage` | Salvage | Debris clusters with density and reward settings; never within 20U of a station |
+| `traffic` | Station Traffic | Freighters on their routes, with a density setting |
+| `combat` | Combat | Loads and ticks BOUT, MATCH, TRIM, TUNE and ENCOUNTER (`world/combat/`): the fight log, matched opponents, enemy tuning, every fight rated |
+| `pit` | The Pit | The fighting ring south of the Deep Shroud: bouts for purses, three offers from MATCH |
+| `whales` | Whales | Space whales (Kuri148): sent by the GM (by a ship, near it, passing it, migrations), the Wildlife faction, songs on the server or clients, Science's Fauna entry; drawn by `FLIPBOOK` (`world/shared/flipbook.lua`) |
 
 ---
 
