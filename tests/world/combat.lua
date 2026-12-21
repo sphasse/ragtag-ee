@@ -178,6 +178,7 @@ end)
 
 -- ── ENCOUNTER: every fight, noticed and rated by its numbers ─────────────────
 local X, fights, reports = nil, {}, {}
+local J, rows0   -- a Concord warp jammer in the fight; the fight log's size before it closes
 RT.on(function(ev)
     if ev.type == "fight" then fights[#fights + 1] = ev end
     if ev.type == "session_report" then reports[#reports + 1] = ev end
@@ -211,6 +212,10 @@ T.step("ENCOUNTER: the fight", function()
     T.check("fight: the raider is in it", f.enemies[X] ~= nil)
     ENCOUNTER.creditKill(X, A)   -- the crew's kill (a script cannot deal damage with an instigator)
     X:destroy()
+    -- A Concord warp jammer on the ship while the fight winds down: seen, and the ship inside its reach.
+    local ax, ay = A:getPosition()
+    J = WarpJammer():setPosition(ax + 500, ay):setRange(2000):setFaction("Concord Hostile")
+    rows0 = #BOUT.rows()
 end)
 T.waitFor("ENCOUNTER: quiet: the fight closes", function() return #fights > 0 end, 8)
 T.step("ENCOUNTER: what it recorded", function()
@@ -225,6 +230,19 @@ T.step("ENCOUNTER: what it recorded", function()
     T.eq("fight: rated hard", rec.toughness, "hard")
     T.check("fight: the odds priced", rec.odds and rec.odds > 0 and rec.odds_text ~= nil, tostring(rec.odds))
     T.check("fight: kept for the session", ENCOUNTER.session[#ENCOUNTER.session] == rec)
+    -- Into the fight log too (2026-12-20): a "field" row, with the encounter's numbers and the jammer.
+    T.eq("fight log: one new row", #BOUT.rows() - rows0, 1)
+    local row = BOUT.rows()[#BOUT.rows()]
+    T.eq("fight log: a field fight", row.source, "field")
+    T.eq("fight log: the ship", row.ship, A:getCallSign())
+    T.eq("fight log: its outcome", row.outcome, "won")
+    T.eq("fight log: the toughness", row.toughness, "hard")
+    T.eq("fight log: the faction", row.factions, "Corsairs")
+    T.check("fight log: the region", type(row.region) == "string" and row.region ~= "", tostring(row.region))
+    T.check("fight log: the enemy recorded", tostring(row.enemy_types):find("Adder MK5", 1, true) ~= nil, tostring(row.enemy_types))
+    T.check("fight log: the jammer seen", (row.jammers_seen or 0) >= 1, tostring(row.jammers_seen))
+    T.check("fight log: time inside its reach", (row.jammed_secs or 0) >= 1, tostring(row.jammed_secs))
+    T.eq("fight: the jammer on the event too", rec.jammers_seen, row.jammers_seen)
     local report = STATS.sessionReportText() or ""
     T.check("report: a FIGHTS section", report:find("FIGHTS", 1, true) ~= nil, report)
     T.check("report: the fight's line", report:find("Hard: Adder MK5 (Corsairs)", 1, true) ~= nil, report)
@@ -238,7 +256,7 @@ T.step("ENCOUNTER: what it recorded", function()
 end)
 
 T.step("tidy up", function()
-    for _, s in ipairs({E, N, F, G, X}) do if RT.valid(s) then s:destroy() end end
+    for _, s in ipairs({E, N, F, G, X, J}) do if RT.valid(s) then s:destroy() end end
     ENCOUNTER.QUIET_SECS, ENCOUNTER.MIN_SECS = 20, 5
     TUNE.setDefaultDial(1.0)
     A:setHull(A:getHullMax())

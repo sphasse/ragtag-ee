@@ -11,6 +11,11 @@
 -- and given the odds MATCH saw (R: the crews' time to kill the enemy against the enemy's time to kill the crews;
 -- MATCH.TARGETS: 2.0 easy, 1.3 a good match, 0.9 hard). A closed fight goes out as a "fight" event (the director's
 -- session summaries) and into ENCOUNTER.session (this run's fights: the end-of-session report's FIGHTS section).
+-- The fight log too (the user, 2026-12-20: field fights were only in the director's short record): each fight is
+-- recorded by BOUT as it runs and saved as a row with source "field" (fight_stats.py --source field), with the
+-- region, factions, toughness, odds, and the Concord's warp jammers (jammers_seen: dropped near the ship;
+-- jammers_killed: shot down by the crew; jammed_secs: inside a hostile jammer's reach), and the crews' 1-5 rating
+-- buttons. Not the Pit's bouts (they have their own rows) nor the Combat Arena's.
 -- Loaded and ticked by the combat world plugin (world/combat.lua). Test: tests/world/combat.lua.
 
 ENCOUNTER = ENCOUNTER or {}
@@ -87,7 +92,38 @@ local function _see(f, e)
         ENCOUNTER._hooked[e] = true
         RT.onKill(e, ENCOUNTER.creditKill)
     end
+    if f.bout and BOUT and BOUT.addEnemy then BOUT.addEnemy(f.bout, e) end
 end
+
+-- Field fights go into the fight log, except where another system already logs them (the Pit) or in a lab (the arena).
+ENCOUNTER.LOG_FIELD = true
+local function _logsField(region)
+    if not ENCOUNTER.LOG_FIELD or not (BOUT and BOUT.start) or ARENA then return false end
+    return not (PIT and PIT.REGION and region == PIT.REGION)
+end
+
+-- Hostile warp jammers near the ship: note each one, and count the seconds the ship sits inside one's reach.
+local function _jammers(f, p, dt)
+    local px, py = p:getPosition()
+    local jammed = false
+    for _, o in ipairs(getObjectsInRadius(px, py, 4 * U) or {}) do
+        local ok, wj = pcall(function() return o.components.warp_jammer end)
+        if ok and wj then
+            local hostile = false
+            pcall(function() hostile = o:isEnemy(p) end)
+            if hostile then
+                f.jammers[o] = true
+                local range = 0
+                pcall(function() range = wj.range or 0 end)
+                local ox, oy = o:getPosition()
+                if (ox - px) ^ 2 + (oy - py) ^ 2 <= range * range then jammed = true end
+            end
+        end
+    end
+    if jammed then f.jammed_secs = f.jammed_secs + dt end
+end
+
+local function _jammersDestroyed() return (STATS and STATS.get and tonumber(STATS.get("jammers_destroyed"))) or 0 end
 
 -- An enemy destroyed: a kill for the fight it is in when a player ship did it (RT.onKill; tests call it too, a
 -- script cannot deal damage with an instigator).
@@ -104,10 +140,11 @@ local function _open(p, near, now, hull_before)
     local start = math.max(hull, hull_before or hull)
     local f = {ship = p, name = p:getCallSign(), started = now, last_near = now, last_damage = now,
                hull_max = hmax, hull_prev = hull, min_hull = hull, hull_lost = start - hull,
-               enemies = {}, order = {}, kills = 0}
+               enemies = {}, order = {}, kills = 0, jammers = {}, jammed_secs = 0, jam_kills0 = _jammersDestroyed()}
     local px, py = p:getPosition()
     local reg = VERSE and VERSE.regionAt and VERSE.regionAt(px, py)
     f.region = reg and reg.name or "open space"
+    if _logsField(f.region) then f.bout = BOUT.start{source = "field", ships = {p}, enemies = near} end
     for _, e in ipairs(near) do _see(f, e) end
     ENCOUNTER._open[p] = f
     return f
@@ -127,7 +164,10 @@ function ENCOUNTER.close(f, now, lost)
         ENCOUNTER._owner[e] = nil
     end
     local secs = now - f.started
-    if secs < ENCOUNTER.MIN_SECS and not lost then return nil end
+    if secs < ENCOUNTER.MIN_SECS and not lost then
+        if f.bout then BOUT.discard(f.bout) end
+        return nil
+    end
     table.sort(factions)
     local r
     if MATCH and MATCH.ratio and MATCH.crewPower and RT.valid(f.ship) then
@@ -143,6 +183,20 @@ function ENCOUNTER.close(f, now, lost)
     }
     rec.toughness = ENCOUNTER.rate(rec)
     rec.odds_text = ENCOUNTER.oddsText(rec.odds)
+    -- The Concord's warp jammers in this fight.
+    local seen = 0
+    for _ in pairs(f.jammers) do seen = seen + 1 end
+    rec.jammers_seen, rec.jammed_secs = seen, math.floor(f.jammed_secs + 0.5)
+    rec.jammers_killed = math.max(0, _jammersDestroyed() - f.jam_kills0)
+    if f.bout then
+        for k, v in pairs({region = rec.region, factions = rec.factions, toughness = rec.toughness, odds = rec.odds,
+                           odds_text = rec.odds_text, jammers_seen = rec.jammers_seen,
+                           jammers_killed = rec.jammers_killed, jammed_secs = rec.jammed_secs}) do
+            f.bout.info[k] = v   -- (merged: BOUT.start may have noted the enemies' dial there)
+        end
+        local rows = BOUT.finish(f.bout, rec.outcome)
+        rec.logged = #rows
+    end
     ENCOUNTER.session[#ENCOUNTER.session + 1] = rec
     RT.emit("fight", rec, rec.toughness == "brutal" and "high" or "normal")
     return rec
@@ -159,7 +213,10 @@ function ENCOUNTER.line(rec)
 end
 
 function ENCOUNTER.tick(now)
+    -- The fight log samples every BOUT.SAMPLE_SECS (missiles in flight, beam arcs): every frame, not every check.
+    for _, f in pairs(ENCOUNTER._open) do if f.bout then BOUT.tick(f.bout, now) end end
     if now < ENCOUNTER._next then return end
+    local dt = ENCOUNTER.CHECK_SECS
     ENCOUNTER._next = now + ENCOUNTER.CHECK_SECS
     for p, f in pairs(ENCOUNTER._open) do
         if not RT.valid(p) then ENCOUNTER.close(f, now, true) end   -- the ship is gone: lost
@@ -178,6 +235,7 @@ function ENCOUNTER.tick(now)
                 if #near > 0 and (hurt or dealt) then _open(p, near, now, was and was.hull) end
             else
                 for _, e in ipairs(near) do _see(f, e) end
+                _jammers(f, p, dt)
                 if #near > 0 then f.last_near = now end
                 if hurt or dealt then f.last_damage = now end
                 if hull < f.min_hull then f.min_hull = hull end

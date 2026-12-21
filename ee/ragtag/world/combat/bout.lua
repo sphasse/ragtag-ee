@@ -394,6 +394,30 @@ function BOUT.start(opts)
     return b
 end
 
+-- An enemy joins a bout already running (a field fight grows as ships arrive: ENCOUNTER).
+function BOUT.addEnemy(b, s)
+    if not b or b.done or not RT.valid(s) then return end
+    for _, e in ipairs(b.enemies) do if e.ship == s then return end end
+    b.enemies[#b.enemies + 1] = {ship = s, last_hull = s:getHull(), last_shields = _shieldLevels(s),
+        kind = "enemy", beams = _beamList(s), mob = BOUT.mobility(s),
+        dps_model = MATCH and MATCH.power and MATCH.power(s).dps or nil}
+    local types = {}
+    for _, e in ipairs(b.enemies) do
+        local ok, tn = pcall(function() return e.ship:getTypeName() end)
+        types[#types + 1] = ok and tn or "?"
+    end
+    table.sort(types)
+    b.enemy_types = table.concat(types, "+")
+    b.enemy_strength = (b.enemy_strength or 0) + RT.shipStrength(s).total
+end
+
+-- Drop a bout without saving a row (a field fight too short to count).
+function BOUT.discard(b)
+    if not b or b.done then return end
+    b.done = true
+    if BOUT.current == b then BOUT.current = nil end
+end
+
 -- Every frame while the fight runs.
 function BOUT.tick(b, now)
     if not b or b.done then return end

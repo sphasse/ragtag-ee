@@ -80,7 +80,9 @@ Contributors add **universe extensions** and **scenarios** independently.
   - `world/` — ambient plugins: `_engine.lua` (WORLD), `proximity` (zones, spawns, the patrol watchdog, the GM menu;
     its pieces in `world/proximity/`, loaded by it: `jammers` (the combat warp jammers), `shakedown` (what a Concord
     stop says), `control` (the faction-zone tint)), `defenders`, `salvage`, `traffic`, `rumors`, `sciencedb`, `combat`, `pit` (the Pit: a fighting ring south of the Deep Shroud, the station and region in
-    `verse/extensions/the_pit.lua`; tier-2 bouts for purses, three offers from `MATCH`, logged by `BOUT`)
+    `verse/extensions/the_pit.lua`; tier-2 bouts for purses, three offers from `MATCH`, logged by `BOUT`; skill aimed
+    at hard fights, `PIT.EXPECT`; its opponents held in the ring by avoid markers and a wall, `PIT.holdInside`;
+    field fights elsewhere are logged by `ENCOUNTER` as BOUT rows with source "field", jammer counts included)
     (the Science database: the Drift's sections (Regions with maps; People, Records and Mission Briefings, where arcs add entries: there is no Lore section;
     The Bootlegger's Guide to Concord Patrols (entry "Concord Patrol Guide": one column, no key/values, the full title heading
     the text), a top-level field guide whose numbers `tests/world/sciencedb.lua` checks against `PROX`,

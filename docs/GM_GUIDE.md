@@ -35,7 +35,12 @@ For the competition scenario, see **The Short Haul** below.
   Lisk). Its **FIGHTS** section lists every fight of the session, rated by its numbers: *Brutal* (the ship lost, or
   under 25% hull), *Hard* (under 50%, or 40% of the hull lost), *Solid* (10% lost) or *Easy*, with the enemies, where,
   how long, how low the hull went, kills, and the odds (favoured / even / outmatched). Every fight is noticed, whoever
-  started it (patrols, job targets, arc fleets, the Pit): `ENCOUNTER`, `world/combat/encounter.lua`.
+  started it (patrols, job targets, arc fleets, the Pit): `ENCOUNTER`, `world/combat/encounter.lua`. Every fight
+  outside the Pit is also kept in the fight log as a **field** row, with the Concord's warp jammers (dropped near the
+  ship, shot down, seconds braked) and the crew's 1-5 rating buttons on Relay afterwards (as the Pit's are): read
+  them with `python3 tools/fight_stats.py scriptstorage.json --source field`.
+- **The Pit aims for hard fights** (2026-12-20): a *Good match* should feel *hard*. Rated 4 it holds; rated 3 (a
+  good fight) the next offers get harder; only 5 (far too hard) eases them (`PIT.EXPECT`).
   With the AI director running, **Show the crew** also ends the session for it: it writes the session's summary and
   a "Last time..." recap from the report, the fights and everything it saw that session, and saves them in
   `director/sessions/` (`sandbox-s012.md` and `.summary.json`). A session closed without the report is summarised when

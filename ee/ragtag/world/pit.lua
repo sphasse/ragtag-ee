@@ -84,7 +84,11 @@ PIT.PURSE_MIN, PIT.PURSE_MAX = 300, 9000
 PIT.SKILL_DEFAULT, PIT.SKILL_MIN, PIT.SKILL_MAX = 1.0, 0.5, 4.0
 PIT.LEARN = 0.8
 PIT.STEP_MIN, PIT.STEP_MAX = 0.8, 1.3
-PIT.EXPECT = {easy = 0.25, match = 0.55, hard = 0.8}
+-- What each slot should feel like, as strain. Aimed at hard fights (the user, 2026-12-20: "we want to target hard
+-- battles, so we should gravitate toward that, not drop away from it"): a good match should feel hard (rating 4 =
+-- 0.75, holds), a good fight (3) makes the next offers harder, and only far too hard (5) eases them. Was easy 0.25,
+-- match 0.55, hard 0.8 (a "hard" match lowered the skill: 1.04 -> 0.89 at the 2026-12-20 playtest).
+PIT.EXPECT = {easy = 0.5, match = 0.75, hard = 0.9}
 PIT.HULL_FULL_PCT = 20
 
 PIT.RUMORS = {

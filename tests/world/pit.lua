@@ -398,13 +398,17 @@ T.step("skill: how hard a fight was", function()
         energy_min_pct = 100}), 0.7)
     T.eq("strain: the crew's 1-5 rating comes first", PIT.strain({v = 2, rating = 1, outcome = "won", hull_lost_pct = 50}), 0)
     T.eq("strain: an old 1-3 rating", PIT.strain({v = 1, rating = 2}), 0.5)
-    -- The first two Pit fights played (2026-11-27): an easy one rated 1, a hard one rated 2.
+    -- Aimed at hard fights (2026-12-20): a good match should feel hard (rated 4).
     local r = PIT.nextSkill(1, {slot = "easy", v = 2, rating = 1})
-    T.check("skill: an easy fight rated 1 goes up a little", r > 1 and r < PIT.STEP_MAX, r)
+    T.check("skill: an easy fight rated 1 goes up as far as a bout allows", math.abs(r - PIT.STEP_MAX) < 1e-9, r)
     local r2 = PIT.nextSkill(r, {slot = "hard", v = 2, rating = 2})
     T.check("skill: a hard fight rated 2 goes up as far as a bout allows", math.abs(r2 - r * PIT.STEP_MAX) < 1e-9, r2)
-    T.check("skill: a good match that felt good barely moves",
-        math.abs(PIT.nextSkill(1.5, {slot = "match", v = 2, rating = 3}) / 1.5 - 1) < 0.05)
+    T.check("skill: a good match rated hard holds",
+        math.abs(PIT.nextSkill(1.5, {slot = "match", v = 2, rating = 4}) / 1.5 - 1) < 0.01)
+    T.check("skill: a good match rated a good fight goes up (harder next)",
+        PIT.nextSkill(1.5, {slot = "match", v = 2, rating = 3}) > 1.5 * 1.1)
+    T.check("skill: a good match rated far too hard comes down",
+        PIT.nextSkill(1.5, {slot = "match", v = 2, rating = 5}) < 1.5)
     T.check("skill: a loss brings it down", PIT.nextSkill(1, {slot = "hard", outcome = "lost"}) < 1)
     T.eq("skill: never below the floor", PIT.nextSkill(PIT.SKILL_MIN, {slot = "easy", outcome = "lost"}), PIT.SKILL_MIN)
 end)
