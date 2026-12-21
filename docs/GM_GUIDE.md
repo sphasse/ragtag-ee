@@ -231,6 +231,12 @@ the map, or the campaign's ship:
   (danger 0).
 - **Remove all whales**.
 
+Science's database has a **Fauna** section from the start, with a **Space leviathans** entry: what spacers know
+and tell each other, which fits whatever you send. Pods cross the Drift every few years, coming out of the Deep
+Shroud along the same old roads (the Migration... routes). Their song carries 10U, and the Deep Shroud's "tones that
+aren't quite noise" may be leviathans singing. Lone **rogues** turn up without a pod, nobody knows why (a Whale near
+ship or Whale passing ship). There's talk of a quiet trade in leviathan oil and bone where the Concord doesn't reach.
+
 Every client draws the whales from its own copy of the client zip (`scripts/ragtag/models/`): a bridge PC without it
 shows a whale's radar blip but nothing on the main screen. Nothing about the whales is saved between sessions. The
 **Whale Range** lab (`install.py --labs`) is a test range with the same menu.

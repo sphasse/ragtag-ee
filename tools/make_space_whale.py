@@ -4,9 +4,11 @@
     python tools/make_space_whale.py --meshes        # only the OBJ poses (stdlib; what check.py --fix runs)
     python tools/make_space_whale.py --check         # exit 1 if the poses on disk don't match this script
     python tools/make_space_whale.py --preview preview.png
+    python tools/make_space_whale.py --portrait      # the Science database's picture (needs numpy and Pillow)
 
 Writes ee/ragtag/models/whale/ (whale_00.obj .. whale_23.obj, whale.jpg, whale_illumination.png) and
-ee/ragtag/img/radar/whale.png. Mesh axes as EmptyEpsilon reads OBJ: nose at -X, up +Y, fins along Z.
+ee/ragtag/img/radar/whale.png; --portrait writes ee/ragtag/img/fauna/leviathan.png (the Fauna entry's picture,
+512 x 512 like the People portraits). Mesh axes as EmptyEpsilon reads OBJ: nose at -X, up +Y, fins along Z.
 
 By Kuri148 (PR #2, 2026-12-20). Lightened when it was brought in (2026-12-21): the body grid went from 40x32 to
 24x18 and the fins' from 14x10 to 8x6 (5,920 triangles to 2,016: renders of a whole stroke differed by under 1% of
@@ -24,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ee" / "ragtag" / "models" / "whale"
 RADAR = ROOT / "ee" / "ragtag" / "img" / "radar" / "whale.png"
+PORTRAIT = ROOT / "ee" / "ragtag" / "img" / "fauna" / "leviathan.png"
 FRAMES = 24          # one full flap; keep in step with FLIPBOOK.define("whale", ...) in ee/ragtag/world/whales.lua
 RINGS, SEGS = 24, 18  # the body: rings nose to tail, segments round
 FIN_SPAN, FIN_CHORD = 8, 6   # each fin: steps root to tip, leading to trailing edge
@@ -338,17 +341,83 @@ def preview(path):
     sheet.save(path)
 
 
+def portrait(path=PORTRAIT, size=512, frame=4):
+    """The Science database's picture of a leviathan: one pose, smooth-shaded per pixel (normals and UVs
+    interpolated, the skin lit and the glow added, much as EmptyEpsilon's shader does), on a starfield. Needs numpy."""
+    import numpy as np
+    from PIL import Image
+    tex = np.asarray(Image.open(OUT / "whale.jpg").convert("RGB"), dtype=np.float32) / 255
+    lit = np.asarray(Image.open(OUT / "whale_illumination.png").convert("RGB"), dtype=np.float32) / 255
+    th, tw = tex.shape[:2]
+    m = build(frame)
+    yaw, pitch, zoom = math.radians(32), math.radians(22), size / 98
+
+    def rot(a):
+        x, y, z = a[:, 0], a[:, 1], a[:, 2]
+        x, z = x * math.cos(yaw) + z * math.sin(yaw), -x * math.sin(yaw) + z * math.cos(yaw)
+        y, z = y * math.cos(pitch) - z * math.sin(pitch), y * math.sin(pitch) + z * math.cos(pitch)
+        return np.stack([x, y, z], 1)
+
+    pv, pn, uv = rot(np.array(m.v)), rot(np.array(m.normals())), np.array(m.t)
+    sx, sy, depth = size / 2 + pv[:, 0] * zoom, size / 2 - pv[:, 1] * zoom, pv[:, 2]
+    light = np.array([-0.3, 0.8, 0.5])
+    light /= np.linalg.norm(light)
+    # The background: deep space with a scatter of stars (seeded, so the picture is the same every run).
+    rng = random.Random(3)
+    img = np.tile(np.array([6, 7, 14], dtype=np.float32) / 255, (size, size, 1))
+    for _ in range(size * size // 700):
+        x, y, b = rng.randrange(size), rng.randrange(size), rng.uniform(0.25, 0.9)
+        img[y, x] = [b * c for c in rng.choice(((1, 1, 1), (0.8, 0.9, 1), (1, 0.9, 0.8)))]
+    zbuf = np.full((size, size), -1e9)
+    for a, b, c in m.f:
+        ax, ay, bx, by, cx, cy = sx[a], sy[a], sx[b], sy[b], sx[c], sy[c]
+        area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+        if area >= 0:
+            continue                                        # a back face: the game doesn't draw it
+        x0, x1 = max(0, int(min(ax, bx, cx))), min(size - 1, int(max(ax, bx, cx)) + 1)
+        y0, y1 = max(0, int(min(ay, by, cy))), min(size - 1, int(max(ay, by, cy)) + 1)
+        if x0 > x1 or y0 > y1:
+            continue
+        X, Y = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        w0 = ((bx - X) * (cy - Y) - (by - Y) * (cx - X)) / area
+        w1 = ((cx - X) * (ay - Y) - (cy - Y) * (ax - X)) / area
+        w2 = 1 - w0 - w1
+        inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
+        z = w0 * depth[a] + w1 * depth[b] + w2 * depth[c]
+        zb = zbuf[y0:y1 + 1, x0:x1 + 1]
+        inside &= z > zb
+        if not inside.any():
+            continue
+        w0, w1, w2 = w0[inside], w1[inside], w2[inside]
+        t = w0[:, None] * uv[a] + w1[:, None] * uv[b] + w2[:, None] * uv[c]
+        n = w0[:, None] * pn[a] + w1[:, None] * pn[b] + w2[:, None] * pn[c]
+        n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
+        tx = np.clip((t[:, 0] * tw).astype(int), 0, tw - 1)
+        ty = np.clip(((1 - t[:, 1]) * th).astype(int), 0, th - 1)
+        shade = 0.3 + 0.9 * np.clip(n @ light, 0, 1)
+        img[y0:y1 + 1, x0:x1 + 1][inside] = np.clip(tex[ty, tx] * shade[:, None] + lit[ty, tx], 0, 1)
+        zb[inside] = z[inside]
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray((img * 255).astype(np.uint8)).save(path, optimize=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--meshes", action="store_true", help="write only the OBJ poses (no Pillow needed)")
     ap.add_argument("--check", action="store_true", help="exit 1 if the poses on disk are stale; write nothing")
     ap.add_argument("--preview", help="also render a contact sheet PNG here")
+    ap.add_argument("--portrait", action="store_true",
+                    help="only draw the Science database's picture, ee/ragtag/img/fauna/leviathan.png (numpy, Pillow)")
     args = ap.parse_args()
     if args.check:
         problems = check_meshes()
         if problems:
             print("whale poses are stale (run tools/check.py --fix): " + "; ".join(problems[:3]))
             return 1
+        return 0
+    if args.portrait:
+        portrait()
+        print(f"-> {PORTRAIT.relative_to(ROOT)}")
         return 0
     write_meshes()
     if not args.meshes:

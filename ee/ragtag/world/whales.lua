@@ -539,4 +539,66 @@ function _P.gmMenu(add, showSelf)
     end)
 end
 
+-- ── The Science database: Fauna -> Space leviathans ────────────────────────
+-- What every spacer knows about the whales (the user, 2026-12-21: pods that cross the Drift now and then, and lone
+-- rogues seen without their pod, nobody knows why). A top-level Fauna section, there from the start; its numbers come
+-- from the whales' own settings. Picture: tools/make_space_whale.py --portrait.
+WHALES.DB_SECTION, WHALES.DB_ENTRY = "fauna", "fauna_leviathan"
+WHALES.PORTRAIT = "ragtag/img/fauna/leviathan.png"
+
+function WHALES.dbText()
+    local near = WHALES.TRAITS.startle_range / U
+    local song = cfg("song_range") / U
+    return table.concat({
+        "Vast, slow animals about a unit long from nose to flukes: the only large creatures known to live in open "
+            .. "space. Spacers call them space whales. Nobody knows what they eat, how they cross the dark between "
+            .. "stars, or how long they live. They carry no weapons and show no fear of ships, only a wariness: come "
+            .. string.format("within %s units and they turn away and swim off faster. Hurt one and it flees whoever ",
+                (near % 1 == 0) and string.format("%d", near) or string.format("%.1f", near))
+            .. "hurt it.",
+        "",
+        "MIGRATIONS",
+        "Every few years pods of leviathans cross the Drift: a handful of adults, their calves swimming close beside "
+            .. "them. They come up out of the Deep Shroud and swim on through the settled regions as if the lanes and "
+            .. "the ports were not there, and they are gone beyond the far side within days. Old spacers keep tallies "
+            .. "of the crossings and swear the pods keep to the same old roads: down through Vesper Drift to the "
+            .. "Cinder Fields, in along the Rim toward the Arbiter Line, past Saint Brennan's to the Gauntlet. Nobody "
+            .. "has followed one home.",
+        "",
+        "SONG",
+        string.format("They sing: long gliding calls a ship's sensors pick up %d units away, and some crews swear "
+            .. "they feel them in the hull. Survey crews think the tones that haunt the Deep Shroud, the ones that "
+            .. "aren't quite noise, are leviathans singing beyond the reach of any chart.", song),
+        "",
+        "ROGUES",
+        "Now and then a lone leviathan is seen in the Drift with no pod anywhere near: lingering by a port for a day, "
+            .. "drifting across a freight lane, or passing a ship and swimming on. Nobody knows why. Some say they are "
+            .. "old ones left behind, some that they scout the road ahead of a crossing, some that they are simply "
+            .. "lost. A rogue is no more dangerous than a pod, and it leaves as quietly as it came.",
+        "",
+        "BELONGING",
+        "Leviathans belong to no one and fight no one. The Concord has talked for years of protecting them, and "
+            .. "nothing has come of it. In places the Concord does not reach there is a quiet trade in leviathan oil "
+            .. "and bone.",
+    }, "\n")
+end
+
+WHALES.DB_KV = {
+    ["Also called"] = "Space whales",
+    ["Length"] = "About 1 unit",
+    ["Seen"] = "In pods, or alone",
+    ["Armament"] = "None",
+    ["Allegiance"] = "None (Wildlife)",
+}
+
+-- Added at every build of the database, once (SCIDB.addSection / addEntryOnce do nothing the second time).
+local function _dbSync()
+    if not (SCIDB and SCIDB.addSection and SCIDB.addEntryOnce) then return end
+    SCIDB.addSection(WHALES.DB_SECTION, "Fauna",
+        "Living things of the Drift: what spacers have seen, and what they tell each other about it.")
+    local e = SCIDB.addEntryOnce(WHALES.DB_ENTRY, WHALES.DB_SECTION, "Space leviathans", WHALES.dbText(), WHALES.DB_KV)
+    if e then pcall(function() e:setImage(WHALES.PORTRAIT) end) end
+end
+if SCIDB and SCIDB.onSync then SCIDB.onSync(_dbSync) end
+
 WORLD.register(_P)

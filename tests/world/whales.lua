@@ -35,6 +35,25 @@ T.step("setup", function()
     RT.on(function(ev) if ev.type == "whale_migration" then migrations[#migrations + 1] = ev end end)
 end)
 
+-- ── The Science database ─────────────────────────────────────────────────────
+T.step("Science's database: Fauna -> Space leviathans", function()
+    T.check("db: a Fauna section", SCIDB.has("fauna"))
+    T.check("db: the leviathans' entry", SCIDB.has("fauna_leviathan"))
+    local text = WHALES.dbText()
+    for _, part in ipairs({"MIGRATIONS", "SONG", "ROGUES", "Deep Shroud", "space whales"}) do
+        T.check("db: the text tells of " .. part, text:find(part, 1, true) ~= nil)
+    end
+    T.check("db: how close they let a ship come, from the whales' own setting", text:find("within 1.5 units", 1, true) ~= nil)
+    T.check("db: how far the song carries, from the GM's setting", text:find("10 units away", 1, true) ~= nil)
+    for k, v in pairs(WHALES.DB_KV) do
+        T.check("db: key fits (" .. k .. ")", #k <= SCIDB.KV_KEY_MAX)
+        T.check("db: value fits (" .. v .. ")", #v <= SCIDB.KV_VALUE_MAX)
+    end
+    local before = SCIDB.get("fauna_leviathan")
+    SCIDB.sync()
+    T.check("db: a second sync keeps the one entry", SCIDB.get("fauna_leviathan") == before)
+end)
+
 -- ── A lone whale ─────────────────────────────────────────────────────────────
 T.step("a lone whale near the ship", function()
     w = WHALES.lone{x = 406000, y = 400000, heading = 0, linger = 300}

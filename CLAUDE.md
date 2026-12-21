@@ -109,7 +109,9 @@ Contributors add **universe extensions** and **scenarios** independently.
     and checked against `PARLEY`), "<Ship> Systems" (`SCIDB.SHIP_SYSTEMS`, named after the campaign's ship: the ship's
     manual; Engineering Presets and Tow Beam always, numbers from `RT.PRESETS` / `TOW`; The Launch from the moment the ship
     has a bay, a live rule; other layers add their own pages under it, e.g. a story's part or a future cloak), the stock Ships section cut to the ships the game uses (`SCIDB.SHIPS_USED`, generated into `ee/ragtag/ships_used.lua` by `check.py --fix` from every template name in the Lua; `tools/ship_templates.py`), Ports and Ship Upgrades built from `RT.UPGRADES` and the stations' `shop`,
-    and Achievements: every `ACH` achievement, earned or not; new ones are also announced in the ship log)
+    and Achievements: every `ACH` achievement, earned or not; new ones are also announced in the ship log;
+    Fauna -> Space leviathans is the whales plugin's own, `WHALES.dbText`, added on every sync, its numbers from
+    the whales' settings, its picture `img/fauna/leviathan.png` from `tools/make_space_whale.py --portrait`)
   - `missions/` — story arcs: `_engine.lua` (MISSIONS phase machine), `_helpers.lua` (`ARC`: helpers shared by arcs),
     `_aftermath.lua` (`AFTERMATH`: the news rumors that follow arc outcomes, each told once across sessions; each arc
     declares its own as `M.news`), `_factions.lua` (the story's shared factions, `VERSE.addFaction`), `_people.lua`
