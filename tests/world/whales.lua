@@ -94,6 +94,46 @@ T.step("it swims and its fins move", function()
     T.check("strokes: the pose is where the whale is", d(px, py, bx, by) < 1, string.format("%.1f", d(px, py, bx, by)))
 end)
 
+-- ── The GM moves it (the GM screen selects and drags the body or any pose) ────
+local hidden
+T.step("the GM drags the whale's body", function()
+    w.body:setPosition(w.x, w.y + 2000)
+    w.dragged_to = {w.x, w.y + 2000}
+end)
+T.wait(0.3)
+T.step("it stays where the GM put it", function()
+    T.check("moved: the whale went with it", d(w.x, w.y, w.dragged_to[1], w.dragged_to[2]) < 100,
+        string.format("%.0f", d(w.x, w.y, w.dragged_to[1], w.dragged_to[2])))
+    T.check("moved: its new home (it lingers there)", d(w.home_x, w.home_y, w.dragged_to[1], w.dragged_to[2]) < 1)
+    local px, py = FLIPBOOK.shown(book):getPosition()
+    T.check("moved: the pose on show went too", d(px, py, w.x, w.y) < 1)
+    -- Now a hidden pose, as a box select and drag might take only that.
+    hidden = (book.frame + book.frames // 2) % book.frames
+    book.poses[hidden]:setPosition(w.x - 2000, w.y)
+    w.dragged_to = {w.x - 2000, w.y}
+end)
+T.wait(0.3)
+T.step("dragging a hidden pose moves the whale too", function()
+    T.check("pose moved: the whale went with it", d(w.x, w.y, w.dragged_to[1], w.dragged_to[2]) < 100,
+        string.format("%.0f", d(w.x, w.y, w.dragged_to[1], w.dragged_to[2])))
+    local bx, by = w.body:getPosition()
+    T.check("pose moved: the body went too", d(bx, by, w.x, w.y) < 1)
+    -- The GM deletes a pose: it is made again when its turn comes.
+    hidden = (book.frame + book.frames // 2) % book.frames
+    book.poses[hidden]:destroy()
+    w.deleted = book.poses[hidden]
+end)
+T.waitFor("a deleted pose is made again when its turn comes", function()
+    local p = book.poses[hidden]
+    return p ~= w.deleted and p:isValid() and book.frame == hidden
+end, 6)
+T.step("and it is the one on show", function()
+    local n, f = shown(book)
+    T.eq("remade: exactly one pose on show", n, 1)
+    T.eq("remade: that one", f, hidden)
+    T.eq("remade: its mesh", book.poses[hidden].components.mesh_render.mesh, FLIPBOOK.poseFile("whale", hidden))
+end)
+
 -- ── Songs ────────────────────────────────────────────────────────────────────
 T.waitFor("a ship within 10U: it sings, on the server's speakers", function()
     local s = WHALES.sung[#WHALES.sung]
@@ -135,7 +175,7 @@ T.step("it moves on, out the way it faces", function()
     T.eq("moving on: travelling", w.mode, "travel")
     local e = w.route[1]
     T.check("moving on: 40U away", math.abs(d(w.x, w.y, e[1], e[2]) - 40000) < 1000, string.format("%.0f", d(w.x, w.y, e[1], e[2])))
-    w.x, w.y = e[1] - 500, e[2]     -- (the test does not wait 11 minutes)
+    w.body:setPosition(e[1] - 500, e[2])     -- (moved as the GM would: the test does not wait 11 minutes)
 end)
 T.wait(0.5)
 T.step("at its route's end it is gone", function()
@@ -175,7 +215,7 @@ T.step("a migration past the ship", function()
     T.check("pod: 80U end to end", math.abs(d(pod.from[1], pod.from[2], pod.to[1], pod.to[2]) - 80000) < 5000)
     T.eq("pod: listed", WHALES.pods[#WHALES.pods], pod)
     T.eq("event: the director hears of it", migrations[#migrations] and migrations[#migrations].data.whales, 4)
-    for _, m in ipairs(pod.whales) do m.x, m.y = m.route[1][1], m.route[1][2] end   -- (the far end, at once)
+    for _, m in ipairs(pod.whales) do m.body:setPosition(m.route[1][1], m.route[1][2]) end   -- (the far end, at once)
 end)
 T.wait(0.5)
 T.step("the pod reaches the far end and is gone", function()

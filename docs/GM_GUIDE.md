@@ -231,6 +231,12 @@ the map, or the campaign's ship:
   (danger 0).
 - **Remove all whales**.
 
+**Moving a whale on the map.** Drag it like anything else and it stays where you put it. A lingering whale makes
+that its new home; a travelling one swims on from there. Each whale is drawn by 25 objects at one spot: its radar
+body plus 24 poses, one per frame of the fin stroke. So a box selection over a whale lists all of them, and a click
+may pick a pose rather than the body. Either way, dragging moves the whale. Deleting the selection removes it; deleting
+only a pose does no harm (it's made again).
+
 Science's database has a **Fauna** section from the start, with a **Space leviathans** entry: what spacers know
 and tell each other, which fits whatever you send. Pods cross the Drift every few years, coming out of the Deep
 Shroud along the same old roads (the Migration... routes). Their song carries 10U, and the Deep Shroud's "tones that

@@ -40,23 +40,38 @@ function FLIPBOOK.poseFile(name, frame)
     return m and string.format(m.mesh, frame)
 end
 
-local function _pose(m, frame, x, y, rotation)
-    local p = createEntity()
-    p.components.transform = {rotation = rotation or 0}
-    p.components.mesh_render = {mesh = string.format(m.mesh, frame), texture = m.texture,
-        illumination_texture = m.illumination, specular_texture = m.specular, normal_texture = m.normal, scale = 0}
+-- The GM screen can select and drag anything with a position, so a pose may be moved or deleted from under the
+-- book (the user, 2026-12-21: selecting a whale picked up its poses, and a drag was undone). The book records where
+-- it put each pose (book.at[f]); FLIPBOOK.movedTo says where one went, so the owner can follow it, and a deleted pose
+-- is made again when its turn comes.
+FLIPBOOK.MOVED_U = 5   -- world units: a pose further than this from where it was put has been moved
+
+local function _put(book, f, x, y, rotation)
+    local p = book.poses[f]
     p:setPosition(x, y)
+    p:setRotation(rotation)
+    book.at[f] = {x, y}
+end
+
+local function _pose(book, f)
+    local m = FLIPBOOK.models[book.model]
+    local p = createEntity()
+    p.components.transform = {rotation = book.rotation}
+    p.components.mesh_render = {mesh = string.format(m.mesh, f), texture = m.texture,
+        illumination_texture = m.illumination, specular_texture = m.specular, normal_texture = m.normal, scale = 0}
+    book.poses[f] = p
+    _put(book, f, book.x, book.y, book.rotation)
     return p
 end
 
 -- Draws a model at (x, y): every pose made, the first one shown (or the pose at `phase`, 0..1).
--- Returns the book: {model, poses (0-based), frame, phase, scale}.
+-- Returns the book: {model, poses (0-based), at (where each pose was put), frame, phase, scale}.
 function FLIPBOOK.create(name, x, y, rotation, scale, phase)
     local m = FLIPBOOK.models[name]
     assert(m, "FLIPBOOK.create: no model called " .. tostring(name))
-    local book = {model = name, frames = m.frames, poses = {}, scale = scale or 1, phase = (phase or 0) % 1,
+    local book = {model = name, frames = m.frames, poses = {}, at = {}, scale = scale or 1, phase = (phase or 0) % 1,
                   x = x, y = y, rotation = rotation or 0}
-    for f = 0, m.frames - 1 do book.poses[f] = _pose(m, f, x, y, rotation) end
+    for f = 0, m.frames - 1 do _pose(book, f) end
     book.frame = math.floor(book.phase * m.frames) % m.frames
     book.poses[book.frame].components.mesh_render.scale = book.scale
     return book
@@ -67,14 +82,22 @@ function FLIPBOOK.shown(book)
     return book and book.poses[book.frame]
 end
 
+-- Where a pose was moved to (x, y), if someone (the GM) moved one away from where the book put it; else nil.
+function FLIPBOOK.movedTo(book)
+    for f, p in pairs(book.poses) do
+        local at = book.at[f]
+        if at and p:isValid() then
+            local x, y = p:getPosition()
+            if (x - at[1]) ^ 2 + (y - at[2]) ^ 2 > FLIPBOOK.MOVED_U ^ 2 then return x, y end
+        end
+    end
+end
+
 -- Moves the model. Only the pose on show follows: a hidden one is put in place when it is shown.
 function FLIPBOOK.place(book, x, y, rotation)
     book.x, book.y, book.rotation = x, y, rotation or book.rotation
     local p = book.poses[book.frame]
-    if p and p:isValid() then
-        p:setPosition(x, y)
-        p:setRotation(book.rotation)
-    end
+    if p and p:isValid() then _put(book, book.frame, x, y, book.rotation) end
 end
 
 -- Shows the pose at `phase` (0..1 through the cycle).
@@ -83,11 +106,9 @@ function FLIPBOOK.setPhase(book, phase)
     local frame = math.floor(book.phase * book.frames) % book.frames
     if frame == book.frame then return end
     local new = book.poses[frame]
-    if new and new:isValid() then
-        new:setPosition(book.x, book.y)     -- in place before it shows
-        new:setRotation(book.rotation)
-        new.components.mesh_render.scale = book.scale
-    end
+    if not (new and new:isValid()) then new = _pose(book, frame) end   -- deleted (by the GM): made again
+    _put(book, frame, book.x, book.y, book.rotation)                    -- in place before it shows
+    new.components.mesh_render.scale = book.scale
     local old = book.poses[book.frame]
     if old and old:isValid() then old.components.mesh_render.scale = 0 end
     book.frame = frame
@@ -110,5 +131,5 @@ function FLIPBOOK.destroy(book)
     for _, p in pairs(book.poses) do
         if p:isValid() then p:destroy() end
     end
-    book.poses = {}
+    book.poses, book.at = {}, {}
 end

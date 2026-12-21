@@ -348,12 +348,26 @@ local function _steer(w, delta, now)
     return nil, ship, d
 end
 
+-- Moved by the GM? The GM screen can select and drag the body or any of its pose entities (anything with a position
+-- is selectable there; the user, 2026-12-21: a drag was undone at once). Where they put it becomes the whale's place,
+-- and a lingering whale's new home; a travelling one swims on to its route from there. Returns true if it moved.
+WHALES.MOVED_U = 5
+function WHALES.followGM(w)
+    local x, y = w.body:getPosition()
+    if _dist(x, y, w.x, w.y) <= WHALES.MOVED_U then x, y = FLIPBOOK.movedTo(w.book) end
+    if not x then return false end
+    w.x, w.y = x, y
+    if w.mode == "wander" then w.home_x, w.home_y = x, y end
+    return true
+end
+
 function WHALES.tick(delta, now)
     for i = #WHALES.list, 1, -1 do
         local w = WHALES.list[i]
         if not RT.valid(w.body) then
             _remove(i)
         else
+            WHALES.followGM(w)
             local done, ship, d = _steer(w, delta, now)
             if done then
                 _remove(i)
