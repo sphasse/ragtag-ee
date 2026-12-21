@@ -31,7 +31,7 @@ and the **Maw Lab**, a test bed for one of the campaign's set pieces
 - **23 regions** with varying danger levels (safe, risky, dangerous, deadly)
 - **Dynamic trade traffic**: AI freighters following trade routes, docking and departing
 - **Salvage economy**: 25+ salvage clusters (credits, missiles, hull patches) respawn each session
-- **Progressive upgrades**: 38 upgrades in 12 lines (hull, shields, beams, missiles, tubes, engines, thrusters, reactor and coolant, engineering crew, sensors, probes, shuttle bay), each line sold at the shipwrights that specialise in it, up to the heavy freighter frame (20,000 cr: the whole ship rebuilt bigger, every upgrade carried over), plus a fake transponder code (a 500 cr consumable; availability earned in-game)
+- **Progressive upgrades**: 38 upgrades in 12 lines (hull, shields, beams, missiles, tubes, engines, thrusters, reactor and coolant, repair drones, sensors, probes, shuttle bay), each line sold at the shipwrights that specialise in it, up to the heavy freighter frame (20,000 cr: the whole ship rebuilt bigger, every upgrade carried over), plus a fake transponder code (a 500 cr consumable; availability earned in-game)
 - **The killdeer**: a probe upgrade that lets Relay make a probe fake a distress call, drawing Concord patrols, port guards and lane pickets off to look (named for the bird that drags a wing as if broken to lead predators from its nest)
 - **Launches**: a shuttle bay gives the ship a small launch, the Finch, flown from its own screens (the heavy frame has room for a second, the Linnet); it can buy supplies for the ship at ports, and the ship's radar icon shows its launches clamped at the stern (the client zip's pictures)
 - **Engineering presets** (save and restore three power and coolant setups) and an **end-of-session report** the GM shows on every console
@@ -40,6 +40,8 @@ and the **Maw Lab**, a test bed for one of the campaign's set pieces
 - **Space whales** (contributed by Kuri148): animated giants that drift near a ship, pass by, or cross the Drift
   in migrations when the GM sends them; they shy away from ships and sing (on the server's speakers or every
   client). Wildlife, at war with nobody, but any ship can target them. The client zip carries their models and songs
+- **Repair drones**: Engineering's repair crew are small tracked robots. Ragtag's interface theme draws them on the
+  ship plan (on each PC: **Options → Interface theme → ragtag**; installed with the game and in the client zip)
 - **The Pit**: a fighting ring south of the Deep Shroud, where crews fight matched opponents for a purse
 - **A Science database** that grows with the campaign: maps of every region, ports and their shipwrights, the ship
   upgrades, the ship's own manual (presets, the tow beam, the launch, the killdeer, as the ship gains them), the

@@ -17,7 +17,7 @@ RT.UPGRADE_LINES = {
     {id = "hull", name = "hull"}, {id = "shields", name = "shield"}, {id = "beams", name = "beam"},
     {id = "missiles", name = "missile rack"}, {id = "tubes", name = "torpedo tube"},
     {id = "engines", name = "engine"}, {id = "thrusters", name = "thruster"}, {id = "reactor", name = "reactor"},
-    {id = "repair", name = "repair crew"}, {id = "sensors", name = "sensor"}, {id = "probes", name = "probe"},
+    {id = "repair", name = "repair drone"}, {id = "sensors", name = "sensor"}, {id = "probes", name = "probe"},
     {id = "hangar", name = "shuttle bay"},
 }
 
@@ -131,16 +131,18 @@ RT.UPGRADES = {
         p:setWeaponTubeDirection(3, 90)
         _tubesRebuilt(p)
      end},
-    {id = "repair_crew", line = "repair", name = "Two more hands", gm_name = "Repair crew", gm_label = "Repair 4 crew", cost = 150, crew = true,
-     desc = "Hire 2 more engineering crew (max 8).",
+    -- Repair drones (2026-12-21: Engineering's crew are robots; ids unchanged, so saves carry over). `crew = true`:
+    -- sold at the shipwright as drones, not "installed"; the GUI theme draws them (ee/ragtag/gui/ragtag.theme.txt).
+    {id = "repair_crew", line = "repair", name = "A pair of repair drones", gm_name = "Repair drones", gm_label = "Repair 4 drones", cost = 150, crew = true,
+     desc = "Two more repair drones for Engineering (max 8).",
      available = function(p) return p:getRepairCrewCount() < 8 end,
      apply = function(p) p:setRepairCrewCount(math.min(p:getRepairCrewCount() + 2, 8)) end},
-    {id = "repair_crew_2", line = "repair", name = "Another two hands", gm_name = "Repair crew 2", gm_label = "Repair 6 crew", cost = 150, crew = true,
-     requires = "repair_crew", desc = "Hire 2 more engineering crew (max 8).",
+    {id = "repair_crew_2", line = "repair", name = "Another pair of drones", gm_name = "Repair drones 2", gm_label = "Repair 6 drones", cost = 150, crew = true,
+     requires = "repair_crew", desc = "Two more repair drones for Engineering (max 8).",
      available = function(p) return p:getRepairCrewCount() < 8 end,
      apply = function(p) p:setRepairCrewCount(math.min(p:getRepairCrewCount() + 2, 8)) end},
-    {id = "repair_crew_3", line = "repair", name = "Full crew complement", gm_name = "Repair crew 3", gm_label = "Repair 8 crew", cost = 150, crew = true,
-     requires = "repair_crew_2", desc = "Hire 2 more engineering crew (max 8).",
+    {id = "repair_crew_3", line = "repair", name = "Full drone complement", gm_name = "Repair drones 3", gm_label = "Repair 8 drones", cost = 150, crew = true,
+     requires = "repair_crew_2", desc = "Two more repair drones for Engineering (max 8).",
      available = function(p) return p:getRepairCrewCount() < 8 end,
      apply = function(p) p:setRepairCrewCount(math.min(p:getRepairCrewCount() + 2, 8)) end},
     {id = "sensor_suite", line = "sensors", name = "Long-range sensor suite", gm_name = "Sensors", cost = 500,
@@ -163,7 +165,7 @@ RT.UPGRADES = {
     -- set, and a later purchase refits the whole ship (RT.refit) so the order never matters.
     {id = "heavy_frame", line = "hull", name = "Heavy freighter frame", gm_name = "Heavy frame", cost = 20000, last = true,
      desc = "The whole ship rebuilt on a heavy corvette frame, every fitting moved across: hull x1.5, shields x1.3, "
-         .. "energy x1.25, missile racks x1.5, one more repair crew, a third beam mount, a rear mine tube with four "
+         .. "energy x1.25, missile racks x1.5, one more repair drone, a third beam mount, a rear mine tube with four "
          .. "mines, and room for two launches. "
          .. "Heavier: speed and acceleration -10%, turn -15%.",
      apply = function(p)
@@ -451,7 +453,7 @@ function RT.grantUpgrade(id, reason, ship)
     if not RT.installUpgrade(id, p) then return false end
     if RT.valid(p) then
         local u = RT.upgradeById(id)
-        p:addToShipLog((u.crew and "Crew hired: " or "Upgrade installed: ") .. u.name .. (reason and (" (" .. reason .. ")") or ""), "#80FF80")
+        p:addToShipLog((u.crew and "Drones aboard: " or "Upgrade installed: ") .. u.name .. (reason and (" (" .. reason .. ")") or ""), "#80FF80")
     end
     RT.emit("upgrade", {id = id, how = "granted", reason = reason, ship = RT.valid(p) and p:getCallSign() or nil})
     return true

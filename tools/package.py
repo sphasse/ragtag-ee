@@ -33,7 +33,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from install import scenario_files  # noqa: E402
+from install import THEME, scenario_files  # noqa: E402
 
 # What Ragtag is, what it needs, and where the docs are: shared by the zip's README and the GitHub
 # release notes (tools/release.py), so the two always say the same thing.
@@ -70,6 +70,7 @@ Install
 -----
 scripts/ragtag/          the framework, the universe, story arcs, jobs and sounds
 scripts/scenario_*.lua   the campaign scenario(s)
+scripts/gui/ragtag.theme.txt  Ragtag's interface theme (Options -> Interface theme -> "ragtag": repair drones)
 RAGTAG_LICENSE.txt       the GNU General Public License, version 2
 
 {license}
@@ -96,6 +97,9 @@ copy from), merging its scripts/ folder with the one already there.
 scripts/ragtag/img/      the Science database's pictures and the radar icons
 scripts/ragtag/models/   animated models (the space whales)
 scripts/ragtag/sfx/      sounds a client plays
+scripts/gui/ragtag.theme.txt  Ragtag's interface theme: Engineering's repair crew drawn as repair drones.
+                         On each PC, choose it once in Options -> Interface theme -> "ragtag"
+                         (Engineering's PC at least; the other screens look as before)
 RAGTAG_LICENSE.txt       the GNU General Public License, version 2
 
 {license}
@@ -168,6 +172,8 @@ def main() -> int:
         for f in scenarios:
             z.write(f, Path("scripts") / f.name)
             count += 1
+        z.write(ROOT / THEME, Path("scripts/gui") / THEME.name)
+        count += 1
         if args.radar_icons:
             for f in sorted((ROOT / "assets" / "radar").glob("*.png")):
                 z.write(f, Path("resources/radar") / f.name)
@@ -188,6 +194,8 @@ def main() -> int:
                 if f.is_file():
                     z.write(f, Path("scripts/ragtag") / f.relative_to(ROOT / "ee" / "ragtag"))
                     ccount += 1
+        z.write(ROOT / THEME, Path("scripts/gui") / THEME.name)   # the interface theme: each PC picks it in Options
+        ccount += 1
         if args.radar_icons:
             for f in sorted((ROOT / "assets" / "radar").glob("*.png")):
                 z.write(f, Path("resources/radar") / f.name)

@@ -1,0 +1,10 @@
+# Ragtag's interface theme: EmptyEpsilon's default theme (inherited implicitly), with Engineering's repair crew drawn as
+# repair drones instead of people.
+# Installed to scripts/gui/ragtag.theme.txt (tools/install.py, both release zips): EmptyEpsilon finds every
+# gui/*.theme.txt and lists it in Options -> Interface theme as "ragtag". Each PC chooses it once and keeps it.
+# The drone frames are ee/ragtag/img/crew/robot0.png .. robot5.png (tools/make_crew_robots.py).
+
+[ship_crew] {
+    # Sprite frame filename prefix, followed by 0.png .. 5.png (scripts/ is a resource root).
+    image: ragtag/img/crew/robot
+}

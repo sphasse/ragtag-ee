@@ -144,19 +144,19 @@ function RT.shipwrightMenu(source, target)
            and (u.available == nil or u.available(source)) then
             any = true
             table.insert(lines, string.format("%s (%d cr): %s", u.name, u.cost, u.desc))
-            -- Engineering crew (u.crew) are hired, not bought, and not "installed".
-            local label = u.crew and string.format("Hire more engineering crew (%d)", u.cost)
+            -- Repair drones (u.crew): Engineering's crew are robots (2026-12-21). Bought in pairs, not "installed".
+            local label = u.crew and string.format("Buy two repair drones (%d)", u.cost)
                 or string.format("Buy %s (%d)", u.name, u.cost)
             addCommsReply(label, function(s, t)
                 if RT.credits(s) < u.cost then
-                    setCommsMessage(u.crew and "\"Nobody signs on without their first month's pay up front.\""
+                    setCommsMessage(u.crew and "\"Drones are cash up front. They don't come back if you can't pay.\""
                         or "\"Come back when you can pay for it.\"")
                 elseif not RT.installUpgrade(u.id, s) then   -- on the buying ship, and in its record only
                     -- Fitted (or ruled out) since the menu was opened, e.g. by the GM: no charge.
                     setCommsMessage("\"Looks like that's already been seen to. No charge.\"")
                 else
-                    RT.addCredits(-u.cost, (u.crew and "hired " or "bought ") .. u.name, s)
-                    setCommsMessage(u.crew and ("Hired: two more engineering crew. They'll report to Engineering this shift.")
+                    RT.addCredits(-u.cost, "bought " .. u.name, s)
+                    setCommsMessage(u.crew and ("Two more repair drones, unpacked and rolling. They'll take their orders from Engineering.")
                         or ("Installed: " .. u.name .. ". " .. RT.shipwrightQuip()))
                     RT.emit("upgrade", {id = u.id, how = "bought", station = t:getCallSign(), ship = s:getCallSign()})
                 end

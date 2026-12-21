@@ -63,7 +63,7 @@ Reputation matters, and every ship keeps its own. Finish jobs and stations offer
 
 ## Upgrades
 
-Your starting ship is a Light Freighter — decent shields, basic weapons, warp drive, two homing missiles and a two-person engineering crew. Every shipwright specialises: each one fits a few kinds of upgrade (hull, shields, beams, missiles, engines, thrusters, sensors, probes, the reactor, more engineering crew, a shuttle bay), and Science's database lists which in its **Ports** entries. Its **Ship Upgrades** section rolls it all up: every upgrade by component, what it does, what it costs, what it needs first, and which ports fit it. Upgrade shields before venturing into risky space; faster turning and acceleration help you get out of trouble.
+Your starting ship is a Light Freighter — decent shields, basic weapons, warp drive, two homing missiles and two repair drones (Engineering's repair crew are small tracked robots; to see them drawn that way on Engineering's ship plan, pick **ragtag** in **Options → Interface theme** on that PC). Every shipwright specialises: each one fits a few kinds of upgrade (hull, shields, beams, missiles, engines, thrusters, sensors, probes, the reactor, more repair drones, a shuttle bay), and Science's database lists which in its **Ports** entries. Its **Ship Upgrades** section rolls it all up: every upgrade by component, what it does, what it costs, what it needs first, and which ports fit it. Upgrade shields before venturing into risky space; faster turning and acceleration help you get out of trouble.
 
 **The launch.** The shipwrights at Port Vesper, Hob's Landing and Dustmote Salvage sell a shuttle bay (1,200 cr): a clamp on the hull and a small launch to ride
 it, the **Finch**, with one forward laser and one forward tube holding three HVLI. It turns up in the clamp once you
@@ -86,7 +86,7 @@ killdeer's when you buy that.
 
 **The heavy frame.** The end-game hull upgrade (20,000 cr, at the hull shipwrights): the whole ship rebuilt on a heavy
 corvette frame with every upgrade moved across, and anything bought later fitted to it too. Half as much hull again,
-stronger shields, more energy and missile racks, one more repair crew, a third beam mount, a rear mine tube with four
+stronger shields, more energy and missile racks, one more repair drone, a third beam mount, a rear mine tube with four
 mines (restock them at any port), and room for two launches, the Finch and the **Linnet**. It is heavier: a little slower, and it turns slower.
 
 **Engineering presets.** Engineering has six buttons: **Restore A**, **Restore B**, **Restore C**, then **Save A**, **Save B**, **Save C**. Set the power and coolant sliders the way you like them (say, a combat setup and a cruising setup), press Save, and Restore puts the sliders back later. Power and coolant move at their usual rate. The presets belong to your ship and are remembered between sessions.

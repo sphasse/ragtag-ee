@@ -57,7 +57,7 @@ crew) before its own upgrades go on. Details: `docs/GM_SHIP_MANAGEMENT.md`.
 
 ### Upgrade
 - **38 upgrades** in 12 component lines (hull, shields, beams, missiles, tubes, engines,
-  thrusters, reactor (with coolant: Coolant I 300 cr, 110%; Coolant II 800 cr, 125%), engineering crew,
+  thrusters, reactor (with coolant: Coolant I 300 cr, 110%; Coolant II 800 cr, 125%), repair drones,
   sensors, probes, shuttle bay), from 150 to 2,500 credits, and the heavy freighter frame at 20,000; the top levels
   escalate (sensors 500 / 1,000 / 2,000, turn 200 / 800 / 2,000, acceleration 300 / 1,000 / 2,500,
   Shield IV 1,800, Armour III 1,100). Full list: `ee/ragtag/core/upgrades.lua`.
@@ -80,8 +80,10 @@ crew) before its own upgrades go on. Details: `docs/GM_SHIP_MANAGEMENT.md`.
 - Each shipwright is a **base for some lines** and fits every level of them. Science's database lists
   them in each **Ports** entry (the Shipwright field, e.g. "hull, reactor, beam", or "6 upgrade lines"
   with the list in the description).
-- **Engineering crew** (the repair crew line: "Two more hands", "Another two hands", "Full crew
-  complement") are *hired*, 150 cr for two, up to 8. **Probes**: 60 → 120 → 180 U a minute (200, 250 cr): level 1 keeps pace with the ship at warp 4 (120 U a minute), level 2 outruns it.
+- **Repair drones** (the repair line: "A pair of repair drones", "Another pair of drones", "Full drone
+  complement"): Engineering's repair crew are small tracked robots (2026-12-21), 150 cr for two, up to 8. Ragtag's
+  interface theme draws them as robots on Engineering's ship plan: on each PC, **Options → Interface theme →
+  ragtag** (installed to `scripts/gui/`, also in the client zip; a PC on the default theme shows people). **Probes**: 60 → 120 → 180 U a minute (200, 250 cr): level 1 keeps pace with the ship at warp 4 (120 U a minute), level 2 outruns it.
 - **The killdeer** (probe line, 300 cr): named for the bird that drags a wing as if broken to lead predators from its
   nest. Relay links a probe to Science and presses "Killdeer": a fake distress call for 90 s, once per probe.
   Concord patrols, port guards and lane pickets within 20U go to look for a minute (never ships an arc spawned,

@@ -546,7 +546,7 @@ end
 SCIDB.UPGRADE_LINE_TITLES = {
     hull = "Hull", shields = "Shields", beams = "Beam weapons", missiles = "Missile racks",
     tubes = "Torpedo tubes", engines = "Engines", thrusters = "Thrusters", reactor = "Reactor",
-    repair = "Engineering crew", sensors = "Sensors", probes = "Probes",
+    repair = "Repair drones", sensors = "Sensors", probes = "Probes",
 }
 
 local function _fmtCr(n)
@@ -1238,7 +1238,8 @@ SCIDB.FREIGHTER = "Light Freighter"
 SCIDB.FREIGHTER_TEXT =
     "The crew's own ship, and every independent hauler's: a Flavia-class transport running independent colors. " ..
     "Solid, unglamorous, and surprisingly hard to kill.\n\n" ..
-    "AS SHE LEAVES THE YARD\nTwo homing missiles in the racks, no nukes or mines, and two repair crew. Everything else " ..
+    "AS SHE LEAVES THE YARD\nTwo homing missiles in the racks, no nukes or mines, and two repair drones: small " ..
+    "tracked robots that roll from room to room under Engineering's orders, patching whatever is broken. Everything else " ..
     "is bought: hull, shields, beams, tubes, engines, thrusters, reactor and coolant, sensors and probes at the " ..
     "shipwrights (see Ship Upgrades). What a ship has fitted stays with it.\n\n" ..
     "LAUNCHES AND THE HEAVY FRAME\nPort Vesper fits a shuttle bay and a small launch, the Finch, flown from its own " ..

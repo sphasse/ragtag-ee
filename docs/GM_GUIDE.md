@@ -184,7 +184,7 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   boxes) at once; munitions crates, hull patch kits and the Ledger's power cells ride home in its hold and go to the
   ship when it docks (the GM status sheet lists the hold; lost with the launch).
 - **Heavy freighter frame** (20,000 cr, hull shipwrights): the end-game hull. The ship's model changes; hull x1.5,
-  shields x1.3, energy x1.25, racks x1.5, one more repair crew, a third beam mount and a rear mine tube (four mines,
+  shields x1.3, energy x1.25, racks x1.5, one more repair drone, a third beam mount and a rear mine tube (four mines,
   restocked at ports), for 10% less speed and 15% less turn. Room for two launches: the Finch and the **Linnet**.
   Every upgrade carries over, whenever it was bought.
 - GM: both are in **Ship Upgrades** (Hull and Shuttle); the ship's status sheet lists its launches (aboard or out,

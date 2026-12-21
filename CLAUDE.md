@@ -69,6 +69,10 @@ Contributors add **universe extensions** and **scenarios** independently.
     only the one on show at a non-zero scale, since the engine ignores a changed mesh name; `FLIPBOOK.define/create/
     advance/place/destroy`; the whale is the first). Not
     world plugins (none registers with WORLD), so `check.py` does not ask for a test per file
+  - `gui/ragtag.theme.txt` — Ragtag's interface theme (installed to `scripts/gui/` by `install.py`, and in both
+    release zips; each PC picks "ragtag" in Options -> Interface theme): the default theme with Engineering's repair
+    crew drawn as repair drones (`img/crew/robot0..5.png`, `tools/make_crew_robots.py`). The crew's sprite is a
+    client-side theme setting, not scriptable. The repair line's text calls them repair drones (ids unchanged)
   - `models/<model>/` — animated models' poses and textures, made by a generator in `tools/`, never hand-edited (the
     whale: `tools/make_space_whale.py`, 24 OBJ poses of 2,016 triangles, a JPEG skin, a PNG glow; `check.py` fails when
     stale and `--fix` rewrites the poses). Like `img/` and `sfx/` it goes in the client zip (`CLIENT_FOLDERS` in

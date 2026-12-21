@@ -8,6 +8,7 @@
 --ee is the EmptyEpsilon folder that contains scripts/. Installs:
   ee/ragtag/                  -> scripts/ragtag/            (libraries + universe)
   scenarios/*/scenario_*.lua  -> scripts/                   (EE only lists top-level scenarios)
+  ee/ragtag/gui/ragtag.theme.txt -> scripts/gui/            (the interface theme: Options -> Interface theme -> ragtag)
 Folders under scenarios/ whose name starts with "_" (templates, parked labs) are skipped. The labs
 (LAB_SCENARIOS: the Combat Arena, the Maw Lab, Whale Range) are developer test beds: skipped unless --labs (or named
 with --only), so the scenario list shows only The Drift and The Short Haul (the user, 2026-12-10).
@@ -33,6 +34,10 @@ LEGACY = ["ragtag_core.lua", "ragtag_director.lua", "ragtag_verse.lua", "scenari
 # never released (tools/package.py). battlelab is parked as scenarios/_battlelab; listed so it stays out if
 # the folder is renamed back.
 LAB_SCENARIOS = {"arena", "mawlab", "battlelab", "whale_range"}
+
+# Ragtag's interface theme, also installed to scripts/gui/ (and in both release zips): Options -> Interface theme ->
+# "ragtag" draws Engineering's repair crew as repair drones.
+THEME = Path("ee/ragtag/gui/ragtag.theme.txt")
 
 
 def scenario_files(only: str | None, labs: bool = False) -> list[Path]:
@@ -84,6 +89,9 @@ def main() -> int:
             p.unlink()
 
     place(ROOT / "ee" / "ragtag", scripts / "ragtag", args.link)
+    # Ragtag's interface theme (the repair drones): EmptyEpsilon looks for gui/*.theme.txt at a resource root.
+    (scripts / "gui").mkdir(exist_ok=True)
+    place(ROOT / THEME, scripts / "gui" / THEME.name, args.link)
     installed = []
     for f in scenario_files(args.only, args.labs):
         place(f, scripts / f.name, args.link)

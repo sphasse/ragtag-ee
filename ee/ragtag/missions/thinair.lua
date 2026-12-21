@@ -252,7 +252,7 @@ local function _regText(fixed, spare)
         "",
         "The regulator keeps the reactor's power bus steady. When it burns out the bus can only pass a trickle: every "
             .. "system drops to about 5%, the warp drive dies outright, and the air scrubbers on the same bus stop. "
-            .. "The repair crews cannot fix it: the part has to be replaced.",
+            .. "The repair drones cannot fix it: the part has to be replaced.",
         "",
         "WHERE TO GET ONE",
         "Any yard with a shipwright keeps them. " .. (st.yard and ("The nearest when the bus failed: " .. st.yard .. ".") or ""),
