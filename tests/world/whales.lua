@@ -142,6 +142,8 @@ end, 10)
 T.step("songs: clients, then none", function()
     local s = WHALES.sung[#WHALES.sung]
     T.check("server: a whale song", s.id:find("^whale_song_") ~= nil, s.id)
+    local h = WHALES.heard[#WHALES.heard]
+    T.check("heard: the song logged, with the ship that heard it", h and h.whale == w.body and h.ship == A)
     WORLD.set("whales", "sound", "client")
     local before = #WHALES.sung
     T.check("client: played", WHALES.sing(w, 2000))
@@ -165,6 +167,7 @@ T.step("it swims away, faster, with a quicker stroke", function()
     local ax, ay = A:getPosition()
     T.check("startled: further away", d(ax, ay, w.x, w.y) > w.d0 + 150, string.format("%.0f", d(ax, ay, w.x, w.y)))
     T.eq("startled: half the stroke", w.period, 2)
+    T.check("startled: it notes the ship (The Crossing's bonus)", w.startled_by == A and (w.startled_at or 0) > 0)
     A:setPosition(400000, 400000)
 end)
 
@@ -214,7 +217,16 @@ T.step("a migration past the ship", function()
     T.eq("pod: one calf", calves, 1)
     T.check("pod: 80U end to end", math.abs(d(pod.from[1], pod.from[2], pod.to[1], pod.to[2]) - 80000) < 5000)
     T.eq("pod: listed", WHALES.pods[#WHALES.pods], pod)
+    T.eq("pod: alive", #WHALES.podAlive(pod), 4)
     T.eq("event: the director hears of it", migrations[#migrations] and migrations[#migrations].data.whales, 4)
+    -- WHALES.removePod takes one pod and leaves every other whale.
+    local other = WHALES.lone{x = 450000, y = 450000, linger = 0}
+    local spare = WHALES.migrate{from = {460000, 460000}, to = {560000, 460000}, adults = 1, calves = 0}
+    WHALES.removePod(spare)
+    T.eq("removePod: its whales gone", #WHALES.podAlive(spare), 0)
+    T.check("removePod: off the list", WHALES.pods[#WHALES.pods] == pod)
+    T.check("removePod: other whales stay", RT.valid(other.body) and #WHALES.podAlive(pod) == 4)
+    other.body:destroy()
     for _, m in ipairs(pod.whales) do m.body:setPosition(m.route[1][1], m.route[1][2]) end   -- (the far end, at once)
 end)
 T.wait(0.5)

@@ -138,6 +138,11 @@ Contributors add **universe extensions** and **scenarios** independently.
     every console; the launch buys a regulator at the nearest yard (`ARC.comms/docked/stationHook(..., {craft = true})`)
     and brings it home in its hold; a towing outfit (the tow job's names) bluffed over comms or fought (it tows the
     ship to Blackwater; its tug drops a regulator); out of air everyone aboard dies (`M.killCrew`). One-time.
+    The Crossing (`crossing.lua`, after 2 board jobs): the whales' showcase. Dr. Ilse Marrow at Halcyon Rest (People) charters a survey of a leviathan pod (`WHALES.migrate`, its own route past Halcyon toward Vesper;
+    Shroud patrols suspended while it's out): Science scans an adult and a calf, two songs heard (`WHALES.heard`, counted
+    with songs off too), a whale startled by the ship (`w.startled_by`) costs the bonus; only then a whaler (Shroud
+    Raiders Adder, "Bone Harvest") attacks a calf, destroyed or run off at 30% hull; the readings home pay 400 (+200
+    clean), Concord +15. One-time.
     Core never depends on this folder; shared arc code goes in `_helpers.lua`, not `core.lua`. Story content (factions,
     upgrades, people, lore, news) is registered from here into the lower layers, which hold none of their own.
     The finale: `broadcast.lua` (The Broadcast, three relays; the Concord Republic faction, `missions/_factions.lua`;

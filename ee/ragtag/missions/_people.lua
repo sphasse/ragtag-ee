@@ -216,6 +216,21 @@ SCIDB.defineProfile("lisk_profile", {
     kv = {["Post"] = "Academy of Ostia", ["Field"] = "Gravimetry", ["Known for"] = "The classified survey"},
 })
 
+-- The Crossing (missions/crossing.lua): met at Halcyon Rest. The portrait's look: tools/portraits/portraits.json
+-- ("marrow").
+SCIDB.defineProfile("marrow_profile", {
+    who   = "marrow",
+    image = "ragtag/img/people/marrow.png",   -- from the user's image, 2026-12-22 (make_portraits.py --import)
+    name  = "Dr. Ilse Marrow",
+    desc  = "Naturalist, living on and off at Halcyon Rest for twenty-two years.\n\n"
+        .. "She came out to the Shroud's edge on a two-year grant to study the leviathans and never left. Her tallies of "
+        .. "the crossings, kept by hand in a stack of pads, are the only long record anyone has of them; the mess hall "
+        .. "keeps her a table by the window.\n\n"
+        .. "Patient, warm, and fierce about her animals. She has no ship and no money, and she has outlasted everyone "
+        .. "who told her the leviathans were a spacer's story.",
+    kv = {["Field"] = "Leviathans", ["Based at"] = "Halcyon Rest", ["Known for"] = "22 years of tallies"},
+})
+
 -- Old saves recorded profiles as "<key>_known"; those meetings all happened in the Rezkov arc. Run before
 -- every sync (SCIDB.onSync), so an old save's people come back.
 SCIDB.onSync(function()

@@ -87,6 +87,8 @@ WHALES.ROUTES = {
 WHALES.list = {}           -- live whales: {body, book, x, y, heading, mode, route, leg, pod, ...}
 WHALES.pods = {}           -- live migrations: {label, whales, started}
 WHALES.sung = {}           -- songs this session, newest last: {mode, id, file, at, volume, whale}
+WHALES.heard = {}          -- every song sung near a ship, played or not (sound off): {whale, at, ship, d}
+-- A whale record also notes the ship that last came too close: w.startled_by, w.startled_at (The Crossing's bonus).
 local _count = 0
 local _quiet_until = 0     -- so two whales don't sing over each other
 local _next_ambient = nil
@@ -274,6 +276,26 @@ function WHALES.removeAll()
     WHALES.pods = {}
 end
 
+-- Remove one migration's whales (a story arc's pod, on a reset), leaving every other whale.
+function WHALES.removePod(pod)
+    if not pod then return end
+    for i = #WHALES.list, 1, -1 do
+        if WHALES.list[i].pod == pod then _remove(i) end
+    end
+    for i = #WHALES.pods, 1, -1 do
+        if WHALES.pods[i] == pod then table.remove(WHALES.pods, i) end
+    end
+end
+
+-- The whales of a pod still swimming.
+function WHALES.podAlive(pod)
+    local out = {}
+    for _, w in ipairs((pod and pod.whales) or {}) do
+        if RT.valid(w.body) then out[#out + 1] = w end
+    end
+    return out
+end
+
 -- ── Songs ──────────────────────────────────────────────────────────────────
 
 -- One song from whale `w`, heard by a ship `d` away, played the way the GM's `sound` setting says.
@@ -311,6 +333,7 @@ local function _steer(w, delta, now)
     if hurt or (ship and d < w.startle_range) then
         -- Away from whoever hurt it (while it can still see them), else from the nearest ship.
         local from = (hurt and RT.valid(w.hurt_by)) and w.hurt_by or ship
+        if not hurt and ship then w.startled_by, w.startled_at = ship, now end   -- (a ship came too close: The Crossing)
         if from then
             local sx, sy = from:getPosition()
             want = _angle(sx, sy, x, y)
@@ -380,6 +403,8 @@ function WHALES.tick(delta, now)
                 if ship and d <= cfg("song_range") then
                     w.song_timer = w.song_timer - delta
                     if w.song_timer <= 0 and now >= _quiet_until then
+                        -- Every song is logged, played or not (the GM may have songs off): what a ship's sensors heard.
+                        WHALES.heard[#WHALES.heard + 1] = {whale = w.body, at = now, ship = ship, d = d}
                         WHALES.sing(w, d)
                         w.song_timer = random(20, 35)
                         _quiet_until = now + 10

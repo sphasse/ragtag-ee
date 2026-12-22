@@ -39,6 +39,8 @@ flowchart TD
     bounty --> lamplighter --> claimjumper --> dunmore
     claimjumper -.-|"never at once"| holdout
 
+    crossing["The Crossing<br/>(2 board jobs)<br/>survey a leviathan pod, then a whaler"]
+
     list["The List<br/>Sauvola's registries"]
     hob["The Hob Works<br/>(then 5 jobs)"]
     coldchain["Cold Chain<br/>(then 3 jobs)"]
@@ -61,6 +63,7 @@ flowchart TD
     lisk --> gate
 
     start --> rezkov
+    start -->|"2 board jobs"| crossing
     rezkov -->|"finished or declined"| ledger
     rezkov -->|"finished or declined"| boneyard
     rezkov -->|"finished or declined"| corsair
