@@ -252,13 +252,15 @@ local kills = {}
 T.step("a hunter ordered to attack a whale", function()
     RT.on(function(ev) if ev.type == "whale_killed" then kills[#kills + 1] = ev end end)
     local ax, ay = A:getPosition()
-    prey = WHALES.lone{x = ax + 30000, y = ay, heading = 0, linger = 0}
-    hunter = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(ax + 29000, ay)
+    -- The whale swims toward the hunter, which waits half a unit off, facing it: a slow CI runner once spent the old
+    -- 30 s chasing a whale swimming away from it (2026-12-22).
+    prey = WHALES.lone{x = ax + 30000, y = ay, heading = 180, linger = 0}
+    hunter = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(ax + 29500, ay):setRotation(0)
     hunter:orderAttack(prey.body)
 end)
 T.waitFor("an AI ship ordered to attack it hits it", function()
     return prey.body:isValid() and prey.body.components.hull.current < prey.body.components.hull.max
-end, 30)
+end, 60)
 T.wait(1)
 T.step("hurt, it flees the hunter", function()
     T.check("hurt: fleeing for a while", prey.hurt_until and prey.hurt_until > T.now() + 20)
