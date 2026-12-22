@@ -3,7 +3,7 @@
 
     python3 tools/release.py --dry-run     # build the zip and the notes, show them; change nothing
     python3 tools/release.py               # release N+1 (N = the highest numbered tag, e.g. "1")
-    python3 tools/release.py --radar-icons --notes extra.md --draft
+    python3 tools/release.py --notes extra.md --draft
 
 Releases are plain numbers: tag "2", title "Release 2", assets ragtag-2.zip and the client-only
 ragtag-client-2.zip, what every bridge PC draws and plays: pictures, models, sounds and the interface theme
@@ -91,10 +91,10 @@ def notes_for(number: int, previous: int | None, extra: str) -> str:
         "",
         f"**Bridge PCs (clients):** also unzip **ragtag-client-{number}.zip** into the EmptyEpsilon folder on every "
         "client, or into the shared folder your clients copy from. It holds what the clients draw and play: the "
-        "Science database's pictures (people, region maps, the alien fragments' glyphs), the radar icons (a ship "
-        "carrying its launches, the whales), the space whales' models and songs, and Ragtag's interface theme. "
-        "EmptyEpsilon does not send files to clients, so without it they show blank pictures, a small magenta "
-        "square for a ship with its launches aboard, and no whales.",
+        "Science database's pictures (people, region maps, the alien fragments' glyphs), the radar icons (the "
+        "stations, a ship carrying its launches, the whales), the space whales' models and songs, and Ragtag's "
+        "interface theme. EmptyEpsilon does not send files to clients, so without it they show blank pictures, a "
+        "small magenta square for every station and for a ship with its launches aboard, and no whales.",
         "",
         f"## {package.DRONES_TITLE}",
         "",
@@ -117,7 +117,6 @@ def notes_for(number: int, previous: int | None, extra: str) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--number", type=int, help="release number (default: one more than the highest numbered tag)")
-    ap.add_argument("--radar-icons", action="store_true", help="include the sharper station radar icons")
     ap.add_argument("--notes", help="a file whose text goes at the top of the release notes")
     ap.add_argument("--draft", action="store_true", help="publish as a draft (finish it on GitHub)")
     ap.add_argument("--dry-run", action="store_true", help="build the zip and notes only; no tag, no release")
@@ -159,8 +158,6 @@ def main() -> int:
     pkg = [sys.executable, str(ROOT / "tools" / "package.py"), "--version", tag, "--out", str(DIST)]
     if args.dry_run:
         pkg.append("--no-fix")   # a dry run changes nothing in the tree
-    if args.radar_icons:
-        pkg.append("--radar-icons")
     if subprocess.run(pkg, cwd=ROOT).returncode != 0:
         return 1
     zpath = DIST / f"ragtag-{tag}.zip"

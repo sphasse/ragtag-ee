@@ -17,6 +17,22 @@ local function damage(s, amount)
     s:takeDamage(amount, "kinetic", x + 1000, y)
 end
 
+-- Every universe station carries Ragtag's radar icon for its size (VERSE.STATION_ICONS, the client zip's img/radar/),
+-- Corsair and Hollow stations too; the rest of the radar trace (its colour by faction, its size) is the template's.
+T.step("radar icons", function()
+    local wrong = {}
+    for _, d in ipairs(VERSE.STATIONS) do
+        local s = RT.find(d.cs)
+        local rt = RT.valid(s) and s.components.radar_trace
+        if not (rt and rt.icon == VERSE.STATION_ICONS[d.tmpl]) then
+            wrong[#wrong + 1] = d.cs .. " (" .. tostring(rt and rt.icon) .. ")"
+        end
+    end
+    T.eq("icons: every station has Ragtag's for its size", table.concat(wrong, ", "), "")
+    local vesper = RT.find("Port Vesper").components.radar_trace
+    T.check("icons: the template's sizing kept", (vesper.max_size or 0) > 0, tostring(vesper.max_size))
+end)
+
 T.step("ports", function()
     local ports, protected = 0, 0
     for _, d in ipairs(VERSE.STATIONS) do

@@ -226,11 +226,14 @@ Contributors add **universe extensions** and **scenarios** independently.
 - `python3 tools/install.py --ee <EmptyEpsilon dir> [--link] [--labs]` — install into a game. Only The Drift and The Short
   Haul by default; `--labs` adds the labs (`LAB_SCENARIOS` in `install.py`: the Combat Arena, the Maw Lab, Whale Range), which are never
   released. The game tests don't need them
-- `python3 tools/package.py --version N [--radar-icons]` — player release zip in `dist/` (unzip into the EmptyEpsilon folder),
+- `python3 tools/package.py --version N` — player release zip in `dist/` (unzip into the EmptyEpsilon folder),
   and `ragtag-client-N.zip` for every bridge PC, what clients draw and play (`ee/ragtag/img/`, `models/`, `sfx/`, `CLIENT_FOLDERS`,
   and the interface theme `scripts/gui/ragtag.theme.txt`, also in the main zip): EmptyEpsilon can't send files to clients
-- `python3 tools/release.py [--dry-run] [--radar-icons] [--notes FILE] [--draft]` — numbered GitHub release (next number after the
+- `python3 tools/release.py [--dry-run] [--notes FILE] [--draft]` — numbered GitHub release (next number after the
   highest numeric tag): builds the zip, tags, publishes with `gh`. Needs a clean, pushed main and `gh auth login`.
+  The stations' radar icons are Ragtag's own (`VERSE.STATION_ICONS`, `ee/ragtag/img/radar/<size>station.png`, the
+  user's art), set on each station by the universe: nothing stock is replaced (`--radar-icons`, which overwrote
+  EmptyEpsilon's `resources/radar/`, was retired 2026-12-22)
 - `EE_DIR=<EmptyEpsilon checkout with _build/EmptyEpsilon> tools/ci_headless.sh` — headless run + smoke test (Linux).
   Without `EE_DIR` it builds EmptyEpsilon at the pinned commits into `.ee-build/` (~20 min first time).
 - `python3 tools/combat_lab.py --ee <EmptyEpsilon dir> [--kind mirror|singles|spread] [--dials 0.8,1.0,1.25,1.5]

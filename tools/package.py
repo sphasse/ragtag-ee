@@ -2,20 +2,19 @@
 """Build a player release: a zip to unzip into the EmptyEpsilon folder.
 
     python3 tools/package.py --version 0.1.0                 # dist/ragtag-0.1.0.zip
-    python3 tools/package.py --version 0.1.0 --radar-icons   # also the sharper station radar icons
 
 The zip holds what tools/install.py copies, laid out from the EmptyEpsilon folder:
   scripts/ragtag/                  ee/ragtag/ (libraries, universe, arcs, jobs, world, sfx)
   scripts/scenario_*.lua           scenarios/*/ (not folders starting with "_")
-  resources/radar/*.png            assets/radar/ (only with --radar-icons; replaces stock icons)
   RAGTAG_README.txt                how to install
   RAGTAG_LICENSE.txt               LICENSE (GPL-2.0-or-later: the GPL travels with the code)
 and a second, client-only zip, ragtag-client-<version>.zip: only what the bridge PCs draw and play (EmptyEpsilon
 cannot send files to clients, and a client loads pictures, models and sounds from its own folder):
-  scripts/ragtag/img/              ee/ragtag/img/ (portraits, region maps, the convoy map, the fragment glyphs, radar icons)
+  scripts/ragtag/img/              ee/ragtag/img/ (portraits, region maps, the convoy map, the fragment glyphs, radar icons:
+                                   the stations', the whale's, a ship carrying launches; set by the scripts, nothing stock
+                                   replaced: the old --radar-icons option that overwrote resources/radar/ was retired 2026-12-22)
   scripts/ragtag/models/           ee/ragtag/models/ (animated models: the space whales' poses and textures)
   scripts/ragtag/sfx/              ee/ragtag/sfx/ (sounds a client plays: the whales' songs when the GM picks clients)
-  resources/radar/*.png            (only with --radar-icons)
   RAGTAG_CLIENT_README.txt         how to install it
   RAGTAG_LICENSE.txt               LICENSE
 Regenerates the generated files first (check.py --fix; --no-fix leaves the tree untouched and only
@@ -68,7 +67,7 @@ Install
 4. Start EmptyEpsilon and pick the scenario "{scenarios}" on the server.
 5. Every bridge PC (client) also needs the client zip, ragtag-client-{version}.zip: see its README.
 
-{drones}{radar}Files
+{drones}Files
 -----
 scripts/ragtag/          the framework, the universe, story arcs, jobs and sounds
 scripts/scenario_*.lua   the campaign scenario(s)
@@ -94,7 +93,7 @@ Install
 Unzip this file into the EmptyEpsilon folder on every client (or into the shared folder your clients
 copy from), merging its scripts/ folder with the one already there.
 
-{drones}{radar}Files
+{drones}Files
 -----
 scripts/ragtag/img/      the Science database's pictures and the radar icons
 scripts/ragtag/models/   animated models (the space whales)
@@ -134,13 +133,6 @@ def _wrap(text: str, width: int = 100) -> str:
 
 DRONES_NOTE = DRONES_TITLE + "\n" + "-" * len(DRONES_TITLE) + "\n" + _wrap(DRONES_TEXT) + "\n\n"
 
-RADAR_NOTE = """Radar icons
------------
-resources/radar/ holds sharper station radar icons. They replace EmptyEpsilon's own icons of the
-same names; leave that folder out if you prefer the stock art.
-
-"""
-
 
 # The labs (developer test beds: install.py's LAB_SCENARIOS, the Combat Arena, the Maw Lab, Whale Range) are never
 # released: scenario_files leaves them out unless asked for.
@@ -174,7 +166,6 @@ def scenario_titles(files: list[Path]) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", required=True, help="release version, e.g. 0.1.0 (goes in the file name)")
-    ap.add_argument("--radar-icons", action="store_true", help="include assets/radar/*.png as resources/radar/")
     ap.add_argument("--out", default=str(ROOT / "dist"), help="output folder (default dist/)")
     ap.add_argument("--no-fix", action="store_true",
                     help="do not regenerate the generated files (change nothing in the tree); only check")
@@ -203,14 +194,9 @@ def main() -> int:
             count += 1
         z.write(ROOT / THEME, Path("scripts/gui") / THEME.name)
         count += 1
-        if args.radar_icons:
-            for f in sorted((ROOT / "assets" / "radar").glob("*.png")):
-                z.write(f, Path("resources/radar") / f.name)
-                count += 1
         z.writestr("RAGTAG_README.txt", README.format(
             version=args.version, scenarios=scenario_titles(scenarios),
-            about=ABOUT, requirement=REQUIREMENT, docs=DOCS, license=LICENSE_NOTE,
-            drones=DRONES_NOTE, radar=RADAR_NOTE if args.radar_icons else ""))
+            about=ABOUT, requirement=REQUIREMENT, docs=DOCS, license=LICENSE_NOTE, drones=DRONES_NOTE))
         z.write(ROOT / "LICENSE", "RAGTAG_LICENSE.txt")
     print(f"Wrote {zpath} ({count} files, {zpath.stat().st_size // 1024} KB)")
 
@@ -225,13 +211,8 @@ def main() -> int:
                     ccount += 1
         z.write(ROOT / THEME, Path("scripts/gui") / THEME.name)   # the interface theme: each PC picks it in Options
         ccount += 1
-        if args.radar_icons:
-            for f in sorted((ROOT / "assets" / "radar").glob("*.png")):
-                z.write(f, Path("resources/radar") / f.name)
-                ccount += 1
         z.writestr("RAGTAG_CLIENT_README.txt", CLIENT_README.format(
-            version=args.version, about=ABOUT, license=LICENSE_NOTE, drones=DRONES_NOTE,
-            radar=RADAR_NOTE if args.radar_icons else ""))
+            version=args.version, about=ABOUT, license=LICENSE_NOTE, drones=DRONES_NOTE))
         z.write(ROOT / "LICENSE", "RAGTAG_LICENSE.txt")
     print(f"Wrote {cpath} ({ccount} files, {cpath.stat().st_size // 1024} KB)")
     return 0

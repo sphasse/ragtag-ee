@@ -256,6 +256,23 @@ local function _reportStationLoss(s, cs)
     end)
 end
 
+-- Ragtag's own radar icons for the universe's stations, by template (the user's, 2026-12-22: 128 px white art, tinted
+-- by faction like the stock ones). Set on each station when it is built, so nothing stock is replaced and other
+-- scenarios keep EmptyEpsilon's. Every client draws them from its own copy (the client zip's img/); a client without
+-- it shows the engine's magenta stand-in square.
+VERSE.STATION_ICONS = {
+    ["Small Station"]  = "ragtag/img/radar/smallstation.png",
+    ["Medium Station"] = "ragtag/img/radar/mediumstation.png",
+    ["Large Station"]  = "ragtag/img/radar/largestation.png",
+    ["Huge Station"]   = "ragtag/img/radar/hugestation.png",
+}
+
+-- Give a station Ragtag's icon for its size (only the icon: the radar's colour and sizing stay the template's).
+function VERSE.setStationIcon(s, template)
+    local icon = VERSE.STATION_ICONS[template]
+    if icon and s and s:isValid() then pcall(function() s.components.radar_trace = {icon = icon} end) end
+end
+
 local function buildStations()
     for _, d in ipairs(VERSE.STATIONS) do
         local s
@@ -273,6 +290,7 @@ local function buildStations()
             RT.stations[d.cs].concord = d.concord or false
             s:setCanBeDestroyed(false)
         end
+        VERSE.setStationIcon(s, d.tmpl)
         _reportStationLoss(s, d.cs)
         VERSE.places[d.cs] = {x = d.x * U, y = d.y * U}
     end

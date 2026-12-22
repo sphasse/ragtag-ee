@@ -67,7 +67,7 @@ with **"Go on."**:
    it can be undone. A station broadcasting the right frequency throughout the Maw puts the Hollow to
    sleep and then starts to bring them back: Lullaby. (His profile is added.)
 3. **The problem:** the Concord was very close, but stopped for political reasons. The Works can build
-   it, but the parts cost **10,000 cr** (**15,000** without the archive) and the work has stalled.
+   it, but the parts cost **20,000 cr** (**25,000** without the archive) and the work has stalled.
 4. **The pitch:** "…Which brings us to you. We think we've got a creative way to get the cash. Your
    friend Rezkov is a supporter of our research…" The Science DB gets **"Lullaby (Phase II reversal
    beacon)"**, which covers everything the briefing said, plus Marchetti's notes on how it is used in the
@@ -93,9 +93,9 @@ Meridian business, but he still says…". If the Ledger AI was lost: "…even af
 4. The **fake transponder**: "Our engineers can wire a fake transponder into your ship, enabled when
    needed by your Engineering station." Ten minutes, once. "Once the shooting starts, the gig is up, and
    you'll have to get creative to get back out of Concord space. Bring the cash here. It only counts
-   once it is in our hands. We need the 10,000. Any extra credits are yours for the trouble. We've put more
+   once it is in our hands. We need the 20,000. Any extra credits are yours for the trouble. We've put more
    info in your database. You've got a long haul ahead and need to get going, so you can review it and
-   make a plan on the way." (15,000 without the archive.) The convoy intel entry also covers the
+   make a plan on the way." (25,000 without the archive.) The convoy intel entry also covers the
    Concord port guards (5U, chase to 10U) and the lane pickets (10U, chase to 20U).
 
 **We'll do it.** starts the heist; **Not right now.** keeps the offer open.
@@ -125,9 +125,11 @@ Meridian business, but he still says…". If the Ledger AI was lost: "…even af
   **Science's scan shows its health under 10%**. A hack fades (from 100% it drops under 90% in about
   18 s), so it is divide and conquer: e.g. Relay hacks one while Weapons shoot the other down. Hacked
   or damaged impulse also slows the transport. Disabled, it surrenders and goes dead in space:
-  objective "Board CTS Tithe". **Dock with it** to take the four cash boxes: **12,000 cr**, Concord −800.
+  objective "Board CTS Tithe". **Dock with it** to take the four cash boxes: **25,000 cr** (the 20,000 price and
+  the crew's 5,000), Concord −800.
 - **Destroying it:** three cash boxes tumble in the wreck (the fourth is lost): fly into them
-  (objective "Cash boxes 0/3"). All three: **9,000 cr**. Concord −1,000 when it dies.
+  (objective "Cash boxes 0/3"). All three: **12,000 cr** (4,000 each), 8,000 short of the price. Concord −1,000
+  when it dies.
 - **Missing it:** the transport reaches Sentinel (within 3U), or the **Magpie is lost**. The money is
   gone; there is no second run.
 
@@ -153,9 +155,9 @@ transponder says, it is coming for you now."). This is the patrols' rule everywh
 
 - **With cash:** "Deliver by 14:59" counts down (objective "Cash to Hob's"). The cash only counts
   when it is delivered. Docked at Hob's Landing, **"We have the cash."** adds it to the ship's credits,
-  and Quill says what it covers: "12,000 credits. We need 10,000 of it for Lullaby's parts; the other
-  2,000 is yours for the trouble." (From the wreck: "9,000 credits. Lullaby's parts cost 10,000, so that
-  leaves us 1,000 short. Can you cover the rest?") **"Deliver 10,000 cr to the engineers"** (15,000
+  and Quill says what it covers: "25,000 credits. We need 20,000 of it for Lullaby's parts; the other
+  5,000 is yours for the trouble." (From the wreck: "12,000 credits. Lullaby's parts cost 20,000, so that
+  leaves us 8,000 short. Can you cover the rest?") **"Deliver 20,000 cr to the engineers"** (25,000
   without the archive) pays the Works and **ends the arc**: "These credits will get us what we need, but
   it is going to take some time. We'll reach out again when we have results." Then Marchetti: "That
   transponder of mine worked, didn't it? If you ever need one of these for a future job, stop by and
@@ -187,7 +189,7 @@ transponder says, it is coming for you now."). This is the patrols' rule everywh
 | `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 | `→ Hook` | Quill's message is port news again |
 | `→ Heist` | Briefed; the convoy at Lumen with a fresh 15-minute countdown |
-| `→ Deliver` | Boarded: carrying 12,000 cr with a fresh 15-minute deadline |
+| `→ Deliver` | Boarded: carrying 25,000 cr with a fresh 15-minute deadline |
 | `→ Done: Funded` | Paid: the Works have the money for Lullaby |
 | `→ Done: Abandoned` | The cash never reached the Works |
 
@@ -203,7 +205,7 @@ Helpers, shown only in their phase:
   playtesting the run's length.
 - **Disable transport** (heist): it surrenders now (leaving first if it hadn't).
 - **Kill escorts** (heist, deliver).
-- **Give cash** (heist): as if boarded: 12,000 cr to deliver.
+- **Give cash** (heist): as if boarded: 25,000 cr to deliver.
 
 A jump resets the arc (the convoy, the cash boxes, timers, Engineering's button and line, the rumors,
 the arc's objective, the `hob_*` flags) and replays the earlier phases. Reputation and credits are not
@@ -217,7 +219,7 @@ mid-heist, the next session starts the heist over with a fresh countdown.
 | `hob_arc_done` | `"funded"` (paid; the Lullaby pickup mission and the Maw finale read it) / `"abandoned"` |
 | `hob_paid` | true once the Works were paid |
 | `hob_heist` | `"boarded"` / `"destroyed"` / `"missed"` / `"lost"` |
-| `hob_haul` | 12000 / 9000 (until delivered) |
+| `hob_haul` | 25000 / 12000 (until delivered; 12000 / 9000 in saves from before 2026-12-22) |
 
 Standing: Concord −800 (boarded) or −1,000 (destroyed); Independent set to −100 on a missed delivery.
 
@@ -286,9 +288,10 @@ ships, like the boarding job's targets.
 ### Tuning (top of `hob.lua`)
 
 `JOBS_AFTER_PHASE2` 5, `HEIST_DELAY` 900 s, `TRANSPORT_SPEED` 125, `SPEED_STEP` 25, `TRANSPORT_ACCEL` 25,
-`ESCORT_SPEED` 150, `SCAN_R` 15U, `CODE_TIME` 600 s, `HACKED_AT` 0.90, `HEALTH_AT` 0.10, `ARRIVE_R` 3U, `BOX_VALUE` 3,000
-(4 boarded, `WRECK_BOXES` 3), `DELIVER_TIME` 900 s, `PESTER_TIME` 1,800 s,
-`PRICE` 10,000 / `PRICE_NO_ARCHIVE` 15,000, `CONCORD_BOARDED` −800, `CONCORD_DESTROYED` −1,000,
+`ESCORT_SPEED` 150, `SCAN_R` 15U, `CODE_TIME` 600 s, `HACKED_AT` 0.90, `HEALTH_AT` 0.10, `ARRIVE_R` 3U,
+`PRICE` 20,000 / `PRICE_NO_ARCHIVE` 25,000, `PAYOFF` 5,000 (`HAUL_BOARDED` = price + payoff, 25,000, four boxes),
+`WRECK_HAUL` 12,000 in `WRECK_BOXES` 3 (`WRECK_BOX_VALUE` 4,000), `DELIVER_TIME` 900 s, `PESTER_TIME` 1,800 s,
+`CONCORD_BOARDED` −800, `CONCORD_DESTROYED` −1,000,
 `LATE_INDEPENDENT` −100.
 
 ### Open for playtest
@@ -302,6 +305,10 @@ ships, like the boarding job's targets.
   little? (`CHASE_COOLDOWN`, `CHASE_MAX`.)
 
 ### History
+
+- 2026-12-22 (the user): Lullaby costs **20,000** (25,000 without the archive; were 10,000 / 15,000); boarding the
+  transport pays the price plus the crew's **5,000** (25,000; was 12,000); the wreck leaves **12,000** in its three
+  boxes (4,000 each; was 9,000), 8,000 short of the price.
 
 - 2026-11-30 (playtest): hostile patrols chasing the Magpie stand down while a fake transponder code
   covers it, and turn hostile again when it ends (at once, and for good, if the crew fires on one); the

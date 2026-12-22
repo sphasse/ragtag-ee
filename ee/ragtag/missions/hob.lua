@@ -9,8 +9,8 @@
 --   heist    the convoy waits docked at Lumen Exchange for HEIST_DELAY s, then runs to Sentinel at
 --            TRANSPORT_SPEED. Escorts spot the Magpie inside SCAN_R (the fake transponder, one use
 --            from Engineering, hides it for CODE_TIME s before departure). Disable (impulse and rear
---            shield each HACKED_AT hacked or under HEALTH_AT health) and board: 12,000 cr; destroy
---            it: three 3,000 cr cash boxes.
+--            shield each HACKED_AT hacked or under HEALTH_AT health) and board: 25,000 cr (the 20,000 price
+--            and the crew's 5,000); destroy it: three 4,000 cr cash boxes (12,000, short of the price).
 --   deliver  the cash counts only at Hob's Landing (DELIVER_TIME s); then the crew pays the Works.
 --            Late: Independent standing to -100, shaming port news for PESTER_TIME s, late delivery
 --            still taken; then the arc ends "abandoned". Paying the Works ends the arc "funded":
@@ -43,13 +43,17 @@ M.CODE_TIME         = 600    -- s the fake transponder code checks out
 M.HACKED_AT         = 0.90
 M.HEALTH_AT         = 0.10
 M.ARRIVE_R          = 3 * U  -- the transport at Sentinel: the money is gone
-M.BOX_VALUE         = 3000
-M.HAUL_BOARDED      = 4 * M.BOX_VALUE   -- 12,000
-M.WRECK_BOXES       = 3                 -- 9,000; the fourth box was lost in the explosion
+-- The money (the user, 2026-12-22: Lullaby costs 20,000, the crew's payoff 5,000, the wreck 12,000 in all; were
+-- 10,000 / 2,000 / 9,000).
+M.PRICE             = 20000  -- the Works' price with the Ashgrave archive
+M.PRICE_NO_ARCHIVE  = 25000  -- without it (the survivors' own notes): 5,000 more, as before
+M.PAYOFF            = 5000   -- what the crew keeps from a boarded transport, with the archive
+M.HAUL_BOARDED      = M.PRICE + M.PAYOFF   -- 25,000 in the transport's four cash boxes
+M.WRECK_HAUL        = 12000                -- what a destroyed transport leaves...
+M.WRECK_BOXES       = 3                    -- ...in three boxes (the fourth was lost in the explosion)
+M.WRECK_BOX_VALUE   = M.WRECK_HAUL // M.WRECK_BOXES   -- 4,000 each
 M.DELIVER_TIME      = 900    -- s to bring the cash to Hob's Landing
 M.PESTER_TIME       = 1800   -- s of shaming port news after a missed delivery
-M.PRICE             = 10000  -- the Works' price with the Ashgrave archive
-M.PRICE_NO_ARCHIVE  = 15000  -- without it (the survivors' own notes)
 M.PATROL_PAUSE      = 300    -- s before departure when the Concord patrols stop (normal until then)
 M.CHASE_COOLDOWN    = 30     -- s between Concord patrols after the heist, until the Magpie leaves Concord space
 M.CHASE_MAX         = 4      -- Concord ships at most per zone during that chase
@@ -399,7 +403,7 @@ local function _onBox(n)
     st.boxes_got = st.boxes_got + 1
     ARC.log(string.format("[Heist] Cash box aboard (%d/%d).", st.boxes_got, M.WRECK_BOXES), "#80FF80")
     if st.boxes_got >= M.WRECK_BOXES then
-        _heistOver(st, "destroyed", st.boxes_got * M.BOX_VALUE)
+        _heistOver(st, "destroyed", st.boxes_got * M.WRECK_BOX_VALUE)
     else
         RT.setObjective(string.format("Cash boxes %d/%d", st.boxes_got, M.WRECK_BOXES), true, "hob")
     end
@@ -985,7 +989,7 @@ M.flags = {
     hob_met          = "the crew met Quill and Marchetti at Hob's Landing (the Lullaby Science DB entry)",
     hob_briefed      = "took the heist (the convoy intel Science DB entry)",
     hob_heist        = 'how the heist ended: "boarded" | "destroyed" | "missed" (reached Sentinel) | "lost" (the Magpie was lost)',
-    hob_haul         = "credits the crew took from the convoy (12000 boarded, 9000 from the wreck); counts once delivered",
+    hob_haul         = "credits the crew took from the convoy (25000 boarded, 12000 from the wreck; 12000 / 9000 before 2026-12-22); counts once delivered",
     hob_penalized    = "the Concord standing loss for the robbery was applied (once)",
     hob_delivered    = "the cash was handed over at Hob's Landing",
     hob_late         = "the delivery deadline passed (Independent standing set to -100; the Works pester the crew)",

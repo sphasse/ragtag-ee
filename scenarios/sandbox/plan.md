@@ -248,7 +248,8 @@ meet.
      business". The crew always met Rezkov in the Ledger arc.
    Plain exposition: the Maw was caused by a Concord program to make the population docile; a station
    broadcasting the right frequency throughout the Maw can reverse it; the Works can build it; parts
-   cost **10,000 cr** (decided 2026-11-22) and the work is stalled. **Without the archive**
+   cost **10,000 cr** (decided 2026-11-22; **20,000** from 2026-12-22, 25,000 without the archive, the boarded haul
+   25,000 and the wreck 12,000: `docs/GM_HOB_WORKS_MISSION.md`) and the work is stalled. **Without the archive**
    (`boneyard_hack_done` unset) the research comes from the survivors' own notes, the work is harder
    and the price is **15,000 cr**: the ~12,000 haul does not cover it and the crew makes up the rest. New Science DB entry for the device, Records →
    **"Lullaby (Phase II reversal beacon)"** (decided 2026-11-23: the formal name is the **Phase II
