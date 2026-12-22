@@ -78,7 +78,11 @@ Marrow: "That's everything. Everything! Bring it home and-- wait. What is that?"
   (the next calf, then the adults, if its quarry dies or leaves). It hails: "Freighter. Those animals are spoken for.
   Oil, bone, the lot. Stand off and you can watch, or don't, and we'll render you down with them." Objective **"Stop
   the whaler"**.
-- A hurt whale flees whoever hurt it, so a calf may outrun the whaler for a while.
+- **It's faster and tougher than a stock Adder**: speed 300, faster than a fleeing calf (250), 150 hull and 60/60
+  shields (a stock Adder: 80, 50 hull, 30 shields), with the stock guns.
+- **The crew can draw it off**: if the Magpie comes within **5U**, or hits it (hull or shields), it turns on the crew
+  ("You want to play, freighter? Fine. The fish can wait."). Once the Magpie is **12U** away it goes back to the
+  whales. The GM state line says which it's on.
 - **Destroyed**, or **driven off**: at **30% hull** it runs ("Not worth it. Not for six fish. You'll keep,
   freighter.") and is gone a minute later. Either way: Home. A whale killed by it costs the bonus.
 
@@ -165,19 +169,24 @@ whale killed). These were added to `world/whales.lua` for this arc and are cover
 ### Tuning (top of `crossing.lua`)
 
 `PAY` 400, `BONUS` 200, `REP` 15, `BOARD_JOBS` 2, `SONGS` 2, `SURVEY_U` 10, `ADULTS` 4, `CALVES` 2, `SPEED` 100,
-`FROM` (60, -30), `MEET` (35, -20), `TO` (-40, 10), `WHALER_U` 10, `FLEE_AT` 0.3, `WHALER_CS` "Bone Harvest", `ZONES`.
+`FROM` (60, -30), `MEET` (35, -20), `TO` (-40, 10), `WHALER_U` 10, `FLEE_AT` 0.3, `WHALER_CS` "Bone Harvest", `ZONES`,
+`WHALER` (speed 300, turn 30, accel 60, hull 150, shields 60), `AGGRO_U` 5, `DISENGAGE_U` 12.
 
 ### Open for playtest
 
 - Is the calm stretch long enough to enjoy and short enough not to drag? (Pod 0.1U/s; the meeting about 4½ minutes
   after accepting.)
 - Does Science find the scans easily, and do two songs come quickly enough?
-- One Adder: right for showing off, or too easy? Does a calf outrunning it look good or silly?
+- The tougher, faster whaler (after the first playtest): does it now threaten the calves, and does drawing it off
+  (5U, or a hit) read clearly to the crew? Is 150 hull with 60/60 shields right?
 
 ### History
 
 - 2026-12-22: built for the Sunday playtest to show off the whales (the user picked "The Crossing"; the whaler comes
   only after the survey goals are done).
+- 2026-12-22 playtest: the whaler couldn't catch the whales (a stock Adder flies 80) and ignored the crew until badly
+  hurt. Now speed 300 (faster than a fleeing calf), 150 hull and 60/60 shields, and it turns on the crew within 5U or
+  when hit, back to the whales past 12U, so the crew can draw it off.
 
 ### Testing
 

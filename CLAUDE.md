@@ -141,7 +141,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     The Crossing (`crossing.lua`, after 2 board jobs): the whales' showcase. Dr. Ilse Marrow at Halcyon Rest (People) charters a survey of a leviathan pod (`WHALES.migrate`, its own route past Halcyon toward Vesper;
     Shroud patrols suspended while it's out): Science scans an adult and a calf, two songs heard (`WHALES.heard`, counted
     with songs off too), a whale startled by the ship (`w.startled_by`) costs the bonus; only then a whaler (Shroud
-    Raiders Adder, "Bone Harvest") attacks a calf, destroyed or run off at 30% hull; the readings home pay 400 (+200
+    Raiders Adder, "Bone Harvest", tuned faster than a fleeing calf and tougher: `M.WHALER`) attacks a calf, turning on
+    the crew within 5U or when hit (back to the whales past 12U), destroyed or run off at 30% hull; the readings home pay 400 (+200
     clean), Concord +15. One-time.
     Core never depends on this folder; shared arc code goes in `_helpers.lua`, not `core.lua`. Story content (factions,
     upgrades, people, lore, news) is registered from here into the lower layers, which hold none of their own.

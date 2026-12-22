@@ -130,6 +130,41 @@ T.step("the whaler comes for a calf", function()
     T.check("whaler: about 10U from it", calf and math.abs(d(wx, wy, calf.x, calf.y) - 10000) < 1500)
     T.eq("whaler: objective", RT.objectives.crossing, "Stop the whaler")
     T.check("survey: nobody startled", not T.st().startled)
+    -- Faster than a fleeing calf, and tougher than a stock Adder (playtest 2026-12-22).
+    T.check("whaler: outruns a fleeing calf", whaler:getImpulseMaxSpeed() > calf.startle_speed,
+        whaler:getImpulseMaxSpeed() .. " vs " .. calf.startle_speed)
+    T.eq("whaler: its hull", whaler:getHullMax(), M_c.WHALER.hull)
+    T.eq("whaler: its shields", whaler:getShieldMax(0), M_c.WHALER.shields)
+    T.check("whaler: hunting the whales", not T.st().whaler_on_crew)
+    -- The Magpie comes close: it turns on the crew.
+    local wx2, wy2 = whaler:getPosition()
+    T.moveTo(wx2 + 3000, wy2)
+end)
+T.wait(0.5)
+T.step("close: it turns on the crew", function()
+    T.check("aggro: on the crew", T.st().whaler_on_crew)
+    T.eq("aggro: attacking the Magpie", whaler:getOrderTarget(), T.P())
+    local lbl = MISSIONS.stateLabel("crossing") or ""
+    T.check("GM state: on the crew", lbl:find("on the crew", 1, true) ~= nil, lbl)
+    local wx2, wy2 = whaler:getPosition()
+    T.moveTo(wx2 + 20000, wy2)   -- well away
+end)
+T.wait(0.5)
+T.step("far: back to the whales", function()
+    T.check("disengage: off the crew", not T.st().whaler_on_crew)
+    local t = whaler:getOrderTarget()
+    local back = false
+    for _, w in ipairs(pod()) do if w.body == t then back = true end end
+    T.check("disengage: hunting a whale again", back)
+    -- Out of reach (8U) but shot at: it turns on the crew too.
+    local wx2, wy2 = whaler:getPosition()
+    T.moveTo(wx2 + 8000, wy2)
+    applyDamageToEntity(whaler, 10, {type = "kinetic", instigator = T.P()})
+end)
+T.wait(0.5)
+T.step("hurt: it turns on the crew", function()
+    T.check("hurt: on the crew", T.st().whaler_on_crew)
+    T.eq("hurt: attacking the Magpie", whaler:getOrderTarget(), T.P())
     -- Beaten down to a quarter: it runs.
     whaler:setHull(whaler:getHullMax() * 0.25)
 end)

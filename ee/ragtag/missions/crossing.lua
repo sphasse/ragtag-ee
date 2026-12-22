@@ -45,6 +45,13 @@ M.MEET = {35, -20}
 M.TO   = {-40, 10}
 M.WHALER_U  = 10       -- the whaler comes this far from the pod
 M.FLEE_AT   = 0.3      -- and runs at this much hull
+-- The whaler (playtest 2026-12-22: it couldn't catch the whales, and ignored the crew until badly hurt). A stock
+-- Adder MK5 flies 80, slower than the pod's 100 and far slower than a fleeing calf (2.5x the pod: 250), with 50 hull
+-- and 30 shields. Now faster than a fleeing calf and three times as tough; the stock guns.
+M.WHALER = {speed = 300, turn = 30, accel = 60, hull = 150, shields = 60}
+-- It turns on the crew when the Magpie comes within AGGRO_U or hurts it (so the crew can draw it off the whales), and
+-- goes back to the whales once the Magpie is DISENGAGE_U away.
+M.AGGRO_U, M.DISENGAGE_U = 5, 12
 M.WHALER_CS = "Bone Harvest"
 M.ZONES = {"Halcyon Rest", "the Shroud"}   -- no Shroud Raider patrols while the pod is out (PROX.suspendZone)
 
@@ -56,6 +63,8 @@ function M.init_state()
         pod = nil,            -- the migration (WHALES.migrate's pod)
         whaler = nil,         -- the whaler (the entity)
         whaler_fate = nil,    -- "destroyed" | "fled"
+        whaler_on_crew = false, -- it has turned on the crew (the Magpie close, or it was hurt)
+        whaler_hull = nil,    -- its hull last frame (a drop: it was hurt)
         scanned_adult = false,
         scanned_calf = false,
         songs = 0,
@@ -170,6 +179,12 @@ local function _whalerTarget(st)
     return adult
 end
 
+local function _health(s)   -- hull and shields: a hit on the shields counts as being hurt
+    local h = s:getHull()
+    for i = 0, (s:getShieldCount() or 0) - 1 do h = h + (s:getShieldLevel(i) or 0) end
+    return h
+end
+
 local function _spawnWhaler(st)
     if RT.valid(st.whaler) then return st.whaler end
     local p = ARC.player()
@@ -187,9 +202,37 @@ local function _spawnWhaler(st)
     ARC.register(s, M.WHALER_CS)
     s:setDescriptions("A gunship running dark.", "A Shroud Raiders gunship rigged for butchery: a harpoon gun, "
         .. "cutting gear, and refrigerated holds where its cargo bay should be. A whaler.")
+    local W = M.WHALER
+    s:setImpulseMaxSpeed(W.speed):setRotationMaxSpeed(W.turn):setAcceleration(W.accel)
+    s:setHullMax(W.hull):setHull(W.hull)
+    s:setShieldsMax(W.shields, W.shields):setShields(W.shields, W.shields)
     s:orderAttack(target)
     st.whaler = s
+    st.whaler_on_crew = false
+    st.whaler_hull = _health(s)
     return s
+end
+
+-- The whaler turns on the crew (the Magpie close, or it was hurt), or goes back to the whales.
+local function _whalerAim(st, s, p)
+    local health = _health(s)
+    local hurt = health < (st.whaler_hull or health) - 0.5   -- (shields recharging only ever raise it)
+    st.whaler_hull = health
+    local d = math.huge
+    if p then
+        local px, py = p:getPosition()
+        local wx, wy = s:getPosition()
+        d = ARC.dist(px, py, wx, wy)
+    end
+    if not st.whaler_on_crew and p and (d <= M.AGGRO_U * U or hurt) then
+        st.whaler_on_crew = true
+        s:orderAttack(p)
+        ARC.hail(s, '"You want to play, freighter? Fine. The fish can wait."', M.WHALER_CS)
+    elseif st.whaler_on_crew and (not p or d > M.DISENGAGE_U * U) then
+        st.whaler_on_crew = false
+        local nt = _whalerTarget(st)
+        if nt then s:orderAttack(nt) end
+    end
 end
 
 local function _whalerFlee(st, why)
@@ -396,9 +439,10 @@ M.phases.whaler = {
             return
         end
         if s:getHull() <= s:getHullMax() * M.FLEE_AT then _whalerFlee(st); return end
+        _whalerAim(st, s, ARC.player())
         -- Its quarry gone (dead, or off the end of the route): the next one, or it leaves.
         local t = s:getOrderTarget()   -- (false, not nil, when it has none)
-        if not (t and RT.valid(t)) then
+        if not st.whaler_on_crew and not (t and RT.valid(t)) then
             local nt = _whalerTarget(st)
             if nt then s:orderAttack(nt) else _whalerFlee(st, '"Nothing left worth taking."') end
         end
@@ -452,7 +496,8 @@ M.gm_detail = function(st, ph)
         return string.format("Scans %d/2, songs %d/%d%s", (st.scanned_adult and 1 or 0) + (st.scanned_calf and 1 or 0),
             math.min(st.songs, M.SONGS), M.SONGS, st.startled and ", spooked" or "")
     elseif ph == "whaler" and RT.valid(st.whaler) then
-        return string.format("Whaler %d%% hull", math.floor(st.whaler:getHull() / st.whaler:getHullMax() * 100))
+        return string.format("Whaler %d%% hull, %s", math.floor(st.whaler:getHull() / st.whaler:getHullMax() * 100),
+            st.whaler_on_crew and "on the crew" or "on the whales")
     end
 end
 
