@@ -16,6 +16,24 @@ local function markersLeft()
     return n
 end
 
+-- Job sites never in or by a planet or sun (a playtest found salvage inside a planet): many picks from every port.
+T.step("job sites keep clear of planets and suns", function()
+    local picks, bad, worst = 0, 0, nil
+    for _, s in ipairs(VERSE.STATIONS) do
+        for _ = 1, 60 do
+            local wx, wy = JOBS.spawnInVerse(s.x * 1000, s.y * 1000)
+            if wx then
+                picks = picks + 1
+                local d = VERSE.inBody(wx, wy, JOBS.BODY_CLEAR_U)
+                if d then bad = bad + 1; worst = d.name .. " (from " .. s.cs .. ")" end
+            end
+        end
+    end
+    T.check("sites: picks made", picks > 100, picks)
+    T.check("sites: none within " .. JOBS.BODY_CLEAR_U .. "U of a planet or sun", bad == 0,
+        tostring(bad) .. " of " .. picks .. "; e.g. " .. tostring(worst))
+end)
+
 T.step("post a salvage job", function() m = T.postJob(T.makeJob("salvage", HOME)) end)
 T.takeJob(function() return m end)
 T.undock()

@@ -333,6 +333,37 @@ local function blocked(zones, x, y)
     return false
 end
 
+-- Planets and suns, for anything spawned at a computed spot (salvage, job sites, pickups). A playtest (2026-12-23)
+-- found salvage inside a planet: nothing kept them out.
+-- VERSE.inBody(wx, wy, margin_u): the planet or sun's data when the point (world units) is inside it or within
+-- margin_u (U, default 0) of its surface; nil when clear.
+function VERSE.inBody(wx, wy, margin_u)
+    local m = margin_u or 0
+    for _, list in ipairs({VERSE.PLANETS or {}, VERSE.STARS or {}}) do
+        for _, d in ipairs(list) do
+            local dx, dy, r = wx - d.x * U, wy - d.y * U, (d.r + m) * U
+            if dx * dx + dy * dy < r * r then return d end
+        end
+    end
+end
+
+-- VERSE.outOfBodies(wx, wy, margin_u): the point, or, when it is inside a planet or sun (or within margin_u of one),
+-- the point pushed straight out from that body's centre to margin_u (default 1U) past its surface.
+function VERSE.outOfBodies(wx, wy, margin_u)
+    local m = margin_u or 1
+    for _ = 1, 4 do   -- (pushed out of one body into another: try again)
+        local d = VERSE.inBody(wx, wy, m)
+        if not d then return wx, wy end
+        local cx, cy = d.x * U, d.y * U
+        local dx, dy = wx - cx, wy - cy
+        local len = math.sqrt(dx * dx + dy * dy)
+        if len < 1 then dx, dy, len = 1, 0, 1 end
+        local r = (d.r + m) * U + 1
+        wx, wy = cx + dx / len * r, cy + dy / len * r
+    end
+    return wx, wy
+end
+
 -- A ring of asteroids orbiting a point (kind = "ring"): x, y, r1..r2 (U), count, visual, and
 -- period (seconds per turn at r1; slower further out, period * (r / r1)^1.5). The engine's orbit
 -- component moves each rock every frame (setOrbit without a target entity). Its own random stream,

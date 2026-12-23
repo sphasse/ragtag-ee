@@ -60,6 +60,8 @@ end
 
 function PICKUP.spawn(spec)
     local obj
+    -- Never inside a planet or sun (a playtest found salvage in one): pushed out to 1U past its surface.
+    if VERSE and VERSE.outOfBodies then spec.x, spec.y = VERSE.outOfBodies(spec.x, spec.y, 1) end
     if spec.body == "artifact" then
         obj = Artifact():setPosition(spec.x, spec.y):allowPickup(true)
     else

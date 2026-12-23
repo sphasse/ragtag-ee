@@ -476,6 +476,8 @@ function JOBS.getDistanceRange()
 end
 
 -- Returns wx, wy, dist_u, region or nil×4 when no point fits the verse bounds.
+JOBS.BODY_CLEAR_U = 6   -- a job site keeps this far (U) from a planet or sun's surface
+
 function JOBS.spawnInVerse(rx, ry, max_tries)
     local b = _verseBounds()
     local dmin, dmax = JOBS.getDistanceRange()
@@ -484,7 +486,9 @@ function JOBS.spawnInVerse(rx, ry, max_tries)
         local dist = dmin + math.random() * (dmax - dmin)
         local wx   = math.floor(rx + math.cos(ang) * dist)
         local wy   = math.floor(ry + math.sin(ang) * dist)
-        if wx >= b.x_min and wx <= b.x_max and wy >= b.y_min and wy <= b.y_max then
+        -- On the map, and not in or by a planet or sun (a job's site and its pods spread up to 4U around it).
+        if wx >= b.x_min and wx <= b.x_max and wy >= b.y_min and wy <= b.y_max
+                and not VERSE.inBody(wx, wy, JOBS.BODY_CLEAR_U) then
             return wx, wy, dist, VERSE.regionAt(wx, wy)
         end
     end

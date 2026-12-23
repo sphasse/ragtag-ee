@@ -40,6 +40,20 @@ local function pods_near_stations()
     end
     return n, worst
 end
+-- Pods inside a planet or sun, or within 1U of its surface (a playtest found salvage inside a planet).
+local function pods_in_bodies()
+    local n, worst = 0, nil
+    for _, cl in ipairs(clusters()) do
+        for _, a in ipairs(cl.pods) do
+            if RT.valid(a) then
+                local x, y = a:getPosition()
+                local d = VERSE.inBody(x, y, 1)
+                if d then n = n + 1; worst = d.name end
+            end
+        end
+    end
+    return n, worst
+end
 local _POD_NAMES = {["Cargo pod"] = true, ["Munitions crate"] = true, ["Hull patch kit"] = true, ["Encrypted data chip"] = true}
 local function pods_near(x, y, r)
     local n = 0
@@ -95,6 +109,8 @@ T.step("one cluster per universe salvage site", function()
     T.eq("start: clusters", #clusters(), want(2))
     local n, worst = pods_near_stations()
     T.check("start: no pod within 20U of a station", n == 0, tostring(n) .. " pods; e.g. " .. tostring(worst))
+    local nb, wb = pods_in_bodies()
+    T.check("start: no pod in or by a planet or sun", nb == 0, tostring(nb) .. " pods; e.g. " .. tostring(wb))
     local empty, out_of_range = 0, 0
     for _, cl in ipairs(clusters()) do
         local n = pods_of(cl)
@@ -160,6 +176,25 @@ T.waitFor("density: grown to double", function() return alive() == want(3) end, 
 T.step("the new clusters keep clear of stations", function()
     local n, worst = pods_near_stations()
     T.check("top-up: no pod within 20U of a station", n == 0, tostring(n) .. " pods; e.g. " .. tostring(worst))
+    local nb, wb = pods_in_bodies()
+    T.check("top-up: no pod in or by a planet or sun", nb == 0, tostring(nb) .. " pods; e.g. " .. tostring(wb))
+end)
+
+-- ── A cluster by a planet: every pod outside it ──────────────────────────────
+T.step("salvage dropped beside a planet keeps out of it", function()
+    local d = VERSE.PLANETS[1]
+    T.check("planet: the universe has planets", d ~= nil)
+    -- A pod aimed at the planet's centre (PICKUP's guard) and the helper itself.
+    local cx, cy = d.x * U, d.y * U
+    T.check("inBody: the centre is inside", VERSE.inBody(cx, cy) == d)
+    T.check("inBody: far away is clear", VERSE.inBody(cx + (d.r + 30) * U, cy) == nil)
+    local ox, oy = VERSE.outOfBodies(cx + 10, cy, 1)
+    T.check("outOfBodies: pushed out past the surface", VERSE.inBody(ox, oy, 0.99) == nil,
+        string.format("%.1fU from the centre, r %.1fU", math.sqrt((ox - cx) ^ 2 + (oy - cy) ^ 2) / U, d.r))
+    local p = WORLD._registry["salvage"].spawnPod(cx, cy, "credits", 10)
+    local px, py = p:getPosition()
+    T.check("pod: spawned at a planet's centre, it lands outside", VERSE.inBody(px, py, 0.99) == nil)
+    p:destroy()
 end)
 local old_pod
 T.step("reward High", function()

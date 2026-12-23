@@ -114,9 +114,11 @@ local function _spawnClusterRaw(cx, cy, tier, rng, value_mult)
     local n    = rng.int(t.pods[1], t.pods[2])
     local arts = {}
     for i = 1, n do
-        local a      = rng.float(0, 360)
-        local d      = rng.float(0.2, t.spread) * U
-        local dx, dy = vectorFromAngle(a, d, true)
+        local dx, dy
+        for _ = 1, 6 do   -- never inside a planet or sun (a wreck's cluster can sit close to one)
+            dx, dy = vectorFromAngle(rng.float(0, 360), rng.float(0.2, t.spread) * U, true)
+            if not VERSE.inBody(cx + dx, cy + dy, 1) then break end
+        end
         local val    = math.max(1, math.floor(rng.int(t.value[1], t.value[2]) * value_mult + 0.5))
         arts[#arts + 1] = _spawnPod(cx + dx, cy + dy, val, _pickKind(rng), tier)
     end
@@ -140,7 +142,11 @@ end
 -- The freight crates that freighters lose (_updateAmbient) follow the same rule.
 _P.STATION_CLEAR_U = 20
 
--- True when a point (world units) with pods out to spread_u around it is clear of stations.
+-- Nor in a planet or sun: a cluster's pods keep this far (U) from one's surface (a playtest, 2026-12-23, found
+-- salvage inside a planet).
+_P.BODY_CLEAR_U = 2
+
+-- True when a point (world units) with pods out to spread_u around it is clear of stations, planets and suns.
 local function _clearOfStations(wx, wy, spread_u)
     local U    = VERSE.U
     local need = (_P.STATION_CLEAR_U + (spread_u or 0)) * U
@@ -148,11 +154,11 @@ local function _clearOfStations(wx, wy, spread_u)
         local dx, dy = wx - s.x * U, wy - s.y * U
         if dx * dx + dy * dy < need * need then return false end
     end
-    return true
+    return not VERSE.inBody(wx, wy, _P.BODY_CLEAR_U + (spread_u or 0))
 end
 
 -- A spot near anchor c for a cluster of `tier`: random offsets up to `jitter` U, widening to
--- 20U while they keep landing near a station. nil when none is clear.
+-- 20U while they keep landing near a station, planet or sun. nil when none is clear.
 local function _spotNear(c, tier, jitter, rng)
     local spread = _SALVAGE_TIERS[tier].spread
     for attempt = 1, 30 do
