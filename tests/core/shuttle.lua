@@ -49,8 +49,11 @@ T.step("on sale at Port Vesper only", function()
     icon0 = T.P().components.radar_trace.icon
     T.check("icon: the ship's own (stock) before", icon0 ~= S.ICONS[1] and icon0 ~= S.ICONS[2], tostring(icon0))
     RT.setCredits(2000)
-    -- The launch's gate (the user, 2026-12-23): 20 board jobs done first.
-    RT.shipRecord(T.P()).jobs_done = RT.LAUNCH_JOBS - 1
+    -- The launch's gate (the user, 2026-12-23): 20 jobs done in the campaign, every session counted (the job
+    -- achievements' count, STATS.jobsCompleted), not this session's.
+    local done = STATS.ensure().jobs.completed
+    for k in pairs(done) do done[k] = nil end
+    done.delivery, done.salvage = 12, RT.LAUNCH_JOBS - 13   -- 19, from earlier sessions
 end)
 T.dock("Port Vesper")
 T.talk("Port Vesper", {"Shipwright: browse upgrades"})
@@ -58,7 +61,8 @@ T.step("locked until 20 jobs: listed with the reason, not sold", function()
     T.check("locked: no Buy button", not T.hasReply("Buy Shuttle bay and launch"), table.concat(T.replies(), " | "))
     T.check("locked: the shipwright says why", T.msg():find("19 jobs done, 1 to go", 1, true) ~= nil, T.msg())
     T.check("locked: the frame too", RT.upgradeLocked(RT.upgradeById("heavy_frame"), T.P()) ~= nil)
-    RT.shipRecord(T.P()).jobs_done = RT.LAUNCH_JOBS
+    T.eq("the count: the job achievements' (all sessions)", STATS.jobsCompleted(), RT.LAUNCH_JOBS - 1)
+    STATS.ensure().jobs.completed.tow = 1
     T.check("open at 20 jobs", RT.upgradeLocked(RT.upgradeById("shuttle_bay"), T.P()) == nil)
 end)
 T.closeComms()
@@ -408,7 +412,9 @@ T.waitFor("remains: collected", function() return not remains:isValid() end, 8)
 T.step("remains: what they bring", function()
     T.check("remains: the hold's crate comes home with them", crate_home)
     T.eq("remains: no credits", RT.credits(), c0)
+    T.eq("lost in a fight: counted", STATS.get("launches_lost"), 1)
 end)
+T.waitFor("achievement: Man Overboard", function() return ACH.has("man_overboard") end, 8)
 T.step("lost: nothing charged, not rebuilt", function()
     T.eq("lost: no credits charged", RT.credits(), c0)
     T.check("lost: no launch", S.of(T.P()) == nil)

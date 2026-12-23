@@ -23,7 +23,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     every name before any repeats, none a live ship has; every recurring pool uses it: patrols, defenders, job
     targets and the Pit via `JOBS.uniqueName`, escorts, tows, tow raiders, traffic. Not the Hollow registries),
     `shuttle` (RT.SHUTTLE: the "shuttle_bay" upgrade, line "hangar", sold at Port Vesper, Hob's Landing and Dustmote Salvage
-    once the ship has done `RT.LAUNCH_JOBS` (20) board jobs (`RT.launchGate`, an upgrade's `locked` rule: the shipwright
+    once the campaign has `RT.LAUNCH_JOBS` (20) jobs done, every session counted (`STATS.jobsCompleted`, the job
+    achievements' count; `RT.launchGate`, an upgrade's `locked` rule: the shipwright
     lists it "not yet" with the count; the heavy frame shares it; the GM and scripts fit it regardless): a clamp on the carrier and
     a launch, the Finch (and with the heavy frame a second, the Linnet: `RT.SHUTTLE.slots/launches`; "<ship>'s Finch"
     if the name is already flying), a stock "Player Fighter" cut to one forward laser and one forward tube with three HVLI, warp 1 only, one repair drone (`S.REPAIR_CREW`),
@@ -35,7 +36,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     with mine racks, always offered, the racks take what fits; a hull patch, an energy cell; one load each, into its
     hold: `RT.suppliesMenu`, `RT.SUPPLIES`, at most `RT.LAUNCH_HOLD_MAX` loads; all free at a port that gives missiles
     away, a port the Road to Ostia took: the launch replaced Ostia's supply drop) besides restocking its own HVLI, the
-    shipwright won't sell to it, a launch destroyed in a fight leaves "Crew remains" where it died (`S.crewRemains`, its
+    shipwright won't sell to it, a launch destroyed in a fight leaves "Crew remains" where it died and counts toward the "Man Overboard"
+    achievement (`STATS` "launches_lost") (`S.crewRemains`, its
     last position kept each frame in `S._pos`: a dying ship's own can't be read; they bring its hold home), a lost launch
     stays lost (its slot in the record, `launches_lost`, `RT.SHUTTLE.isLost`) until a hangar shipwright sells a replacement
     (`RT.launchShopReply`, `S.REPLACE_COST` 800; the GM's Ship Upgrades -> <ship> -> "Replace Finch" is free), patrols don't pick it while aboard (`PROX.livePlayers`), and aboard it is

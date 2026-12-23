@@ -23,7 +23,7 @@
 -- Free-form: STATS.inc("kills_corsair", 1), STATS.get("kills_corsair").
 -- Kills: every "combat_kill" event (a ship RT.reportKills watches, destroyed by a player ship) counts
 -- as STATS.killKey(faction), e.g. "kills_shroud_raiders". Warp jammers the crew destroys count as
--- "jammers_destroyed" (PROX.makeJammer).
+-- "jammers_destroyed" (PROX.makeJammer). Launches destroyed in a fight count as "launches_lost" (core/shuttle.lua).
 --
 -- Achievements: ACH.define{id, name, desc, hidden, category, check = function(S) return bool end}
 -- is evaluated every few seconds; ACH.award(id) grants one directly (from an arc or event).
@@ -592,6 +592,10 @@ ACH.define{id = "custom_job", name = "Custom Job", category = "ship",
 ACH.define{id = "ship_of_theseus", name = "Ship of Theseus", category = "ship",
     desc = "Fit 10,000 credits' worth of upgrades.",
     check = function() return STATS.upgradeValue() >= 10000 end}
+-- The launch (core/shuttle.lua; the user, 2026-12-23).
+ACH.define{id = "man_overboard", name = "Man Overboard", category = "ship",
+    desc = "Lose a launch in a fight.",
+    check = function() return STATS.get("launches_lost") >= 1 end}
 -- Combat.
 ACH.define{id = "clear_signal", name = "Clear Signal", category = "combat",
     desc = "Destroy a warp jammer.",

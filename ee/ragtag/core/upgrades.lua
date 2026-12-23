@@ -362,12 +362,12 @@ function RT.upgradeLocked(u, ship)
     return nil
 end
 
--- The launch's gate (the shuttle bay and the heavy frame): RT.LAUNCH_JOBS board jobs done by the ship (its record's
--- jobs_done: arcs' own story contracts don't count). nil when open, else what the shipwright tells the crew.
+-- The launch's gate (the shuttle bay and the heavy frame): RT.LAUNCH_JOBS jobs done in the campaign, all sessions
+-- (STATS.jobsCompleted: the count the job achievements use, Steady Work to Lifer; the user, 2026-12-23). nil when
+-- open, else what the shipwright tells the crew.
 RT.LAUNCH_JOBS = 20
 function RT.launchGate(ship)
-    local rec = RT.valid(ship) and RT.shipRecord(ship)
-    local done = (rec and rec.jobs_done) or 0
+    local done = (STATS and STATS.jobsCompleted and STATS.jobsCompleted()) or 0
     if done >= RT.LAUNCH_JOBS then return nil end
     return string.format("the yards fit launches for crews with a record: %d jobs done, %d to go", done, RT.LAUNCH_JOBS - done)
 end

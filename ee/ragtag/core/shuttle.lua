@@ -355,7 +355,10 @@ function S.build(carrier, slot)
     s:setFaction(carrier:getFaction()):setCallSign(S.nameFor(carrier, slot))
     S._carrier_name[s] = carrier:getCallSign()
     S.fit(s)
-    RT.onKill(s, function(self) S.crewRemains(self) end)   -- destroyed in a fight: crew remains where it died
+    RT.onKill(s, function(self)   -- destroyed in a fight: crew remains where it died, and it counts (an achievement)
+        S.crewRemains(self)
+        if STATS and STATS.inc then STATS.inc("launches_lost", 1) end
+    end)
     local hurt = S._next_hull[carrier] and S._next_hull[carrier][slot]   -- (recovered: as damaged as it came back)
     if hurt then
         S._next_hull[carrier][slot] = nil
