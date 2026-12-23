@@ -371,18 +371,20 @@
 <circle cx="1647.5" cy="415.4" r="2" fill="#b0a080" opacity="0.75"/>
 <circle cx="1648.2" cy="409.6" r="2" fill="#b0a080" opacity="0.75"/>
 <circle cx="1602.2" cy="376.6" r="2" fill="#b0a080" opacity="0.75"/>
+<circle cx="384.0" cy="268.0" r="264.0" fill="#6fa8ff" fill-opacity="0.16"/>
+<circle cx="680.0" cy="424.0" r="212.0" fill="#6fa8ff" fill-opacity="0.16"/>
+<circle cx="308.0" cy="720.0" r="288.0" fill="#6fa8ff" fill-opacity="0.16"/>
 <circle cx="1020.0" cy="868.0" r="116.0" fill="#c9a227" opacity="0.04" stroke="#c9a227" stroke-width="1" stroke-opacity="0.35"/>
 <circle cx="1148.0" cy="988.0" r="84.0" fill="#d0662c" opacity="0.04" stroke="#d0662c" stroke-width="1" stroke-opacity="0.35"/>
 <circle cx="1552.0" cy="476.0" r="176.0" fill="#c9a227" opacity="0.04" stroke="#c9a227" stroke-width="1" stroke-opacity="0.35"/>
 <circle cx="1072.0" cy="208.0" r="116.0" fill="#d0662c" opacity="0.04" stroke="#d0662c" stroke-width="1" stroke-opacity="0.35"/>
 <circle cx="1552.0" cy="1028.0" r="156.0" fill="#c0392b" opacity="0.04" stroke="#c0392b" stroke-width="1" stroke-opacity="0.35"/>
 <circle cx="1560.0" cy="720.0" r="48.0" fill="#c9a227" opacity="0.04" stroke="#c9a227" stroke-width="1" stroke-opacity="0.35"/>
-<defs><pattern id="concord" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#6fa8ff" opacity="0.10"/><line x1="0" y1="0" x2="0" y2="14" stroke="#6fa8ff" stroke-width="4" opacity="0.35"/></pattern></defs>
-<circle cx="384.0" cy="268.0" r="264.0" fill="url(#concord)" stroke="#6fa8ff" stroke-width="4"/>
+<circle cx="384.0" cy="268.0" r="264.0" fill="none" stroke="#6fa8ff" stroke-width="4"/>
 <text x="384.0" y="522.0" fill="#6fa8ff" font-size="12" text-anchor="middle" font-weight="600">CONCORD inspections · r 66u · every 10 min</text>
-<circle cx="680.0" cy="424.0" r="212.0" fill="url(#concord)" stroke="#6fa8ff" stroke-width="4"/>
+<circle cx="680.0" cy="424.0" r="212.0" fill="none" stroke="#6fa8ff" stroke-width="4"/>
 <text x="680.0" y="626.0" fill="#6fa8ff" font-size="12" text-anchor="middle" font-weight="600">CONCORD inspections · r 53u · every 12 min</text>
-<circle cx="308.0" cy="720.0" r="288.0" fill="url(#concord)" stroke="#6fa8ff" stroke-width="4"/>
+<circle cx="308.0" cy="720.0" r="288.0" fill="none" stroke="#6fa8ff" stroke-width="4"/>
 <text x="308.0" y="998.0" fill="#6fa8ff" font-size="12" text-anchor="middle" font-weight="600">CONCORD inspections · r 72u · every 12 min</text>
 <circle cx="1200.0" cy="560.0" r="136.0" fill="#c0603a" opacity="0.08"/>
 <circle cx="1200.0" cy="560.0" r="136.0" fill="none" stroke="#c0603a" stroke-width="2" stroke-dasharray="8 6" opacity="0.8"/>
@@ -487,7 +489,7 @@
 <circle cx="1616.0" cy="580.0" r="7" fill="none" stroke="#fff" stroke-width="2"/>
 <text x="1626.0" y="584.0" fill="#fff" font-size="11">rift</text>
 <line x1="1616.0" y1="580.0" x2="1448.0" y2="924.0" stroke="#ffffff" stroke-width="1" stroke-dasharray="4 4" opacity="0.4"/>
-<rect x="16" y="1090" width="12" height="12" fill="#6fa8ff"/><text x="34" y="1100" fill="#d9d4c7" font-size="12">Concord patrol zone (inspections, hatched)</text>
+<rect x="16" y="1090" width="12" height="12" fill="#6fa8ff"/><text x="34" y="1100" fill="#d9d4c7" font-size="12">Concord patrol zone (inspections, blue)</text>
 <rect x="16" y="1108" width="12" height="12" fill="#ff8c3c"/><text x="34" y="1118" fill="#d9d4c7" font-size="12">Corsair raider zone</text>
 <rect x="16" y="1126" width="12" height="12" fill="#c0603a"/><text x="34" y="1136" fill="#d9d4c7" font-size="12">Shroud Raider zone</text>
 <rect x="16" y="1144" width="12" height="12" fill="#d2c85a"/><text x="34" y="1154" fill="#d9d4c7" font-size="12">Relic drone zone</text>

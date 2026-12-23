@@ -4,7 +4,8 @@
     python tools/make_map.py --control   # docs/verse_control_map.svg: who patrols where
 
 The control map draws the ambient patrol zones (PROX.zones in ee/ragtag/world/proximity.lua: where
-Concord inspections, Corsair raiders, Relic drones and the Hollow spawn), Concord space hatched.
+Concord inspections, Corsair raiders, Relic drones and the Hollow spawn). Concord space has a light-blue background
+on both maps.
 Both are kept up to date by tools/check.py --fix.
 """
 import math
@@ -148,6 +149,17 @@ for e in entries("asteroid_fields"):
                 f' r="2" fill="#b0a080" opacity="0.75"/>'
             )
 
+# ── Concord space: a light-blue background on both maps (the Concord's patrol zones) ─
+CONCORD_BLUE = "#6fa8ff"
+_regs_by_name = {strv(e, "name"): e for e in entries("regions")}
+for _name, _fac, _cd, _comms in patrol_zones():
+    _e = _regs_by_name.get(_name)
+    if _fac == "Concord" and _e:
+        svg.append(
+            f'<circle cx="{px(num(_e,"x")):.1f}" cy="{py(num(_e,"y")):.1f}"'
+            f' r="{num(_e,"r") * S:.1f}" fill="{CONCORD_BLUE}" fill-opacity="0.16"/>'
+        )
+
 # ── Danger regions (fill + border) ────────────────────────────────────────────
 _faint = ' stroke-opacity="0.35"' if CONTROL else ""   # the control map keeps danger in the background
 for e in entries("regions"):
@@ -165,11 +177,6 @@ for e in entries("regions"):
 ZONE_FAC = {"Concord": "#6fa8ff", "Corsairs": "#ff8c3c", "Shroud Raiders": "#c0603a", "Relic": "#d2c85a", "Hollow": "#e03030"}
 ZONE_WHAT = {"Concord": "inspections", "Corsairs": "raiders", "Shroud Raiders": "raiders", "Relic": "war drones", "Hollow": "hunters"}
 if CONTROL:
-    svg.append(
-        '<defs><pattern id="concord" width="14" height="14" patternUnits="userSpaceOnUse"'
-        ' patternTransform="rotate(45)"><rect width="14" height="14" fill="#6fa8ff" opacity="0.10"/>'
-        '<line x1="0" y1="0" x2="0" y2="14" stroke="#6fa8ff" stroke-width="4" opacity="0.35"/></pattern></defs>'
-    )
     regs = {strv(e, "name"): e for e in entries("regions")}
     for name, fac, cd, comms in patrol_zones():
         e = regs.get(name)
@@ -177,8 +184,8 @@ if CONTROL:
             continue
         c = ZONE_FAC.get(fac, "#ccc")
         cx, cy, r = px(num(e, "x")), py(num(e, "y")), num(e, "r") * S
-        if fac == "Concord":
-            svg.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="url(#concord)"'
+        if fac == "Concord":   # (its light-blue fill is drawn under everything, above)
+            svg.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="none"'
                        f' stroke="{c}" stroke-width="4"/>')
         else:
             svg.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="{c}" opacity="0.08"/>')
@@ -274,7 +281,7 @@ for e in entries("hazards"):
 
 # ── Legend ────────────────────────────────────────────────────────────────────
 lg = [
-    ("#6fa8ff",   "Concord patrol zone (inspections, hatched)"),
+    ("#6fa8ff",   "Concord patrol zone (inspections, blue)"),
     ("#ff8c3c",   "Corsair raider zone"),
     ("#c0603a",   "Shroud Raider zone"),
     ("#d2c85a",   "Relic drone zone"),
@@ -283,6 +290,7 @@ lg = [
     ("#d9d4c7",   "Independent station ($ = shipwright)"),
     ("#ff8c3c",   "Corsair base"),
 ] if CONTROL else [
+    ("#b4d0ff",   "Concord space"),
     ("#6fa8ff",   "Concord station"),
     ("#d9d4c7",   "Independent station ($ = shipwright)"),
     ("#ff8c3c",   "Corsair base"),
