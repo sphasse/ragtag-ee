@@ -39,7 +39,6 @@ M.HOOK_U       = 30          -- the distress call reaches a ship this close (wit
 M.MIN_CREDITS  = 500         -- the ship must have more than this (there's something to steal)
 M.BOARD_SECS   = 45          -- docked with the derelict this long: the survivor is aboard
 M.SPIN         = 4           -- degrees a second: the derelict turns, to stand out
-M.LIFE_HAIL_SECS = 20        -- its life support hails this long after it appears
 M.FARE         = 1000        -- what Jarek offers (never paid)
 M.STRIKE_U     = 40          -- within this of Tamsin Hollow (and the Finch aboard): the strike
 M.HEALTH_LEFT  = 0.05        -- every system's health after the strike
@@ -58,8 +57,6 @@ local _DERELICT_CS = "Meridian Lark"
 function M.init_state()
     return {
         derelict = nil,     -- the derelict (the entity)
-        spawned_at = nil,
-        life_hailed = false,
         dock_t = nil,       -- when the Magpie docked with the derelict
         clue = false,       -- the crew scanned the derelict fully before the strike
         fare = nil,         -- his passenger job
@@ -125,25 +122,19 @@ local function _spawnDerelict(st)
     d:setScanningParameters(1, 2)
     pcall(function() d.components.docking_bay = {external_dock_classes = {"Frigate"}} end)
     st.derelict = d
-    st.spawned_at = getScenarioTime()
     return d
 end
 
+-- The one hail: the derelict's automated life support (a playtest: one hail, the automated one).
 local function _distress(st)
     local d = st.derelict
     if not RT.valid(d) then return end
-    ARC.hail(d, "MAYDAY. MAYDAY. This is the freighter " .. _DERELICT_CS .. ". We have been attacked. Hull breached. "
-        .. "Survivors aboard. Any ship. Any ship. Please respond.", _DERELICT_CS)
+    local text = "AUTOMATED LIFE SUPPORT, FREIGHTER " .. _DERELICT_CS:upper() .. ". HULL BREACH. MAIN POWER OFFLINE. "
+        .. "ONE OCCUPANT, COMPARTMENT AFT-3. OXYGEN AT ELEVEN PERCENT. EXTERNAL DOCKING COLLAR OPERABLE. "
+        .. "REQUESTING ASSISTANCE. REQUESTING ASSISTANCE."
+    if not ARC.hail(d, text, "Life support") then ARC.log("[" .. _DERELICT_CS .. "] " .. text, "#C0C0C0") end
     ARC.log("[Relay] A distress call: the freighter " .. _DERELICT_CS .. ", adrift near " .. tostring(getSectorName(_spot()))
         .. ", between Hob's Landing and Lastchance.", "#FFCC80")
-end
-
-local function _lifeSupportHail(st)
-    local d = st.derelict
-    if not RT.valid(d) then return end
-    local text = "AUTOMATED LIFE SUPPORT, " .. _DERELICT_CS:upper() .. ". ONE OCCUPANT, COMPARTMENT AFT-3. OXYGEN AT "
-        .. "ELEVEN PERCENT. EXTERNAL DOCKING COLLAR OPERABLE. REQUESTING ASSISTANCE. REQUESTING ASSISTANCE."
-    if not ARC.hail(d, text, "Life support") then ARC.log("[" .. _DERELICT_CS .. "] " .. text, "#C0C0C0") end
 end
 
 -- ── The fare ────────────────────────────────────────────────────────────────
@@ -379,10 +370,6 @@ M.phases.derelict = {
         local d = st.derelict
         if not RT.valid(d) then return end
         d:setRotation((d:getRotation() + M.SPIN * delta) % 360)   -- tumbling: it stands out
-        if not st.life_hailed and now - (st.spawned_at or now) >= M.LIFE_HAIL_SECS then
-            st.life_hailed = true
-            _lifeSupportHail(st)
-        end
         local p = ARC.player()
         if p then
             local ok, full = pcall(function() return d:isFullyScannedBy(p) end)

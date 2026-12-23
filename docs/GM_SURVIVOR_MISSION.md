@@ -40,10 +40,9 @@ Waiting, silently, for the conditions above. The GM state line shows the Magpie'
 ### Derelict
 
 - The *Meridian Lark* (a freighter, the Derelict faction, indestructible) appears at the spot, **tumbling slowly** so
-  it stands out on screen and radar. A distress call: "MAYDAY. MAYDAY. This is the freighter Meridian Lark. We have been
-  attacked. Hull breached. Survivors aboard..." The log names its sector. Objective **"Board the derelict"**.
-- 20 seconds later, its **automated life support** hails: "ONE OCCUPANT, COMPARTMENT AFT-3. OXYGEN AT ELEVEN PERCENT.
-  EXTERNAL DOCKING COLLAR OPERABLE. REQUESTING ASSISTANCE."
+  it stands out on screen and radar. Its **automated life support** hails, once: "AUTOMATED LIFE SUPPORT, FREIGHTER
+  MERIDIAN LARK. HULL BREACH. MAIN POWER OFFLINE. ONE OCCUPANT, COMPARTMENT AFT-3. OXYGEN AT ELEVEN PERCENT. EXTERNAL
+  DOCKING COLLAR OPERABLE. REQUESTING ASSISTANCE." The log names its sector. Objective **"Board the derelict"**.
 - **Science's scan:** "ONE LIFE SIGN, faint, in a sealed compartment aft." **Fully scanned, the clue:** the breaches
   blew outward, from charges set inside; the cargo bay is stripped; no bodies, no lifeboat missing. "Somebody scuttled
   her, and somebody stayed behind."
@@ -134,7 +133,7 @@ Achievement (hidden): **Con the Con Man** (caught).
 
 ### State (`st.*`)
 
-`derelict`, `spawned_at`, `life_hailed`, `dock_t`, `clue`, `fare`, `finch` (the copy), `stolen`, `took_finch`,
+`derelict`, `dock_t`, `clue`, `fare`, `finch` (the copy), `stolen`, `took_finch`,
 `disabled`, `tokens`.
 
 ### Saved flags
@@ -151,7 +150,7 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
 
 ### Tuning (top of `survivor.lua`)
 
-`SPOT` (110, 55), `HOOK_U` 30, `MIN_CREDITS` 500, `BOARD_SECS` 45, `SPIN` 4°/s, `LIFE_HAIL_SECS` 20, `FARE` 1,000,
+`SPOT` (110, 55), `HOOK_U` 30, `MIN_CREDITS` 500, `BOARD_SECS` 45, `SPIN` 4°/s, `FARE` 1,000,
 `STRIKE_U` 40, `HEALTH_LEFT` 0.05, `JAREK_SPEED` 120, `SPEED_STEP` 20, `ESCAPE_U` 5, `HACKED_AT` 0.90, `HEALTH_AT` 0.10,
 `TOKENS_SHARE` 1/3, `BOUNTY` 1,500, `ZONES`.
 
@@ -168,6 +167,8 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
   ship, takes the credit tokens and steals the Finch; repairs by the normal drones; the hail from the Finch; a fixed
   spot; a fare to Tamsin Hollow and the strike 40U out; escape-friendly; the Finch sold if he gets away; a third in
   tokens if it's destroyed).
+- 2026-12-22 (playtest): the derelict hailed twice, a MAYDAY and then its life support 20 s later. Now one hail, the
+  automated life support's, as soon as it appears (the user: "The more automated of the two is better").
 
 ### Testing
 

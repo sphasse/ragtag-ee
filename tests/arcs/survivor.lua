@@ -1,5 +1,5 @@
 -- The Lone Survivor: the gate (a shuttle bay), the hook's conditions (the launch aboard, over 500 cr, within 30U of the
--- spot), the derelict (at the spot, spinning, the distress call, the life-support hail, the clue when scanned), boarding
+-- spot), the derelict (at the spot, spinning, one hail: its automated life support's, the clue when scanned), boarding
 -- it (45 s docked: Jarek aboard, his profile, his fare to Tamsin Hollow on the job list), the strike 40U out from Tamsin
 -- (every system at 5%, every credit gone, the Finch gone and an AI look-alike flying it for Halcyon Rest, the hail),
 -- disabling it (impulse hacked 90%) and docking (the Finch built back in the clamp, the credits back), the bounty at Hob's
@@ -51,8 +51,15 @@ T.step("hook: 400 cr is not enough", function()
     T.moveTo(sx + 40000, sy)
 end)
 T.wait(1)
+local hails, hail0 = {}, nil
 T.step("hook: too far", function()
     T.eq("hook: still waiting (40U off)", T.phase(), "hook")
+    -- Count the derelict's hails from here on (a playtest: one hail, the automated one).
+    hail0 = ARC.hail
+    ARC.hail = function(from, text, speaker)
+        hails[#hails + 1] = {from = from, text = text, speaker = speaker}
+        return hail0(from, text, speaker)
+    end
     local sx, sy = spot()
     T.moveTo(sx + 25000, sy)
 end)
@@ -70,13 +77,17 @@ T.step("the derelict calls for help", function()
     T.check("derelict: one life sign in its scan", der:getDescription("notscanned"):find("ONE LIFE SIGN", 1, true) ~= nil)
     T.eq("derelict: objective", RT.objectives.survivor, "Board the derelict")
     r0 = der:getRotation()
-    T.st().spawned_at = T.now() - M_s.LIFE_HAIL_SECS   -- (the life-support hail at once)
 end)
-T.wait(1)
-T.step("it spins; life support hails; the clue", function()
+T.wait(2)
+T.step("it spins; one hail, the automated one; the clue", function()
     local der = T.st().derelict
     T.check("derelict: spinning", math.abs(((der:getRotation() - r0 + 180) % 360) - 180) > 1)
-    T.check("derelict: life support hailed", T.st().life_hailed)
+    local mine = {}
+    for _, h in ipairs(hails) do if h.from == der then mine[#mine + 1] = h end end
+    T.eq("derelict: exactly one hail", #mine, 1)
+    T.check("derelict: the automated life support's",
+        mine[1] ~= nil and mine[1].speaker == "Life support" and mine[1].text:find("AUTOMATED LIFE SUPPORT", 1, true) ~= nil)
+    ARC.hail = hail0
     T.check("clue: not before a scan", not T.st().clue)
     der:setScanStateByFaction(T.P():getFaction(), "fullscan")
 end)
