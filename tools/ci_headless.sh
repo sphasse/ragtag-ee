@@ -20,6 +20,9 @@ EE_COMMIT="${EE_COMMIT:-310bebd12f14d82239070445ad190d13680f124b}"  # EE-2026.09
 SP_COMMIT="${SP_COMMIT:-bbe714aac5a855108ccedb43a99d8334b18ce792}"
 SCENARIO="${SCENARIO:-scenario_80_ragtag.lua}"
 PORT="${PORT:-8080}"
+# The game's own port: below 32768 (Linux's ephemeral range), not EmptyEpsilon's default 35666. A headless game that
+# can't bind its port segfaults in its first second (see Ports in tools/game_tests.py).
+GAME_PORT="${GAME_PORT:-22666}"
 
 if [ -z "${EE_DIR:-}" ]; then
   EE_DIR="$ROOT/.ee-build/EmptyEpsilon"
@@ -47,7 +50,7 @@ cd "$EE_DIR"
 # its own process group (stopping it stops the debugger and the game), and its log is kept in GAME_LOGS.
 eval "WRAP=(${EE_WRAPPER:-})"
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy setsid "${WRAP[@]}" ./_build/EmptyEpsilon headless="$SCENARIO" \
-  httpserver="$PORT" > "$HOME/ee.log" 2>&1 &
+  httpserver="$PORT" server_port="$GAME_PORT" > "$HOME/ee.log" 2>&1 &
 EE_PID=$!
 stop_smoke() { kill -TERM -- "-$EE_PID" 2>/dev/null || true; }
 keep_smoke_log() {

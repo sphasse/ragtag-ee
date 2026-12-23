@@ -259,7 +259,10 @@ Contributors add **universe extensions** and **scenarios** independently.
   kept as `<test>.crash.log`; `EE_WRAPPER="gdb -batch ... --args"` runs every game under gdb and prints a crash's backtrace.
   CI does that, builds EE with debug symbols (`RelWithDebInfo`), runs the smoke game under gdb too (its log kept as
   `smoke_test.log`), turns any core dump into a backtrace on the runner (`<core>.bt.txt`), and uploads it all (artifact
-  `game-logs`). The one crash caught so far (2026-12-17) was in EmptyEpsilon's own startup, before our Lua loaded.
+  `game-logs`). The startup crashes (2026-12-17, 2026-12-23) were a port that couldn't be bound: a headless EE then
+  segfaults in `GameGlobalInfo::reset (this=0x0)` instead of saying so. So every tool's game ports sit below 32768
+  (Linux's ephemeral range): `game_tests.py`'s `Ports` from 20000, each checked free (TCP and UDP), a retry on a new
+  port; the combat lab from 21000; the smoke test 22990/22991; `ci_headless.sh` 22666.
 - `cd director && python3 main.py --mock --mock-llm` — director + GM console without game or model
 - Requires `lua5.4`/`luac5.4` for the tools (`check.py` also accepts a plain `luac`, and falls back to a pure-Python
   parser for the universe data).

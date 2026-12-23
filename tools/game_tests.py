@@ -34,9 +34,11 @@ import re
 import shlex
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -113,17 +115,49 @@ def backtrace(text: str, limit: int = 60) -> str:
     return "\n".join(lines[:limit])
 
 
-def run_arc(arc: str, res: Path, binary: Path, port: int, timeout: float, log_dir: Path) -> dict:
+class Ports:
+    """Game server ports, one per run, each checked free just before it is handed out.
+
+    A headless EmptyEpsilon that cannot bind its port does not say so: EpsilonServer leaves gameGlobalInfo
+    unset and main.cpp's headless path calls gameGlobalInfo->startScenario on it, a segfault in the game's
+    first second (CI's backtrace, 2026-12-23: GameGlobalInfo::reset (this=0x0) <- startScenario <-
+    returnToMainMenu). So the ports start at 20000, below Linux's ephemeral range (32768-60999), where the
+    kernel hands out ports for outgoing connections; a port that is taken (TCP or UDP: the game uses both)
+    is skipped; and a retry gets a new port, never the one that just failed."""
+
+    def __init__(self, first: int):
+        self._next = first
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _free(port: int) -> bool:
+        for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+            with socket.socket(socket.AF_INET, kind) as s:
+                try:
+                    s.bind(("", port))
+                except OSError:
+                    return False
+        return True
+
+    def take(self) -> int:
+        with self._lock:
+            while True:
+                port, self._next = self._next, self._next + 1
+                if self._free(port):
+                    return port
+
+
+def run_arc(arc: str, res: Path, binary: Path, ports: Ports, timeout: float, log_dir: Path) -> dict:
     """Run one test file. EmptyEpsilon now and then crashes (a signal) in its first second, before any
-    scenario Lua runs (seen on CI, a different test each time): such a run is tried once more, and the
-    result says so. The crashed run's log is kept beside the retry's (<test>.crash.log), with gdb's
-    backtrace in it when EE_WRAPPER runs the game under gdb."""
-    r = _run_arc_once(arc, res, binary, port, timeout, log_dir)
+    scenario Lua runs (seen on CI, a different test each time; one cause found: its port taken, see Ports):
+    such a run is tried once more, on a new port, and the result says so. The crashed run's log is kept
+    beside the retry's (<test>.crash.log), with gdb's backtrace in it when EE_WRAPPER runs the game under gdb."""
+    r = _run_arc_once(arc, res, binary, ports.take(), timeout, log_dir)
     why = _crash(r)
     if why and r["seconds"] < STARTUP_CRASH_SECS and not r["passed"] and not r["failed_checks"]:
         crash_log = r["log"].with_suffix(".crash.log")
         shutil.move(str(r["log"]), str(crash_log))
-        r2 = _run_arc_once(arc, res, binary, port, timeout, log_dir)
+        r2 = _run_arc_once(arc, res, binary, ports.take(), timeout, log_dir)
         r2["retried"] = f"retried after a startup crash ({why}; log: {crash_log})"
         r2["crash_log"], r2["crash_trace"] = crash_log, backtrace(r["text"])
         return r2
@@ -195,7 +229,8 @@ def main() -> int:
     ap.add_argument("--ee", default=os.environ.get("EE_DIR"), help="EmptyEpsilon folder (or set EE_DIR)")
     ap.add_argument("--jobs", type=int, default=4, help="EmptyEpsilon processes to run at once (default 4)")
     ap.add_argument("--timeout", type=float, default=420, help="seconds before one arc's run is abandoned")
-    ap.add_argument("--port", type=int, default=35700, help="first game server port (one per arc)")
+    ap.add_argument("--port", type=int, default=20000,
+                    help="first game server port (one per run, each checked free; keep below 32768, Linux's ephemeral range)")
     ap.add_argument("--logs", help="keep the EmptyEpsilon logs in this folder")
     ap.add_argument("--no-install", action="store_true", help="skip tools/install.py (the repo is already installed)")
     ap.add_argument("-v", "--verbose", action="store_true", help="list every check, not only failures")
@@ -249,9 +284,9 @@ def main() -> int:
         for arc, path in zip(arcs, generated):
             path.write_text(scenario_text(arc), encoding="utf-8")
         print(f"Game tests: {', '.join(arcs)}  (EmptyEpsilon: {binary})")
+        ports = Ports(args.port)
         with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-            futures = [pool.submit(run_arc, arc, res, binary, args.port + i, args.timeout, log_dir)
-                       for i, arc in enumerate(arcs)]
+            futures = [pool.submit(run_arc, arc, res, binary, ports, args.timeout, log_dir) for arc in arcs]
             results = [f.result() for f in futures]
     finally:
         shutil.rmtree(test_dir, ignore_errors=True)

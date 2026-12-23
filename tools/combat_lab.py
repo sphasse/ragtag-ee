@@ -206,7 +206,8 @@ def main() -> int:
                     help="the enemies' combat AI (default: as built)")
     ap.add_argument("--max-secs", type=int, default=240, help="a fight not over by then is a timeout")
     ap.add_argument("--jobs", type=int, default=6, help="games at once")
-    ap.add_argument("--port", type=int, default=35900, help="first game server port")
+    ap.add_argument("--port", type=int, default=21000,
+                    help="first game server port (below 32768, Linux's ephemeral range: see game_tests.py's Ports)")
     ap.add_argument("--out", help="where to save the rows (default lab_runs/<kind>_<time>.json)")
     ap.add_argument("--logs", help="keep the games' logs in this folder")
     ap.add_argument("--no-install", action="store_true", help="skip tools/install.py --labs")

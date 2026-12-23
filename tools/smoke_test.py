@@ -274,7 +274,8 @@ def main() -> int:
     ap.add_argument("--launch", nargs="?", const=os.environ.get("EE_DIR", ""), metavar="EE_DIR",
                     help="start a headless EmptyEpsilon from this folder (or $EE_DIR), test it, stop it")
     ap.add_argument("--scenario", default="scenario_80_ragtag.lua", help="scenario for --launch")
-    ap.add_argument("--port", type=int, default=35990, help="HTTP port for --launch (game port is the next one)")
+    ap.add_argument("--port", type=int, default=22990,
+                    help="HTTP port for --launch (game port is the next one); below 32768, Linux's ephemeral range")
     ap.add_argument("--no-install", action="store_true", help="--launch: skip tools/install.py")
     ap.add_argument("--log", help="--launch: keep the EmptyEpsilon log here")
     args = ap.parse_args()
