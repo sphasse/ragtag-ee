@@ -46,7 +46,7 @@ Waiting, silently, for the conditions above. The GM state line shows the Magpie'
 - **Science's scan:** "ONE LIFE SIGN, faint, in a sealed compartment aft." **Fully scanned, the clue:** the breaches
   blew outward, from charges set inside; the cargo bay is stripped; no bodies, no lifeboat missing. "Somebody scuttled
   her, and somebody stayed behind."
-- **Dock** with it: "Docking collar sealed. Cutting through to compartment aft-3..." and **45 seconds** later Jarek is
+- **Dock** with it: "Docking collar sealed. Cutting through to compartment aft-3..." and **10 seconds** later Jarek is
   aboard (his People entry is added). He tells the raider story and offers **1,000 credits** to get him home to Tamsin
   Hollow.
 
@@ -104,7 +104,7 @@ him in the brig.
 Helpers, shown only in their phases:
 - **Ship → Derelict** (hook, derelict), **Ship → Tamsin** (passage), **Ship → Finch** (chase), **Ship → Hob's**
   (bounty).
-- **Board now** (derelict): Jarek aboard without waiting the 45 s.
+- **Board now** (derelict): Jarek aboard without waiting the 10 s.
 - **Strike now** (passage): he strikes wherever the ship is.
 - **Disable Finch** (chase): as if its impulse were knocked out.
 - **Jarek faster / slower** (chase): ±20 to his speed (default 120).
@@ -150,7 +150,7 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
 
 ### Tuning (top of `survivor.lua`)
 
-`SPOT` (110, 55), `HOOK_U` 30, `MIN_CREDITS` 500, `BOARD_SECS` 45, `SPIN` 4°/s, `FARE` 1,000,
+`SPOT` (110, 55), `HOOK_U` 30, `MIN_CREDITS` 500, `BOARD_SECS` 10, `SPIN` 4°/s, `FARE` 1,000,
 `STRIKE_U` 40, `HEALTH_LEFT` 0.05, `JAREK_SPEED` 120, `SPEED_STEP` 20, `ESCAPE_U` 5, `HACKED_AT` 0.90, `HEALTH_AT` 0.10,
 `TOKENS_SHARE` 1/3, `BOUNTY` 1,500, `ZONES`.
 
@@ -169,7 +169,7 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
   tokens if it's destroyed).
 - 2026-12-22 (playtest): the derelict hailed twice, a MAYDAY and then its life support 20 s later. Now one hail, the
   automated life support's, as soon as it appears (the user: "The more automated of the two is better"). It gives its
-  last recorded position as a sector.
+  last recorded position as a sector. Boarding takes 10 s docked, not 45 (too long a wait for Jarek's story).
 
 ### Testing
 
