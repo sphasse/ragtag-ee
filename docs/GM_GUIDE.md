@@ -175,7 +175,7 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 ### Launches and the heavy frame
 
 - **Shuttle bay** (1,200 cr at Port Vesper, Hob's Landing and Dustmote Salvage) gives a ship the **Finch**: a small launch (one forward laser, one
-  forward tube with three HVLI, warp 1) that is built straight into the clamp once the ship is in open space. A crew
+  forward tube with three HVLI, warp 1, one repair drone) that is built straight into the clamp once the ship is in open space. A crew
   member flies it by picking it on the ship list. It keeps its carrier's books (credits and standing) and
   never takes the carrier's upgrades. Lost, it stays lost (in the save) until one of those three shipwrights sells a
   replacement (**Replace the Finch**, 800 cr; the clamp survives). The GM can replace it free: **Ship Upgrades →

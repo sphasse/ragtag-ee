@@ -97,7 +97,10 @@ T.waitFor("two launches built", function() return #S.launches(T.P()) == 2 end, 3
 T.step("the Finch and the Linnet", function()
     T.eq("first: the Finch", S.nameOf(S.of(T.P(), 1)), "Finch")
     T.eq("second: the Linnet", S.nameOf(S.of(T.P(), 2)), "Linnet")
-    for _, s in ipairs(S.launches(T.P())) do s:setCanBeDestroyed(false) end
+    for _, s in ipairs(S.launches(T.P())) do
+        s:setCanBeDestroyed(false)
+        T.eq(S.nameOf(s) .. ": one repair drone", s:getRepairCrewCount(), 1)
+    end
 end)
 T.waitFor("both in the clamp", function()
     local l = S.launches(T.P())

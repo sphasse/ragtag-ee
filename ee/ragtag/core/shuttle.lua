@@ -33,6 +33,7 @@ S.DOCK_CLASS = "Launch"
 S.HVLI       = 3
 S.BEAM       = {arc = 40, dir = 0, range = 1000, cycle = 6, damage = 8}   -- the template's own laser, centred
 S.RELOAD     = 10       -- seconds a docked launch takes to reload one HVLI
+S.REPAIR_CREW = 1       -- repair drones aboard (the user, 2026-12-23; the stock Player Fighter has 3)
 S.WARP_SPEED = 500      -- warp 1 and no higher (the user, 2026-12-14): the Light Freighter's warp 1, 30U a minute
 
 S.GAP_EXTRA  = 40       -- built this far clear of touching the carrier, then backs in (a few seconds)
@@ -139,8 +140,9 @@ function S.fitBay(carrier)
                                       restock_missiles = true}
 end
 
--- The launch's loadout: the one forward laser, the one forward tube, HVLI only.
+-- The launch's loadout: the one forward laser, the one forward tube, HVLI only, one repair drone.
 function S.fit(s)
+    s:setRepairCrewCount(S.REPAIR_CREW)
     for i = 0, 15 do pcall(function() s:setBeamWeapon(i, 0, 0, 0, 0, 0) end) end
     local b = S.BEAM
     s:setBeamWeapon(0, b.arc, b.dir, b.range, b.cycle, b.damage)

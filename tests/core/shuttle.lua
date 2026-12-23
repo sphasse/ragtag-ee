@@ -2,7 +2,7 @@
 -- (and only there), bought through its menu; built once the ship is in open space, seated on the bow (facing the
 -- carrier's heading, straight ahead of it, turning with it; its model shown slid aft onto the stern flank, the GM's
 -- placement nudges move it; docked at an angle by its pilot, it is seated again); its
--- loadout (one forward laser, one forward tube, three HVLI and nothing else; warp 1, no higher, at the Magpie's warp 1); the clamp (only a launch fits;
+-- loadout (one forward laser, one forward tube, three HVLI and nothing else, one repair drone; warp 1, no higher, at the Magpie's warp 1); the clamp (only a launch fits;
 -- it rides along); the books (the carrier's credits, standing and upgrades; none of the carrier's upgrades fitted;
 -- the shipwright won't sell to it); flown out and back (reloads its HVLI docked); patrols don't pick it while it is
 -- aboard; repaired, recharged and reloaded in the clamp; lost (no credits charged, not rebuilt, this session or the next; bought
@@ -80,6 +80,7 @@ T.step("the launch", function()
     T.check("can dock", launch.components.docking_port ~= nil)
     T.eq("three HVLI", launch:getWeaponStorageMax("HVLI"), 3)
     T.eq("loaded", launch:getWeaponStorage("HVLI"), 3)
+    T.eq("one repair drone (the stock fighter has 3)", launch:getRepairCrewCount(), 1)
     for _, w in ipairs({"Homing", "Nuke", "Mine", "EMP"}) do T.eq("no " .. w, launch:getWeaponStorageMax(w), 0) end
     local w = launch.components.warp_drive
     T.check("warp: fitted", w ~= nil)

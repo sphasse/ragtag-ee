@@ -751,7 +751,8 @@ function SCIDB.launchText()
     return "THE LAUNCH\n\n" ..
         "The shuttle bay puts a clamp on the hull and a small launch in it, the " .. names[1] .. "; the heavy frame has " ..
         "room for a second, the " .. (names[2] or "second") .. ". One forward laser, one forward tube with three HVLI, " ..
-        "warp 1 and no higher.\n\n" ..
+        "warp 1 and no higher, and " .. ((S.REPAIR_CREW or 1) == 1 and "a single repair drone" or
+        ((S.REPAIR_CREW or 1) .. " repair drones")) .. ".\n\n" ..
         "IN THE CLAMP\n" ..
         "Built once the ship is in open space, it rides the clamp on the hull at the stern (one on each flank with " ..
         "two), where the main screen shows it. It has no blip of its own: the ship's radar icon shows it instead. " ..
