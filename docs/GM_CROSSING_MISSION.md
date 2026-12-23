@@ -5,7 +5,8 @@ Module: `ee/ragtag/missions/crossing.lua` (id `crossing`). Test: `tests/arcs/cro
 ## Premise
 
 Dr. Ilse Marrow has kept tallies of the leviathan crossings from Halcyon Rest for twenty-two years, and nobody has
-ever recorded one properly. If the pattern holds, a pod is coming out of the Shroud this week. She has the instruments
+ever recorded one properly. The crossings keep no pattern she can find, but the Shroud's tones changed last night and
+she is sure a pod is coming out. She has the instruments
 and no ship. She charters the crew to fly them out to the pod: two scans, two songs, and nobody frightens the animals.
 With the readings in hand, a whaler arrives for a calf.
 
@@ -33,11 +34,11 @@ hook ─► intercept ─► survey ─► whaler ─► home ─► done (recor
 ### Hook
 
 **Seed rumor** at Independent ports (priority 2): "There's a naturalist at Halcyon Rest who's been counting leviathan
-crossings for twenty years. She says a pod's due to come out of the Shroud any day, and she's looking for a ship to
-take her out to it." Hearing it sets the objective **"Halcyon Rest"**.
+crossings for twenty years. She says the Shroud's tones have changed and a pod's coming out, and she's looking for a
+ship to take her out to it." Hearing it sets the objective **"Halcyon Rest"**.
 
 Docked at **Halcyon Rest**, **"[SPECIAL] The naturalist"** meets Dr. Marrow (her People entry is added): twenty-two
-years of tallies, a pod due this week, **400 credits, and 200 more if you don't frighten them and none come to harm**.
+years of tallies with no pattern in them, but the Shroud's tones changed last night and a pod is coming out, **400 credits, and 200 more if you don't frighten them and none come to harm**.
 
 - **What do you need from us?**: two scans (an adult and a calf, by Science), two songs (they carry about 10U), and
   no closer than a unit and a half: "Spook one and its readings are useless."

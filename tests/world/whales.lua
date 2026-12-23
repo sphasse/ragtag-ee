@@ -26,7 +26,9 @@ T.step("setup", function()
     T.check("setup: the plugin is running", WORLD.isEnabled("whales"))
     T.eq("setup: no whales until someone sends them", #WHALES.list, 0)
     T.eq("setup: songs on the server by default", WORLD.get("whales", "sound"), "server")
-    T.eq("setup: whales don't come on their own by default", WORLD.get("whales", "ambient"), false)
+    T.eq("setup: whales come on their own by default (since 2026-12-22)", WORLD.get("whales", "ambient"), true)
+    T.check("setup: but not in a hurry (rogues every 15 min at most, migrations 45)",
+        WORLD.get("whales", "ambient_secs") >= 900 and WORLD.get("whales", "migration_secs") >= 2700)
     T.eq("flipbook: the whale has 24 poses", FLIPBOOK.models.whale.frames, 24)
     T.eq("flipbook: pose files", FLIPBOOK.poseFile("whale", 7), "ragtag/models/whale/whale_07.obj")
     for _, id in ipairs(WHALES.SONGS) do
@@ -313,6 +315,38 @@ T.step("the GM's buttons", function()
 end)
 
 -- ── On their own ─────────────────────────────────────────────────────────────
+-- A migration of the whales' own choosing: past a ship in quiet space, with port talk while it swims.
+T.step("a migration on its own: past the ship, and the ports talk of it", function()
+    A:setPosition(400000, 400000)   -- open space: quiet
+    local pod = WHALES.ambientMigration()
+    T.check("on its own: a pod", pod ~= nil and #WHALES.podAlive(pod) > 0)
+    local ax, ay = A:getPosition()
+    T.check("on its own: past the ship (80U end to end, around it)",
+        pod and math.abs(d(pod.from[1], pod.from[2], pod.to[1], pod.to[2]) - 80000) < 5000
+        and d(ax, ay, (pod.from[1] + pod.to[1]) / 2, (pod.from[2] + pod.to[2]) / 2) < 5000)
+    T.eq("on its own: one port rumor", T.rumors(WHALES.RUMOR), 1)
+    local text
+    for _, r in ipairs(RUMORS._injected) do if r.category == WHALES.RUMOR then text = r.text end end
+    T.check("on its own: the rumor says where", text and text:find("crossing near", 1, true) ~= nil, tostring(text))
+    -- Never two at once: the migration timer at every second, always: no second pod while this one swims.
+    WORLD.set("whales", "migration_secs", 1)
+    WORLD.set("whales", "migration_chance", 1)
+    WORLD.set("whales", "ambient_secs", 100000)
+end)
+T.wait(3)
+T.step("never two migrations at once; the rumor goes with the pod", function()
+    T.eq("one at a time", #WHALES.pods, 1)
+    WHALES.removePod(WHALES.pods[1])
+    T.eq("rumor: gone with the pod", T.rumors(WHALES.RUMOR), 0)
+end)
+T.waitFor("with none out, the timer sends the next", function() return #WHALES.pods == 1 end, 5)
+T.step("rogues next", function()
+    WHALES.removeAll()
+    T.eq("remove all: the rumor too", T.rumors(WHALES.RUMOR), 0)
+    WORLD.set("whales", "migration_secs", nil)
+    WORLD.set("whales", "migration_chance", nil)
+end)
+
 T.step("whales on their own, every second", function()
     WORLD.set("whales", "ambient", true)
     WORLD.set("whales", "ambient_secs", 1)

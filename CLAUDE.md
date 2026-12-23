@@ -87,9 +87,11 @@ Contributors add **universe extensions** and **scenarios** independently.
     sandbox, ticks TUNE and shows the GM their state (Combat status, Combat tuning...)
   - `experiments/<experiment>/` — files only an experiment (a lab scenario) uses: `experiments/arena/` (`arena`, `sim`:
     the Combat Arena's range and its unattended series). A lab's scenario file stays in `scenarios/<lab>/`
-  - `world/whales.lua` — space whales (WHALES, the `whales` world plugin; Kuri148, PR #2): only when the GM sends them
+  - `world/whales.lua` — space whales (WHALES, the `whales` world plugin; Kuri148, PR #2): on their own and when the GM sends them
     (World Plugins -> Whales: a whale by a ship for demos, 2.5U ahead across its bow (`WHALES.demo`), one near a ship, one passing it, a migration past it or along `WHALES.ROUTES` between
-    two regions, with adults, calves and speed; whales on their own, off by default); they shy from ships within 1.5U
+    two regions, with adults, calves and speed; "On their own", on by default since 2026-12-22: a rogue passing a ship
+    in quiet space every 15 min half the time, a migration every 45 min four times in ten, never two pods at once, past
+    a ship in quiet space or along a route, with a port rumor while it swims, `WHALES.ambientMigration`); they shy from ships within 1.5U
     and sing within 10U; no callsign (no radar label; `w.label` names it on the GM's status), the "Wildlife" faction
     (`VERSE.addFaction`, at war with nobody) and a hull (`WHALES.HULL`: the engine lets a crew target only what has
     one), so any ship can target one and an AI ship ordered to attack it does; hurt, it flees whoever hurt it

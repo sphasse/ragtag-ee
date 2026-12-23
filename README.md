@@ -38,7 +38,7 @@ and the **Maw Lab**, a test bed for one of the campaign's set pieces
 - **Proximity spawn system**: faction patrols that scale with player strength, region danger, and reputation (see below)
 - **Gun platforms** (contributed by Kuri148): old Relic guns standing in the Boneyard
 - **Space whales** (contributed by Kuri148): animated giants that drift near a ship, pass by, or cross the Drift
-  in migrations when the GM sends them; they shy away from ships and sing (on the server's speakers or every
+  in migrations, on their own now and then or when the GM sends them; they shy away from ships and sing (on the server's speakers or every
   client). Wildlife, at war with nobody, but any ship can target them. The client zip carries their models and songs
 - **Repair drones**: Engineering's repair crew are small tracked robots. Ragtag's interface theme draws them on the
   ship plan (on each PC: **Options → Interface theme → ragtag**; installed with the game and in the client zip)

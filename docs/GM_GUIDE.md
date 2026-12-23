@@ -204,7 +204,8 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 
 ### World Plugins: Whales
 
-Space whales (contributed by Kuri148) come only when you send them, from **World Plugins... → Whales**. They are
+Space whales (contributed by Kuri148) turn up on their own now and then (rogues and the odd migration, see **On their
+own** below), and whenever you send them, from **World Plugins... → Whales**. They are
 harmless: no weapons, ships pass through them, and they turn away and swim off faster when a ship comes within
 1.5U. While a ship is within 10U they sing now and then. They carry no name on the radar (Science reads
 "Space whale"). They belong to the **Wildlife** faction, at war with nobody:
@@ -224,12 +225,19 @@ the map, or the campaign's ship:
 - **Migration...**: a pod (**Adults** 2-8, **Calves** 0-3, swimming beside them) at a **Speed** of 0.1-0.4U/s
   (0.15 by default: 100U in about 11 minutes). **Past the ship** sends one across the ship's position, 40U each way;
   the routes (**Deep Shroud→Cinder**, **Rim→Arbiter Line**, **Brennan's→Gauntlet**) cross the Drift from beyond one
-  region to beyond the other, through the regions between. The pod is gone at the far end.
+  region to beyond the other, through the regions between. The pod is gone at the far end. **As if on its own** starts
+  the kind the whales choose themselves (below), port rumor and all.
 - **Songs: server / client / off**: **server** (the default) plays them on the server machine's speakers, like every
   other sound cue; **client** plays them on every connected screen, louder the nearer the ship, which suits remote
   crews (each client needs the client zip, which carries the songs); **off** silences them.
-- **On their own: ON/OFF** (off by default): every 20 minutes, half the time, a whale passes a ship in quiet space
-  (danger 0).
+- **On their own: ON/OFF** (**on** by default since 2026-12-22):
+  - **Rogues:** every 15 minutes, half the time, a lone whale passes a ship in quiet space (danger 0).
+  - **Migrations:** every 45 minutes, four times in ten, and never while another pod is out (yours or The
+    Crossing's), a pod of 4 adults and 2 calves crosses. It passes a ship in quiet space, so a crew sees it, or takes
+    one of the Drift routes when no ship is in quiet space. While it swims, ports pass on a rumor saying where
+    ("Haulers say there's a pod of leviathans crossing near the Rim. Nobody saw this one coming either."), gone with
+    the pod.
+  - Switch it off for a session where whales would get in the way.
 - **Remove all whales**.
 
 **Moving a whale on the map.** Drag it like anything else and it stays where you put it. A lingering whale makes
@@ -239,8 +247,8 @@ may pick a pose rather than the body. Either way, dragging moves the whale. Dele
 only a pose does no harm (it's made again).
 
 Science's database has a **Fauna** section from the start, with a **Space leviathans** entry: what spacers know
-and tell each other, which fits whatever you send. Pods cross the Drift every few years, coming out of the Deep
-Shroud along the same old roads (the Migration... routes). Their song carries 10U, and the Deep Shroud's "tones that
+and tell each other, which fits whatever you send. Pods cross the Drift now and then, with no pattern anyone has
+found, coming out of the Deep Shroud along the same old roads (the Migration... routes). Their song carries 10U, and the Deep Shroud's "tones that
 aren't quite noise" may be leviathans singing. Lone **rogues** turn up without a pod, nobody knows why (a Whale near
 ship or Whale passing ship). There's talk of a quiet trade in leviathan oil and bone where the Concord doesn't reach.
 

@@ -256,8 +256,8 @@ end
 -- ── The naturalist ──────────────────────────────────────────────────────────
 
 local function _about()
-    setCommsMessage('"Leviathans. Space whales, the haulers call them. Every few years a pod comes up out of the Shroud '
-        .. 'and crosses the Drift, and nobody has ever recorded one properly. I have the instruments. I don\'t have a '
+    setCommsMessage('"Leviathans. Space whales, the haulers call them. Now and then a pod comes up out of the Shroud and '
+        .. 'crosses the Drift, whenever it pleases, and nobody has ever recorded one properly. I have the instruments. I don\'t have a '
         .. 'ship."\n\n"I need two scans, an adult and a calf, and two of their songs. Science handles the scans; the '
         .. 'songs carry about ' .. M.SURVEY_U .. 'U, so stay that close and listen. And please: no closer than a unit '
         .. 'and a half. Spook one and its readings are useless."')
@@ -274,8 +274,9 @@ end
 local function _offer()
     ARC.meet("crossing", "marrow_profile", _MARROW)
     setCommsMessage('A woman in a cardigan over a flight suit is standing at the mess hall window with a pad of tally '
-        .. 'marks. "You\'re the Magpie? I\'m Ilse Marrow. Twenty-two years of crossings in these tallies, and if the '
-        .. 'pattern holds, a pod of leviathans is coming out of the Shroud this week."\n\n"Fly my instruments out to '
+        .. 'marks. "You\'re the Magpie? I\'m Ilse Marrow. Twenty-two years of crossings in these tallies, and not a '
+        .. 'pattern in any of them. But the Shroud\'s tones changed last night. A pod of leviathans is coming out, I\'d '
+        .. 'stake my life on it."\n\n"Fly my instruments out to '
         .. 'them and bring the readings back. ' .. _cr(M.PAY) .. ' credits, and ' .. _cr(M.BONUS) .. ' more if you '
         .. 'don\'t frighten them and none come to harm."')
     addCommsReply("What do you need from us?", function()
@@ -328,7 +329,7 @@ end)
 -- ── Rumors ──────────────────────────────────────────────────────────────────
 
 local _SEED = "There's a naturalist at Halcyon Rest who's been counting leviathan crossings for twenty years. "
-    .. "She says a pod's due to come out of the Shroud any day, and she's looking for a ship to take her out to it."
+    .. "She says the Shroud's tones have changed and a pod's coming out, and she's looking for a ship to take her out to it."
 
 local function _seedRumors()
     RUMORS.removeCategory("CROSSING_SEED")

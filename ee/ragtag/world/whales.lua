@@ -18,7 +18,8 @@
 --   a migration                  WHALES.migrate{from = {x, y}, to = {x, y}, adults, calves, speed}: a pod swims the
 --                                whole way and is gone at the far end; the GM's routes cross the Drift between two
 --                                regions (WHALES.ROUTES) or pass the ship
---   ambient (off by default)     every `ambient_secs`, maybe a whale passing a ship in quiet space (danger 0)
+--   on their own (on by default) a rogue whale passing a ship in quiet space now and then, and now and then a
+--                                migration, with a port rumor while it swims (WHALES.ambientMigration)
 -- Songs (config `sound`): "server" (default: the server machine's speakers, RT.sound, like every other cue), "client"
 -- (played on every connected screen, louder the nearer the ship: for remote crews; each client needs the files, in
 -- the client zip) or "off". Nothing is saved: whales are gone at the end of a session.
@@ -72,8 +73,11 @@ _P.defaults = {
     adults = 4,              -- a migration's pod
     calves = 2,
     migration_speed = 150,   -- world units a second (0.15U/s: 100U in about 11 minutes)
-    ambient = false,         -- lone whales on their own
-    ambient_secs = 1200,     -- how often one may come (half the time it does)
+    ambient = true,          -- whales on their own (rogues and migrations); was off until 2026-12-22
+    ambient_secs = 900,      -- how often a rogue may come...
+    ambient_chance = 0.5,    -- ...and how often it does
+    migration_secs = 2700,   -- how often a migration may come (never while another pod is out)...
+    migration_chance = 0.4,  -- ...and how often it does
 }
 local function cfg(key) return WORLD.get(ID, key) end
 
@@ -274,6 +278,7 @@ end
 function WHALES.removeAll()
     for i = #WHALES.list, 1, -1 do _remove(i) end
     WHALES.pods = {}
+    if RUMORS and RUMORS.removeCategory then RUMORS.removeCategory("WHALES_CROSSING") end
 end
 
 -- Remove one migration's whales (a story arc's pod, on a reset), leaving every other whale.
@@ -285,6 +290,7 @@ function WHALES.removePod(pod)
     for i = #WHALES.pods, 1, -1 do
         if WHALES.pods[i] == pod then table.remove(WHALES.pods, i) end
     end
+    if pod.rumor and RUMORS and RUMORS.removeCategory then RUMORS.removeCategory("WHALES_CROSSING") end
 end
 
 -- The whales of a pod still swimming.
@@ -419,17 +425,23 @@ function WHALES.tick(delta, now)
     for i = #WHALES.pods, 1, -1 do
         local left = 0
         for _, w in ipairs(WHALES.pods[i].whales) do if RT.valid(w.body) then left = left + 1 end end
-        if left == 0 then table.remove(WHALES.pods, i) end
+        if left == 0 then
+            if WHALES.pods[i].rumor and RUMORS and RUMORS.removeCategory then RUMORS.removeCategory(WHALES.RUMOR) end
+            table.remove(WHALES.pods, i)
+        end
     end
 end
 
--- Now and then (if the GM switched it on), a whale passing a ship in quiet space.
-local function _ambient(now)
-    if not cfg("ambient") then _next_ambient = nil; return end
-    if not _next_ambient then _next_ambient = now + cfg("ambient_secs"); return end
-    if now < _next_ambient then return end
-    _next_ambient = now + cfg("ambient_secs")
-    if random(0, 1) < 0.5 then return end
+-- Whales on their own (on by default since 2026-12-22, the user: "some rogue whales crossing space and a migration
+-- every now and then"; the GM's "On their own" switches both off):
+--   a rogue: every `ambient_secs`, with `ambient_chance`, a lone whale passes a ship in quiet space (danger 0)
+--   a migration: every `migration_secs`, with `migration_chance`, and only while no other pod is out, a pod crosses
+--     past a ship in quiet space (so a crew sees it), or along one of WHALES.ROUTES if none is; the ports talk of it
+--     while it swims (rumor category WHALES.RUMOR, gone with the pod)
+WHALES.RUMOR = "WHALES_CROSSING"
+local _next_pod = nil
+
+local function _quietShips()
     local ships = {}
     for _, p in ipairs(RT.players) do
         if RT.valid(p) and not (RT.isCraft and RT.isCraft(p)) then
@@ -438,7 +450,49 @@ local function _ambient(now)
             if not reg or (reg.danger or 0) == 0 then ships[#ships + 1] = p end
         end
     end
-    if #ships > 0 then WHALES.passing(ships[irandom(1, #ships)]) end
+    return ships
+end
+
+-- A migration of the whales' own choosing (also the GM's way to test one: World Plugins -> Whales -> Migration...).
+function WHALES.ambientMigration()
+    local ships = _quietShips()
+    local pod, where
+    if #ships > 0 then
+        local p = ships[irandom(1, #ships)]
+        local x, y = p:getPosition()
+        local reg = VERSE and VERSE.regionAt and VERSE.regionAt(x, y)
+        pod = WHALES.migratePast(p, {label = "A crossing"})
+        where = "near " .. ((reg and reg.name ~= "open space") and reg.name or ("sector " .. tostring(getSectorName(x, y))))
+    else
+        local r = WHALES.ROUTES[irandom(1, #WHALES.ROUTES)]
+        pod = WHALES.migrateRoute(r.label, {label = "A crossing"})
+        where = "from beyond " .. r.from .. " toward " .. r.to
+    end
+    if pod and RUMORS and RUMORS.add then
+        pod.rumor = true   -- (the rumor goes when the pod does: WHALES.tick, removePod, removeAll)
+        RUMORS.removeCategory(WHALES.RUMOR)
+        RUMORS.add{text = "Haulers say there's a pod of leviathans crossing " .. where .. ". Nobody saw this one "
+            .. "coming either. Nobody ever does.", priority = 3, category = WHALES.RUMOR}
+    end
+    return pod
+end
+
+local function _ambient(now)
+    if not cfg("ambient") then _next_ambient, _next_pod = nil, nil; return end
+    -- (a shorter interval set later applies at once: the next time is never further off than the setting)
+    _next_ambient = math.min(_next_ambient or math.huge, now + cfg("ambient_secs"))
+    _next_pod = math.min(_next_pod or math.huge, now + cfg("migration_secs"))
+    if now >= _next_ambient then
+        _next_ambient = now + cfg("ambient_secs")
+        if random(0, 1) < cfg("ambient_chance") then
+            local ships = _quietShips()
+            if #ships > 0 then WHALES.passing(ships[irandom(1, #ships)]) end
+        end
+    end
+    if now >= _next_pod then
+        _next_pod = now + cfg("migration_secs")
+        if #WHALES.pods == 0 and random(0, 1) < cfg("migration_chance") then WHALES.ambientMigration() end
+    end
 end
 
 -- ── The plugin ──────────────────────────────────────────────────────────────
@@ -450,7 +504,8 @@ end
 
 function _P.cleanup(st)
     WHALES.removeAll()
-    _next_ambient = nil
+    _next_ambient, _next_pod = nil, nil
+    if RUMORS and RUMORS.removeCategory then RUMORS.removeCategory(WHALES.RUMOR) end
 end
 
 -- The ship the GM's buttons act on: a player ship selected on the map, else the campaign's ship.
@@ -475,7 +530,7 @@ local function _cycle(list, cur)
 end
 
 function WHALES.statusText()
-    local lines = {string.format("WHALES: %d swimming, %d migration(s). Songs: %s. Lone whales on their own: %s.",
+    local lines = {string.format("WHALES: %d swimming, %d migration(s). Songs: %s. Rogues and migrations on their own: %s.",
         #WHALES.list, #WHALES.pods, SOUND_LABEL[cfg("sound")] or cfg("sound"), cfg("ambient") and "on" or "off")}
     for _, pod in ipairs(WHALES.pods) do
         local left = 0
@@ -507,6 +562,11 @@ local function _migrationMenu(add, back)
     add("Calves: " .. cfg("calves"), function() WORLD.set(ID, "calves", _cycle(CALVES, cfg("calves"))); again() end)
     add(string.format("Speed: %.2fU/s", cfg("migration_speed") / U), function()
         WORLD.set(ID, "migration_speed", _cycle(SPEEDS, cfg("migration_speed"))); again()
+    end)
+    add("As if on its own", function()   -- what an ambient migration does: past a ship in quiet space, a rumor
+        local pod = WHALES.ambientMigration()
+        addGMMessage(pod and string.format("A crossing of %d whales, as the whales choose them; the ports talk of it.", #pod.whales)
+            or "No migration: no route found.")
     end)
     add("Past the ship", function()
         local p = _gmShip()
@@ -597,7 +657,8 @@ function WHALES.dbText()
             .. "hurt it.",
         "",
         "MIGRATIONS",
-        "Every few years pods of leviathans cross the Drift: a handful of adults, their calves swimming close beside "
+        "Now and then, with no pattern anyone has pinned down, a pod of leviathans crosses the Drift: a handful of "
+            .. "adults, their calves swimming close beside "
             .. "them. They come up out of the Deep Shroud and swim on through the settled regions as if the lanes and "
             .. "the ports were not there, and they are gone beyond the far side within days. Old spacers keep tallies "
             .. "of the crossings and swear the pods keep to the same old roads: down through Vesper Drift to the "
