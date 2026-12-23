@@ -61,6 +61,7 @@ function M.init_state()
         derelict = nil,     -- the derelict (the entity)
         dock_t = nil,       -- when the Magpie docked with the derelict
         clue = false,       -- the crew scanned the derelict fully before the strike
+        nudged = false,     -- Jarek asked for the Finch to come in (within range of Tamsin, the Finch out)
         fare = nil,         -- his passenger job
         finch = nil,        -- the stolen Finch: an AI-flown look-alike
         stolen = 0,         -- credits he took
@@ -95,6 +96,7 @@ local function _distTo(p, cs)
 end
 
 local function _finchAboard(p) local f = RT.SHUTTLE.of(p, 1); return f ~= nil and RT.SHUTTLE.isAboard(f) end
+local function _hasFinch(p) return RT.SHUTTLE.of(p, 1) ~= nil end   -- built: in its clamp or flying
 local function _suspend() for _, z in ipairs(M.ZONES) do PROX.suspendZone(z) end end
 local function _resume() for _, z in ipairs(M.ZONES) do PROX.resumeZone(z) end end
 
@@ -367,13 +369,23 @@ M.phases.init = {
     end,
 }
 
--- Waiting for the ship: its launch aboard, money to steal, near the spot.
-function M.ready(p)
-    if not p then return false end
+-- What the hook still waits for (an empty list: ready), for M.ready and the GM's state line. The Finch must exist
+-- (aboard or flying: a playtest, 2026-12-23, had it out with its own crew and the derelict never came, with nothing
+-- on the GM screen to say why); only the theft needs it in its clamp.
+function M.hookWaits(p)
+    if not p then return {"no ship"} end
+    local w = {}
     local x, y = p:getPosition()
     local sx, sy = _spot()
-    return _finchAboard(p) and RT.credits(p) > M.MIN_CREDITS and ARC.dist(x, y, sx, sy) <= M.HOOK_U * U
+    local d = ARC.dist(x, y, sx, sy) / U
+    if d > M.HOOK_U then w[#w + 1] = string.format("%.0fU from the spot (within %d)", d, M.HOOK_U) end
+    local cr = RT.credits(p)
+    if cr <= M.MIN_CREDITS then w[#w + 1] = string.format("%s cr (over %s)", _cr(cr), _cr(M.MIN_CREDITS)) end
+    if not _hasFinch(p) then w[#w + 1] = "no Finch (lost: buy a new one)" end
+    return w
 end
+
+function M.ready(p) return p ~= nil and #M.hookWaits(p) == 0 end
 
 M.phases.hook = {
     update = function(st)
@@ -421,8 +433,14 @@ M.phases.passage = {
     end,
     update = function(st)
         local p = ARC.player()
-        if p and _distTo(p, _TAMSIN) <= M.STRIKE_U * U and _finchAboard(p) then
+        if not (p and _distTo(p, _TAMSIN) <= M.STRIKE_U * U) then return end
+        if _finchAboard(p) then
             if M.strike(st) then MISSIONS.phase("survivor", "chase") end
+        elseif _hasFinch(p) and not st.nudged then
+            -- The Finch out flying (a playtest: the strike never came, and nobody knew why): he asks for it, once.
+            st.nudged = true
+            ARC.log('[' .. _JAREK .. '] "Nearly home. Better bring your little boat in before we make port, Captain. '
+                .. 'Tamsin traffic control fines loose craft, and I\'d hate for you to pay on my account."', "#E0D0A0")
         end
     end,
 }
@@ -466,7 +484,8 @@ M.phases.bounty = {
 M.triggers = {
     not_flagged    = {"survivor_arc_done"},
     custom         = function() return RT.SHUTTLE.slots(ARC.player()) > 0 end,
-    custom_label   = "The ship has a shuttle bay (then: its launch aboard, over 500 cr, near the derelict's spot)",
+    custom_label   = "The ship has a shuttle bay (then, in the hook: a Finch, over 500 cr and within 30U of the "
+        .. "derelict's spot; the state line says what it still waits for)",
 }
 
 M.phase_order = {"init", "hook", "derelict", "passage", "chase", "bounty"}
@@ -488,13 +507,15 @@ M.flags = {
 M.gm_detail = function(st, ph)
     local p = ARC.player()
     if ph == "hook" and p then
-        local x, y = p:getPosition()
-        local sx, sy = _spot()
-        return string.format("%.0fU from the spot", ARC.dist(x, y, sx, sy) / U)
+        local w = M.hookWaits(p)
+        return #w > 0 and ("Waiting: " .. table.concat(w, ", ")) or "Ready"
     elseif ph == "derelict" then
         return st.dock_t and string.format("Boarding %ds", math.floor(getScenarioTime() - st.dock_t)) or "Adrift"
     elseif ph == "passage" and p then
-        return string.format("%.0fU from Tamsin", _distTo(p, _TAMSIN) / U)
+        local d = _distTo(p, _TAMSIN) / U
+        if d > M.STRIKE_U then return string.format("%.0fU from Tamsin (strikes within %d)", d, M.STRIKE_U) end
+        if not _hasFinch(p) then return "Within range, but no Finch to steal (GM: Strike now)" end
+        return _finchAboard(p) and "Striking" or "Within range: waiting for the Finch to dock"
     elseif ph == "chase" and RT.valid(st.finch) then
         return string.format("Finch %.0fU from Halcyon%s", RT.dist(st.finch, _station(_HALCYON) or st.finch) / U,
             st.disabled and ", disabled" or "")

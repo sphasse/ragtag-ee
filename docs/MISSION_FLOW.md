@@ -40,7 +40,7 @@ flowchart TD
     claimjumper -.-|"never at once"| holdout
 
     crossing["The Crossing<br/>(2 board jobs)<br/>survey a leviathan pod, then a whaler"]
-    survivor["The Lone Survivor<br/>(a shuttle bay; then near the derelict<br/>with the launch aboard and 500+ cr)<br/>a con man steals the Finch"]
+    survivor["The Lone Survivor<br/>(a shuttle bay; then near the derelict<br/>with a Finch and 500+ cr)<br/>a con man steals the Finch"]
 
     list["The List<br/>Sauvola's registries"]
     hob["The Hob Works<br/>(then 5 jobs)"]

@@ -45,6 +45,9 @@ end)
 T.wait(1)
 T.step("hook: 400 cr is not enough", function()
     T.eq("hook: still waiting (not over 500 cr)", T.phase(), "hook")
+    local lbl = MISSIONS.stateLabel("survivor")
+    T.check("GM state: says the money is short", lbl:find("400 cr (over 500)", 1, true) ~= nil, lbl)
+    T.check("GM state: not the distance (20U is close enough)", lbl:find("from the spot", 1, true) == nil, lbl)
     RT.addCredits(2000, "test: money to steal")
     c0 = RT.credits(T.P())
     local sx, sy = spot()
@@ -52,8 +55,14 @@ T.step("hook: 400 cr is not enough", function()
 end)
 T.wait(1)
 local hails, hail0 = {}, nil
+local finch0
 T.step("hook: too far", function()
     T.eq("hook: still waiting (40U off)", T.phase(), "hook")
+    local lbl = MISSIONS.stateLabel("survivor")
+    T.check("GM state: says how far", lbl:find("40U from the spot (within 30)", 1, true) ~= nil, lbl)
+    -- The Finch out flying with its own crew (a playtest: the derelict never came while it was out).
+    finch0 = S.of(T.P(), 1)
+    finch0:commandUndock()
     -- Count the derelict's hails from here on (a playtest: one hail, the automated one).
     hail0 = ARC.hail
     ARC.hail = function(from, text, speaker)
@@ -63,7 +72,8 @@ T.step("hook: too far", function()
     local sx, sy = spot()
     T.moveTo(sx + 25000, sy)
 end)
-T.waitFor("within 30U with the launch and the money: the derelict", function() return T.phase() == "derelict" end, 4)
+T.waitFor("within 30U with a Finch (out flying) and the money: the derelict", function() return T.phase() == "derelict" end, 4)
+T.step("the Finch was out", function() T.check("hook: fired with the Finch out of its clamp", not S.isAboard(finch0)) end)
 
 -- ── The derelict ─────────────────────────────────────────────────────────────
 local r0
@@ -127,13 +137,36 @@ T.step("on the way: 50U out, nothing yet", function()
     T.moveTo(tx + 50000, ty)
 end)
 T.wait(1)
+local logged
 T.step("50U: no strike", function()
     T.eq("strike: not at 50U", T.phase(), "passage")
+    local lbl = MISSIONS.stateLabel("survivor")
+    T.check("GM state: how far, and where he strikes", lbl:find("50U from Tamsin (strikes within 40)", 1, true) ~= nil, lbl)
+    -- Watch the ship's log for Jarek asking for the Finch.
+    logged = {}
+    local log0 = ARC.log
+    ARC.log = function(msg, color) logged[#logged + 1] = msg; return log0(msg, color) end
+    T.st()._log0 = log0
     local t = T.find("Tamsin Hollow")
     local tx, ty = t:getPosition()
     T.moveTo(tx + 38000, ty)
 end)
-T.waitFor("38U out: the strike", function() return T.phase() == "chase" end, 3)
+T.wait(1)
+T.step("38U with the Finch still out: he waits, and asks for it", function()
+    T.check("still out: the Finch is not in its clamp", not S.isAboard(finch0))
+    T.eq("still out: no strike yet", T.phase(), "passage")
+    local asked = 0
+    for _, m in ipairs(logged) do if m:find("bring your little boat in", 1, true) then asked = asked + 1 end end
+    T.eq("still out: Jarek asks for the Finch, once", asked, 1)
+    local lbl = MISSIONS.stateLabel("survivor")
+    T.check("GM state: waiting for the Finch", lbl:find("waiting for the Finch to dock", 1, true) ~= nil, lbl)
+    ARC.log = T.st()._log0
+    -- The Finch comes home.
+    local x, y = T.P():getPosition()
+    finch0:setPosition(x, y + 500)
+    finch0:commandDock(T.P())
+end)
+T.waitFor("the Finch docks: the strike", function() return T.phase() == "chase" end, 30)
 T.step("the strike", function()
     local p = T.P()
     T.eq("strike: every credit gone", RT.credits(p), 0)

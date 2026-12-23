@@ -509,7 +509,7 @@ This makes arcs easy to disable, restart, skip, or test independently.
 | `holdout`  | The Holdout   | no  | upgrades_min + not_flagged + requires (Rezkov) | hook, defend |
 | `icehaul`  | Ice Haul      | no  | not_flagged + requires (Rezkov) | hook, haul |
 | `crossing` | The Crossing  | no  | not_flagged + custom (2 board jobs) | hook, intercept, survey, whaler, home |
-| `survivor` | The Lone Survivor | no | not_flagged + custom (a shuttle bay); the hook waits for the launch aboard, 500+ cr, near the spot | hook, derelict, passage, chase, bounty |
+| `survivor` | The Lone Survivor | no | not_flagged + custom (a shuttle bay); the hook waits for a Finch (aboard or out), 500+ cr, near the spot | hook, derelict, passage, chase, bounty |
 | `list`     | The List      | no  | not_flagged + requires (Boneyard) | hook, listing |
 | `maw`      | The Maw       | no  | not_flagged + requires (Hob Works funded) + custom (3 board jobs after) | hook, haul, broadcast, sample, wake |
 

@@ -21,8 +21,8 @@ Where it sits in the campaign:
 ## Triggers
 
 - **The ship has a shuttle bay** (the arc then waits in its hook phase).
-- The derelict appears when the Magpie has **its launch in the clamp**, **more than 500 credits**, and comes **within
-  30U** of the spot, (110, 55), halfway between Hob's Landing and Lastchance Outpost in the Rim. Both ports are 27U from
+- The derelict appears when the Magpie has **a Finch** (in its clamp or out flying; not lost), **more than 500
+  credits**, and comes **within 30U** of the spot, (110, 55), halfway between Hob's Landing and Lastchance Outpost in the Rim. Both ports are 27U from
   it, so the call can reach a ship leaving either.
 - It starts on its own (`auto_start`). The GM can start it, and jump to any state, from **Missions…**.
 
@@ -35,7 +35,9 @@ hook ─► derelict ─► passage ─► chase ─► bounty ─► done (caug
 
 ### Hook
 
-Waiting, silently, for the conditions above. The GM state line shows the Magpie's distance from the spot.
+Waiting, silently, for the conditions above. The GM state line (Missions… → Lone Survivor → Mission state) names what
+it still waits for, e.g. "Waiting: 41U from the spot (within 30), 450 cr (over 500)", or "no Finch (lost: buy a new
+one)".
 
 ### Derelict
 
@@ -57,8 +59,11 @@ Waiting, silently, for the conditions above. The GM state line shows the Magpie'
   Tamsin"**.
 - **If the crew scanned the clue**, Science says so now: "the breaches blew outward. Charges, set inside. And no bodies
   aboard. I'd keep an eye on our guest."
-- **The strike** comes when the Magpie is **within 40U of Tamsin Hollow** with the **Finch in its clamp** (if the Finch
-  is out flying, he waits for it to dock).
+- **The strike** comes when the Magpie is **within 40U of Tamsin Hollow** with the **Finch in its clamp**: he needs it
+  docked to take it. If the Finch is out flying, he waits, and asks once in the log: "Nearly home. Better bring your
+  little boat in before we make port, Captain. Tamsin traffic control fines loose craft..." The strike comes the moment
+  it docks (still within 40U). The state line says "62U from Tamsin (strikes within 40)", then "Within range: waiting
+  for the Finch to dock". No Finch at all (lost on the way): "no Finch to steal"; use **Strike now**.
 
 ### Chase
 
@@ -111,8 +116,9 @@ Helpers, shown only in their phases:
 - **Disable Finch** (chase): as if its impulse were knocked out.
 - **Jarek faster / slower** (chase): ±20 to his speed (default 120).
 
-State lines: "12U from the spot" (hook), "Boarding 30s" (derelict), "62U from Tamsin" (passage), "Finch 48U from
-Halcyon" (chase, ", disabled").
+State lines: "Waiting: 41U from the spot (within 30), 450 cr (over 500)" (hook: only what is still missing),
+"Boarding 30s" (derelict), "62U from Tamsin (strikes within 40)" or "Within range: waiting for the Finch to dock"
+(passage), "Finch 48U from Halcyon" (chase, ", disabled").
 
 A jump resets the arc and **undoes a theft** (the credits back, the launch slot freed). A session that ends mid-chase
 does the same: the next session waits for the derelict again.
@@ -175,6 +181,11 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
   built from the stock player fighter template and carried a player's comms transmitter, so answering opened a
   player-to-player chat; the copy now has none, and the test answers both hails and reads them. The ship healed too
   quickly from 5%: now warp and maneuvering to −50%, the rest to 0%.
+- 2026-12-23 (playtest): the derelict never appeared (the GM jumped the arc to the derelict by hand), and later the
+  strike never came near Tamsin; the GM screen's criteria said everything was met. Both waited, silently, for the Finch
+  to be in its clamp; most likely it was out flying with its own crew both times. Now the derelict needs only a Finch
+  (aboard or out), the GM state line names what each phase still waits for, and near Tamsin with the Finch out Jarek
+  asks for it to come in; the strike comes when it docks.
 
 ### Testing
 
