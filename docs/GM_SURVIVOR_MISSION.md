@@ -62,12 +62,14 @@ Waiting, silently, for the conditions above. The GM state line shows the Magpie'
 
 ### Chase
 
-- **Every system to 5% health** (impulse, warp, beams, missiles, maneuvering, reactor, shields). The repair drones
-  bring them back at the usual pace; Engineering chooses what to fix first. More drones, faster recovery.
+- **Every system knocked out:** warp (and a jump drive) and maneuvering to **−50% health**, the rest (impulse, beams,
+  missiles, reactor, shields) to **0%**. The Magpie is dead in space until the repair drones bring them back at the
+  usual pace; Engineering chooses what to fix first. More drones, faster recovery.
 - **Every credit gone** (the Credits line on Relay and Operations drops to 0) and the fare cancelled.
 - **The Finch launches** (the real one is gone from the clamp) and Jarek hails: "Thanks for the lift, Magpie. And the
   boat. And the credit tokens: 2,400, I counted. Don't take it hard. I left you your lives." "Go on, shoot. It's your
-  boat." Engineering: "Systems crashing everywhere!... The Finch is launching. Nobody's aboard it."
+  boat." Engineering: "Systems crashing everywhere!... The Finch is launching. Nobody's aboard it." (If the crew's comms
+  are busy, his hails retry every second for 10 s, then go to the ship's log.)
 - **Telling the crew not to destroy it:** Science's log ("That's our Finch out there. Take out its engines, don't blow
   it up..."), the objective **"Disable the Finch"**, and its scan ("knock out its impulse drive... then dock with it").
 - **The stolen Finch** is an AI-flown copy (the same tug model and name, the Fugitive faction: the crew can fight it and
@@ -151,7 +153,7 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
 ### Tuning (top of `survivor.lua`)
 
 `SPOT` (110, 55), `HOOK_U` 30, `MIN_CREDITS` 500, `BOARD_SECS` 10, `SPIN` 4°/s, `FARE` 1,000,
-`STRIKE_U` 40, `HEALTH_LEFT` 0.05, `JAREK_SPEED` 120, `SPEED_STEP` 20, `ESCAPE_U` 5, `HACKED_AT` 0.90, `HEALTH_AT` 0.10,
+`STRIKE_U` 40, `HEALTH_LEFT` 0, `HEALTH_AFTER` (warp, jumpdrive, maneuver −0.5), `HAIL_TRIES` 10, `JAREK_SPEED` 120, `SPEED_STEP` 20, `ESCAPE_U` 5, `HACKED_AT` 0.90, `HEALTH_AT` 0.10,
 `TOKENS_SHARE` 1/3, `BOUNTY` 1,500, `ZONES`.
 
 ### Open for playtest
@@ -169,6 +171,10 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
 - 2026-12-22 (playtest): the derelict hailed twice, a MAYDAY and then its life support 20 s later. Now one hail, the
   automated life support's, as soon as it appears (the user: "The more automated of the two is better"). It gives its
   last recorded position as a sector. Boarding takes 10 s docked, not 45 (too long a wait for Jarek's story).
+- 2026-12-22 (playtest, "generally played well"): Jarek's hails from the Finch opened a blank window. The copy is
+  built from the stock player fighter template and carried a player's comms transmitter, so answering opened a
+  player-to-player chat; the copy now has none, and the test answers both hails and reads them. The ship healed too
+  quickly from 5%: now warp and maneuvering to −50%, the rest to 0%.
 
 ### Testing
 

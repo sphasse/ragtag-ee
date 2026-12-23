@@ -148,8 +148,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     clean), Concord +15. One-time.
     The Lone Survivor (`survivor.lua`, needs a shuttle bay): a derelict at a fixed spot between Hob's and Lastchance
     appears for a ship within 30U with its launch aboard and over 500 cr; boarded (10 s docked), Jarek Sloane (People)
-    takes a story passenger fare to Tamsin Hollow; 40U out (the Finch in its clamp) he sets every
-    system's health to 5% (the repair drones mend it), takes every credit and the Finch (`RT.SHUTTLE.take`: an AI copy
+    takes a story passenger fare to Tamsin Hollow; 40U out (the Finch in its clamp) he knocks out
+    every system (warp and maneuvering to -50% health, the rest 0%; the repair drones mend it), takes every credit and the Finch (`RT.SHUTTLE.take`: an AI copy
     flies it, Fugitive, for Halcyon Rest); disabled (impulse hacked 90% / under 10%) and docked: all back
     (`RT.SHUTTLE.recover`), a 1,500 cr bounty at Hob's; destroyed: a third in tokens, the launch lost; escaped: the credits
     and the launch gone. A session ending mid-chase (or a GM jump) undoes the theft. One-time.
@@ -317,6 +317,8 @@ Contributors add **universe extensions** and **scenarios** independently.
   It returns the ship's TEMPLATE name ("MT52 Hornet"), never "CpuShip": use `isObjectType()` to test what something is.
 - Freighter impulse is ~0.05u/s; AI traffic on this map needs warp, a spawn on the destination side of stations, 4u clearance, and the stall watchdog.
 - `setWeaponTubeCount` resets all tubes; `sendCommsMessage` fails when comms are busy (use `RT.hail`).
+- A CpuShip built from a player template ("Player Fighter") keeps a `comms_transmitter`: answering its hail opens a
+  player-to-player chat (a blank window) instead of showing the text. Set `components.comms_transmitter = nil`.
 - Headless EE: start detached (`setsid nohup ...`) and poll; one server per port.
 - **`debug` library not available**: EmptyEpsilon Lua doesn't have `debug.traceback()`. Use `pcall` and `tostring(err)` for error handling.
 - **`sendCommsMessage` logs twice**: Once when sent, again when accepted in Relay. Use direct `RT.shipLog()` if you need single-log behavior.

@@ -41,7 +41,9 @@ M.BOARD_SECS   = 10          -- docked with the derelict this long: the survivor
 M.SPIN         = 4           -- degrees a second: the derelict turns, to stand out
 M.FARE         = 1000        -- what Jarek offers (never paid)
 M.STRIKE_U     = 40          -- within this of Tamsin Hollow (and the Finch aboard): the strike
-M.HEALTH_LEFT  = 0.05        -- every system's health after the strike
+M.HEALTH_LEFT  = 0           -- every system's health after the strike (playtest: 5% healed too fast)...
+M.HEALTH_AFTER = {warp = -0.5, jumpdrive = -0.5, maneuver = -0.5}   -- ...but these, further down
+M.HAIL_TRIES   = 10          -- his hails retry every second while the crew's comms are busy, then go to the log
 M.JAREK_SPEED  = 120         -- world units a second, no warp: about 11 minutes to Halcyon Rest from the strike
 M.SPEED_STEP   = 20          -- GM "Jarek faster / slower"
 M.ESCAPE_U     = 5           -- within this of Halcyon Rest: sold, gone
@@ -179,6 +181,9 @@ local function _spawnFinch(st, p)
     pcall(function() f.components.mesh_render = nil end)
     pcall(function() f.components.mesh_render = RT.SHUTTLE.model(f) end)   -- the small tug, as the Finch is drawn
     RT.SHUTTLE.exhaust(f)
+    -- Built from a player template, it carries a player's comms transmitter: answering its hail would open a
+    -- player-to-player chat (an empty window, "Opened comms to Finch") instead of showing the hail. (Playtest.)
+    pcall(function() f.components.comms_transmitter = nil end)
     pcall(function()
         local rt = f.components.radar_trace
         rt.radius = (rt.radius or 0) * RT.SHUTTLE.ICON_SCALE
@@ -209,10 +214,10 @@ function M.strike(st, force)
     if not p then return false end
     local took = RT.SHUTTLE.take(p, 1)
     if not took and not force then return false end
-    -- Every system to 5%: the repair drones bring them back at the usual pace.
+    -- Every system knocked out: the repair drones bring them back at the usual pace.
     for _, sys in ipairs({"reactor", "beamweapons", "missilesystem", "maneuver", "impulse", "warp", "jumpdrive",
                           "frontshield", "rearshield"}) do
-        if p:hasSystem(sys) then p:setSystemHealth(sys, M.HEALTH_LEFT) end
+        if p:hasSystem(sys) then p:setSystemHealth(sys, M.HEALTH_AFTER[sys] or M.HEALTH_LEFT) end
     end
     st.stolen = RT.credits(p)
     RT.flag("survivor_stolen", st.stolen)
@@ -225,10 +230,23 @@ function M.strike(st, force)
     RT.after(2, function()
         local s = _st()
         if not (s and RT.valid(s.finch)) then return end
-        ARC.hail(s.finch, '"Thanks for the lift, Magpie. And the boat. And the credit tokens: ' .. _cr(s.stolen)
-            .. ', I counted. Don\'t take it hard. I left you your lives."\n\n"Go on, shoot. It\'s your boat."', _JAREK)
+        M.finchHail(s, '"Thanks for the lift, Magpie. And the boat. And the credit tokens: ' .. _cr(s.stolen)
+            .. ', I counted. Don\'t take it hard. I left you your lives."\n\n"Go on, shoot. It\'s your boat."')
     end, "survivor_hail")
     return true
+end
+
+-- Jarek hails from the Finch. Comms busy (another hail waiting, a channel open): he tries again every second, and
+-- after HAIL_TRIES the line goes to the ship's log, so the crew always gets it.
+function M.finchHail(st, text, tries)
+    tries = tries or 0
+    if not RT.valid(st.finch) then return end
+    if ARC.hail(st.finch, text, _JAREK) then return end
+    if tries + 1 >= M.HAIL_TRIES then ARC.log("[" .. _JAREK .. "] " .. text, "#E0D0A0"); return end
+    RT.after(1, function()
+        local s = _st()
+        if s then M.finchHail(s, text, tries + 1) end
+    end, "survivor_hail")
 end
 
 function M.finchDestroyed(st, f)
@@ -257,7 +275,8 @@ local function _disable(st)
     pcall(function() f.components.docking_bay = {external_dock_classes = {"Frigate"}} end)
     RT.setObjective("Dock with the Finch", true, "survivor")
     ARC.log("[Science] The Finch is dead in space, impulse down. Dock with it to take it back.", "#A0E0FF")
-    ARC.hail(f, '"All right, all right. You win. No need to make it ugly."', _JAREK)
+    RT.cancelTimer("survivor_hail")   -- (the strike's line, if still waiting, is moot now)
+    M.finchHail(st, '"All right, all right. You win. No need to make it ugly."')
 end
 
 local function _recover(st)
