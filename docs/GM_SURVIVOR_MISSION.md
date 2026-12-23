@@ -159,7 +159,6 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
 - The chase's pace: do the repair drones bring the warp drive back in time to catch a Finch at 120? (GM: Jarek faster /
   slower.) Does Relay find the hack, and is "disable, don't destroy" clear?
 - A Magpie still badly damaged may not undock by command (seen in the test); in play the repairs should come first.
-- Jarek's portrait isn't made yet (`python3 tools/make_portraits.py --print --who sloane`, then `--import`).
 
 ### History
 

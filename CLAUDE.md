@@ -147,8 +147,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     the crew within 5U or when hit (back to the whales past 12U), destroyed or run off at 30% hull; the readings home pay 400 (+200
     clean), Concord +15. One-time.
     The Lone Survivor (`survivor.lua`, needs a shuttle bay): a derelict at a fixed spot between Hob's and Lastchance
-    appears for a ship within 30U with its launch aboard and over 500 cr; boarded (10 s docked), Jarek Sloane (People,
-    portrait pending) takes a story passenger fare to Tamsin Hollow; 40U out (the Finch in its clamp) he sets every
+    appears for a ship within 30U with its launch aboard and over 500 cr; boarded (10 s docked), Jarek Sloane (People)
+    takes a story passenger fare to Tamsin Hollow; 40U out (the Finch in its clamp) he sets every
     system's health to 5% (the repair drones mend it), takes every credit and the Finch (`RT.SHUTTLE.take`: an AI copy
     flies it, Fugitive, for Halcyon Rest); disabled (impulse hacked 90% / under 10%) and docked: all back
     (`RT.SHUTTLE.recover`), a 1,500 cr bounty at Hob's; destroyed: a third in tokens, the launch lost; escaped: the credits
