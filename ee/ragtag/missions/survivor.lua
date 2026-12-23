@@ -129,11 +129,13 @@ end
 local function _distress(st)
     local d = st.derelict
     if not RT.valid(d) then return end
-    local text = "AUTOMATED LIFE SUPPORT, FREIGHTER " .. _DERELICT_CS:upper() .. ". HULL BREACH. MAIN POWER OFFLINE. "
+    local sector = tostring(getSectorName(_spot()))
+    local text = "AUTOMATED LIFE SUPPORT, FREIGHTER " .. _DERELICT_CS:upper() .. ". LAST RECORDED POSITION: SECTOR "
+        .. sector:upper() .. ". HULL BREACH. MAIN POWER OFFLINE. "
         .. "ONE OCCUPANT, COMPARTMENT AFT-3. OXYGEN AT ELEVEN PERCENT. EXTERNAL DOCKING COLLAR OPERABLE. "
         .. "REQUESTING ASSISTANCE. REQUESTING ASSISTANCE."
     if not ARC.hail(d, text, "Life support") then ARC.log("[" .. _DERELICT_CS .. "] " .. text, "#C0C0C0") end
-    ARC.log("[Relay] A distress call: the freighter " .. _DERELICT_CS .. ", adrift near " .. tostring(getSectorName(_spot()))
+    ARC.log("[Relay] A distress call: the freighter " .. _DERELICT_CS .. ", adrift near " .. sector
         .. ", between Hob's Landing and Lastchance.", "#FFCC80")
 end
 

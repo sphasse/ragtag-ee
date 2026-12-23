@@ -87,6 +87,10 @@ T.step("it spins; one hail, the automated one; the clue", function()
     T.eq("derelict: exactly one hail", #mine, 1)
     T.check("derelict: the automated life support's",
         mine[1] ~= nil and mine[1].speaker == "Life support" and mine[1].text:find("AUTOMATED LIFE SUPPORT", 1, true) ~= nil)
+    local sx, sy = spot()
+    local where = "LAST RECORDED POSITION: SECTOR " .. tostring(getSectorName(sx, sy)):upper()
+    T.check("derelict: the hail gives its sector", mine[1] ~= nil and mine[1].text:find(where, 1, true) ~= nil,
+        mine[1] and mine[1].text)
     ARC.hail = hail0
     T.check("clue: not before a scan", not T.st().clue)
     der:setScanStateByFaction(T.P():getFaction(), "fullscan")

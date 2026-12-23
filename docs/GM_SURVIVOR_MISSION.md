@@ -41,7 +41,7 @@ Waiting, silently, for the conditions above. The GM state line shows the Magpie'
 
 - The *Meridian Lark* (a freighter, the Derelict faction, indestructible) appears at the spot, **tumbling slowly** so
   it stands out on screen and radar. Its **automated life support** hails, once: "AUTOMATED LIFE SUPPORT, FREIGHTER
-  MERIDIAN LARK. HULL BREACH. MAIN POWER OFFLINE. ONE OCCUPANT, COMPARTMENT AFT-3. OXYGEN AT ELEVEN PERCENT. EXTERNAL
+  MERIDIAN LARK. LAST RECORDED POSITION: SECTOR <its sector>. HULL BREACH. MAIN POWER OFFLINE. ONE OCCUPANT, COMPARTMENT AFT-3. OXYGEN AT ELEVEN PERCENT. EXTERNAL
   DOCKING COLLAR OPERABLE. REQUESTING ASSISTANCE." The log names its sector. Objective **"Board the derelict"**.
 - **Science's scan:** "ONE LIFE SIGN, faint, in a sealed compartment aft." **Fully scanned, the clue:** the breaches
   blew outward, from charges set inside; the cargo bay is stripped; no bodies, no lifeboat missing. "Somebody scuttled
@@ -168,7 +168,8 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
   spot; a fare to Tamsin Hollow and the strike 40U out; escape-friendly; the Finch sold if he gets away; a third in
   tokens if it's destroyed).
 - 2026-12-22 (playtest): the derelict hailed twice, a MAYDAY and then its life support 20 s later. Now one hail, the
-  automated life support's, as soon as it appears (the user: "The more automated of the two is better").
+  automated life support's, as soon as it appears (the user: "The more automated of the two is better"). It gives its
+  last recorded position as a sector.
 
 ### Testing
 
