@@ -74,10 +74,12 @@ _P.defaults = {
     calves = 2,
     migration_speed = 150,   -- world units a second (0.15U/s: 100U in about 11 minutes)
     ambient = true,          -- whales on their own (rogues and migrations); was off until 2026-12-22
-    ambient_secs = 900,      -- how often a rogue may come...
-    ambient_chance = 0.5,    -- ...and how often it does
-    migration_secs = 2700,   -- how often a migration may come (never while another pod is out)...
-    migration_chance = 0.4,  -- ...and how often it does
+    -- On average a rogue every hour and a migration every two (the user, 2026-12-22; were 15 and 45 min with a coin
+    -- toss). Each wait is drawn between half and one and a half times the average, so nobody can time them.
+    ambient_secs = 3600,     -- a rogue, on average this often...
+    ambient_chance = 1.0,    -- ...and (when a ship is in quiet space) it comes
+    migration_secs = 7200,   -- a migration, on average this often (never while another pod is out)...
+    migration_chance = 1.0,  -- ...and it comes
 }
 local function cfg(key) return WORLD.get(ID, key) end
 
@@ -477,20 +479,23 @@ function WHALES.ambientMigration()
     return pod
 end
 
+-- A wait for the next one: the average setting times a random 0.5..1.5.
+local function _wait(key) return cfg(key) * random(0.5, 1.5) end
+
 local function _ambient(now)
     if not cfg("ambient") then _next_ambient, _next_pod = nil, nil; return end
-    -- (a shorter interval set later applies at once: the next time is never further off than the setting)
-    _next_ambient = math.min(_next_ambient or math.huge, now + cfg("ambient_secs"))
-    _next_pod = math.min(_next_pod or math.huge, now + cfg("migration_secs"))
+    -- (a shorter average set later applies at once: the next one is never further off than the longest wait it allows)
+    _next_ambient = math.min(_next_ambient or now + _wait("ambient_secs"), now + 1.5 * cfg("ambient_secs"))
+    _next_pod = math.min(_next_pod or now + _wait("migration_secs"), now + 1.5 * cfg("migration_secs"))
     if now >= _next_ambient then
-        _next_ambient = now + cfg("ambient_secs")
+        _next_ambient = now + _wait("ambient_secs")
         if random(0, 1) < cfg("ambient_chance") then
             local ships = _quietShips()
             if #ships > 0 then WHALES.passing(ships[irandom(1, #ships)]) end
         end
     end
     if now >= _next_pod then
-        _next_pod = now + cfg("migration_secs")
+        _next_pod = now + _wait("migration_secs")
         if #WHALES.pods == 0 and random(0, 1) < cfg("migration_chance") then WHALES.ambientMigration() end
     end
 end

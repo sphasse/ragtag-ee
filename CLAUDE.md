@@ -90,7 +90,7 @@ Contributors add **universe extensions** and **scenarios** independently.
   - `world/whales.lua` — space whales (WHALES, the `whales` world plugin; Kuri148, PR #2): on their own and when the GM sends them
     (World Plugins -> Whales: a whale by a ship for demos, 2.5U ahead across its bow (`WHALES.demo`), one near a ship, one passing it, a migration past it or along `WHALES.ROUTES` between
     two regions, with adults, calves and speed; "On their own", on by default since 2026-12-22: a rogue passing a ship
-    in quiet space every 15 min half the time, a migration every 45 min four times in ten, never two pods at once, past
+    in quiet space about hourly, a migration about every two hours (each wait 0.5-1.5x the average), never two pods at once, past
     a ship in quiet space or along a route, with a port rumor while it swims, `WHALES.ambientMigration`); they shy from ships within 1.5U
     and sing within 10U; no callsign (no radar label; `w.label` names it on the GM's status), the "Wildlife" faction
     (`VERSE.addFaction`, at war with nobody) and a hull (`WHALES.HULL`: the engine lets a crew target only what has

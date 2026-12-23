@@ -231,8 +231,9 @@ the map, or the campaign's ship:
   other sound cue; **client** plays them on every connected screen, louder the nearer the ship, which suits remote
   crews (each client needs the client zip, which carries the songs); **off** silences them.
 - **On their own: ON/OFF** (**on** by default since 2026-12-22):
-  - **Rogues:** every 15 minutes, half the time, a lone whale passes a ship in quiet space (danger 0).
-  - **Migrations:** every 45 minutes, four times in ten, and never while another pod is out (yours or The
+  - **Rogues:** about once an hour (any time from 30 to 90 minutes after the last), a lone whale passes a ship in
+    quiet space (danger 0).
+  - **Migrations:** about every two hours (1 to 3 hours after the last), and never while another pod is out (yours or The
     Crossing's), a pod of 4 adults and 2 calves crosses. It passes a ship in quiet space, so a crew sees it, or takes
     one of the Drift routes when no ship is in quiet space. While it swims, ports pass on a rumor saying where
     ("Haulers say there's a pod of leviathans crossing near the Rim. Nobody saw this one coming either."), gone with

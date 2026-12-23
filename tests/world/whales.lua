@@ -27,8 +27,8 @@ T.step("setup", function()
     T.eq("setup: no whales until someone sends them", #WHALES.list, 0)
     T.eq("setup: songs on the server by default", WORLD.get("whales", "sound"), "server")
     T.eq("setup: whales come on their own by default (since 2026-12-22)", WORLD.get("whales", "ambient"), true)
-    T.check("setup: but not in a hurry (rogues every 15 min at most, migrations 45)",
-        WORLD.get("whales", "ambient_secs") >= 900 and WORLD.get("whales", "migration_secs") >= 2700)
+    T.eq("setup: a rogue every hour on average", WORLD.get("whales", "ambient_secs"), 3600)
+    T.eq("setup: a migration every two hours on average", WORLD.get("whales", "migration_secs"), 7200)
     T.eq("flipbook: the whale has 24 poses", FLIPBOOK.models.whale.frames, 24)
     T.eq("flipbook: pose files", FLIPBOOK.poseFile("whale", 7), "ragtag/models/whale/whale_07.obj")
     for _, id in ipairs(WHALES.SONGS) do
