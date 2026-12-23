@@ -60,6 +60,10 @@ T.step("hook: too far", function()
     T.eq("hook: still waiting (40U off)", T.phase(), "hook")
     local lbl = MISSIONS.stateLabel("survivor")
     T.check("GM state: says how far", lbl:find("40U from the spot (within 30)", 1, true) ~= nil, lbl)
+    -- The server log's diagnostic (M.diag): every fact the hook and the strike depend on.
+    local dg = M_s.diag(T.P())
+    T.check("diag: the Finch docked to the ship", dg:find("Finch aboard=true dock_state=docked docked_to_ship=true", 1, true) ~= nil, dg)
+    T.check("diag: credits and distances", dg:find("credits=2400", 1, true) ~= nil and dg:find("spot=40.0U", 1, true) ~= nil, dg)
     -- The Finch out flying with its own crew (a playtest: the derelict never came while it was out).
     finch0 = S.of(T.P(), 1)
     finch0:commandUndock()

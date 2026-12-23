@@ -62,6 +62,7 @@ function M.init_state()
         dock_t = nil,       -- when the Magpie docked with the derelict
         clue = false,       -- the crew scanned the derelict fully before the strike
         nudged = false,     -- Jarek asked for the Finch to come in (within range of Tamsin, the Finch out)
+        traced_at = nil,    -- when the server log last had a "[SURVIVOR] waiting" line (M.diag, every TRACE_SECS)
         fare = nil,         -- his passenger job
         finch = nil,        -- the stolen Finch: an AI-flown look-alike
         stolen = 0,         -- credits he took
@@ -387,9 +388,40 @@ end
 
 function M.ready(p) return p ~= nil and #M.hookWaits(p) == 0 end
 
+-- Every fact the hook and the strike depend on, for the server log (~/.emptyepsilon/EmptyEpsilon.log). A playtest
+-- (2026-12-23) had both wait with the Finch docked, and nothing in the log said why; the tests never reproduced it.
+M.TRACE_SECS = 60
+function M.diag(p)
+    if not p then return "no arc ship (ARC.player() is nil)" end
+    local x, y = p:getPosition()
+    local sx, sy = _spot()
+    local f = RT.SHUTTLE.of(p, 1)
+    local dp = f and f.components.docking_port
+    local fstate = "no Finch in slot 1 (lost=" .. tostring(RT.SHUTTLE.isLost(p, 1)) .. ", slots="
+        .. tostring(RT.SHUTTLE.slots(p)) .. ")"
+    if f then
+        fstate = string.format("Finch aboard=%s dock_state=%s docked_to_ship=%s", tostring(RT.SHUTTLE.isAboard(f)),
+            tostring(dp and dp.state), tostring(dp ~= nil and dp.target == p))
+    end
+    return string.format("ship=%s credits=%s spot=%.1fU tamsin=%.1fU %s", tostring(p:getCallSign()),
+        tostring(RT.credits(p)), ARC.dist(x, y, sx, sy) / U, _distTo(p, _TAMSIN) / U, fstate)
+end
+
+local function _trace(st, now, why)
+    if now - (st.traced_at or -math.huge) < M.TRACE_SECS then return end
+    st.traced_at = now
+    log("[SURVIVOR] waiting (" .. why .. "): " .. M.diag(ARC.player()))
+end
+
 M.phases.hook = {
-    update = function(st)
-        if M.ready(ARC.player()) then MISSIONS.phase("survivor", "derelict") end
+    update = function(st, delta, now)
+        local p = ARC.player()
+        if M.ready(p) then
+            log("[SURVIVOR] hook met, the derelict appears: " .. M.diag(p))
+            MISSIONS.phase("survivor", "derelict")
+        else
+            _trace(st, now or 0, "hook: " .. table.concat(M.hookWaits(p), ", "))
+        end
     end,
 }
 
@@ -431,12 +463,25 @@ M.phases.passage = {
                 .. "I'd keep an eye on our guest.", "#A0E0FF")
         end
     end,
-    update = function(st)
+    update = function(st, delta, now)
         local p = ARC.player()
-        if not (p and _distTo(p, _TAMSIN) <= M.STRIKE_U * U) then return end
+        if not (p and _distTo(p, _TAMSIN) <= M.STRIKE_U * U) then
+            _trace(st, now or 0, "passage: not within " .. M.STRIKE_U .. "U of Tamsin")
+            return
+        end
         if _finchAboard(p) then
-            if M.strike(st) then MISSIONS.phase("survivor", "chase") end
-        elseif _hasFinch(p) and not st.nudged then
+            local before = M.diag(p)
+            if M.strike(st) then
+                log("[SURVIVOR] the strike: " .. before)
+                MISSIONS.phase("survivor", "chase")
+            else
+                st.traced_at = nil   -- (a failed strike is logged at once)
+                _trace(st, now or 0, "passage: the strike failed, the Finch could not be taken")
+            end
+            return
+        end
+        _trace(st, now or 0, "passage: within range, the Finch not docked")
+        if _hasFinch(p) and not st.nudged then
             -- The Finch out flying (a playtest: the strike never came, and nobody knew why): he asks for it, once.
             st.nudged = true
             ARC.log('[' .. _JAREK .. '] "Nearly home. Better bring your little boat in before we make port, Captain. '

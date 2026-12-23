@@ -186,6 +186,24 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
   to be in its clamp; most likely it was out flying with its own crew both times. Now the derelict needs only a Finch
   (aboard or out), the GM state line names what each phase still waits for, and near Tamsin with the Finch out Jarek
   asks for it to come in; the strike comes when it docks.
+- 2026-12-23 (the same playtest, follow-up): the GM believes the Finch was docked both times, and the tests could not
+  reproduce a stall in any condition tried (moving, warp, a pilot's re-dock, the arc jumped back from finished, the heavy
+  frame, jobs running; the installed scripts matched). So the arc now writes what it waits for to the server's log:
+  see "Server log" below.
+
+### Server log
+
+While the hook or the passage waits, the server's log (`~/.emptyepsilon/EmptyEpsilon.log` on the server machine) gets a
+line once a minute, and at once when a strike attempt fails:
+
+```
+[SURVIVOR] waiting (hook: 400 cr (over 500)): ship=Magpie credits=400 spot=20.0U tamsin=168.2U Finch aboard=true dock_state=docked docked_to_ship=true
+[SURVIVOR] hook met, the derelict appears: ...
+[SURVIVOR] the strike: ship=Magpie credits=2400 spot=110.3U tamsin=38.0U Finch aboard=true dock_state=docked docked_to_ship=true
+```
+
+EmptyEpsilon overwrites that log every time it starts: copy it before restarting the server after a session where the
+arc stalls.
 
 ### Testing
 
