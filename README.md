@@ -48,7 +48,7 @@ and the **Maw Lab**, a test bed for one of the campaign's set pieces
   people the crew has met, mission briefings, achievements, field guides to Concord patrols and Shroud Raiders, and
   the ancient alien artifacts the crew finds, and the Drift's fauna (the space leviathans: their migrations, their
   song, and the lone rogues seen without a pod)
-- **Twenty-one story arcs** for the campaign ship, unlocked by standing, upgrade investment and earlier arcs, building to
+- **Twenty-two story arcs** for the campaign ship, unlocked by standing, upgrade investment and earlier arcs, building to
   a two-part finale, with a chain of four Shroud bounties and a long-running mystery beside them (the flowchart:
   [docs/MISSION_FLOW.md](docs/MISSION_FLOW.md); spoilers)
 

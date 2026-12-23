@@ -105,9 +105,9 @@ is a module in `ee/ragtag/missions/`. Arcs inject and remove rumors to set up an
 quest hooks, seed the job boards with filler work and a special story contract (`JOBS.inject`),
 can lock the job board while they run, and can suspend patrols in a zone (`PROX.suspendZone`).
 An arc's own extra files go in a folder named after it (`missions/maw/`, `missions/ostia/`, ...).
-Current arcs (twenty-one): `rezkov`; `ledger`, `boneyard`, `corsair`; `hob`; `maw`; the finale,
+Current arcs (twenty-two): `rezkov`; `ledger`, `boneyard`, `corsair`; `hob`; `maw`; the finale,
 `broadcast` and `ostia`; the side arcs `coldchain`, `holdout`, `collection`, `repo`, `icehaul`,
-`list`, `thinair` (the launch's mission) and `crossing` (the whales' survey); the Shroud bounty chain `bounty`, `lamplighter`, `claimjumper` and
+`list`, `thinair` (the launch's mission), `crossing` (the whales' survey) and `survivor` (the con man and the Finch); the Shroud bounty chain `bounty`, `lamplighter`, `claimjumper` and
 `dunmore`; and the long-running `fragments` (the order: `docs/MISSION_FLOW.md`). Retired arcs are parked in
 `missions/attic/` and are not loaded.
 

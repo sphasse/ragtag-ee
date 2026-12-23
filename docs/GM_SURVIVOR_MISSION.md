@@ -1,0 +1,179 @@
+# The Lone Survivor — GM guide
+
+Module: `ee/ragtag/missions/survivor.lua` (id `survivor`). Test: `tests/arcs/survivor.lua`.
+
+## Premise
+
+A freighter, the *Meridian Lark*, tumbles dead in the Rim between Hob's Landing and Lastchance Outpost, calling for help:
+one life sign aboard. The Magpie docks and brings out the survivor, **Jarek Sloane**, thin, shaking and charming, who
+says raiders took everything. He offers good money for passage home to Tamsin Hollow. He is a con man. Forty units out
+from Tamsin he knocks every system on the Magpie down to 5%, takes every credit token aboard and flies off in the Finch,
+for a buyer at Halcyon Rest. The crew repairs, hacks and chases.
+
+Where it sits in the campaign:
+
+- **A one-time side mission** built from mechanics the crew already knows: docking and boarding, a passenger fare,
+  Engineering's repair drones, Relay's hacking (the Hob Works' "disable, then dock" rule), the launch.
+- **It introduces Jarek Sloane** (People), escape-friendly: caught and handed in, he walks out of Hob's lockup later
+  (news); escaped, he's seen spending in Blackwater. A later story can bring him back.
+- **Stakes:** every credit aboard and the launch. Caught: all of it back, plus a bounty. Escaped: both gone for good.
+
+## Triggers
+
+- **The ship has a shuttle bay** (the arc then waits in its hook phase).
+- The derelict appears when the Magpie has **its launch in the clamp**, **more than 500 credits**, and comes **within
+  30U** of the spot, (110, 55), halfway between Hob's Landing and Lastchance Outpost in the Rim. Both ports are 27U from
+  it, so the call can reach a ship leaving either.
+- It starts on its own (`auto_start`). The GM can start it, and jump to any state, from **Missions…**.
+
+## Phases
+
+```
+hook ─► derelict ─► passage ─► chase ─► bounty ─► done (caught)
+                                  └─────────────► done (escaped | destroyed)        (lost: the Magpie lost)
+```
+
+### Hook
+
+Waiting, silently, for the conditions above. The GM state line shows the Magpie's distance from the spot.
+
+### Derelict
+
+- The *Meridian Lark* (a freighter, the Derelict faction, indestructible) appears at the spot, **tumbling slowly** so
+  it stands out on screen and radar. A distress call: "MAYDAY. MAYDAY. This is the freighter Meridian Lark. We have been
+  attacked. Hull breached. Survivors aboard..." The log names its sector. Objective **"Board the derelict"**.
+- 20 seconds later, its **automated life support** hails: "ONE OCCUPANT, COMPARTMENT AFT-3. OXYGEN AT ELEVEN PERCENT.
+  EXTERNAL DOCKING COLLAR OPERABLE. REQUESTING ASSISTANCE."
+- **Science's scan:** "ONE LIFE SIGN, faint, in a sealed compartment aft." **Fully scanned, the clue:** the breaches
+  blew outward, from charges set inside; the cargo bay is stripped; no bodies, no lifeboat missing. "Somebody scuttled
+  her, and somebody stayed behind."
+- **Dock** with it: "Docking collar sealed. Cutting through to compartment aft-3..." and **45 seconds** later Jarek is
+  aboard (his People entry is added). He tells the raider story and offers **1,000 credits** to get him home to Tamsin
+  Hollow.
+
+### Passage
+
+- His fare is on the job list: a passenger job to Tamsin Hollow, 1,000 cr (a story job: it never counts against the
+  crew's two jobs, and is never paid). Science DB: **Mission Briefings > The survivor's passage**. Objective **"Jarek to
+  Tamsin"**.
+- **If the crew scanned the clue**, Science says so now: "the breaches blew outward. Charges, set inside. And no bodies
+  aboard. I'd keep an eye on our guest."
+- **The strike** comes when the Magpie is **within 40U of Tamsin Hollow** with the **Finch in its clamp** (if the Finch
+  is out flying, he waits for it to dock).
+
+### Chase
+
+- **Every system to 5% health** (impulse, warp, beams, missiles, maneuvering, reactor, shields). The repair drones
+  bring them back at the usual pace; Engineering chooses what to fix first. More drones, faster recovery.
+- **Every credit gone** (the Credits line on Relay and Operations drops to 0) and the fare cancelled.
+- **The Finch launches** (the real one is gone from the clamp) and Jarek hails: "Thanks for the lift, Magpie. And the
+  boat. And the credit tokens: 2,400, I counted. Don't take it hard. I left you your lives." "Go on, shoot. It's your
+  boat." Engineering: "Systems crashing everywhere!... The Finch is launching. Nobody's aboard it."
+- **Telling the crew not to destroy it:** Science's log ("That's our Finch out there. Take out its engines, don't blow
+  it up..."), the objective **"Disable the Finch"**, and its scan ("knock out its impulse drive... then dock with it").
+- **The stolen Finch** is an AI-flown copy (the same tug model and name, the Fugitive faction: the crew can fight it and
+  lose no standing), flying for **Halcyon Rest** at 120 (no warp), about 11 minutes from the strike. Its one laser
+  works. No Shroud Raider patrols in the Halcyon Rest and Shroud zones during the chase.
+- **Disabled** (impulse 90% hacked by Relay, or under 10% health): it goes dead in space ("All right, all right. You
+  win."). Objective **"Dock with the Finch"**. **Docked:** the credits back, the launch rebuilt in the clamp (with the
+  copy's damage), Jarek in the brig. His face matches a warrant at Hob's Landing: **1,500 cr, alive**. Go to Bounty.
+- **Destroyed:** Jarek dies with it. **Credit tokens** in the wreck, worth **a third of what he took**; fly into them.
+  The launch is lost (a hangar yard sells a new one, 800 cr). Outcome `destroyed`.
+- **Escaped** (within 5U of Halcyon Rest): he sells the Finch and is gone with every credit. The launch is **lost for
+  good** (buy a new one); the credits are gone. Outcome `escaped`.
+
+### Bounty
+
+Objective **"Jarek to Hob's"**. Docked at **Hob's Landing**, **"[SPECIAL] Hand over Jarek Sloane"**: the marshals take
+him ("He winks at you on his way out"), **1,500 cr**. Outcome `caught`. A session can end here: the next one still has
+him in the brig.
+
+## GM console
+
+**Missions… → Lone Survivor**:
+
+| Button | Effect |
+|---|---|
+| `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
+| `→ Hook` | Waiting for the ship near the spot |
+| `→ Derelict` | The derelict at the spot, calling |
+| `→ Passage` | Jarek aboard, his fare on the job list |
+| `→ Chase` | The strike: systems at 5%, credits taken, the Finch taken (if aboard) and the copy flying |
+| `→ Bounty` | Jarek in the brig |
+| `→ Done: Caught` / `Escaped` / `Destroyed` / `Lost` | End states (no payment) |
+
+Helpers, shown only in their phases:
+- **Ship → Derelict** (hook, derelict), **Ship → Tamsin** (passage), **Ship → Finch** (chase), **Ship → Hob's**
+  (bounty).
+- **Board now** (derelict): Jarek aboard without waiting the 45 s.
+- **Strike now** (passage): he strikes wherever the ship is.
+- **Disable Finch** (chase): as if its impulse were knocked out.
+- **Jarek faster / slower** (chase): ±20 to his speed (default 120).
+
+State lines: "12U from the spot" (hook), "Boarding 30s" (derelict), "62U from Tamsin" (passage), "Finch 48U from
+Halcyon" (chase, ", disabled").
+
+A jump resets the arc and **undoes a theft** (the credits back, the launch slot freed). A session that ends mid-chase
+does the same: the next session waits for the derelict again.
+
+## Exports
+
+| Flag | Values |
+|---|---|
+| `survivor_arc_done` | `"caught"` / `"escaped"` / `"destroyed"` / `"lost"` |
+
+Science DB: People → **Jarek Sloane**; Mission Briefings → **The survivor's passage**.
+
+News (`missions/_aftermath.lua`, category `SURVIVOR_DONE`, told once): caught, "Jarek Sloane walked out of Hob's
+Landing's lockup last night. The marshals say the door was locked..."; escaped, "A charming fellow was buying rounds in
+Blackwater all last week, paying in good credit tokens. Flies a little tug, new paint, new name."
+
+Achievement (hidden): **Con the Con Man** (caught).
+
+## Design notes
+
+### State (`st.*`)
+
+`derelict`, `spawned_at`, `life_hailed`, `dock_t`, `clue`, `fare`, `finch` (the copy), `stolen`, `took_finch`,
+`disabled`, `tokens`.
+
+### Saved flags
+
+`survivor_aboard`, `survivor_stolen` (the credits he took, until they come back or are gone for good), `survivor_caught`,
+`survivor_rewarded`, `survivor_arc_done`, `survivor_met_sloane`.
+
+### The launch
+
+The real Finch is a player ship, which EmptyEpsilon's AI can't fly, so the strike removes it from the clamp
+(`RT.SHUTTLE.take`: no "lost" notice, its slot marked lost) and an AI copy flies off. Recovered,
+`RT.SHUTTLE.recover` frees the slot and a Finch is built back in the clamp carrying the copy's damage. Escaped or
+destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
+
+### Tuning (top of `survivor.lua`)
+
+`SPOT` (110, 55), `HOOK_U` 30, `MIN_CREDITS` 500, `BOARD_SECS` 45, `SPIN` 4°/s, `LIFE_HAIL_SECS` 20, `FARE` 1,000,
+`STRIKE_U` 40, `HEALTH_LEFT` 0.05, `JAREK_SPEED` 120, `SPEED_STEP` 20, `ESCAPE_U` 5, `HACKED_AT` 0.90, `HEALTH_AT` 0.10,
+`TOKENS_SHARE` 1/3, `BOUNTY` 1,500, `ZONES`.
+
+### Open for playtest
+
+- The chase's pace: do the repair drones bring the warp drive back in time to catch a Finch at 120? (GM: Jarek faster /
+  slower.) Does Relay find the hack, and is "disable, don't destroy" clear?
+- A Magpie still badly damaged may not undock by command (seen in the test); in play the repairs should come first.
+- Jarek's portrait isn't made yet (`python3 tools/make_portraits.py --print --who sloane`, then `--import`).
+
+### History
+
+- 2026-12-22: built (the user's design: a derelict with one life sign; the survivor a male con man who cripples the
+  ship, takes the credit tokens and steals the Finch; repairs by the normal drones; the hail from the Finch; a fixed
+  spot; a fare to Tamsin Hollow and the strike 40U out; escape-friendly; the Finch sold if he gets away; a third in
+  tokens if it's destroyed).
+
+### Testing
+
+`tools/game_tests.py --ee <EE dir> arcs/survivor` (`tests/arcs/survivor.lua`) covers the gate, the hook's conditions
+(money, distance), the derelict (the spot, spinning, the distress call, the life-support hail, the clue), boarding,
+the fare on the job list, the strike (systems, credits, the launch taken, the copy, the hail, the objective, the
+patrols), disabling by hack and docking (the credits back, the launch rebuilt), the bounty and its news, the
+achievement, the Finch destroyed (a third in tokens, the launch lost), the escape, a session ending mid-chase (the
+theft undone), the Magpie lost, every GM state and "Disable". Not covered: flying the chase by hand, the repair pace.

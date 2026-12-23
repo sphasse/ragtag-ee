@@ -239,6 +239,36 @@ function S.replace(carrier, slot)
     return true
 end
 
+-- ── A launch taken from its clamp, and recovered (The Lone Survivor: a thief flies it off) ─────────────────────────
+-- S.take(carrier, slot): the launch leaves the clamp without the "lost" notice (the story says what happened): the
+-- ship is removed and its slot marked lost, so if it never comes back, a hangar yard sells a replacement as usual.
+-- Returns its name, or nil when there was none aboard. S.recover(carrier, slot, hull_frac): it is back: the slot is
+-- free again and a launch is built in the clamp once the ship is in open space, carrying the damage it came back
+-- with (hull_frac, 0..1).
+S._next_hull = S._next_hull or {}
+
+function S.take(carrier, slot)
+    slot = slot or 1
+    local s = S.of(carrier, slot)
+    if not s or not S.isAboard(s) then return nil end
+    local name = S.nameOf(s)
+    S._hidden[s], S._hold[s], S._seating[s], S._placed[s] = nil, nil, nil, nil
+    S._craft[s], S._slot[s] = nil, nil
+    if S._of[carrier] then S._of[carrier][slot] = nil end
+    s:destroy()
+    S.setLost(carrier, slot, true)
+    return name
+end
+
+function S.recover(carrier, slot, hull_frac)
+    slot = slot or 1
+    if hull_frac then
+        S._next_hull[carrier] = S._next_hull[carrier] or {}
+        S._next_hull[carrier][slot] = math.max(0.05, math.min(1, hull_frac))
+    end
+    return S.replace(carrier, slot)
+end
+
 -- The shipwright's offer (core/stations.lua calls this inside its menu): a replacement for each lost launch, at
 -- yards that fit shuttle bays. Returns the line for the menu's text, or nil.
 function RT.launchShopReply(source, target)
@@ -293,6 +323,11 @@ function S.build(carrier, slot)
     s:setFaction(carrier:getFaction()):setCallSign(S.nameFor(carrier, slot))
     S._carrier_name[s] = carrier:getCallSign()
     S.fit(s)
+    local hurt = S._next_hull[carrier] and S._next_hull[carrier][slot]   -- (recovered: as damaged as it came back)
+    if hurt then
+        S._next_hull[carrier][slot] = nil
+        pcall(function() s:setHull(s:getHullMax() * hurt) end)
+    end
     -- Straight into its seat on the bow (S.seat), out of sight until it is there.
     S.hide(s)
     S.seat(s)

@@ -231,6 +231,20 @@ SCIDB.defineProfile("marrow_profile", {
     kv = {["Field"] = "Leviathans", ["Based at"] = "Halcyon Rest", ["Known for"] = "22 years of tallies"},
 })
 
+-- The Lone Survivor (missions/survivor.lua): taken off a derelict in the Rim. The portrait's look:
+-- tools/portraits/portraits.json ("sloane"); the picture is not made yet (python3 tools/make_portraits.py --who sloane).
+SCIDB.defineProfile("sloane_profile", {
+    who   = "sloane",
+    portrait_pending = true,
+    name  = "Jarek Sloane",
+    desc  = "The only survivor of the freighter Meridian Lark, found adrift in the Rim between Hob's Landing and "
+        .. "Lastchance.\n\n"
+        .. "Thin, quick, easy to like. He tells his story well: raiders, a hull breach, a sealed compartment and a long "
+        .. "wait in the dark. He laughs at his own bad luck and remembers everyone's name.\n\n"
+        .. "He says he is from Tamsin Hollow, and that his sister is waiting for him there.",
+    kv = {["Found"] = "The Meridian Lark, adrift", ["From"] = "Tamsin Hollow (he says)", ["Manner"] = "Charming"},
+})
+
 -- Old saves recorded profiles as "<key>_known"; those meetings all happened in the Rezkov arc. Run before
 -- every sync (SCIDB.onSync), so an old save's people come back.
 SCIDB.onSync(function()

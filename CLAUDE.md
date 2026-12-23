@@ -146,6 +146,13 @@ Contributors add **universe extensions** and **scenarios** independently.
     Raiders Adder, "Bone Harvest", tuned faster than a fleeing calf and tougher: `M.WHALER`) attacks a calf, turning on
     the crew within 5U or when hit (back to the whales past 12U), destroyed or run off at 30% hull; the readings home pay 400 (+200
     clean), Concord +15. One-time.
+    The Lone Survivor (`survivor.lua`, needs a shuttle bay): a derelict at a fixed spot between Hob's and Lastchance
+    appears for a ship within 30U with its launch aboard and over 500 cr; boarded (45 s docked), Jarek Sloane (People,
+    portrait pending) takes a story passenger fare to Tamsin Hollow; 40U out (the Finch in its clamp) he sets every
+    system's health to 5% (the repair drones mend it), takes every credit and the Finch (`RT.SHUTTLE.take`: an AI copy
+    flies it, Fugitive, for Halcyon Rest); disabled (impulse hacked 90% / under 10%) and docked: all back
+    (`RT.SHUTTLE.recover`), a 1,500 cr bounty at Hob's; destroyed: a third in tokens, the launch lost; escaped: the credits
+    and the launch gone. A session ending mid-chase (or a GM jump) undoes the theft. One-time.
     Core never depends on this folder; shared arc code goes in `_helpers.lua`, not `core.lua`. Story content (factions,
     upgrades, people, lore, news) is registered from here into the lower layers, which hold none of their own.
     The finale: `broadcast.lua` (The Broadcast, three relays; the Concord Republic faction, `missions/_factions.lua`;
