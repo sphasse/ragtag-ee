@@ -271,13 +271,12 @@ Details: [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md).
 - [ ] The gun emplacements: hacking one quiets it for about 2 minutes. Does Relay get the idea, and is 2 minutes right?
 - [ ] Turning ships: Science's dossiers and Relay's hails. Do crews use them? Lane pickets turn more easily
       (under 90% hull) than the port guards (under 50%): does it read?
-- [ ] Each port taken: its hail, free missiles there only, the supply drop, the saved checkpoint
-- [ ] The gifts: the heavy bow tube at Arbiter (large missiles: double damage, slow; fitted even on a ship with no
-      bow tube) and military fuel and coolant at Galen. Noticeable? Too strong?
+- [ ] Each port taken: its hail, free missiles there only, the launch fetching free supplies, the saved checkpoint
+- [ ] The heavy bow tube (now bought: 5,000 cr, heavy frame first; large missiles, double damage, slow). Worth it?
 - [ ] Kael's ship never dies, and flies with guard ships of her own. Losing the Magpie: it comes back at Port Vesper and the port
       under attack resets. Pulling back mid-siege: the enemies stay, unrepaired
 - [ ] Ostia: Vane and the Sovereign Will; the victory (5,000 cr, Concord standing to +1000, the victory screen,
-      play goes on); the military fuel is taken back
+      play goes on)
 - [ ] The guard groups (MATCH's hard offer) and the guns' count and range: three or four hard fights, or a grind?
 
 ## 5c. The world after the latest changes

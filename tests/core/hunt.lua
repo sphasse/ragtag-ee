@@ -2,7 +2,7 @@
 -- a quiet ship out of earshot is not heard; louder, it is (an attack order on it, onHeard); gone quiet
 -- (out of earshot), the hunter patrols a loop round where it last heard it; a nebula muffles; a decoy probe is louder than the ship and
 -- draws the attack; a ship's loudness rises with its shields up and lands in its EM signature; a listener
--- the cure puts to sleep is dropped.
+-- the cure puts to sleep is dropped; a launch out flying is heard and ringed like the ship, and not while in its clamp.
 --
 -- Not covered: how it plays (the Maw Lab, scenario 66); the ship's loudness from real throttle and warp
 -- (the formula is checked with shields only; loudness is set directly elsewhere).
@@ -196,6 +196,54 @@ T.step("loudness and the EM signature", function()
     listen()
     HUNT.drawRings()
     T.check("shown again: the ring back", HUNT.ringOf(A) ~= nil)
+end)
+
+-- The launch (the user, 2026-12-23): out flying it is heard, and ringed, like the ship; in its clamp it is part of
+-- the ship, not a second, hidden thing to hear on the ship's bow.
+local S, finch, h2 = RT.SHUTTLE, nil, nil
+T.step("a launch", function()
+    A:setPosition(X - 30 * U, Y)
+    pcall(function() A:commandImpulse(0) end)
+    RT.installUpgrade("shuttle_bay")
+end)
+T.waitFor("the Finch in its clamp", function() local f = S.of(A, 1); return f ~= nil and S.isAboard(f) end, 8)
+T.step("in its clamp: not heard, no ring", function()
+    finch = S.of(A, 1)
+    finch:setCanBeDestroyed(false)
+    local ax, ay = A:getPosition()
+    h2 = CpuShip():setTemplate("Phobos T3"):setFaction("Hollow"):setPosition(ax + 2 * U, ay)
+    HUNT.add(h2)
+    HUNT.override = HUNT.override or {}
+    HUNT.override[A] = 0.01         -- the ship quiet (0.06U)
+    HUNT.override[finch] = 5        -- the launch loud (30U)
+    listen(); HUNT.drawRings()
+    T.check("clamp: not a thing to hear", not HUNT.loudShip(finch))
+    T.eq("clamp: a loud launch aboard is not heard", HUNT.listeners[h2].state, "idle")
+    T.check("clamp: no ring of its own", HUNT.ringOf(finch) == nil)
+    T.check("clamp: no EM lines of its own", HUNT._within[finch] == nil and HUNT._shown[finch] == nil)
+    finch:commandUndock()
+end)
+T.wait(1)
+T.step("out flying: heard and ringed like the ship", function()
+    T.check("out: a thing to hear", HUNT.loudShip(finch))
+    listen(); HUNT.drawRings()
+    T.eq("out: the Hollow hunts it", HUNT.listeners[h2].state, "hunting")
+    T.check("out: the launch is its quarry", HUNT.listeners[h2].quarry == finch)
+    T.check("out: its ring", HUNT.ringOf(finch) ~= nil and #HUNT.ringOf(finch) == HUNT.cfg.ring_dots)
+    T.check("out: heard within 30U", math.abs((HUNT._within[finch] or 0) - 30 * U) < 1, HUNT._within[finch])
+    local x, y = A:getPosition()
+    finch:setPosition(x, y + 500)
+    finch:commandDock(A)
+end)
+T.waitFor("back in its clamp", function() return S.isAboard(finch) end, 25)
+T.step("docked again: its ring gone", function()
+    listen(); HUNT.drawRings()
+    T.check("docked: no ring", HUNT.ringOf(finch) == nil)
+    T.check("docked: no EM lines", HUNT._within[finch] == nil)
+    HUNT.listeners[h2] = nil
+    h2:destroy()
+    if HUNT.override then HUNT.override[finch] = nil end
+    RT.revokeUpgrade("shuttle_bay")
 end)
 
 -- A lure (the Lullaby unfolding): heard at any range, whatever the listener is doing. It converges on the

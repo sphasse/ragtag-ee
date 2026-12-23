@@ -116,7 +116,7 @@ T.step("bases sell whole lines", function()
     local unsold = {}
     for _, u in ipairs(RT.UPGRADES) do if not sold[u.id] and not u.gift then unsold[#unsold + 1] = u.id end end
     T.eq("every upgrade but the gifts is sold somewhere", table.concat(unsold, ", "), "")
-    T.check("the heavy bow (a gift) is sold nowhere", not sold.heavy_bow)
+    T.check("the heavy bow is sold (no longer a gift)", sold.heavy_bow == true)
     local entry = SCIDB._entries["port_Calder's Reach"]
     local text = entry and entry:getLongDescription() or ""
     T.check("science DB: 'Base for hull, reactor and beam upgrades'", text:find("Base for hull, reactor and beam upgrades", 1, true) ~= nil, text:sub(1, 300))
@@ -301,14 +301,19 @@ T.step("probes: both removed", function()
 end)
 launchProbe("removed");               expectSpeed("both removed (stock again)", 1000)
 
--- The heavy bow tube: a gift (The Road to Ostia), never sold; it makes the bow tube large, fitting one if
--- there is none, and stays large when the tubes are rebuilt (the broadside tubes, a new session).
+-- The heavy bow tube (the user, 2026-12-23: once the Road to Ostia's gift, now sold): 5,000 cr, a tube upgrade that
+-- needs the heavy frame; it makes the bow tube large, fitting one if there is none, and stays large when the tubes
+-- are rebuilt (the broadside tubes, a new session). The frame's order with it: tests/core/frame.lua.
 T.step("the heavy bow tube", function()
     local u = RT.upgradeById("heavy_bow")
-    T.check("heavy bow: in the catalogue, a gift", u ~= nil and u.gift == true)
-    T.check("heavy bow: no shipwright sells it", not RT.stocks({shop = true}, "heavy_bow")
-        and not RT.stocks({shop = {"tubes"}}, "heavy_bow"))
-    T.check("heavy bow: the bow tube still sold", RT.stocks({shop = {"tubes"}}, "front_tube"))
+    T.check("heavy bow: in the catalogue, not a gift", u ~= nil and not u.gift)
+    T.eq("heavy bow: 5,000 cr", u.cost, 5000)
+    T.eq("heavy bow: a tube upgrade", u.line, "tubes")
+    T.check("heavy bow: sold where tubes are", RT.stocks({shop = {"tubes"}}, "heavy_bow"))
+    T.check("heavy bow: not for a ship without the heavy frame", not RT.hasUpgrade("heavy_frame", B)
+        and not RT.upgradeOpen(u, B))
+    T.check("heavy bow: the shipwright says why", tostring(RT.upgradeNeedsText(u, B)):find("frame", 1, true) ~= nil,
+        tostring(RT.upgradeNeedsText(u, B)))
     T.check("heavy bow: granted", RT.grantUpgrade("heavy_bow", "test", B))
     T.check("heavy bow: a bow tube", (B:getWeaponTubeCount() or 0) >= 2)
     T.eq("heavy bow: large", B:getTubeSize(1), "large")
@@ -322,21 +327,9 @@ T.step("the heavy bow tube", function()
     RT.revokeUpgrade("heavy_bow", B)
 end)
 
--- Military fuel and coolant: a gift (Galen, The Road to Ostia), never sold: systems draw 2/3 of the power
--- (the reactor's output untouched), heat 2/3 as fast, take coolant 1.5 times as fast; removed cleanly.
-T.step("military fuel and coolant", function()
-    local u = RT.upgradeById("military_fuel")
-    T.check("fuel: a gift", u ~= nil and u.gift == true)
-    T.check("fuel: no shipwright sells it", not RT.stocks({shop = true}, "military_fuel"))
-    local pf, hr, cr, rf = B:getSystemPowerFactor("impulse"), B:getSystemHeatRate("beamweapons"),
-        B:getSystemCoolantRate("frontshield"), B:getSystemPowerFactor("reactor")
-    T.check("fuel: granted", RT.grantUpgrade("military_fuel", "test", B))
-    T.check("fuel: a third less power", math.abs(B:getSystemPowerFactor("impulse") - pf * 2 / 3) < 0.001)
-    T.check("fuel: heats a third slower", math.abs(B:getSystemHeatRate("beamweapons") - hr * 2 / 3) < 0.001)
-    T.check("fuel: coolant half as fast again", math.abs(B:getSystemCoolantRate("frontshield") - cr * 1.5) < 0.001)
-    T.check("fuel: the reactor's output untouched", math.abs(B:getSystemPowerFactor("reactor") - rf) < 0.001)
-    RT.revokeUpgrade("military_fuel", B)
-    T.check("fuel: removed, back to the ship's own", math.abs(B:getSystemPowerFactor("impulse") - pf) < 0.001)
+-- Military fuel and coolant (the Road to Ostia's gift at Galen) is gone (2026-12-23; save format 4 drops it).
+T.step("military fuel is gone", function()
+    T.check("fuel: not in the catalogue", RT.upgradeById("military_fuel") == nil)
 end)
 
 -- What the shipwright says after a sale: one of RT.SHIPWRIGHT_QUIPS, never the same twice running.

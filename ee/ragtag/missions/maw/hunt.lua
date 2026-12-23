@@ -204,9 +204,19 @@ function HUNT.armShip(p)
 end
 
 -- ── Listening ────────────────────────────────────────────────────────────────
+-- A player ship the Hollow can hear. A launch (the Finch, the Linnet) is one like any other while it flies, with its
+-- own draw, ring and EM lines (the user, 2026-12-23: the launch under the same rules as the ship); in its clamp it is
+-- part of its carrier, not a second, hidden thing to hear on the carrier's bow.
+local function _loudShip(p)
+    if not _valid(p) then return false end
+    local S = RT.SHUTTLE
+    return not (S and S.isAboard and RT.isCraft and RT.isCraft(p) and S.isAboard(p))
+end
+HUNT.loudShip = _loudShip   -- (for tests)
+
 local function _sources()
     local out = {}
-    for _, p in ipairs(RT.players or {}) do if _valid(p) then out[#out + 1] = p end end
+    for _, p in ipairs(RT.players or {}) do if _loudShip(p) then out[#out + 1] = p end end
     for probe in pairs(HUNT.probes) do
         if _valid(probe) then out[#out + 1] = probe else HUNT.probes[probe] = nil end
     end
@@ -376,7 +386,15 @@ end
 local function _show()
     if not HUNT.shown then return end
     for _, p in ipairs(RT.players or {}) do
-        if _valid(p) then
+        if _valid(p) and not _loudShip(p) then
+            -- A launch back in its clamp: no ring and no EM lines of its own until it launches again.
+            if HUNT._shown[p] then
+                for _, pos in ipairs(_INFO_POS) do
+                    pcall(function() p:removeCustom("hunt_em_" .. pos); p:removeCustom("hunt_r_" .. pos) end)
+                end
+            end
+            HUNT._shown[p], HUNT._within[p] = nil, nil
+        elseif _valid(p) then
             local L = HUNT.loudness(p)
             pcall(function() p.components.dynamic_radar_signature = {gravity = 0, electrical = L, biological = 0} end)
             -- Two lines (one is too long for Science's column): the output, and how far it carries here
@@ -427,12 +445,12 @@ end
 
 function HUNT.drawRings()
     for p in pairs(HUNT._rings) do
-        if not _valid(p) or not HUNT.cfg.ring or not HUNT.shown then _dropRing(p) end
+        if not _valid(p) or not HUNT.cfg.ring or not HUNT.shown or not _loudShip(p) then _dropRing(p) end
     end
     if not HUNT.cfg.ring or not HUNT.shown then return end
     for _, p in ipairs(RT.players or {}) do
         local r = HUNT._within[p]
-        if _valid(p) and r then
+        if _loudShip(p) and r then
             local dots = HUNT._rings[p]
             local n = HUNT.cfg.ring_dots
             if not dots or #dots ~= n then

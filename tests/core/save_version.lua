@@ -96,5 +96,17 @@ T.step("format 3: one transponder code at a time", function()
     T.eq("v3: another ship trimmed to one", c.extra_ships[1].transponder_codes, 1)
     T.eq("v3: one stays one", c.extra_ships[2].transponder_codes, 1)
     T.check("v3: none stays none", c.extra_ships[3].transponder_codes == nil)
-    T.eq("v3: at format 3", c.version, 3)
+    T.eq("v3: on to the current format", c.version, RT.SAVE_VERSION)
+end)
+T.step("format 4: the Road to Ostia's military fuel is gone, the heavy bow kept", function()
+    local c = {version = 3, flags = {}, upgrades = {"hull_plating", "military_fuel", "heavy_frame", "heavy_bow"},
+               extra_ships = {{name = "Wren", upgrades = {"military_fuel"}}, {name = "Auk"}}}
+    T.expectLogged(function() RT.migrateCampaign(c) end)
+    T.eq("v4: military_fuel dropped, the rest kept in order", table.concat(c.upgrades, ","), "hull_plating,heavy_frame,heavy_bow")
+    T.eq("v4: another ship's too", #c.extra_ships[1].upgrades, 0)
+    T.check("v4: a ship with no upgrades untouched", c.extra_ships[2].upgrades == nil)
+    T.eq("v4: at format 4", c.version, 4)
+    T.check("v4: heavy_bow is a known, sold upgrade now", RT.upgradeById("heavy_bow") ~= nil
+        and not RT.upgradeById("heavy_bow").gift)
+    T.check("v4: military_fuel is not in the catalogue", RT.upgradeById("military_fuel") == nil)
 end)

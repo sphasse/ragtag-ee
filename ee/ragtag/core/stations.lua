@@ -97,7 +97,7 @@ end
 -- level of them. A single upgrade id is still accepted (an extension may list one).
 function RT.stocks(info, id)
     local g = RT.upgradeById(id)
-    if g and g.gift then return false end   -- a gift (heavy_bow) is never on sale
+    if g and g.gift then return false end   -- a gift (Lisk's resonance coupler) is never on sale
     if info.shop == true then return true end
     if type(info.shop) ~= "table" then return false end
     local u = RT.upgradeById(id)
@@ -140,7 +140,11 @@ function RT.shipwrightMenu(source, target)
     local lines = {"Shipwright. Balance: " .. RT.credits(source) .. " credits.\n"}
     local any = false
     for _, u in ipairs(RT.UPGRADES) do
-        if RT.stocks(info, u.id) and not RT.hasUpgrade(u.id, source) and RT.upgradeOpen(u, source)
+        local why_locked = RT.stocks(info, u.id) and not RT.hasUpgrade(u.id, source) and RT.upgradeLocked(u, source)
+        if why_locked then
+            -- Locked (the launch's job gate): listed with the reason, not sold.
+            table.insert(lines, string.format("%s (%d cr): not yet: %s.", u.name, u.cost, why_locked))
+        elseif RT.stocks(info, u.id) and not RT.hasUpgrade(u.id, source) and RT.upgradeOpen(u, source)
            and (u.available == nil or u.available(source)) then
             any = true
             table.insert(lines, string.format("%s (%d cr): %s", u.name, u.cost, u.desc))
@@ -265,9 +269,13 @@ function RT.suppliesMenu(source, target)
             end)
         end
     end
+    -- A port that gives missiles away (a port the Road to Ostia has taken: RT.setMissilePrice(cs, 0)) gives the rest
+    -- free too: the launch is how a crew resupplies mid-fight there (the user, 2026-12-23: it replaced the supply drop).
+    local free = RT.missilePrice(target) == 0
     for _, sup in ipairs(RT.SUPPLIES) do
-        addCommsReply(string.format(sup.reply, sup.amount, sup.cost), function(s, t)
-            bought(s, sup.cost, sup.key, string.format("%s (+%d %s)", sup.label, sup.amount, sup.key), _supplyApply(sup.key, sup.amount))
+        local cost = free and 0 or sup.cost
+        addCommsReply(string.format(sup.reply, sup.amount, cost), function(s, t)
+            bought(s, cost, sup.key, string.format("%s (+%d %s)", sup.label, sup.amount, sup.key), _supplyApply(sup.key, sup.amount))
         end)
     end
     addCommsReply("Back", function(s, t) RT.stationComms(s, t) end)

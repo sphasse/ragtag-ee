@@ -5,8 +5,8 @@
 -- of gun emplacements (shoot them, or hack one quiet for two minutes and kill it) and a huge jammer that
 -- reaches halfway back to the last stop. Science scans Imperial ships for a dossier, Relay hails with the
 -- line that fits, and a hurt ship stands down and withdraws as Republic. A taken port turns Republic: free
--- missiles and repairs, a supply drop on call, Kael moves up. Arbiter gives a heavy bow tube, Galen military
--- fuel and coolant. Ostia ends it: Marshal Vane goes down with his ship. GM guide: docs/GM_OSTIA_MISSION.md
+-- missiles and repairs (the launch can fetch supplies from one, free), Kael moves up. (No gift upgrades since 2026-12-23: the heavy bow tube
+-- is sold, core/upgrades.lua.) Ostia ends it: Marshal Vane goes down with his ship. GM guide: docs/GM_OSTIA_MISSION.md
 -- "Kael" means Kael, or Haddad when Kael is dead (kael_alive false): every line has her version.
 --
 -- Structure: init -> hook -> siege -> done ("victory")
@@ -14,8 +14,6 @@
 --   siege   the ports in order (ROADS: three on a strong broadcast, four on a weak one); one at a time is
 --           defended (st.port). Every guard ship gone (destroyed or turned) and every emplacement destroyed:
 --           the port is taken (ostia_taken_<key>), and the next one's defences go up. Ostia taken: done.
-
-require("ragtag/missions/ostia/gifts.lua")   -- the heavy bow tube and the military fuel (gift upgrades)
 
 local M = {}
 M.id             = "ostia"
@@ -41,8 +39,6 @@ M.TURN_HULL     = 0.5     -- a ship listens only under this share of its hull
 M.PICKET_TURN_HULL = 0.9  -- a lane picket (not a port's own defence) listens once it's barely scratched
 M.PICKET_EVERY  = 5       -- seconds between looks for lane pickets to enlist
 M.TURN_WAIT     = 60      -- after a wrong line it won't listen for this long
-M.SUPPLY_CLOSE  = 1500    -- the supply ship this close to the Magpie: the drop
-M.SUPPLY_HULL   = 0.3     -- the drop repairs this share of the hull
 M.PAY           = 5000
 M.GUARD_TYPES   = {"Phobos T3", "Phobos M3P", "Atlantis X23"}      -- MATCH picks the hard group from these
 M.VANE_SHIP     = "Starhammer II"
@@ -95,8 +91,6 @@ function M.init_state()
         next_picket = 0,
         rec       = nil,   -- the fight log record (BOUT)
         hailed    = {},    -- port key -> Kael's arrival hail sent
-        supply    = nil,   -- the supply ship
-        supply_used = {},  -- port key -> a drop was called for this fight
         next_hail = 0,
     }
 end
@@ -231,20 +225,8 @@ local function _kaelHail(st, text)
     if not ARC.hail(st.kael_ship, text, _she()) then ARC.log("[" .. _she() .. "] " .. text, "#9FE6D6") end
 end
 
--- ── The Republic's gifts (gift upgrades: never sold, in the GM's Ship Upgrades menu) ──
--- Arbiter: the heavy bow tube (kept). Galen: military fuel and coolant (`military_fuel`), until the mission
--- ends: taken back at the end, and on a reset or Disable (a reset takes the tube back too).
-
 local _HACK_SYSTEMS = {"reactor", "beamweapons", "missilesystem", "maneuver", "impulse", "warp", "jumpdrive",
     "frontshield", "rearshield"}
-
-local function _grantFuel()
-    if not RT.hasUpgrade("military_fuel") then RT.grantUpgrade("military_fuel", "Galen's Republic quartermasters") end
-end
-
-local function _removeFuel()
-    if RT.hasUpgrade("military_fuel") then RT.revokeUpgrade("military_fuel") end
-end
 
 -- ── A port's defences ───────────────────────────────────────────────────────
 
@@ -443,51 +425,8 @@ _guardComms = function(src, tgt)
     end
 end
 
--- ── The supply drop ─────────────────────────────────────────────────────────
-
-function M.sendSupply(st, key)
-    if not st.port or st.supply_used[st.port] or RT.valid(st.supply) then return false end
-    st.supply_used[st.port] = true
-    local x, y = _portXY(key)
-    local s = CpuShip():setTemplate("Equipment Freighter 1"):setFaction("Concord Republic")
-    s:setCallSign("CWS Provision"):setPosition(x + 1500, y - 1500)
-    s:setDescriptions("Republic supply ship.", "A Republic supply ship: missiles, power cells and hull patches.")
-    pcall(function() s:setImpulseMaxSpeed(110) end)
-    ARC.register(s)
-    st.supply, st.supply_from = s, key
-    ARC.log("[" .. M.PORTS[key].name .. "] Supply ship on its way to you. Keep it alive.", "#9FE6D6")
-    return true
-end
-
-local function _dropSupplies(st, p)
-    for _, w in ipairs({"Homing", "HVLI", "Nuke", "Mine", "EMP"}) do
-        pcall(function() p:setWeaponStorage(w, p:getWeaponStorageMax(w)) end)
-    end
-    pcall(function() p:setEnergy(p:getMaxEnergy()) end)
-    pcall(function() p:setHull(math.min(p:getHullMax(), p:getHull() + p:getHullMax() * M.SUPPLY_HULL)) end)
-    ARC.log("[CWS Provision] Supplies across: missiles full, power cells charged, hull patched. Good hunting.", "#80FF80")
-    local s = st.supply
-    st.supply = nil
-    if RT.valid(s) and st.supply_from then
-        local x, y = _portXY(st.supply_from)
-        pcall(function() s:orderFlyTowardsBlind(x, y) end)
-        RT.after(90, function() ARC.kill(s) end, "ostia_supply_home")
-    end
-end
-
-local function _tickSupply(st)
-    local s, p = st.supply, ARC.player()
-    if not s then return end
-    if not RT.valid(s) then
-        st.supply = nil
-        ARC.log("[Republic] The supply ship was lost.", "#FF8080")
-        return
-    end
-    if not p then return end
-    local px, py = p:getPosition()
-    if RT.dist(s, p) <= M.SUPPLY_CLOSE then return _dropSupplies(st, p) end
-    pcall(function() s:orderFlyTowardsBlind(px, py) end)
-end
+-- (No supply drop since 2026-12-23, the user: the launch flies back to a taken port and brings missiles, a hull
+-- patch and an energy cell home in its hold, all free at a Republic port: RT.suppliesMenu in core/stations.lua.)
 
 -- ── Taking a port ───────────────────────────────────────────────────────────
 
@@ -529,24 +468,17 @@ function M.takePort(st, key)
     local s = _portEnt(key)
     if s then s:setFaction("Concord Republic") end
     RT.setMissilePrice(M.PORTS[key].cs, 0)
-    local msg = '"' .. _FALL[key] .. ' Dock for repairs and missiles: they\'re on the house. And hail us if we can help '
-        .. 'during the fighting."'
+    local msg = '"' .. _FALL[key] .. ' Dock for repairs and missiles: they\'re on the house. Mid-fight, send your launch '
+        .. 'over: we\'ll load it with whatever your ship needs."'
     if not ARC.hail(s, msg, M.PORTS[key].name) then ARC.log("[" .. M.PORTS[key].name .. "] " .. msg, "#9FE6D6") end
     _kaelTo(st, key)
-    if key == "arbiter" then
-        RT.grantUpgrade("heavy_bow", "the Republic's refit at Arbiter")
-    elseif key == "galen" then
-        ARC.log("[Galen] Military-grade reactor fuel and coolant loaded: systems draw less, run cooler and cool faster "
-            .. "until this is over.", "#80FF80")
-        _grantFuel()
-    end
     if key == "ostia" then return _finish(st) end
     local nxt = M.nextPort()
     st.hail_next = nxt
     st.next_hail = getScenarioTime() + 4
 end
 
--- ── Station comms: the briefing, the supply drop ────────────────────────────
+-- ── Station comms: the briefing ──────────────────────────────────────────────
 
 local function _corsairLine()
     local s = "The Corsairs are tying up Sentinel Fleet Yard, so Vane won't be able to make reinforcements."
@@ -631,32 +563,10 @@ _stationComms = function(src, tgt)
     setCommsMessage("[Rezkov's station] No response on this frequency.")
 end
 
--- A taken port's menu: the supply drop, while the fight for the next port is on.
-local function _portHook(key)
-    return function(src, tgt)
-        local st = MISSIONS.stateOf("ostia")
-        if not st or not _active("siege") or not _taken(key) or not st.port then return end
-        if st.supply_used[st.port] then return end
-        addCommsReply("Send us a supply ship", function(s2, t2)
-            if M.sendSupply(st, key) then
-                setCommsMessage('"Provision\'s on her way: missiles, power, hull patches. Keep her alive."')
-            else
-                setCommsMessage('"We\'ve nothing left to send right now."')
-            end
-        end)
-    end
-end
-
--- One hook per port, made once (ARC.stationHook keys by function: a new one each time would add the
--- menu entry again).
-M._hooks = {}
-for key in pairs(M.PORTS) do M._hooks[key] = _portHook(key) end
-
 -- ── The fight ───────────────────────────────────────────────────────────────
 
 local function _tickSiege(st, now)
     local p = ARC.player()
-    _tickSupply(st)
     _enlistPickets(st, now)
     -- Kael's word after a port falls (a moment after the port's own hail).
     if st.hail_next and now >= (st.next_hail or 0) then
@@ -744,9 +654,6 @@ end
 
 local function _clearWorld(st)
     _clearPort(st)
-    _removeFuel(st)
-    ARC.kill(st.supply)
-    st.supply = nil
     ARC.kill(st.turned or {})
     st.turned, st.picket = {}, {}
     ARC.kill(st.kael_guards or {})
@@ -857,7 +764,6 @@ local _VICTORY = "THE CONCORD REPUBLIC\n\nOstia has fallen to the Republic and M
 
 function M.resolve(st)
     _clearPort(st)
-    _removeFuel(st)
     for _, z in ipairs({"the Concord Core", "the Arbiter Line", "the Escrow Marches"}) do PROX.resumeZone(z) end
     -- Lumen, if it sat it out, comes over too.
     local lumen = _portEnt("lumen")
@@ -882,7 +788,6 @@ function M.resolve(st)
 end
 
 function M.on_cancel(st)
-    RT.cancelTimer("ostia_supply_home")
     RT.cancelTimer("ostia_epilogue")
     _clearWorld(st)
 end
@@ -929,8 +834,6 @@ M.phases.siege = {
         _lumenCameOver()
         local last = M.lastTaken()
         if last then _kaelTo(st, last) end
-        if _taken("galen") then _grantFuel() end   -- (a cancel took it back: the siege goes on with it)
-        for key, P in pairs(M.PORTS) do ARC.stationHook(P.cs, M._hooks[key]) end
         st.port = nil
     end,
     update = function(st, delta, now) _tickSiege(st, now) end,
@@ -975,11 +878,8 @@ M.gm_state_fn = function()
 end
 
 M.gm_reset = function(st, target)
-    RT.cancelTimer("ostia_supply_home")
     RT.cancelTimer("ostia_epilogue")
-    _clearWorld(st)   -- (takes Galen's fuel and coolant back)
-    -- "Never happened": Arbiter's gift goes too (a jump past Arbiter grants it again).
-    if RT.hasUpgrade("heavy_bow") then RT.revokeUpgrade("heavy_bow") end
+    _clearWorld(st)
     ARC.resetState(M, st)
     MISSIONS.gmClearFlags("ostia", function(name) return false end)
 end
@@ -990,15 +890,13 @@ M.completed = {
 
 local _jump = ARC.jumper("ostia")
 
--- A GM jump to a port: every port before it on the road taken (and their gifts), Lumen put on the road.
+-- A GM jump to a port: every port before it on the road taken, Lumen put on the road.
 local function _toPort(key)
     return _jump("siege", function(st)
         RT.flag("ostia_road", key == "lumen" and "weak" or (select(2, M.road())))
         for _, k in ipairs(M.road()) do
             if k == key then break end
             RT.flag("ostia_taken_" .. k, true)
-            if k == "arbiter" then RT.grantUpgrade("heavy_bow", "GM: the road to Ostia") end
-            if k == "galen" then _grantFuel() end
         end
     end)
 end
@@ -1035,10 +933,6 @@ M.gm_actions = {
                 return
             end
         end
-    end},
-    {label = "Supply drop", phases = {"siege"}, fn = function(st)
-        local k = M.lastTaken()
-        if k then M.sendSupply(st, k) else addGMMessage("No port taken yet: the supply drop comes from a taken port.") end
     end},
 }
 

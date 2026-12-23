@@ -3,7 +3,8 @@
 -- each port's jammer (halfway back), its hackable emplacements and its guard ships with their dossiers;
 -- Kael's word at the first port; a gun hacked quiet; turning a hurt ship with the right line (and not with
 -- the wrong one, nor a loyal one, nor Vane); taking a port (its hail, Republic, free missiles, Kael moves
--- up, the heavy bow tube at Arbiter, the fuel and coolant at Galen); the supply drop; the strong road
+-- up; no gift upgrades since 2026-12-23: the heavy bow tube is sold, the fuel and coolant gone); no supply drop
+-- (the launch fetches supplies now); the strong road
 -- skipping Lumen and the weak road taking it; the Magpie lost (the port resets); a new session mid-siege;
 -- the victory (5,000 cr, Concord standing 1000, Lumen over, the news, the achievement); every GM state and
 -- Disable.
@@ -218,11 +219,8 @@ T.step("Arbiter is the Republic's", function()
     T.eq("Arbiter: Republic", port("arbiter"):getFaction(), "Concord Republic")
     T.eq("Arbiter: free missiles", RT.missilePrice(M_o.PORTS.arbiter.cs), 0)
     T.check("Arbiter: the jammer gone", T.st().jammer == nil or T.st().port == "galen")
-    T.check("Arbiter: its hail", has(T.msg(), "We stand with the Republic.") and has(T.msg(), "hail us if we can help during the fighting"), T.msg())
-    T.check("gift: the heavy bow tube", RT.hasUpgrade("heavy_bow"))
-    T.check("gift: a bow tube", (T.P():getWeaponTubeCount() or 0) >= 2)
-    T.eq("gift: the bow tube large", T.P():getTubeSize(1), "large")
-    T.eq("gift: the stern tube medium", T.P():getTubeSize(0), "medium")
+    T.check("Arbiter: its hail", has(T.msg(), "We stand with the Republic.") and has(T.msg(), "send your launch over"), T.msg())
+    T.check("no gift: no heavy bow tube (it is sold now)", not RT.hasUpgrade("heavy_bow"))
     T.check("Kael moved up to Arbiter", dist(T.st().kael_ship, port("arbiter")) < 6000)
     T.check("Arbiter: friendly to the crew again", not port("arbiter"):isEnemy(T.P()))
 end)
@@ -242,7 +240,7 @@ T.step("Galen", function()
 end)
 T.closeComms()
 
--- ── Free missiles and the supply drop ────────────────────────────────────────
+-- ── Free missiles (and no supply drop) ───────────────────────────────────────
 T.step("missiles down", function()
     repair()
     T.P():setWeaponStorage("HVLI", 0)
@@ -255,27 +253,16 @@ T.step("free", function()
     T.eq("no charge", T.credits() - c0, 0)
 end)
 T.closeComms()
-T.step("out to the fight, hurt and empty", function()
+-- No supply drop since 2026-12-23: the launch fetches supplies from a taken port (free there; tests/core/shuttle.lua).
+T.step("out to the fight", function()
     repair()
     nearPort("galen", 9)
-    T.P():setWeaponStorage("Homing", 0)
-    T.P():setHull(T.P():getHullMax() * 0.4)
 end)
-T.talk(function() return port("arbiter") end, {"Send us a supply ship"}, {name = "Arbiter"})
-T.step("the supply ship", function()
-    local s = T.st().supply
-    T.check("supply: on its way", s ~= nil and s:isValid())
-    T.eq("supply: Republic", s and s:getFaction(), "Concord Republic")
-    local px, py = T.P():getPosition()
-    s:setPosition(px + 800, py)
+T.talk(function() return port("arbiter") end, {}, {name = "Arbiter"})
+T.step("no supply ship to send for", function()
+    T.check("no supply drop offered", not T.hasReply("supply ship"), table.concat(T.replies(), " | "))
 end)
 T.closeComms()
-T.waitFor("the drop", function() return T.st().supply == nil end, 4)
-T.step("supplied", function()
-    T.eq("drop: missiles full", T.P():getWeaponStorage("Homing"), T.P():getWeaponStorageMax("Homing"))
-    T.check("drop: hull patched", T.P():getHull() > T.P():getHullMax() * 0.6, T.P():getHull())
-    T.check("drop: once per fight", T.st().supply_used.galen)
-end)
 
 -- ── A lane picket: enlisted, and turned far more easily ──────────────────────
 local picket
@@ -317,9 +304,8 @@ T.step("Galen's defenders gone", function()
     T.action("Clear port")
 end)
 T.waitFor("Galen taken", function() return T.flag("ostia_taken_galen") end, 3)
-T.step("the fuel and coolant", function()
-    T.check("fuel: aboard (a gift upgrade)", RT.hasUpgrade("military_fuel"))
-    T.check("fuel: impulse draws two-thirds", math.abs(T.P():getSystemPowerFactor("impulse") - base_power * 2 / 3) < 0.01,
+T.step("no fuel and coolant", function()
+    T.check("no gift: the ship's power untouched", math.abs(T.P():getSystemPowerFactor("impulse") - base_power) < 0.01,
         T.P():getSystemPowerFactor("impulse") .. " vs " .. base_power)
 end)
 T.closeComms()
@@ -354,8 +340,7 @@ T.step("the Republic", function()
     T.eq("Concord standing: 1000", T.rep("Concord"), 1000)
     T.eq("Ostia: Republic", port("ostia"):getFaction(), "Concord Republic")
     T.eq("Lumen: over too", port("lumen"):getFaction(), "Concord Republic")
-    T.check("fuel: taken back at the end", not RT.hasUpgrade("military_fuel"))
-    T.check("fuel: off again", math.abs(T.P():getSystemPowerFactor("impulse") - base_power) < 0.01)
+    T.check("power: still the ship's own", math.abs(T.P():getSystemPowerFactor("impulse") - base_power) < 0.01)
     T.check("Concord patrols back", PROX._suspended_zones["the Arbiter Line"] == nil)
     T.check("no objective", RT.objectives.ostia == nil)
 end)
@@ -453,22 +438,19 @@ T.gmWalk({
         T.check("GM hook: the base", T.st().station ~= nil)
         T.eq("GM hook: Arbiter back to the Concord", port("arbiter"):getFaction(), "Concord")
         T.eq("GM hook: missiles priced again", RT.missilePrice(M_o.PORTS.arbiter.cs), RT.MISSILE_PRICE)
-        T.check("GM hook: Arbiter's gift taken back", not RT.hasUpgrade("heavy_bow"))
-        T.check("GM hook: Galen's gift taken back", not RT.hasUpgrade("military_fuel"))
     end},
     {key = "arbiter", phase = "siege", check = function()
         T.check("GM arbiter: nothing taken", not T.flag("ostia_taken_arbiter"))
     end},
     {key = "galen", phase = "siege", check = function()
         T.check("GM galen: Arbiter taken", T.flag("ostia_taken_arbiter"))
-        T.check("GM galen: the heavy bow", RT.hasUpgrade("heavy_bow"))
+        T.check("GM galen: no gift for it", not RT.hasUpgrade("heavy_bow"))
     end},
     {key = "lumen", phase = "siege", check = function()
         T.eq("GM lumen: the weak road", T.flag("ostia_road"), "weak")
     end},
     {key = "ostia", phase = "siege", check = function()
         T.check("GM ostia: Galen taken", T.flag("ostia_taken_galen"))
-        T.check("GM ostia: the fuel", RT.hasUpgrade("military_fuel"))
     end},
     {key = "done_victory", done = true, check = function()
         T.eq("GM victory", T.flag("ostia_arc_done"), "victory")

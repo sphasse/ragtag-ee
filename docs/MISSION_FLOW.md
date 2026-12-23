@@ -28,7 +28,7 @@ flowchart TD
         holdout["The Holdout<br/>(1,500 cr of upgrades)"]
         collection["The Collection<br/>(1,000 cr of upgrades)<br/>fight the Concord"]
         repo["Repo<br/>(1,000 cr of upgrades)<br/>fight the Concord"]
-        thinair["Thin Air<br/>(a launch, then 2 jobs)<br/>a charter fare goes wrong"]
+        thinair["Thin Air<br/>(a launch: on sale after 20 jobs;<br/>then 2 jobs)<br/>a charter fare goes wrong"]
     end
 
     subgraph bounties["The Shroud bounties (each: the last over, then 2 jobs)"]
@@ -40,7 +40,7 @@ flowchart TD
     claimjumper -.-|"never at once"| holdout
 
     crossing["The Crossing<br/>(2 board jobs)<br/>survey a leviathan pod, then a whaler"]
-    survivor["The Lone Survivor<br/>(a shuttle bay; then near the derelict<br/>with a Finch and 500+ cr)<br/>a con man steals the Finch"]
+    survivor["The Lone Survivor<br/>(a shuttle bay: on sale after 20 board jobs;<br/>then near the derelict with a Finch and 500+ cr)<br/>a con man steals the Finch"]
 
     list["The List<br/>Sauvola's registries"]
     hob["The Hob Works<br/>(then 5 jobs)"]
@@ -110,7 +110,7 @@ flowchart TD
 | The Holdout | Rezkov finished or declined, 1,500 cr of upgrades; not while The Claim Jumper runs | [GM_HOLDOUT_MISSION.md](GM_HOLDOUT_MISSION.md) |
 | The Collection | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Calder's Reach | [GM_COLLECTION_MISSION.md](GM_COLLECTION_MISSION.md) |
 | Repo | Rezkov finished or declined, 1,000 cr of upgrades; springs on docking at Halcyon Rest | [GM_REPO_MISSION.md](GM_REPO_MISSION.md) |
-| Thin Air | Rezkov finished or declined, the ship has a launch (shuttle bay or heavy frame), then 2 board jobs; the charter fare looks like any passenger job | [GM_THINAIR_MISSION.md](GM_THINAIR_MISSION.md) |
+| Thin Air | Rezkov finished or declined, the ship has a launch (shuttle bay or heavy frame, on sale after 20 board jobs), then 2 board jobs; the charter fare looks like any passenger job | [GM_THINAIR_MISSION.md](GM_THINAIR_MISSION.md) |
 | The Broadcast | The Maw finished and celebrated at Hob's Landing; Thresh hails once the Magpie is 10U out. Carries the evidence the crew has (the Pale Sun testimony always, the Ledger's accounts and the Boneyard archive if kept) | [GM_BROADCAST_MISSION.md](GM_BROADCAST_MISSION.md) |
 | Road to Ostia | The Broadcast aired; starts on reporting at the forward base. Three ports on a strong broadcast (all three pieces of evidence), four on a weak one (Lumen too) | [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md) |
 | The Twelve Fragments | Runs from the first session (fragments found by chance); Professor Lisk's part opens once the Road to Ostia is won, and her breakthrough needs one fragment found | [GM_FRAGMENTS_MISSION.md](GM_FRAGMENTS_MISSION.md) |

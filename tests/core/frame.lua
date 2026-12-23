@@ -29,6 +29,7 @@ T.step("before", function()
     T.check("a hull shipwright sells it", RT.stocks(RT.stations["Port Vesper"], "heavy_frame"))
     T.eq("the price", RT.upgradeById("heavy_frame").cost, 20000)
     RT.setCredits(25000)
+    RT.shipRecord(p).jobs_done = RT.LAUNCH_JOBS   -- (the launch's gate: the frame brings launches; tests/core/shuttle.lua)
 end)
 T.dock("Port Vesper")
 T.talk("Port Vesper", {"Shipwright: browse upgrades", "Buy Heavy freighter frame"})
@@ -86,6 +87,27 @@ T.step("an upgrade after the frame", function()
     RT.applyUpgrades(p, ids)
     T.check("next session: the same hull", near(p:getHullMax(), want_hull), p:getHullMax() .. " vs " .. want_hull)
     T.check("next session: the same shields", near(p:getShieldMax(0), want_shield))
+end)
+
+-- The heavy bow tube (5,000 cr, needs the frame): bought after the frame it refits the ship; the bow large, the
+-- frame's rear mine tube kept, and both again on a fresh hull (a new session), whatever the order.
+T.step("the heavy bow on the frame", function()
+    local p = T.P()
+    T.check("heavy bow: open with the frame", RT.upgradeOpen(RT.upgradeById("heavy_bow"), p))
+    RT.installUpgrade("heavy_bow")
+    local n = p:getWeaponTubeCount()
+    T.eq("heavy bow: the bow tube large", p:getTubeSize(1), "large")
+    T.eq("heavy bow: the stern tube medium", p:getTubeSize(0), "medium")
+    local tubes = p.components.missile_tubes
+    T.eq("heavy bow: the mine tube still last, facing aft", tubes[#tubes].direction, RT.HEAVY_FRAME.mine_dir)
+    T.check("heavy bow: and mines only", tubes[#tubes].allow_mine and not tubes[#tubes].allow_hvli)
+    RT.rebuildHull(p)
+    RT.applyUpgrades(p, RT.shipRecord().upgrades)
+    tubes = p.components.missile_tubes
+    T.eq("next session: the bow large", p:getTubeSize(1), "large")
+    T.eq("next session: the same tubes", p:getWeaponTubeCount(), n)
+    T.eq("next session: the mine tube kept", tubes[#tubes].direction, RT.HEAVY_FRAME.mine_dir)
+    RT.revokeUpgrade("heavy_bow")
 end)
 
 -- ── Two launches ─────────────────────────────────────────────────────────────

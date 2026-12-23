@@ -72,6 +72,36 @@ function RT.toHold(ship, label, fn)
     pcall(function() ship:addToShipLog("[Launch] " .. label .. " stowed in the hold: it goes to the ship when we dock.", "#E0C060") end)
 end
 
+-- ── Lost in a fight: crew remains (the user, 2026-12-23) ────────────────────
+-- A launch destroyed by damage (RT.onKill: never a scripted removal, so not Jarek's theft or the bay taken off) leaves
+-- "Crew remains" where it died. Flown into: the recovery is logged and whatever was in its hold comes too (to the ship
+-- that collects them, or into a launch's hold for its carrier). No credits: the launch is still lost until a hangar
+-- yard builds a new one.
+S.REMAINS = "Crew remains"
+S._pos = S._pos or {}   -- launch -> {x, y} as of the last frame (a ship being destroyed can't be asked where it is)
+function S.crewRemains(s)
+    local ok, x, y = pcall(function() return s:getPosition() end)
+    if not ok or not x then
+        local last = S._pos[s]
+        if not last then return nil end
+        x, y = last[1], last[2]
+    end
+    local name = S.nameOf(s) or "launch"
+    local c = S._craft[s]
+    local cname = RT.valid(c) and c:getCallSign() or "her ship"
+    local held = {}
+    for _, item in ipairs(S._hold[s] or {}) do held[#held + 1] = item end
+    return PICKUP.spawn{x = x, y = y, callsign = S.REMAINS,
+        desc = {"Debris and a flight recorder.", "What is left of the " .. name .. " and the crew aboard: personal "
+            .. "effects, the flight recorder" .. (#held > 0 and ", and the cargo in its hold" or "") .. "."},
+        on_pickup = function(obj, ship, owner)
+            for _, item in ipairs(held) do RT.toHold(ship, item.label, item.fn) end
+        end,
+        log = "The crew remains from the " .. name .. " are recovered" .. (#held > 0 and ", with the cargo from its hold" or "")
+            .. ". They are going home aboard the " .. cname .. ".",
+        color = "#C0C0C0"}
+end
+
 -- Docked back: hand the hold over to the carrier.
 function S.unload(s)
     local h, c = S._hold[s], RT.carrierOf(s)
@@ -254,7 +284,7 @@ function S.take(carrier, slot)
     local s = S.of(carrier, slot)
     if not s or not S.isAboard(s) then return nil end
     local name = S.nameOf(s)
-    S._hidden[s], S._hold[s], S._seating[s], S._placed[s] = nil, nil, nil, nil
+    S._hidden[s], S._hold[s], S._seating[s], S._placed[s], S._pos[s] = nil, nil, nil, nil, nil
     S._craft[s], S._slot[s] = nil, nil
     if S._of[carrier] then S._of[carrier][slot] = nil end
     s:destroy()
@@ -325,6 +355,7 @@ function S.build(carrier, slot)
     s:setFaction(carrier:getFaction()):setCallSign(S.nameFor(carrier, slot))
     S._carrier_name[s] = carrier:getCallSign()
     S.fit(s)
+    RT.onKill(s, function(self) S.crewRemains(self) end)   -- destroyed in a fight: crew remains where it died
     local hurt = S._next_hull[carrier] and S._next_hull[carrier][slot]   -- (recovered: as damaged as it came back)
     if hurt then
         S._next_hull[carrier][slot] = nil
@@ -560,6 +591,7 @@ function S.update()
     end
     for s in pairs(S._craft) do
         if RT.valid(s) then
+            S._pos[s] = {s:getPosition()}   -- (for its crew remains, should it be destroyed)
             if S.isAboard(s) then
                 S.hide(s)
                 if not S.isSeated(s) and not S._seating[s] then
@@ -584,7 +616,7 @@ function S.update()
     for s, c in pairs(S._craft) do
         local slot = S._slot[s] or 1
         if not RT.valid(s) then
-            S._hidden[s], S._hold[s] = nil, nil
+            S._hidden[s], S._hold[s], S._pos[s] = nil, nil, nil
             S._seating[s], S._placed[s] = nil, nil
             S._craft[s], S._slot[s] = nil, nil
             if S._of[c] and S._of[c][slot] == s then

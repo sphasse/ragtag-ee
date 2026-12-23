@@ -769,7 +769,10 @@ function SCIDB.launchText()
         "the ship when it docks back. Docked at a port, it can buy supplies for the ship the same way: missile packs " ..
         "for the ship's racks (6 HVLI, 4 Homing; her racks take what fits), a hull patch, an energy cell (\"Buy " ..
         "supplies for the ship\"; one load each, up to " .. hold .. " loads at a " ..
-        "time). Its own HVLI it restocks like any ship. A launch lost loses its hold.\n\n" ..
+        "time; free at a port that gives missiles away). Its own HVLI it restocks like any ship.\n\n" ..
+        "LOST\n" ..
+        "A launch destroyed in a fight leaves its crew's remains where it died. Fly into them to bring them home; " ..
+        "whatever was in its hold comes with them.\n\n" ..
         "Shipwrights fit the ship, not its launch. A launch lost stays lost until a shipwright that fits shuttle bays " ..
         "(Port Vesper, Hob's Landing, Dustmote Salvage) builds a new one: " .. ((RT.SHUTTLE and RT.SHUTTLE.REPLACE_COST) or 800) ..
         " credits. The clamp survives.\n"

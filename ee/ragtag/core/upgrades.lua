@@ -38,10 +38,14 @@ RT.HEAVY_FRAME = {
 -- beam the ship has. RT.applyUpgrades puts the mounts on before the beam upgrades, and a mount fitted
 -- later gets the beam upgrades the ship already has (RT.installUpgrade).
 -- After any tube upgrade rebuilds the tubes (setWeaponTubeCount puts every tube back at medium), the
--- RT.onTubesRebuilt hooks run: an upgrade registered elsewhere that changes a tube (the missions layer's
--- heavy bow tube) puts its change back.
+-- RT.onTubesRebuilt hooks run: an upgrade that changes a tube (the heavy bow tube, below) puts its change back.
 RT._tube_hooks = RT._tube_hooks or {}
 function RT.onTubesRebuilt(fn) RT._tube_hooks[#RT._tube_hooks + 1] = fn end
+RT.onTubesRebuilt(function(p)
+    if RT.hasUpgrade("heavy_bow", p) and (p:getWeaponTubeCount() or 0) >= 2 then
+        pcall(function() p:setTubeSize(1, "large") end)
+    end
+end)
 local function _tubesRebuilt(p)
     for _, fn in ipairs(RT._tube_hooks) do
         local ok, err = pcall(fn, p)
@@ -131,6 +135,23 @@ RT.UPGRADES = {
         p:setWeaponTubeDirection(3, 90)
         _tubesRebuilt(p)
      end},
+    -- The bow tube refitted large (the user, 2026-12-23: once the Road to Ostia's gift at Arbiter, now sold, and only
+    -- to a ship on the heavy frame; id kept, so a ship that was given it keeps it). Double damage and blast, half the
+    -- speed and turn (the engine's missilesystem.cpp). Fits a bow tube first if the ship has none; a tube upgrade bought
+    -- later rebuilds the tubes at medium, and the hook below puts the large bow back. The frame's mine tube is appended
+    -- without a rebuild, so the order never matters.
+    {id = "heavy_bow", line = "tubes", name = "Heavy bow tube", gm_name = "Heavy bow", cost = 5000,
+     requires = "heavy_frame",
+     desc = "The bow tube refitted to fire large missiles: double the damage and blast, half the speed and turn. "
+         .. "The other tubes stay medium. Needs the heavy freighter frame.",
+     apply = function(p)
+        if (p:getWeaponTubeCount() or 0) < 2 then
+            p:setWeaponTubeCount(2)
+            p:setWeaponTubeDirection(0, 180)
+            p:setWeaponTubeDirection(1, 0)
+        end
+        p:setTubeSize(1, "large")
+     end},
     -- Repair drones (2026-12-21: Engineering's crew are robots; ids unchanged, so saves carry over). `crew = true`:
     -- sold at the shipwright as drones, not "installed"; the GUI theme draws them (ee/ragtag/gui/ragtag.theme.txt).
     {id = "repair_crew", line = "repair", name = "A pair of repair drones", gm_name = "Repair drones", gm_label = "Repair 4 drones", cost = 150, crew = true,
@@ -155,15 +176,20 @@ RT.UPGRADES = {
      desc = "Long-range radar 40u -> 45u. Built for mapping the Drift; you'll use it to see trouble first.",
      apply = function(p) p:setLongRangeRadarRange(45000) end},
     -- The launch (core/shuttle.lua): a clamp on the hull and a small craft to go in it, flown from its own screens.
+    -- Locked until the ship has done RT.LAUNCH_JOBS board jobs (the user, 2026-12-23: the launch changes play a lot;
+    -- a crew gets to know the Drift as one small ship first).
     {id = "shuttle_bay", line = "hangar", name = "Shuttle bay and launch", gm_name = "Shuttle", cost = 1200,
+     locked = function(p) return RT.launchGate(p) end,
      desc = "A docking clamp on the hull and a small launch to ride it: one forward laser, one forward tube with "
          .. "three HVLI, warp 1 only (faster, it rides the clamp). Docked, it recharges, repairs and reloads "
-         .. "from the ship. Flown from its own Helm or Single Pilot screen.",
+         .. "from the ship. Flown from its own Helm or Single Pilot screen. The yards fit one only for a crew with "
+         .. "20 board jobs done.",
      apply = function(p) RT.SHUTTLE.fitBay(p); RT.SHUTTLE.want(p) end},
     -- The bigger hull (the user, 2026-12-15: 20,000 cr, room for two launches, every upgrade carried over). The
     -- Light Freighter kept, rebuilt on a heavier frame: applied LAST (`last`), scaling whatever the other upgrades
     -- set, and a later purchase refits the whole ship (RT.refit) so the order never matters.
     {id = "heavy_frame", line = "hull", name = "Heavy freighter frame", gm_name = "Heavy frame", cost = 20000, last = true,
+     locked = function(p) return RT.launchGate(p) end,   -- (it brings launches too: the shuttle bay's gate)
      desc = "The whole ship rebuilt on a heavy corvette frame, every fitting moved across: hull x1.5, shields x1.3, "
          .. "energy x1.25, missile racks x1.5, one more repair drone, a third beam mount, a rear mine tube with four "
          .. "mines, and room for two launches. "
@@ -324,6 +350,26 @@ function RT.upgradeExcludedBy(u, ship)
         end
     end
     return nil
+end
+
+-- An upgrade's lock (`locked = fn(ship) -> reason or nil`): a gate the shipwright explains instead of selling. It
+-- holds back sales only: the GM's Ship Upgrades menu and scripts (RT.installUpgrade, RT.grantUpgrade) fit it anyway,
+-- and a ship that already has it keeps it.
+function RT.upgradeLocked(u, ship)
+    if not (u and u.locked) then return nil end
+    local ok, why = pcall(u.locked, ship)
+    if ok then return why end
+    return nil
+end
+
+-- The launch's gate (the shuttle bay and the heavy frame): RT.LAUNCH_JOBS board jobs done by the ship (its record's
+-- jobs_done: arcs' own story contracts don't count). nil when open, else what the shipwright tells the crew.
+RT.LAUNCH_JOBS = 20
+function RT.launchGate(ship)
+    local rec = RT.valid(ship) and RT.shipRecord(ship)
+    local done = (rec and rec.jobs_done) or 0
+    if done >= RT.LAUNCH_JOBS then return nil end
+    return string.format("the yards fit launches for crews with a record: %d jobs done, %d to go", done, RT.LAUNCH_JOBS - done)
 end
 
 -- Can `u` be fitted to the ship now (needs met, nothing excluding it; not whether it is owned)?

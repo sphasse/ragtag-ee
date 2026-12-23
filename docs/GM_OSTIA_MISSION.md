@@ -82,24 +82,22 @@ the fight). The next untaken port on the road is defended:
   minute. Loyal crews and **Vane** never turn ("This is Marshal Vane. I will see you dead...").
 - **The fight is logged** (BOUT, source "ostia") from when the Magpie comes within 14U.
 - **Every guard gone (destroyed or turned) and every gun destroyed: the port is taken.** It hails ("...We stand
-  with the Republic. Dock for repairs and missiles: they're on the house. And hail us if we can help during
-  the fighting."), turns **Concord Republic**, its jammer goes, and **missiles are free** there. Kael and her
+  with the Republic. Dock for repairs and missiles: they're on the house. Mid-fight, send your launch over: we'll
+  load it with whatever your ship needs."), turns **Concord Republic**, its jammer goes, and **missiles are free** there. Kael and her
   guards move up to it; a moment later she briefs the next port ("Well done. My people are moving up to..."),
   also a Mission Briefings entry. Objective **"Take <port>"**.
-- **Gifts**: Arbiter fits the **heavy bow tube** (large missiles forward; a bow tube fitted if the Magpie had
-  none; the other tubes stay medium). Galen loads **military fuel and coolant**: every system but the reactor
-  draws 2/3 of its power, heats 2/3 as fast and takes coolant 1.5 times as fast, until the mission ends. Both
-  are **gift upgrades** (`heavy_bow`, `military_fuel`): never sold, not in the Science DB's Ship Upgrades, but in
-  the GM's **Ship Upgrades** menu (Tubes, Reactor) to grant or remove. The fuel is taken back at the end; a
-  reset or Disable takes both back.
+- **No gifts** (since 2026-12-23). Arbiter used to fit the heavy bow tube and Galen to lend military fuel and
+  coolant. The tube is now sold (5,000 cr, tube line, needs the heavy frame) and the fuel is gone.
 - **Lane pickets join in.** The Concord's lane pickets hunt wanted ships on their own (world/defenders.lua):
   CPV Vigilant and CPV Temperance near Galen, CNS Lawgiver and CPV Forbearance between Lumen and Ostia. During
   the siege each gets a dossier (never loyal) and turns **far more easily** than a port's own ships: the right
   line once it is under **90%** hull ("Concord picket. We're a long way from Ostia out here."). A turned picket
   withdraws as Republic; its group fights on without it.
-- **The supply drop**: hail a taken port mid-fight, **"Send us a supply ship"**, once per port fight: **CWS
-  Provision** flies out to the Magpie and, within 1.5U, fills the missiles, charges the battery and patches 30%
-  of the hull. It can be shot down.
+- **Resupplying mid-fight: the launch** (since 2026-12-23; it replaced the supply drop). A crew member flies the
+  Finch back to a taken port, docks, and picks **"Buy supplies for the Magpie"**: missile packs, a hull patch
+  (+50) and an energy cell (+300), **all free** at a port that gives missiles away; up to six loads in its hold,
+  handed over when it docks back with the Magpie. A crew without a launch docks at a taken port for free missiles
+  and repairs.
 - **Pulling back**: the crew can fly out on impulse to a taken port and come back; the enemies stay,
   unrepaired.
 - **The Magpie lost**: the usual loss; it comes back at Port Vesper. The port it was attacking resets its
@@ -133,18 +131,17 @@ again. It is this session's: a new session after the victory starts in Done, wit
 | Button | Effect |
 |---|---|
 | `→ Hook` | The forward base and Kael; nothing taken |
-| `→ Arbiter` / `→ Galen` / `→ Lumen` / `→ Ostia` | The siege at that port: every port before it taken (with their gifts); `→ Lumen` puts Lumen on the road |
+| `→ Arbiter` / `→ Galen` / `→ Lumen` / `→ Ostia` | The siege at that port: every port before it taken; `→ Lumen` puts Lumen on the road |
 | `→ Done: Victory` | The end (every port taken) |
 | `Disable` / `Enable` | Reset the arc and keep it off / let it start on its own again (engine button) |
 
 Helpers: **Ship → Base** (hook); **Ship → Port** (siege: the port being fought for); **Clear port** (siege: every
-guard and gun gone, so the port is taken); **Hack a gun** (siege: as if Relay had hacked the nearest gun);
-**Supply drop** (siege: from the last taken port, if any).
+guard and gun gone, so the port is taken); **Hack a gun** (siege: as if Relay had hacked the nearest gun).
 
 The state line reads e.g. "strong road; Galen: 3 guards, 5 guns, fighting".
 
-A jump resets the arc (the ports back to the Concord, missiles priced again, the heavy bow tube taken back) and
-replays the earlier ports (a jump past Arbiter fits the tube again); credits and standing are paid once.
+A jump resets the arc (the ports back to the Concord, missiles priced again) and replays the earlier ports;
+credits and standing are paid once. It never touches the ship's upgrades (a bought heavy bow tube stays).
 
 The Concord's lane pickets join the fights near Galen and between Lumen and Ostia, and can be turned easily
 (see Siege).
@@ -157,8 +154,7 @@ The Concord's lane pickets join the fights near Galen and between Lumen and Osti
 | `ostia_road` | `"strong"` / `"weak"` |
 | `ostia_taken_<port>` | each port taken |
 
-Rewards, once: 5,000 cr; Concord standing set to +1000. The heavy bow tube (`heavy_bow`, a gift: never sold,
-listed in the GM's Ship Upgrades menu).
+Rewards, once: 5,000 cr; Concord standing set to +1000.
 
 Science DB: Mission Briefings: **The Road to Ostia: <port>**, one per port as the road reaches it.
 
@@ -173,16 +169,14 @@ Achievement (hidden): **The Concord Republic**.
 
 `station` / `own_station` (the base: adopted from The Broadcast or our own), `kael_ship` / `own_kael`,
 `kael_guards`, `port` (the port being fought for), `jammer`, `guns`, `guards`, `dossier` (ship -> dossier),
-`deaf_until`, `turned`, `rec` (the fight log), `offer` (MATCH's), `hailed`, `hail_next`, `supply`,
-`supply_used` (per port), `picket` (lane picket -> its dossier), `vane`.
+`deaf_until`, `turned`, `rec` (the fight log), `offer` (MATCH's), `hailed`, `hail_next`,
+`picket` (lane picket -> its dossier), `vane`.
 
 ### Engine notes
 
 - Hackable guns: `PLATFORMS.spawn{body = "ship", hack_secs = ...}` (`world/shared/platforms.lua`): a "Defense
   platform" body without beams, aimed and fired by the PLATFORMS gun logic; `PLATFORMS.checkHack`.
 - Free missiles: `RT.setMissilePrice(callsign, 0)` (`core/stations.lua`); a jump or Disable sets it back.
-- The gifts are registered by the arc (`missions/ostia/gifts.lua`, `RT.registerUpgrade`). The heavy bow tube
-  re-applies the large size after any tube rebuild (an `RT.onTubesRebuilt` hook there).
 - The ports are the universe's (indestructible): only their faction changes, and back on a reset. In a new
   session the taken ports are made Republic again.
 
@@ -190,15 +184,14 @@ Achievement (hidden): **The Concord Republic**.
 
 `HACK_SECS` 120, `GUN_RING_U` 5, `GUN_RANGE_U` 7, `GUARD_RING_U` 3, `ENGAGE_U` 14, `TURN_HULL` 0.5,
 `PICKET_TURN_HULL` 0.9, `TURN_WAIT`
-60, `SUPPLY_CLOSE` 1.5U, `SUPPLY_HULL` 0.3, `PAY` 5,000 (the fuel's 2/3, 2/3 and 1.5 are in the `military_fuel`
-upgrade, `missions/ostia/gifts.lua`), `GUARD_TYPES`, `PORTS` (jammers,
+60, `PAY` 5,000, `GUARD_TYPES`, `PORTS` (jammers,
 guns, fallback guards), `DOSSIERS` (weights: pay 3, home 3, the broadcast 1 x 1.5 x strength, loyal 2).
 
 ### Open for playtest
 
 Built without a lab (the user, 2026-12-09: the GM screen is the playtest). Everything above is a first guess:
 the guard groups (MATCH's hard offer), the guns' count and range, the hack's two minutes, the turning threshold,
-the supply drop, the fuel's 50%.
+whether the launch's free supplies keep a long siege going.
 
 ### History
 
@@ -216,15 +209,21 @@ the supply drop, the fuel's 50%.
 - 2026-12-10, the user: the epilogue. After the victory Kael docks at Ostia and tells how every thread ended:
   the Pale Sun farms feeding the Drift, the Corsairs normalising, a less brutal Concord, and thanks to the Magpie,
   "Carry on, and keep flying." Five pages, varying with the Maw's and the Corsair arc's endings and with Haddad.
+- 2026-12-23, the user: no more gifts. The heavy bow tube became a bought upgrade (5,000 cr, needs the heavy frame,
+  `core/upgrades.lua`; a ship that was given it keeps it) and Galen's military fuel and coolant was removed (save
+  format 4 drops it from saves).
+- 2026-12-23, the user: no supply drop. With the launch, a crew member flies back to a taken port and fetches
+  missiles, a hull patch and an energy cell (free at a Republic port, `RT.suppliesMenu`); the supply ship, its
+  "Send us a supply ship" reply and the GM's Supply drop helper are gone.
 
 ### Testing
 
 `tools/game_tests.py --ee <EE dir> arcs/ostia` (`tests/arcs/ostia.lua`): the gate, the base and Kael, the
 briefing's variants, each port's jammer, guns and guards with dossiers, Kael's word, a gun hacked quiet, turning
 (too early, the right line, the wrong line, Vane), taking a port (its hail, Republic, free missiles, Kael moving
-up, the heavy bow tube, the fuel), restocking for free, the supply drop, the strong road skipping Lumen and the
+up, no gift upgrades), restocking for free, no supply drop offered, the strong road skipping Lumen and the
 weak road taking it, the Magpie lost, a new session mid-siege, the victory (pay, standing, Lumen, news,
 achievement), the epilogue (Kael ordered to dock at Ostia, every variant's pages fitting, her hail walked page
 by page, told again when hailed), every GM state and Disable. Also `core/platforms` (a hackable gun), `core/stations` (missile
-prices), `core/upgrades` (the heavy bow tube). Not covered: real fights, Relay's real hacking screen, a real
+prices). Not covered: real fights, Relay's real hacking screen, a real
 full scan.

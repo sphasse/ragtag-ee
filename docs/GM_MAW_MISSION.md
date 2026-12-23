@@ -70,7 +70,10 @@ energy a minute), shown inside the Maw (and 10U outside) as two lines on Enginee
 the ship is inside its ring; the first listen (once a second) it is outside, the hunter breaks off where it is and
 patrols a 2U loop on its far side from the ship, never closer than where it lost it (the crew herds them; a decoy
 that burns out: round where it was last heard). Missiles already fired still fly home. Decoy probes are heard within
-10U and burn out after 150 s.
+10U and burn out after 150 s. **The launch** (the Finch, the Linnet) is heard the same way while it flies: its own
+draw, "EM output" and "Detected within" lines and ring (a stock fighter draws about 50 a minute, 2.6U; shields up
+make it loud). In its clamp it is part of the ship: no ring or lines of its own, and the Hollow don't hear it
+separately (2026-12-23, the user).
 
 The release zone is marked on every radar: a dotted blue ring 5U round the Maw's centre (156, 109) U, with the
 name **Release zone** at its centre and no dot there (it used to be a "Release point" dot, which read

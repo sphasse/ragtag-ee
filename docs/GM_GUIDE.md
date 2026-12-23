@@ -120,7 +120,7 @@ The order at a glance, as a flowchart of what opens when and what depends on wha
 | The Maw | The Hob Works funded, then 3 board jobs, and one set of scans reported to Sauvola (The List) | Tow Lullaby past Hollow that hunt by EM noise to the Maw's release zone, broadcast, sample three sleepers, wake the Pale Sun (Liberation, or Mercy if too many were killed) | [GM_MAW_MISSION.md](GM_MAW_MISSION.md) |
 | The Broadcast | The Maw done and celebrated at Hob's; Thresh hails 10U out | The finale, part 1: Rezkov and Kael (or her deputy Haddad); hack three guarded broadcast relays in Concord space and air the evidence; its strength (1-3) sets how much of the Concord goes Republic | [GM_BROADCAST_MISSION.md](GM_BROADCAST_MISSION.md) |
 | The Twelve Fragments | From the first session (Lisk once the Road to Ostia is won) | Long-running side mission, standalone: twelve alien fragments in faint gravitational anomalies; found by chance, then with Professor Lisk at Ostia Highport; seated in the hub off Vesper, answered with the phrase their glyphs spell (Cistercian numerals, BIP-39 words), they open a gate; flying through ends the session. Glyph images need the client install | [GM_FRAGMENTS_MISSION.md](GM_FRAGMENTS_MISSION.md) |
-| Road to Ostia | The Broadcast done; report at the forward base | The finale, part 2: take the Concord's ports one hard fight at a time (Arbiter, Galen, Lumen if the broadcast was weak, Ostia): jammers, hackable guns, guards to scan and turn; free missiles and a supply drop from taken ports; Vane goes down with his ship (5,000 cr, Concord standing +1000, a victory screen) | [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md) |
+| Road to Ostia | The Broadcast done; report at the forward base | The finale, part 2: take the Concord's ports one hard fight at a time (Arbiter, Galen, Lumen if the broadcast was weak, Ostia): jammers, hackable guns, guards to scan and turn; free missiles at taken ports, and the launch fetches free supplies from them mid-fight; Vane goes down with his ship (5,000 cr, Concord standing +1000, a victory screen) | [GM_OSTIA_MISSION.md](GM_OSTIA_MISSION.md) |
 
 Each arc's GM guide (spoilers) covers its premise and place in the campaign, triggers, phases, GM
 buttons and what it leaves for later arcs, with design notes at the end. Arc objectives show as one
@@ -174,10 +174,13 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
 
 ### Launches and the heavy frame
 
-- **Shuttle bay** (1,200 cr at Port Vesper, Hob's Landing and Dustmote Salvage) gives a ship the **Finch**: a small launch (one forward laser, one
+- **Shuttle bay** (1,200 cr at Port Vesper, Hob's Landing and Dustmote Salvage; on sale only once the ship has done
+  **20 board jobs**, and the heavy frame likewise, since it brings launches: until then the shipwright lists it with
+  "not yet" and the count; the GM's Ship Upgrades menu grants it regardless) gives a ship the **Finch**: a small launch (one forward laser, one
   forward tube with three HVLI, warp 1, one repair drone) that is built straight into the clamp once the ship is in open space. A crew
   member flies it by picking it on the ship list. It keeps its carrier's books (credits and standing) and
-  never takes the carrier's upgrades. Lost, it stays lost (in the save) until one of those three shipwrights sells a
+  never takes the carrier's upgrades. Destroyed in a fight, it leaves **Crew remains** where it died: flown into, they
+  bring its hold's cargo home (no credits). Lost, it stays lost (in the save) until one of those three shipwrights sells a
   replacement (**Replace the Finch**, 800 cr; the clamp survives). The GM can replace it free: **Ship Upgrades →
   <ship> → Replace Finch** (or Linnet). Lost with the ship itself, it comes back with the ship. While it rides the
   clamp the main screen shows it (a small tug) on the ship's stern flank (the Linnet on the other flank), but it has no blip, name

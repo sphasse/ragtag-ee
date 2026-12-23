@@ -2,7 +2,8 @@
 -- (and only there), bought through its menu; built once the ship is in open space, seated on the bow (facing the
 -- carrier's heading, straight ahead of it, turning with it; its model shown slid aft onto the stern flank, the GM's
 -- placement nudges move it; docked at an angle by its pilot, it is seated again); its
--- loadout (one forward laser, one forward tube, three HVLI and nothing else, one repair drone; warp 1, no higher, at the Magpie's warp 1); the clamp (only a launch fits;
+-- (a launch destroyed in a fight leaves "Crew remains" that bring its hold home); loadout (one forward laser, one
+-- forward tube, three HVLI and nothing else, one repair drone; warp 1, no higher, at the Magpie's warp 1); the clamp (only a launch fits;
 -- it rides along); the books (the carrier's credits, standing and upgrades; none of the carrier's upgrades fitted;
 -- the shipwright won't sell to it); flown out and back (reloads its HVLI docked); patrols don't pick it while it is
 -- aboard; repaired, recharged and reloaded in the clamp; lost (no credits charged, not rebuilt, this session or the next; bought
@@ -48,8 +49,19 @@ T.step("on sale at Port Vesper only", function()
     icon0 = T.P().components.radar_trace.icon
     T.check("icon: the ship's own (stock) before", icon0 ~= S.ICONS[1] and icon0 ~= S.ICONS[2], tostring(icon0))
     RT.setCredits(2000)
+    -- The launch's gate (the user, 2026-12-23): 20 board jobs done first.
+    RT.shipRecord(T.P()).jobs_done = RT.LAUNCH_JOBS - 1
 end)
 T.dock("Port Vesper")
+T.talk("Port Vesper", {"Shipwright: browse upgrades"})
+T.step("locked until 20 jobs: listed with the reason, not sold", function()
+    T.check("locked: no Buy button", not T.hasReply("Buy Shuttle bay and launch"), table.concat(T.replies(), " | "))
+    T.check("locked: the shipwright says why", T.msg():find("19 jobs done, 1 to go", 1, true) ~= nil, T.msg())
+    T.check("locked: the frame too", RT.upgradeLocked(RT.upgradeById("heavy_frame"), T.P()) ~= nil)
+    RT.shipRecord(T.P()).jobs_done = RT.LAUNCH_JOBS
+    T.check("open at 20 jobs", RT.upgradeLocked(RT.upgradeById("shuttle_bay"), T.P()) == nil)
+end)
+T.closeComms()
 T.talk("Port Vesper", {"Shipwright: browse upgrades", "Buy Shuttle bay and launch"})
 T.step("bought", function()
     T.check("bought: installed", RT.hasUpgrade("shuttle_bay"))
@@ -281,6 +293,22 @@ T.step("supplies: bought for the ship", function()
         tostring(S.holdOf(launch)[2]))
     T.eq("supplies: paid from the ship's account", RT.credits(), c0 - 120)
     T.check("supplies: the ship not patched yet", T.P():getHull() <= T.P():getHullMax() - 79)
+    -- A port that gives missiles away (one the Road to Ostia took) gives the rest free too: the launch replaced
+    -- the Ostia supply drop (2026-12-23).
+    RT.setMissilePrice("Port Vesper", 0)
+    c0 = RT.credits()
+end)
+T.reply({"More supplies"})
+T.step("supplies: free at a port that gives missiles away", function()
+    T.check("free: the HVLI pack", T.hasReply("6 HVLI (0 cr)"), table.concat(T.replies(), " | "))
+    T.check("free: the energy cell", T.hasReply("Energy cell (+300 energy, 0 cr)"), table.concat(T.replies(), " | "))
+    T.check("free: the hull patch", T.hasReply("Hull patch (+50 hull, 0 cr)"), table.concat(T.replies(), " | "))
+end)
+T.reply({"Energy cell (+300 energy, 0 cr)"})
+T.step("supplies: the free cell", function()
+    T.eq("free: nothing charged", RT.credits(), c0)
+    T.eq("free: in the hold", S.holdOf(launch)[3], "an energy cell (+300 energy)")
+    RT.setMissilePrice("Port Vesper", nil)
 end)
 T.closeComms()
 T.undock()
@@ -350,12 +378,37 @@ end)
 T.wait(1)
 
 -- ── Lost ─────────────────────────────────────────────────────────────────────
+-- Destroyed in a fight (damage, not a script): crew remains where it died, carrying its hold (the user, 2026-12-23).
+local lost_at, crate_home, remains
 T.step("lost", function()
     c0 = RT.credits()
+    crate_home = false
+    RT.toHold(launch, "a test crate", function() crate_home = true end)
+    -- 5U off the Magpie (killed beside her, she'd sweep the remains up at once).
+    local x, y = T.P():getPosition()
+    launch:setPosition(x + 5000, y)
+    S._pos[launch] = {x + 5000, y}
+    lost_at = {x + 5000, y}
     launch:setCanBeDestroyed(true)
-    launch:destroy()
+    applyDamageToEntity(launch, 100000, {type = "kinetic", instigator = T.P()})
 end)
 T.wait(2)
+T.step("crew remains where it died", function()
+    for _, o in ipairs(getObjectsInRadius(lost_at[1], lost_at[2], 3000)) do
+        local ok, cs = pcall(function() return o:getCallSign() end)
+        if ok and cs == S.REMAINS then remains = o end
+    end
+    T.check("remains: there", remains ~= nil and remains:isValid())
+    T.check("remains: the scan says what they are", remains and remains:getDescription("fullscan"):find("the cargo in its hold", 1, true) ~= nil,
+        remains and remains:getDescription("fullscan"))
+    T.check("remains: the crate not home yet", not crate_home)
+    T.moveTo(remains:getPosition())
+end)
+T.waitFor("remains: collected", function() return not remains:isValid() end, 8)
+T.step("remains: what they bring", function()
+    T.check("remains: the hold's crate comes home with them", crate_home)
+    T.eq("remains: no credits", RT.credits(), c0)
+end)
 T.step("lost: nothing charged, not rebuilt", function()
     T.eq("lost: no credits charged", RT.credits(), c0)
     T.check("lost: no launch", S.of(T.P()) == nil)

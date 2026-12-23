@@ -97,9 +97,9 @@ crew) before its own upgrades go on. Details: `docs/GM_SHIP_MANAGEMENT.md`.
   engines, thrusters, reactor, shields and probes, everything Ostia Highport's yard fits, with no
   Concord papers. No upgrade is sold only at Concord ports. (In the Hob Works arc it builds Lullaby, the
   beacon the Maw arc tows in.)
-- **Gifts**: two upgrades are never sold. The Road to Ostia's Republic fits them when the crew takes a port: the
-  heavy bow tube at Arbiter (kept) and military-grade fuel and coolant at Galen (until the mission ends). The GM can
-  grant either from **Ship Upgrades...**.
+- **Heavy bow tube**: 5,000 cr wherever torpedo tubes are sold, only for a ship on the heavy freighter frame. The bow
+  tube fires large missiles (double damage and blast, half speed and turn). (Until 2026-12-23 it was the Road to
+  Ostia's gift at Arbiter; the Republic gives no upgrades now.)
 - **Fake transponder code** (availability earned in-game): 500 cr, sold only at the Hob Works once the
   crew has paid for Lullaby (Marchetti offers it at the end of the Hob Works arc). A consumable, not a
   component: each code is one press of Engineering's "Change transponder", and for 10 minutes the

@@ -953,7 +953,8 @@ has Haddad's version, and "cannot die" applies to her ship (the user, 2026-12-09
   flagship never); Engineering busiest at Ostia.
 - **The ports**: Arbiter the opener; Galen the gun ring; Lumen (weak only) the most ships to turn; Ostia, Vane's
   flagship and the biggest jam: Vane goes down with his ship.
-- **Gifts**: Arbiter, the large bow tube (installed if the Magpie has none); Galen, military fuel and coolant
+- **Gifts** (removed 2026-12-23, the user: the heavy bow tube is now bought, 5,000 cr with the heavy frame, and the
+  fuel is gone): Arbiter, the large bow tube (installed if the Magpie has none); Galen, military fuel and coolant
   (50% more efficient until the end).
 - **Sieges**: the crew may pull back mid-fight (on impulse under the jam) to resupply; surviving enemies stay,
   unrepaired. Or hail the last taken port for a **supply drop**.
@@ -994,7 +995,8 @@ moves on Ostia Highport through the Concord's own ports. Each port is a leg:
    Ostia: Vane's flagship won't turn, and the biggest jam), and a word on resupplying first. The same brief
    goes into the Science DB as a Mission Briefings entry per port, so the crew can reread it.
 
-*The Republic's first gift: a heavy bow tube* (the user, 2026-12-08). When **Arbiter** (the first port) falls,
+*The Republic's first gift: a heavy bow tube* (the user, 2026-12-08; superseded 2026-12-23: now a bought upgrade that
+needs the heavy frame, `core/upgrades.lua`). When **Arbiter** (the first port) falls,
 its armoury refits the Magpie's **bow tube to the large size** (and **installs one if the Magpie has none**:
 the Light Freighter starts with only a stern tube, the bow tube being the 350 cr "Bow torpedo tube" upgrade;
 the user, 2026-12-09); the stern and broadside tubes stay medium (big
@@ -1013,7 +1015,7 @@ Arbiter ~17 (the forward base ~33 away), Galen ~30 (Arbiter ~60), Ostia ~31 on t
 on the weak road Lumen ~31 (Galen ~62) and Ostia ~18 (Lumen ~37). A neutral Lumen has no jammer. Leave the
 engine's range circle showing (the Collection hid it): it shows the crew where their warp ends.
 
-*The Republic's second gift: military-grade reactor fuel and coolant* (the user, 2026-12-09; proposed as
+*The Republic's second gift: military-grade reactor fuel and coolant* (removed 2026-12-23, the user; proposed as
 **Galen's** reward, Arbiter's being the bow tube). **50% more efficient until the mission ends**: every
 system draws two-thirds of its usual power (`setSystemPowerFactor`), heats a third slower
 (`setSystemHeatRate`) and takes coolant half as fast again (`setSystemCoolantRate`). So the battery lasts half
@@ -1080,7 +1082,8 @@ real job in every fight:
 *Kael's escort*: her ship has a couple of guard ships of her own (Republic) that hold position with her.
 **No escort fighters for the crew** (the user: try it without).
 
-*Sieges: pulling back, and the supply drop* (the user, 2026-12-09: "it is a siege"). Under a port's jam the
+*Sieges: pulling back, and the supply drop* (the user, 2026-12-09: "it is a siege"; the supply drop removed
+2026-12-23, the user: the launch flies back to a taken port for free supplies instead). Under a port's jam the
 crew can still fly out on impulse to the last taken port, resupply and come back: the fight's surviving
 enemies stay where they are, **not repaired**, so it's a tactic, not a reset. Or, without leaving the fight:
 before the crew sets out, the taken port says **"Hail us if we can help during the fighting."** Hailing it
