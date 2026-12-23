@@ -26,6 +26,9 @@ campaign is never touched (own save key `shorthaul`, saving switched off).
   Port Vesper's region (+10 at once).
 - A lost ship costs half its credits, as in The Drift; a ship rebuilt under the same name carries on
   with what it had left.
+- The world plugins run as in The Drift, so space whales turn up on their own (a rogue about hourly, a
+  migration about every two hours; harmless). The GM switches them off with World Plugins → Whales →
+  "On their own" for a race without them.
 
 ### Code
 `ee/ragtag/race.lua` (`RACE`: clock, scoring, leaderboard lines, the result), loaded by

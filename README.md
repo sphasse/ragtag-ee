@@ -158,7 +158,12 @@ Standing with each faction, kept per ship (see [docs/REPUTATION.md](docs/REPUTAT
 2. Unzip it into your EmptyEpsilon folder (on macOS: `EmptyEpsilon.app/Contents/Resources`), merging
    its `scripts/` folder. Upgrading? Delete the old `scripts/ragtag` folder first (your campaign save
    is not in it).
-3. Start EmptyEpsilon and pick **The Drift** or **The Short Haul** on the server.
+3. On **every bridge PC** (client), also unzip `ragtag-client-N.zip` from the same release into its
+   EmptyEpsilon folder (or the shared folder your clients copy from). EmptyEpsilon sends clients no files,
+   and they draw these themselves: the stations' radar icons, the Science database's pictures, the space
+   whales and their songs, and the repair-drone theme. Without it a client shows magenta squares for the
+   stations, blank pictures and no whales.
+4. Start EmptyEpsilon and pick **The Drift** or **The Short Haul** on the server.
 
 ### From the repository (server operators and developers)
 
@@ -168,7 +173,9 @@ Standing with each faction, kept per ship (see [docs/REPUTATION.md](docs/REPUTAT
    ```
    The path should contain the `scripts/` folder. Re-run after pulling updates. This installs The Drift
    and The Short Haul; add `--labs` for the Combat Arena, the Maw Lab and Whale Range. It also puts Ragtag's
-   interface theme in `scripts/gui/` (Options → Interface theme → ragtag: Engineering's repair drones).
+   interface theme in `scripts/gui/` (Options → Interface theme → ragtag: Engineering's repair drones). Run it
+   on every bridge PC too (or give them the release's client zip): clients draw the radar icons, pictures,
+   whales and theme from their own copy.
 
 2. **Enable HTTP API** (required for AI director, optional otherwise):
    - Edit `options.ini` and set `httpserver=8080`

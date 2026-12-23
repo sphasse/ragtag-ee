@@ -189,6 +189,15 @@ Gull", "Return to Vesper"); arc objectives are one short line each too.
   through the ring.
 - **Destroying a ship that was not your enemy costs −200 rep with that ship's faction (Independent, Concord or Corsairs; a friendly Corsair counts as Corsairs), charged to the ship that made the kill. Enemies cost nothing (Corsair patrols and raiders, hostile Concord ships, job targets that turned on the crew), nor do ships in a story-arc fight, Relic or Hollow ships**
 
+### Space whales
+- **Leviathans** (`world/whales.lua`, Kuri148's): harmless giants, the neutral Wildlife faction. On their own, a
+  rogue passes a ship in quiet space about once an hour and a pod migrates past about every two hours (each at a
+  random time; ports carry a rumor while a pod crosses). The GM sends more from World Plugins → Whales (by a ship
+  for demos, near or passing a ship, migrations) and switches "On their own" off. Any ship can target one; hurt, it
+  flees. Science's Fauna entry has their lore. Details: `docs/GM_GUIDE.md`, "World Plugins: Whales".
+- **The Crossing** (after two board jobs): Dr. Ilse Marrow at Halcyon Rest charters a survey of a pod, then a whaler
+  comes for a calf. `docs/GM_CROSSING_MISSION.md`.
+
 ## GM Tools (Buttons)
 
 The GM screen's buttons, top to bottom:

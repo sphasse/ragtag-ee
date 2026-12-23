@@ -97,6 +97,11 @@ fake transponder code, for one, which lets a ship the Concord wants slip past it
 Short of cash and long on nerve? **The Pit**, a fight promoter's station south of the Deep Shroud, books
 bouts against other crews for a purse. Ask the pit boss what's on the card.
 
+**Space whales.** Out in quiet space you may meet a leviathan: a vast, gentle animal about a unit long, glowing
+with freckles of light. Now and then a lone one swims past; once in a while a whole pod crosses the Drift, and the
+ports talk about it. They are harmless and belong to no one. Come within a unit and a half and they turn away; hurt
+one and it flees. Within 10U you may hear them sing. Science's database has an entry on them under **Fauna**.
+
 ---
 
 ## Survival Tips

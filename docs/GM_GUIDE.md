@@ -13,6 +13,12 @@ For the competition scenario, see **The Short Haul** below.
 
 ## Before You Start
 
+**Every bridge PC needs the client zip** (`ragtag-client-N.zip`, from the same release as the server's). Clients
+draw the stations' radar icons (Ragtag's own, by station size), the Science database's pictures, the space whales
+and their songs, and the repair-drone theme from their own copy. A PC without it shows a magenta square for every
+station, blank pictures and no whales. For the robot crew on Engineering, pick **ragtag** in that PC's **Options →
+Interface theme**.
+
 ### Scenario settings
 
 | Setting | Recommendation | Notes |
