@@ -582,6 +582,9 @@ ACH.define{id = "pay_day", name = "Pay Day", category = "money",
 ACH.define{id = "deep_pockets", name = "Deep Pockets", category = "money",
     desc = "Earn 5,000 credits in total.",
     check = function(s) return s.credits_earned >= 5000 end}
+ACH.define{id = "shiny", name = "Shiny", category = "money",   -- (the user, 2026-12-23)
+    desc = "Earn 100,000 credits in total.",
+    check = function(s) return s.credits_earned >= 100000 end}
 -- Ship upgrades: what the fitted upgrades cost, every ship together.
 ACH.define{id = "fresh_paint", name = "Fresh Paint", category = "ship",
     desc = "Fit 1,000 credits' worth of upgrades.",

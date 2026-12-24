@@ -246,8 +246,24 @@ T.step("won: the purse, and no standing lost", function()
     T.check("won: paid the purse", purse > 0 and T.credits(A) - c0 == purse, string.format("%d (purse %d)", T.credits(A) - c0, purse))
     for f, v in pairs(rep0) do T.eq("won: " .. f .. " standing untouched", T.rep(f, A), v) end
     T.check("won: an achievement", ACH.has("pit_winner"))
+    T.check("won: counted toward Champion of the Pit", STATS.get("pit_wins") >= 1, STATS.get("pit_wins"))
+    STATS.inc("pit_wins", PIT.WINS_FOR_CHAMPION - STATS.get("pit_wins") - 1)   -- nine in all
+    T.check("nine wins: not the champion yet", not ACH.has("pit_champion"))
     local r = lastRow()
     T.check("won: in the fight log", r and r.source == "pit" and r.outcome == "won" and r.slot == "easy", r and BOUT.rowText(r))
+    STATS.inc("pit_wins", 1)   -- the tenth
+end)
+T.waitFor("achievement: Champion of the Pit (10 wins)", function() return ACH.has("pit_champion") end, 7)
+T.step("wins from before the counter: taken from the fight log once", function()
+    local c = STATS.ensure().counters
+    local keep = c.pit_wins
+    c.pit_wins, c.pit_wins_seeded = 0, nil
+    PIT.seedWins()
+    T.check("seed: this campaign's Pit wins from the log", STATS.get("pit_wins") >= 1, STATS.get("pit_wins"))
+    local once = STATS.get("pit_wins")
+    PIT.seedWins()
+    T.eq("seed: only once", STATS.get("pit_wins"), once)
+    c.pit_wins = keep
 end)
 T.talk(PIT.STATION, {}, {answer = true, name = "the pit boss"})
 local won_row

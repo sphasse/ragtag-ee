@@ -649,6 +649,7 @@ function PIT.finish(st, outcome, why, reason, name)
     if outcome == "won" then
         RT.addCredits(b.purse, "the Pit: purse", b.ship)
         if ACH and ACH.award then ACH.award("pit_winner") end
+        if STATS and STATS.inc then STATS.inc("pit_wins", 1) end   -- (Champion of the Pit: 10)
     end
     -- A yield is answered on the channel already open (PIT.hook asks there); otherwise the pit boss hails with the
     -- result and the question. A bout never fought gets the plain result hail (in the ship log too); no hail, a log line.
@@ -870,6 +871,7 @@ end
 function P.init(st)
     _faction()
     PIT.restoreStation()   -- after a close
+    pcall(PIT.seedWins)    -- (wins from before the counter, once per campaign)
     st.offers, st.cooldown, st.leaving = {}, {}, {}
     PIT.fillRing(st)
     PIT.placeSpectators(st)
@@ -958,9 +960,30 @@ function P.gmMenu(add, showSelf)
     end)
 end
 
+-- Bouts won in the Pit, this campaign: STATS "pit_wins", counted from 2026-12-23. Wins from before then are taken from
+-- the fight log once (rows for the Pit, won, by a ship of this campaign: the log is the server's, shared by campaigns).
+PIT.WINS_FOR_CHAMPION = 10
+function PIT.seedWins()
+    if not (STATS and STATS.get and STATS.inc) or STATS.get("pit_wins_seeded") > 0 then return end
+    STATS.inc("pit_wins_seeded", 1)
+    local names, c = {}, RT.campaign or {}
+    if c.ship_name then names[c.ship_name] = true end
+    for _, e in ipairs(type(c.extra_ships) == "table" and c.extra_ships or {}) do
+        if type(e) == "table" and e.name then names[e.name] = true end
+    end
+    local n = 0
+    for _, row in ipairs(BOUT.rows()) do
+        if row.source == "pit" and row.outcome == "won" and names[row.ship] then n = n + 1 end
+    end
+    if n > 0 then STATS.inc("pit_wins", n) end
+end
+
 if ACH and ACH.define then
     ACH.define{id = "pit_winner", name = "Blood on the Rocks", category = "combat",
         desc = "Win a bout in the Pit."}
+    ACH.define{id = "pit_champion", name = "Champion of the Pit", category = "combat",   -- (the user, 2026-12-23)
+        desc = "Win " .. PIT.WINS_FOR_CHAMPION .. " bouts in the Pit.",
+        check = function() return STATS.get("pit_wins") >= PIT.WINS_FOR_CHAMPION end}
 end
 
 WORLD.register(P)

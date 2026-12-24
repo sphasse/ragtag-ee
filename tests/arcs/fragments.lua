@@ -350,11 +350,12 @@ end)
 
 -- ── All twelve, the phrase, the gate ─────────────────────────────────────────
 T.step("give and seat the rest", function()
+    T.check("Six of Twelve: not before six", #list("fragments_found") >= 6 or not ACH.has("six_of_twelve"))
     for _ = 1, 12 do if count(T.st().frags) > 0 then T.action("Give a fragment") end end
     T.eq("all found", #list("fragments_found"), 12)
     for _ = 1, 12 do if T.phase() == "hunt" then T.action("Seat a fragment") end end
 end)
-T.wait(1)
+T.waitFor("achievement: Six of Twelve (six aboard)", function() return ACH.has("six_of_twelve") end, 7)
 T.step("the gate phase", function()
     T.eq("gate: phase", T.phase(), "gate")
     T.eq("gate: objective", RT.objectives.fragments, "Speak the phrase")

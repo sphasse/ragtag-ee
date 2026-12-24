@@ -71,10 +71,20 @@ T.step("100 jobs", function()
 end)
 T.waitFor("achievement: Lifer", function() return ACH.has("lifer") end, 7)
 
+T.step("99,999 credits earned: not yet", function()
+    STATS.ensure().credits_earned = 99999
+end)
+T.wait(4)
+T.step("100,000 credits earned", function()
+    T.check("Shiny: not at 99,999", not ACH.has("shiny"))
+    STATS.ensure().credits_earned = 100000
+end)
+T.waitFor("achievement: Shiny", function() return ACH.has("shiny") end, 7)
+
 T.step("the Science DB lists the new ones", function()
     local text = SCIDB.achievementsText()
     for _, name in ipairs({"Clear Signal", "Jammer Junkyard", "Fresh Paint", "Custom Job", "Ship of Theseus",
-                           "Lights in the Shroud", "Shroud Hunter", "Lifer"}) do
+                           "Lights in the Shroud", "Shroud Hunter", "Lifer", "Shiny"}) do
         T.check("listed: " .. name, text:find(name, 1, true) ~= nil)
     end
     T.check("a Ship heading", text:find("SHIP", 1, true) ~= nil)

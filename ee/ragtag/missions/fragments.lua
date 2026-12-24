@@ -1314,6 +1314,9 @@ if ACH and ACH.define then
     ACH.define{id = "unknown_salvage", name = "Unknown Salvage", category = "story", hidden = true,
         desc = "Take an ancient artifact aboard.",
         check = function(s) return #_found() >= 1 end}
+    ACH.define{id = "six_of_twelve", name = "Six of Twelve", category = "story", hidden = true,   -- (the user, 2026-12-23)
+        desc = "Take six ancient artifacts aboard.",
+        check = function(s) return #_found() >= 6 end}
     ACH.define{id = "we_read_it_first", name = "We Read It First", category = "story", hidden = true,
         desc = "Find the hub before anyone tells you where it is.",
         check = function(s) return RT.flag("fragments_read_first") and true or false end}

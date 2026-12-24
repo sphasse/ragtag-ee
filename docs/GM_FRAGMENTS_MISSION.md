@@ -172,8 +172,8 @@ target.
 | `fragments_arc_done` | `"through"`: the crew flew through the gate (for a future scenario) |
 
 Rewards: no credits or standing. The **resonance coupler** (gift upgrade, `missions/fragments/coupler.lua`), kept.
-Achievements: **Unknown Salvage** (a fragment aboard), **We Read It First** (the hub found before Lisk), **Through the
-Gate**.
+Achievements (hidden): **Unknown Salvage** (a fragment aboard), **Six of Twelve** (six aboard), **We Read It First**
+(the hub found before Lisk), **Through the Gate**.
 
 Science DB: the **Ancient Alien Artifacts** section (a fragment entry each, with glyph; the Analysis; the hub; Lisk's
 Lexicon in eight parts) and Lisk's People entry. All of it follows the flags (`M.dbSync`, run at every `SCIDB.sync`).
