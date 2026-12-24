@@ -79,9 +79,15 @@ one)".
   are busy, his hails retry every second for 10 s, then go to the ship's log.)
 - **Telling the crew not to destroy it:** Science's log ("That's our Finch out there. Take out its engines, don't blow
   it up..."), the objective **"Disable the Finch"**, and its scan ("knock out its impulse drive... then dock with it").
-- **The stolen Finch** is an AI-flown copy (the same tug model and name, the Fugitive faction: the crew can fight it and
-  lose no standing), flying for **Halcyon Rest** at 120 (no warp), about 11 minutes from the strike. Its one laser
-  works. No Shroud Raider patrols in the Halcyon Rest and Shroud zones during the chase.
+- **The stolen Finch** is an AI-flown copy (the same tug model and name), flying for **Halcyon Rest** at **warp 1**
+  like the real Finch (30U a minute, under three minutes from the strike at full warp; impulse 120 when it can't
+  warp). The Magpie catches it at warp 2 or more once Engineering has the warp drive back, then drops out of warp to
+  fire (beams don't fire at warp); missiles work too. Its one laser works. No Shroud Raider patrols in the Halcyon Rest
+  and Shroud zones during the chase.
+- **Who can shoot it:** within **6U of the Magpie** it is **Fugitive** (an enemy: her beams fire on it, and no standing
+  is lost); farther out it is a neutral **Runaway**, so the Drift's other Independent ships (port guards, traffic)
+  leave it alone. Relay can hack it either way. A faction hostile to the crew would be hostile to every Independent
+  ship, and the engine's beams fire only at enemies: hence the switch.
 - **Disabled** (impulse 90% hacked by Relay, or under 10% health): it goes dead in space ("All right, all right. You
   win."). Objective **"Dock with the Finch"**. **Docked:** the credits back, the launch rebuilt in the clamp (with the
   copy's damage), Jarek in the brig. His face matches a warrant at Hob's Landing: **1,500 cr, alive**. Go to Bounty.
@@ -116,11 +122,12 @@ Helpers, shown only in their phases:
 - **Board now** (derelict): Jarek aboard without waiting the 10 s.
 - **Strike now** (passage): he strikes wherever the ship is.
 - **Disable Finch** (chase): as if its impulse were knocked out.
-- **Jarek faster / slower** (chase): ±20 to his speed (default 120).
+- **Jarek faster / slower** (chase): ±20 to his impulse (default 120) and ±100 to his warp (default 500, 30U a
+  minute); the GM screen says the new numbers.
 
 State lines: "Waiting: 41U from the spot (within 30), 450 cr (over 500)" (hook: only what is still missing),
 "Boarding 30s" (derelict), "62U from Tamsin (strikes within 40)" or "Within range: waiting for the Finch to dock"
-(passage), "Finch 48U from Halcyon" (chase, ", disabled").
+(passage), "Finch 48U from Halcyon, at warp, hostile" (chase; ", disabled" once it is).
 
 A jump resets the arc and **undoes a theft** (the credits back, the launch slot freed). A session that ends mid-chase
 does the same: the next session waits for the derelict again.
@@ -161,13 +168,13 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
 ### Tuning (top of `survivor.lua`)
 
 `SPOT` (110, 55), `HOOK_U` 30, `MIN_CREDITS` 500, `BOARD_SECS` 10, `SPIN` 4°/s, `FARE` 1,000,
-`STRIKE_U` 40, `HEALTH_LEFT` 0, `HEALTH_AFTER` (warp, jumpdrive, maneuver −0.5), `HAIL_TRIES` 10, `JAREK_SPEED` 120, `SPEED_STEP` 20, `ESCAPE_U` 5, `HACKED_AT` 0.90, `HEALTH_AT` 0.10,
+`STRIKE_U` 40, `HEALTH_LEFT` 0, `HEALTH_AFTER` (warp, jumpdrive, maneuver −0.5), `HAIL_TRIES` 10, `JAREK_SPEED` 120, `JAREK_WARP` 500, `SPEED_STEP` 20, `WARP_STEP` 100, `HOSTILE_U` 6, `ESCAPE_U` 5, `HACKED_AT` 0.90, `HEALTH_AT` 0.10,
 `TOKENS_SHARE` 1/3, `BOUNTY` 1,500, `ZONES`.
 
 ### Open for playtest
 
-- The chase's pace: do the repair drones bring the warp drive back in time to catch a Finch at 120? (GM: Jarek faster /
-  slower.) Does Relay find the hack, and is "disable, don't destroy" clear?
+- The chase's pace: do the repair drones bring the warp drive back in time to catch a Finch at warp 1 before Halcyon
+  Rest? (GM: Jarek faster / slower.) Does Relay find the hack, and is "disable, don't destroy" clear?
 - A Magpie still badly damaged may not undock by command (seen in the test); in play the repairs should come first.
 
 ### History
@@ -194,6 +201,8 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
   see "Server log" below.
 - 2026-12-23, the user: Jarek's hails from the Finch begin "Jarek Sloane:" (it comes from "Finch", so name the thief),
   and the strike plays a new `power_failure` sound (shared with Thin Air's breakdown).
+- 2026-12-23 (playtest): the Finch was easily caught at impulse, and other Independent ships fired on it. Now it flees
+  at warp 1, and is hostile (Fugitive) only within 6U of the Magpie, a neutral Runaway elsewhere.
 
 ### Server log
 

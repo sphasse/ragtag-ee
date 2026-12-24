@@ -156,7 +156,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     appears for a ship within 30U with a Finch (aboard or out) and over 500 cr; boarded (10 s docked), Jarek Sloane (People)
     takes a story passenger fare to Tamsin Hollow; 40U out (the Finch in its clamp: out flying, he asks for it and waits) he knocks out
     every system (warp and maneuvering to -50% health, the rest 0%; the repair drones mend it), takes every credit and the Finch (`RT.SHUTTLE.take`: an AI copy
-    flies it, Fugitive, for Halcyon Rest); disabled (impulse hacked 90% / under 10%) and docked: all back
+    flies it for Halcyon Rest at warp 1; Fugitive within 6U of the Magpie, else the neutral "Runaway", so other
+    Independent ships leave it alone: `M.finchFaction`); disabled (impulse hacked 90% / under 10%) and docked: all back
     (`RT.SHUTTLE.recover`), a 1,500 cr bounty at Hob's; destroyed: a third in tokens, the launch lost; escaped: the credits
     and the launch gone. A session ending mid-chase (or a GM jump) undoes the theft. One-time.
     Core never depends on this folder; shared arc code goes in `_helpers.lua`, not `core.lua`. Story content (factions,

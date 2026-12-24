@@ -44,8 +44,19 @@ M.STRIKE_U     = 40          -- within this of Tamsin Hollow (and the Finch aboa
 M.HEALTH_LEFT  = 0           -- every system's health after the strike (playtest: 5% healed too fast)...
 M.HEALTH_AFTER = {warp = -0.5, jumpdrive = -0.5, maneuver = -0.5}   -- ...but these, further down
 M.HAIL_TRIES   = 10          -- his hails retry every second while the crew's comms are busy, then go to the log
-M.JAREK_SPEED  = 120         -- world units a second, no warp: about 11 minutes to Halcyon Rest from the strike
-M.SPEED_STEP   = 20          -- GM "Jarek faster / slower"
+M.JAREK_SPEED  = 120         -- impulse, world units a second
+M.JAREK_WARP   = RT.SHUTTLE and RT.SHUTTLE.WARP_SPEED or 500   -- warp 1 at the real Finch's speed (30U a minute):
+                             -- under three minutes to Halcyon Rest from the strike at full warp
+M.SPEED_STEP   = 20          -- GM "Jarek faster / slower": impulse...
+M.WARP_STEP    = 100         -- ...and warp
+-- Who shoots at the stolen Finch (the user, 2026-12-23: other Independent ships fired on it). A faction hostile to the
+-- crew is hostile to every Independent ship, and player beams fire only at enemies (beamweapon.cpp), so it is an enemy
+-- only near the Magpie, within HOSTILE_U (beyond any of her weapons' reach), and a neutral runaway elsewhere.
+M.HOSTILE_U       = 6
+M.HOSTILE_FACTION = "Fugitive"
+M.NEUTRAL_FACTION = "Runaway"
+VERSE.addFaction{name = M.NEUTRAL_FACTION, color = {200, 200, 200},
+    desc = "A small craft running dark, transponder off. Not looking for a fight."}
 M.ESCAPE_U     = 5           -- within this of Halcyon Rest: sold, gone
 M.HACKED_AT, M.HEALTH_AT = 0.90, 0.10   -- the Finch's impulse down (as for the Hob Works transport)
 M.TOKENS_SHARE = 1 / 3       -- a destroyed Finch's credit tokens: this share of what he took
@@ -177,7 +188,7 @@ local function _spawnFinch(st, p)
     if RT.valid(st.finch) then return st.finch end
     local x, y = p:getPosition()
     local h = math.rad(p:getRotation() + 180)
-    local f = CpuShip():setTemplate(RT.SHUTTLE.TEMPLATE):setFaction("Fugitive")
+    local f = CpuShip():setTemplate(RT.SHUTTLE.TEMPLATE):setFaction(M.HOSTILE_FACTION)
     f:setPosition(x + math.cos(h) * 800, y + math.sin(h) * 800)
     ARC.register(f, RT.SHUTTLE.NAME)
     RT.SHUTTLE.setType(f, RT.SHUTTLE.TYPE)
@@ -196,7 +207,10 @@ local function _spawnFinch(st, p)
     for i = 0, 15 do pcall(function() f:setBeamWeapon(i, 0, 0, 0, 0, 0) end) end
     local b = RT.SHUTTLE.BEAM
     f:setBeamWeapon(0, b.arc, b.dir, b.range, b.cycle, b.damage)
-    pcall(function() f:setWarpDrive(false) end)
+    -- Warp 1, as the real Finch has (the user, 2026-12-23: at impulse alone it was easily caught). The AI warps by
+    -- itself when its destination is more than 2U ahead (ai.cpp). The Magpie catches it at warp 2 or more, once
+    -- Engineering has the warp drive back, and drops out to fire (beams don't fire at warp).
+    pcall(function() f.components.warp_drive = {max_level = 1, speed_per_level = M.JAREK_WARP} end)
     f:setImpulseMaxSpeed(M.JAREK_SPEED)
     f:setDescriptions(_FINCH_DESC, _FINCH_DESC)
     f:setScanningParameters(1, 1)
@@ -269,11 +283,21 @@ function M.finchDestroyed(st, f)
     _finish("destroyed")
 end
 
+-- The Finch's faction by its distance from the Magpie: an enemy within HOSTILE_U (so her beams fire on it), a neutral
+-- runaway beyond (so the Drift's other Independent ships leave it alone). Set only when it changes.
+function M.finchFaction(st)
+    local f, p = st.finch, ARC.player()
+    if st.disabled or not RT.valid(f) then return end
+    local want = (p and RT.dist(f, p) <= M.HOSTILE_U * U) and M.HOSTILE_FACTION or M.NEUTRAL_FACTION
+    if f:getFaction() ~= want then f:setFaction(want) end
+end
+
 local function _disable(st)
     local f = st.finch
     if st.disabled or not RT.valid(f) then return end
     st.disabled = true
     f:setImpulseMaxSpeed(0, 0)
+    pcall(function() f.components.warp_drive = nil end)   -- (dead in space: no warp either)
     f:orderIdle()
     f:setFaction("Independent")   -- the crew's own boat: dockable, and nobody shoots at it now
     f:setCanBeDestroyed(false)
@@ -504,6 +528,7 @@ M.phases.chase = {
         local f = st.finch
         if not RT.valid(f) then return end   -- (destroyed: M.finchDestroyed has ended it)
         if not st.disabled and ARC.systemDown(f, "impulse", M.HACKED_AT, M.HEALTH_AT) then _disable(st) end
+        M.finchFaction(st)
         local p = ARC.player()
         if st.disabled and p and p:isDocked(f) then _recover(st); return end
         if not st.disabled then
@@ -564,8 +589,11 @@ M.gm_detail = function(st, ph)
         if not _hasFinch(p) then return "Within range, but no Finch to steal (GM: Strike now)" end
         return _finchAboard(p) and "Striking" or "Within range: waiting for the Finch to dock"
     elseif ph == "chase" and RT.valid(st.finch) then
-        return string.format("Finch %.0fU from Halcyon%s", RT.dist(st.finch, _station(_HALCYON) or st.finch) / U,
-            st.disabled and ", disabled" or "")
+        local f = st.finch
+        local w = f.components.warp_drive
+        local how = st.disabled and ", disabled"
+            or (((w and (w.current or 0) > 0.05) and ", at warp" or "") .. (f:getFaction() == M.HOSTILE_FACTION and ", hostile" or ""))
+        return string.format("Finch %.0fU from Halcyon%s", RT.dist(f, _station(_HALCYON) or f) / U, how)
     end
 end
 
@@ -594,6 +622,16 @@ M.gm_states = {
     {key = "done_lost",      label = "→ Done: Lost",      fn = _jump("done", function() RT.flag("survivor_arc_done", "lost") end)},
 }
 
+-- The GM's speed buttons: the Finch's impulse and warp now.
+function M.applySpeed(st)
+    local f = st.finch
+    if not RT.valid(f) or st.disabled then return end
+    f:setImpulseMaxSpeed(M.JAREK_SPEED)
+    pcall(function() f.components.warp_drive.speed_per_level = M.JAREK_WARP end)
+    addGMMessage(string.format("Jarek: impulse %d, warp %d (%.0fU a minute).", M.JAREK_SPEED, M.JAREK_WARP,
+        M.JAREK_WARP * 60 / U))
+end
+
 local function _strikeNow(st)
     if M.strike(st, true) then MISSIONS.phase("survivor", "chase") end
 end
@@ -608,11 +646,13 @@ M.gm_actions = {
     {label = "Disable Finch", phases = {"chase"}, fn = function(st) _disable(st) end},
     {label = "Jarek faster", phases = {"chase"}, fn = function(st)
         M.JAREK_SPEED = M.JAREK_SPEED + M.SPEED_STEP
-        if RT.valid(st.finch) and not st.disabled then st.finch:setImpulseMaxSpeed(M.JAREK_SPEED) end
+        M.JAREK_WARP = M.JAREK_WARP + M.WARP_STEP
+        M.applySpeed(st)
     end},
     {label = "Jarek slower", phases = {"chase"}, fn = function(st)
         M.JAREK_SPEED = math.max(40, M.JAREK_SPEED - M.SPEED_STEP)
-        if RT.valid(st.finch) and not st.disabled then st.finch:setImpulseMaxSpeed(M.JAREK_SPEED) end
+        M.JAREK_WARP = math.max(200, M.JAREK_WARP - M.WARP_STEP)
+        M.applySpeed(st)
     end},
 }
 

@@ -191,9 +191,11 @@ T.step("the strike", function()
     finch = T.st().finch
     T.check("strike: the look-alike Finch", RT.valid(finch))
     T.eq("strike: its name", finch:getCallSign(), "Finch")
-    T.eq("strike: Fugitive (hostile, no standing)", finch:getFaction(), "Fugitive")
-    T.check("strike: no warp", not finch:hasWarpDrive())
-    T.eq("strike: his pace", finch:getImpulseMaxSpeed(), M_s.JAREK_SPEED)
+    T.eq("strike: beside the Magpie, hostile (Fugitive: no standing)", finch:getFaction(), M_s.HOSTILE_FACTION)
+    local w = finch.components.warp_drive
+    T.check("strike: warp 1, the real Finch's speed", w ~= nil and w.max_level == 1 and w.speed_per_level == M_s.JAREK_WARP,
+        w and (tostring(w.max_level) .. " / " .. tostring(w.speed_per_level)))
+    T.eq("strike: his impulse", finch:getImpulseMaxSpeed(), M_s.JAREK_SPEED)
     local fare = false
     for _, e in ipairs(JOBS.activeFor(p)) do if e.mission.id == "survivor_fare" then fare = true end end
     T.check("strike: the fare cancelled", not fare)
@@ -210,10 +212,31 @@ end)
 T.closeComms()
 T.wait(1)
 T.step("he heads for Halcyon Rest", function()
-    local hal = T.find("Halcyon Rest")
-    local before = T.st().d0 or d(finch, hal)
-    T.st().d0 = before
     T.check("chase: flying for Halcyon Rest", finch:getOrder() == "Fly towards (ignore all)" or finch:getOrder():find("Fly", 1, true) ~= nil, finch:getOrder())
+end)
+T.waitFor("chase: he goes to warp on his own", function()
+    local w = finch.components.warp_drive
+    return w and (w.current or 0) > 0.1
+end, 20)
+T.step("far from the Magpie: a neutral runaway, left alone by Independent ships", function()
+    local x, y = T.P():getPosition()
+    finch:setPosition(x + (M_s.HOSTILE_U + 4) * 1000, y)
+end)
+T.wait(0.5)
+T.step("far: neutral", function()
+    T.eq("far: the Runaway faction", finch:getFaction(), M_s.NEUTRAL_FACTION)
+    local port = T.find("Greywater Depot")
+    T.check("far: an Independent port is no enemy of it", not port:isEnemy(finch))
+    T.check("far: nor of the Magpie (so nothing fires either way)", not T.P():isEnemy(finch))
+    T.check("far: GM state says at warp", MISSIONS.stateLabel("survivor"):find("at warp", 1, true) ~= nil,
+        MISSIONS.stateLabel("survivor"))
+    local x, y = T.P():getPosition()
+    finch:setPosition(x + 3000, y)
+end)
+T.wait(0.5)
+T.step("near the Magpie again: hostile, so her beams fire", function()
+    T.eq("near: hostile", finch:getFaction(), M_s.HOSTILE_FACTION)
+    T.check("near: an enemy of the Magpie", T.P():isEnemy(finch))
     -- Relay hacks its impulse to 90%: disabled.
     finch:setSystemHackedLevel("impulse", 0.95)
 end)
@@ -227,6 +250,7 @@ T.closeComms()
 T.step("disabled", function()
     T.eq("disabled: objective", RT.objectives.survivor, "Dock with the Finch")
     T.eq("disabled: the crew's own boat now", finch:getFaction(), "Independent")
+    T.check("disabled: no warp either", finch.components.warp_drive == nil)
     c0 = RT.credits(T.P())
     -- Dock with it (as T.dock does; not T.dock itself: the look-alike is removed the moment the Magpie docks).
     local fx, fy = finch:getPosition()
