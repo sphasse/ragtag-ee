@@ -311,7 +311,7 @@ local function _breakdown(st, quiet)
     if st.yard then ARC.stationHook(st.yard, _yardHook, {craft = true}) end
     _showAir(st, p)
     if not quiet then
-        RT.sound("concord_warning", {now = true})
+        RT.sound("power_failure", {now = true})   -- the crunch and the whole ship winding down (2026-12-23)
         ARC.log("[Engineering] A bang somewhere aft, and the lights flicker. The reactor's power bus has failed: the "
             .. "regulator is burned out. Every system is down to a trickle, the warp drive is dead, and the air "
             .. "scrubbers are on the same bus.", "#FF4444")

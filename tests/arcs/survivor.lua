@@ -141,7 +141,7 @@ T.step("on the way: 50U out, nothing yet", function()
     T.moveTo(tx + 50000, ty)
 end)
 T.wait(1)
-local logged
+local logged, sounds, sound0
 T.step("50U: no strike", function()
     T.eq("strike: not at 50U", T.phase(), "passage")
     local lbl = MISSIONS.stateLabel("survivor")
@@ -165,6 +165,10 @@ T.step("38U with the Finch still out: he waits, and asks for it", function()
     local lbl = MISSIONS.stateLabel("survivor")
     T.check("GM state: waiting for the Finch", lbl:find("waiting for the Finch to dock", 1, true) ~= nil, lbl)
     ARC.log = T.st()._log0
+    -- The sounds from here on (the strike's power failure).
+    sounds = {}
+    sound0 = RT.sound
+    RT.sound = function(id, opts) sounds[#sounds + 1] = id; return sound0(id, opts) end
     -- The Finch comes home.
     local x, y = T.P():getPosition()
     finch0:setPosition(x, y + 500)
@@ -173,6 +177,10 @@ end)
 T.waitFor("the Finch docks: the strike", function() return T.phase() == "chase" end, 30)
 T.step("the strike", function()
     local p = T.P()
+    RT.sound = sound0
+    T.check("strike: the power failure sound", table.concat(sounds, ","):find("power_failure", 1, true) ~= nil,
+        table.concat(sounds, ","))
+    T.check("strike: a known cue (the file registered)", RT.SOUNDS.power_failure ~= nil)
     T.eq("strike: every credit gone", RT.credits(p), 0)
     T.eq("strike: what he took", T.st().stolen, c0)
     T.check("strike: impulse at 0%", math.abs(p:getSystemHealth("impulse")) < 0.02, p:getSystemHealth("impulse"))
@@ -197,6 +205,7 @@ end)
 T.talk(function() return T.st().finch end, {}, {answer = true, name = "the Finch", timeout = 5})
 T.step("his hail reads", function()
     T.check("strike: the hail's text on screen", T.msg():find("Thanks for the lift", 1, true) ~= nil, T.msg())
+    T.check("strike: the hail names him first", T.msg():find('Jarek Sloane: "Thanks for the lift', 1, true) == 1, T.msg())
 end)
 T.closeComms()
 T.wait(1)
@@ -212,6 +221,7 @@ T.waitFor("hacked: the Finch dead in space", function() return T.st().disabled e
 T.talk(function() return T.st().finch end, {}, {answer = true, name = "the Finch", timeout = 5})
 T.step("his surrender reads", function()
     T.check("disabled: the hail's text on screen", T.msg():find("You win", 1, true) ~= nil, T.msg())
+    T.check("disabled: the hail names him first", T.msg():find("Jarek Sloane: ", 1, true) == 1, T.msg())
 end)
 T.closeComms()
 T.step("disabled", function()

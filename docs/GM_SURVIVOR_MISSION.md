@@ -69,9 +69,11 @@ one)".
 
 - **Every system knocked out:** warp (and a jump drive) and maneuvering to **−50% health**, the rest (impulse, beams,
   missiles, reactor, shields) to **0%**. The Magpie is dead in space until the repair drones bring them back at the
-  usual pace; Engineering chooses what to fix first. More drones, faster recovery.
+  usual pace; Engineering chooses what to fix first. More drones, faster recovery. The server's speakers play
+  **`power_failure`**: a catastrophic crunch, arcing, and the whole ship winding down to silence (5.6 s).
 - **Every credit gone** (the Credits line on Relay and Operations drops to 0) and the fare cancelled.
-- **The Finch launches** (the real one is gone from the clamp) and Jarek hails: "Thanks for the lift, Magpie. And the
+- **The Finch launches** (the real one is gone from the clamp) and Jarek hails, every hail beginning with his name so
+  it's plain who is in the Finch: "Jarek Sloane: "Thanks for the lift, Magpie. And the
   boat. And the credit tokens: 2,400, I counted. Don't take it hard. I left you your lives." "Go on, shoot. It's your
   boat." Engineering: "Systems crashing everywhere!... The Finch is launching. Nobody's aboard it." (If the crew's comms
   are busy, his hails retry every second for 10 s, then go to the ship's log.)
@@ -190,6 +192,8 @@ destroyed, the slot stays lost until a hangar yard's replacement (800 cr).
   reproduce a stall in any condition tried (moving, warp, a pilot's re-dock, the arc jumped back from finished, the heavy
   frame, jobs running; the installed scripts matched). So the arc now writes what it waits for to the server's log:
   see "Server log" below.
+- 2026-12-23, the user: Jarek's hails from the Finch begin "Jarek Sloane:" (it comes from "Finch", so name the thief),
+  and the strike plays a new `power_failure` sound (shared with Thin Air's breakdown).
 
 ### Server log
 

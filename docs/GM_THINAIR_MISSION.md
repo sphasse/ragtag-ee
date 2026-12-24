@@ -42,7 +42,9 @@ themselves.
 ### Stranded
 - **The breakdown**: every system's maximum health 5% (reactor, beams, missiles, maneuvering, impulse, jump drive,
   shields) and warp 0. The repair drones cannot lift a maximum. The ship creeps and turns very slowly; its guns and shields
-  are nearly useless; energy is scarce. Science's scans and Relay's comms, probes and hacking work in full.
+  are nearly useless; energy is scarce. Science's scans and Relay's comms, probes and hacking work in full. The
+  server's speakers play **`power_failure`** (a catastrophic crunch, arcing, the ship winding down to silence, 5.6 s;
+  2026-12-23, was the Concord warning beep).
 - **The air**: "LIFE SUPPORT m:ss" on every console, 10 minutes, slower when Engineering cuts the power (half speed with
   everything off). Log warnings at 5, 2 and 1 minute. At zero **everyone aboard dies**: the ship is destroyed (the usual
   loss, half the credits), a launch in the clamp with it; a launch that is out survives, and the ship's name comes back

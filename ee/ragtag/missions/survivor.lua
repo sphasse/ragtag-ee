@@ -222,6 +222,7 @@ function M.strike(st, force)
                           "frontshield", "rearshield"}) do
         if p:hasSystem(sys) then p:setSystemHealth(sys, M.HEALTH_AFTER[sys] or M.HEALTH_LEFT) end
     end
+    RT.sound("power_failure", {now = true})   -- the crunch and the whole ship winding down (2026-12-23)
     st.stolen = RT.credits(p)
     RT.flag("survivor_stolen", st.stolen)
     if st.stolen > 0 then RT.addCredits(-st.stolen, "Jarek Sloane: the credit tokens") end
@@ -244,7 +245,8 @@ end
 function M.finchHail(st, text, tries)
     tries = tries or 0
     if not RT.valid(st.finch) then return end
-    if ARC.hail(st.finch, text, _JAREK) then return end
+    -- Named in the hail itself (the user, 2026-12-23: it comes from "Finch", so make it plain who is talking).
+    if ARC.hail(st.finch, _JAREK .. ": " .. text, _JAREK) then return end
     if tries + 1 >= M.HAIL_TRIES then ARC.log("[" .. _JAREK .. "] " .. text, "#E0D0A0"); return end
     RT.after(1, function()
         local s = _st()

@@ -13,6 +13,7 @@ T.arc("thinair")
 local M_t = MISSIONS._registry.thinair
 local S = RT.SHUTTLE
 local c0, launch
+local sounds, sound0
 
 local function st() return T.st() end
 
@@ -95,11 +96,16 @@ end)
 T.wait(1)
 T.step("still flying", function()
     T.eq("no breakdown near the origin", T.phase(), "transit")
+    -- The sounds from here on: the breakdown's power failure (2026-12-23).
+    sounds, sound0 = {}, RT.sound
+    RT.sound = function(id, opts) sounds[#sounds + 1] = id; return sound0(id, opts) end
     T.action("Break down now")   -- (the route's own midpoint may be near a port on some draws)
 end)
 T.waitFor("the breakdown", function() return T.phase() == "stranded" end, 3)
 T.step("stranded", function()
     local p, s = T.P(), st()
+    RT.sound = sound0
+    T.check("the power failure sound", table.concat(sounds, ","):find("power_failure", 1, true) ~= nil, table.concat(sounds, ","))
     for _, sys in ipairs(M_t.SYSTEMS) do
         if p:hasSystem(sys) then   -- (a Light Freighter has no jump drive)
             T.check("5%: " .. sys, math.abs(p:getSystemHealthMax(sys) - M_t.TRICKLE) < 1e-3, p:getSystemHealthMax(sys))

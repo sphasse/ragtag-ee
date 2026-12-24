@@ -33,6 +33,9 @@ RT.SOUNDS = {
     jammer_engage     = {file = "ragtag/sfx/jammer_engage.wav",   seconds = 3.1},
     jammer_bed        = {file = "ragtag/sfx/jammer_bed.wav",      seconds = 8.0},
     jammer_release    = {file = "ragtag/sfx/jammer_release.wav",  seconds = 1.5},
+    -- The ship's power dies: a catastrophic crunch, arcing, everything winding down to silence (The Lone Survivor's
+    -- strike, Thin Air's power bus failure)
+    power_failure     = {file = "ragtag/sfx/power_failure.wav",   seconds = 5.6},
 }
 
 RT._sound_queue      = {}   -- pending {id, opts}

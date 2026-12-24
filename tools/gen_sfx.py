@@ -182,6 +182,50 @@ def jammer_release():
     return finish(mix(fall, click), peak=0.8 * JAMMER_GAIN)
 
 
+def power_failure():
+    """The ship's power dies (the user, 2026-12-23: Jarek's strike, Thin Air's power bus): a catastrophic crunch
+    (a deep thump, a burst of noise, a metal clang with inharmonic partials), electrical arcing, then everything winding
+    down to silence: a turbine whine falling from 900 Hz and a generator hum from 120 Hz, both fading out."""
+    rng = random.Random(5)
+    sec = 5.6
+    total = n(sec)
+    # The impact.
+    thump = tone(38, 1.4, vol=1.0, attack=0.003, release=1.3, harmonics=((1, 1.0), (2, 0.35)))
+    burst = noise(0.9, rng, vol=0.9, attack=0.002, release=0.85, lowpass=4500)
+    clang = []
+    for i in range(n(2.2)):
+        t = i / SR
+        s = (math.sin(TAU * 311 * t) * math.exp(-t * 2.2) + 0.7 * math.sin(TAU * 487 * t) * math.exp(-t * 2.8)
+             + 0.5 * math.sin(TAU * 733 * t) * math.exp(-t * 3.5) + 0.3 * math.sin(TAU * 1129 * t) * math.exp(-t * 5.0))
+        clang.append(s * 0.55 * min(1.0, t / 0.002))
+    # Arcing: short sharp crackles through the first second and a half, thinning out.
+    arcs, arc_at = [], []
+    for k in range(22):
+        at = 0.08 + (k / 22) ** 1.6 * 1.6 + rng.random() * 0.04
+        arcs.append(noise(0.015 + rng.random() * 0.05, rng, vol=0.35 + rng.random() * 0.45,
+                          attack=0.001, release=0.01, lowpass=7000))
+        arc_at.append(at)
+    # The wind-down: whine and hum falling together (fast at first, then slower), fading to nothing.
+    wind, ph_w, ph_h = [], 0.0, 0.0
+    start, length = n(0.15), n(sec - 0.65)
+    for i in range(total):
+        if i < start or i >= start + length:
+            wind.append(0.0)
+            continue
+        x = (i - start) / length                 # 0 .. 1
+        drop = 1 - (1 - x) ** 0.45               # falls fast, then lingers low
+        fw = 900 * (1 - drop) + 18 * drop
+        fh = 120 * (1 - drop) + 9 * drop
+        ph_w += TAU * fw / SR
+        ph_h += TAU * fh / SR
+        vol = (1 - x) ** 1.6 * min(1.0, (i - start) / n(0.08))
+        wobble = 1 + 0.15 * math.sin(TAU * 7 * x * (1 - x) * 4)
+        s = (0.45 * math.sin(ph_w) + 0.15 * math.sin(2 * ph_w) + 0.06 * math.sin(3.01 * ph_w)
+             + 0.5 * math.sin(ph_h) + 0.25 * math.sin(2 * ph_h))
+        wind.append(s * vol * wobble)
+    return finish(mix(thump, burst, clang, wind, *arcs, offsets=[0, 0, 0.01, 0] + arc_at), peak=0.9, fade=0.02)
+
+
 CUES = {
     "concord_hail": concord_hail,
     "concord_warning": concord_warning,
@@ -189,6 +233,7 @@ CUES = {
     "jammer_engage": jammer_engage,
     "jammer_bed": jammer_bed,
     "jammer_release": jammer_release,
+    "power_failure": power_failure,
 }
 
 

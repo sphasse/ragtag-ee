@@ -38,6 +38,7 @@ WAV (no OGG encoder on the dev machine; `brew install vorbis-tools` and
 | `jammer_engage` | Warp jammer deploys (Concord stop) | 3.1 s | rising surge sweep into a sub thud and crackle |
 | `jammer_bed` | Re-fired every 10 s while jammed | 8.0 s | detuned 62 Hz hum, band-limited hiss, wobbling whine; quieter (peak 0.275) |
 | `jammer_release` | Jammer clears / crew is free to go | 1.5 s | falling tone and a soft click |
+| `power_failure` | The ship's power dies (The Lone Survivor's strike, Thin Air's power bus) | 5.6 s | a 38 Hz thump, a noise burst and a metal clang, electrical arcing, then a turbine whine (900 Hz) and a generator hum (120 Hz) winding down together to silence |
 | `whale_song_1` .. `_3` | A space whale sings (a ship within 10U) | 8.5 / 9.5 / 7.0 s | gliding moans with harmonics in a long dark echo |
 
 The whale songs (`whale_song_*.ogg`) are Kuri148's, made by `tools/make_whale_sounds.py` (numpy and soundfile: Ogg
