@@ -1462,6 +1462,73 @@ place the late three, Ship -> hub / Ship -> Ostia Highport travel shortcuts, ope
 
 ---
 
+## The doors: the makers' wormholes — PLANNED 2026-12-25 (not built)
+
+The user, 2026-12-25 (after brainstorming out-of-the-box ideas: "an unstable wormhole network, or something the players
+can do to open a wormhole if they work it out"). Tied to the fragments' lore, lightly: the fragments' makers also left
+**doors**, folds in space that open briefly into a wormhole to a partner door. No more tie to the fragments than that
+(the user: "no real need to tie the doors to the artifacts more than necessary").
+
+**A world plugin** (the user: "a world plugin that can be enabled/disabled, or tuned"): `world/doors.lua` (`DOORS`,
+registered with WORLD), on or off from World Plugins -> Doors, with live settings in the GM menu: the cooldown, the open
+time, the grow and shrink times, the seconds of hits that wake a door, how hard a transit shakes, the scan's "close
+enough" range, and whether the doors are awake. Its own test, `tests/world/doors.lua`. It holds no story (contract 12):
+the door places are its data, its Science DB text is plain, and it never reads a story flag.
+
+**When:** the doors are asleep (not in the world at all) until something wakes them: the plugin offers `DOORS.wake()`
+(public, idempotent, remembered in the campaign save), and the fragments arc calls it when the crew takes its first
+ancient artifact aboard. A GM can wake them from the plugin's menu, and another scenario could call it at start, so the
+plugin works without the fragments. A long-running side thread: never "done". The fragments arc may add its own lore line
+to the doors' Science DB section (`SCIDB.defineLore`), the story's content registered from the story's layer.
+
+**Seeing one (Science):** a door has no radar blip and no 3D model, only a radar signature: a blend nothing else has,
+gravity and electrical together, so on Science's long-range radar the blue and red signal bands spike together in its
+direction (the bands come from any object's signature, blip or not: the engine's `rawScannerDataRadarOverlay.cpp`).
+Science clicks where the spike points to select it (the radar selects anything with a scan state or description, no
+blip needed: `targetsContainer.cpp`) and scans it. Far off, the scan reads only "Unresolved: a fold in space. Closer."
+Within about 5U a full scan gives its note: the beam frequency that wakes it (the scan alone is the clue: the user).
+
+**Opening one (Weapons):** set the beams to the door's frequency and fire into it. Player beams fire only at an enemy
+with a hull (`beamweapon.cpp`), so a door has a hull and is an enemy only within about 5U of the crew's ship (the stolen
+Finch's switch, `survivor.lua`), and nobody else ever fires on it. The right frequency: it shudders and brightens; a few
+seconds of hits wake it. A wrong one: a brief jolt, nothing else (a crew could find the note by trying, slowly).
+
+**The wormhole:** the engine's WormHole is components a script can change each frame (`gravity.range`,
+`gravity.wormhole_target`, `billboard_render.size`, `radar_trace`), so it **grows** from nothing over about 10-15 s
+(pull and image swelling, on every radar), **holds** about a minute (anything reaching its heart comes out at the partner
+door, scattered within 0.5U; `on_teleportation` fires for each), **shrinks** away over about 10 s. Each transit shakes
+the ship a little (a small hit to systems), logs, and counts.
+
+**Patrols follow** (the user): the engine pulls in everything near an open door (patrols, missiles, salvage), and a
+pursuer that reaches its heart comes out at the partner door too. No special handling.
+
+**Cooldown** (the user): once a door has shrunk away, **both doors of the pair** are completely hidden for about a minute
+(a plugin setting): no signature, not selectable, not openable. Then both quietly return.
+
+**Pairs and placement** (the user: "save a good distance across the Drift, but not be game breaking"):
+- Three pairs to start, each linking distant parts of the Drift (a pair's doors at least about 100U apart).
+- No door near a port (at least about 25U from any station), a planet or sun, or the hub; not inside a minefield. Fixed
+  spots in the plugin's data, checked against the universe at load (`check.py` or the test fails a door too close to
+  a port), so they're the same every campaign and the maps can be drawn from them.
+- A first guess at the three: one across the middle (Vesper side to the Rim), one along the south (the Cinder Fields to
+  the Gauntlet's far side), one between the Shroud and the Escrow Marches. Tuned so a trip saves a long warp but still
+  leaves the crew a flight at each end.
+
+**Science DB** (the user: "updated as they are found"): a section, "The doors": an entry for each door the crew has
+found (scanned: where it is, its note once known), and its partner named once the crew has been through. A map that
+fills in as doors are found. The plugin's text is plain ("A fold in space"); the fragments arc can add a lore line
+("It hums like the shard you carry"), nothing that spoils the fragments' ending.
+
+**GM (World Plugins -> Doors):** on/off; wake or put to sleep; the tuning settings above; reveal a door (or all), open
+or close one, end a cooldown; Ship -> door travel shortcuts; a status line ("3 of 6 found, the Rim door cooling 40 s").
+
+**Open (to settle when built):** the frequency per door (fixed or dealt per campaign); the first-guess defaults of the
+settings (hits about 4 s, open about 60 s, cooldown about 60 s); whether a door should also show to a probe's raw radar
+(the engine draws the bands on Science's probe view too); whether the doors play in The Short Haul race (a big
+shortcut there).
+
+---
+
 ## Cross-arc state contract
 
 Flags any future arc may rely on (never rename these):
