@@ -288,7 +288,7 @@ How the crew finds and opens one:
 
 The pairs: the Calder door (past Calder's Reach) and the Rim door; the Cinder door (beyond the Cinder Fields) and the
 Lastchance door; the Halcyon door (south of Halcyon Rest) and the Marches door (the Escrow Marches). What the crew has
-found, read and crossed is kept in the save.
+found, read and crossed is kept in the save. The first crossing earns the hidden achievement **The Long Way Round**.
 
 **World Plugins → Doors**: Door status (every door's state, note and what the crew knows); Awake ON/OFF (wake them
 early, or put them to sleep); Reveal all doors (everything known in the Science DB); Open a door... / Close a door...;

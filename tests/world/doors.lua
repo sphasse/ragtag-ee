@@ -133,6 +133,8 @@ local patrol
 T.step("crossed", function()
     T.check("crossed: shaken", A:getSystemHealth("impulse") < imp0, A:getSystemHealth("impulse"))
     T.check("crossed: linked", DOORS.linked("mid"))
+    T.check("crossed: the hidden achievement (The Long Way Round)", ACH.has("through_a_door"))
+    T.check("achievement: hidden", ACH.defs.through_a_door and ACH.defs.through_a_door.hidden == true)
     T.check("crossed: the partner found", DOORS.found("rim"))
     T.check("DB: the partner's entry", SCIDB.has("doors_rim"))
     T.check("DB: where it leads", SCIDB.get("doors_calder"):getLongDescription():find("The Rim door", 1, true) ~= nil)

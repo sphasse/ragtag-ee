@@ -249,6 +249,7 @@ local function _crossed(d, target)
     _log(p, "[Engineering] Everything rattled. Check the systems.", "#FFAA40")
     _mark("found", d.partner.key)
     _mark("linked", d.pair.id)
+    if ACH and ACH.award then ACH.award("through_a_door") end
     RT.emit("door_crossed", {from = d.key, to = d.partner.key, ship = p:getCallSign()}, "normal")
 end
 
@@ -479,3 +480,13 @@ function _P.gmMenu(add, showSelf)
 end
 
 WORLD.register(_P)
+
+-- Hidden: going through a door (the user, 2026-12-25). The check reads the save, so an older crossing counts too.
+if ACH and ACH.define then
+    ACH.define{id = "through_a_door", name = "The Long Way Round", category = "exploration", hidden = true,
+        desc = "Go through one of the makers' doors.",
+        check = function()
+            for _, pair in ipairs(DOORS.PAIRS) do if DOORS.linked(pair.id) then return true end end
+            return false
+        end}
+end
