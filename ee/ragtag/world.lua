@@ -12,3 +12,4 @@ require("ragtag/world/traffic.lua")
 require("ragtag/world/combat.lua")    -- COMBAT: BOUT and MATCH (world/combat/), before the Pit that uses them
 require("ragtag/world/pit.lua")
 require("ragtag/world/whales.lua")    -- WHALES: space whales (Kuri148, PR #2): lone whales, migrations, their songs
+require("ragtag/world/doors.lua")     -- DOORS: the doors, folds in space opened by a beam note into a wormhole (2026-12-25)

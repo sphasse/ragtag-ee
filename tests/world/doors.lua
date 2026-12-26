@@ -1,0 +1,187 @@
+-- The doors (DOORS, ee/ragtag/world/doors.lua): asleep until woken (the fragments arc wakes them at the first ancient
+-- artifact aboard); the placement rules (pairs far apart, every door clear of ports, planets and suns); a door's
+-- signature (gravity and electrical: Science's twin spike) with no blip and no model far off; a far scan finds it (the
+-- Science DB section and entry), a near one reads its note and it shimmers on radar and is an enemy of the ship; a wrong
+-- note scatters, the right one three times opens it; the wormhole grows to full size, sends the ship (shaken) and a
+-- patrol to the partner door, shrinks; both doors of the pair gone for the cooldown, then back; the save; the GM menu;
+-- the plugin off. Timings shortened with the plugin's settings.
+-- Not covered: Science's signal bands as drawn (a client screen), a real Weapons screen's targeting click.
+
+T.suite("world")
+
+local U = 1000
+local A, cal, rim
+local function dist(e, x, y)
+    local ex, ey = e:getPosition()
+    return math.sqrt((ex - x) ^ 2 + (ey - y) ^ 2)
+end
+local function setFreq(p, n) p.components.beam_weapons.frequency = n end
+local function beam(e, p) applyDamageToEntity(e, 5, {type = "energy", instigator = p}) end
+
+T.step("setup: asleep", function()
+    A = T.P()
+    T.check("setup: the plugin runs", WORLD.isEnabled("doors"))
+    WORLD.set("doors", "grow_secs", 1)
+    WORLD.set("doors", "open_secs", 2)
+    WORLD.set("doors", "shrink_secs", 1)
+    WORLD.set("doors", "cooldown", 2)
+    cal, rim = DOORS.byKey.calder, DOORS.byKey.rim
+    T.check("asleep: no door in the world", DOORS.entity("calder") == nil)
+    T.check("asleep: nothing found", not DOORS.found("calder"))
+end)
+
+-- ── Placement ────────────────────────────────────────────────────────────────
+T.step("placement: far apart, clear of ports, planets and suns", function()
+    for _, pair in ipairs(DOORS.PAIRS) do
+        local d = math.sqrt((pair.a.x - pair.b.x) ^ 2 + (pair.a.y - pair.b.y) ^ 2)
+        T.check("pair " .. pair.id .. ": " .. DOORS.MIN_PAIR_U .. "U or more apart", d >= DOORS.MIN_PAIR_U, string.format("%.0fU", d))
+    end
+    for _, door in ipairs(DOORS.doors) do
+        for _, s in ipairs(VERSE.STATIONS) do
+            local d = math.sqrt((door.x - s.x) ^ 2 + (door.y - s.y) ^ 2)
+            if d < DOORS.MIN_PORT_U then T.check(door.name .. " clear of " .. s.cs, false, string.format("%.0fU", d)) end
+        end
+        for _, list in ipairs({VERSE.PLANETS, VERSE.STARS}) do
+            for _, b in ipairs(list) do
+                local d = math.sqrt((door.x - b.x) ^ 2 + (door.y - b.y) ^ 2) - b.r
+                if d < 10 then T.check(door.name .. " clear of " .. b.name, false, string.format("%.0fU", d)) end
+            end
+        end
+        T.check(door.name .. ": a note 0-20", door.note >= 0 and door.note <= 20)
+    end
+end)
+
+-- ── Woken ────────────────────────────────────────────────────────────────────
+T.step("woken: six doors, invisible", function()
+    T.check("wake: true the first time", DOORS.wake())
+    T.check("wake: false again (once)", not DOORS.wake())
+    for _, door in ipairs(DOORS.doors) do
+        local e = DOORS.entity(door.key)
+        T.check(door.name .. ": in the world", e ~= nil and e:isValid())
+    end
+    local e = DOORS.entity("calder")
+    local sig = e.components.radar_signature
+    T.check("signature: gravity and electrical (the twin spike)", sig and sig.gravity > 0 and sig.electrical > 0)
+    T.check("far: no radar blip", e.components.radar_trace == nil)
+    T.check("far: no 3D model", e.components.mesh_render == nil and e.components.billboard_render == nil)
+    T.check("far: scannable (Science selects it)", e.components.scan_state ~= nil and e.components.science_description ~= nil)
+    T.check("far: no faction (nothing fires on it)", e.components.faction == nil)
+    T.eq("awake: kept in the save", RT.campaign.doors.awake, true)
+    -- Science scans it from 20U.
+    A:setPosition(cal.x * U + 20 * U, cal.y * U)
+end)
+T.wait(0.5)
+T.step("a far scan", function()
+    local e = DOORS.entity("calder")
+    T.check("far: the scan says closer", e:getDescription("fullscan"):find("closer", 1, true) ~= nil, e:getDescription("fullscan"))
+    e:setScanStateByFaction(A:getFaction(), "fullscan")
+end)
+T.wait(0.5)
+T.step("found: the Science DB", function()
+    T.check("found", DOORS.found("calder"))
+    T.check("note: not from 20U", not DOORS.noteKnown("calder"))
+    T.check("DB: the section", SCIDB.has("doors_section"))
+    T.check("DB: its entry", SCIDB.has("doors_calder"))
+    T.check("DB: the note not yet read", SCIDB.get("doors_calder"):getLongDescription():find("not yet read", 1, true) ~= nil)
+    T.check("DB: not its partner yet", not SCIDB.has("doors_rim"))
+    A:setPosition(cal.x * U + 3 * U, cal.y * U)
+end)
+T.wait(0.5)
+T.step("near: it shimmers, it's an enemy, its note", function()
+    local e = DOORS.entity("calder")
+    T.check("near: on short-range radar", e.components.radar_trace ~= nil)
+    T.check("near: an enemy of the ship (her beams fire)", A:isEnemy(e))
+    T.check("near: the note", e:getDescription("fullscan"):find(DOORS.thz(cal.note) .. " THz", 1, true) ~= nil, e:getDescription("fullscan"))
+    T.check("note: read", DOORS.noteKnown("calder"))
+    T.check("DB: the note", SCIDB.get("doors_calder"):getLongDescription():find(DOORS.thz(cal.note) .. " THz", 1, true) ~= nil)
+    -- A wrong note.
+    setFreq(A, (cal.note + 5) % 21)
+    beam(e, A); beam(e, A); beam(e, A)
+end)
+T.wait(0.3)
+T.step("a wrong note scatters", function()
+    T.eq("wrong: still idle", DOORS.stateOf("calder"), "idle")
+    local e = DOORS.entity("calder")
+    T.check("wrong: nothing hurt it", e:getHull() >= 999, e:getHull())
+    setFreq(A, cal.note)
+    beam(e, A); beam(e, A)
+end)
+T.wait(0.3)
+T.step("two right hits: not yet", function()
+    T.eq("two: still idle", DOORS.stateOf("calder"), "idle")
+    beam(DOORS.entity("calder"), A)
+end)
+T.wait(0.3)
+T.step("three right hits: it opens", function()
+    T.check("opening: growing", DOORS.stateOf("calder") == "growing" or DOORS.stateOf("calder") == "open", DOORS.stateOf("calder"))
+    local wh = DOORS.wormhole("calder")
+    T.check("opening: a wormhole", wh ~= nil and wh:isValid())
+    local tx, ty = wh:getTargetPosition()
+    if type(tx) == "table" then tx, ty = tx[1], tx[2] end
+    T.check("opening: to the partner door", math.abs(tx - rim.x * U) < 1 and math.abs(ty - rim.y * U) < 1, tostring(tx) .. "," .. tostring(ty))
+end)
+T.waitFor("open: full size", function() return DOORS.stateOf("calder") == "open" end, 3)
+local imp0
+T.step("open: through it", function()
+    local wh = DOORS.wormhole("calder")
+    T.check("open: its full pull", math.abs(wh.components.gravity.range - DOORS.WORMHOLE_R) < 1, wh.components.gravity.range)
+    imp0 = A:getSystemHealth("impulse")
+    A:setPosition(cal.x * U, cal.y * U)   -- into its heart
+end)
+T.waitFor("crossed: at the Rim door", function() return dist(A, rim.x * U, rim.y * U) < 1500 end, 3)
+local patrol
+T.step("crossed", function()
+    T.check("crossed: shaken", A:getSystemHealth("impulse") < imp0, A:getSystemHealth("impulse"))
+    T.check("crossed: linked", DOORS.linked("mid"))
+    T.check("crossed: the partner found", DOORS.found("rim"))
+    T.check("DB: the partner's entry", SCIDB.has("doors_rim"))
+    T.check("DB: where it leads", SCIDB.get("doors_calder"):getLongDescription():find("The Rim door", 1, true) ~= nil)
+    -- A patrol on the crew's tail follows.
+    patrol = CpuShip():setTemplate("MT52 Hornet"):setFaction("Concord"):setPosition(cal.x * U, cal.y * U)
+    patrol:orderIdle()
+end)
+T.waitFor("patrols follow", function() return RT.valid(patrol) and dist(patrol, rim.x * U, rim.y * U) < 1500 end, 3)
+T.waitFor("it shrinks away: both doors gone (cooling)", function()
+    return DOORS.stateOf("calder") == "cooling" and DOORS.stateOf("rim") == "cooling"
+end, 6)
+T.step("cooling: nothing to see or open", function()
+    T.check("cooling: the wormhole gone", DOORS.wormhole("calder") == nil)
+    T.check("cooling: no door entities", DOORS.entity("calder") == nil and DOORS.entity("rim") == nil)
+    T.check("cooling: can't open", not DOORS.open("rim"))
+    T.check("cooling: the other pairs untouched", DOORS.stateOf("cinder") == "idle")
+end)
+T.waitFor("after the cooldown: both back", function()
+    return DOORS.stateOf("calder") == "idle" and DOORS.stateOf("rim") == "idle"
+end, 4)
+
+-- ── The GM ───────────────────────────────────────────────────────────────────
+T.step("GM: open, close, status, the menu", function()
+    T.check("GM open", DOORS.open("halcyon"))
+    T.check("GM close", DOORS.close("halcyon"))
+    T.check("status: lists the doors", DOORS.statusText():find("The Halcyon door", 1, true) ~= nil)
+    local labels = {}
+    local P = WORLD._registry and WORLD._registry.doors
+    T.check("GM menu: defined", P and P.gmMenu ~= nil)
+    if P then P.gmMenu(function(l) labels[#labels + 1] = l end, function() end) end
+    local text = table.concat(labels, " | ")
+    for _, want in ipairs({"Door status", "Awake: ON", "Reveal all doors", "Open a door...", "Cooldown: 2s"}) do
+        T.check("GM menu: " .. want, text:find(want, 1, true) ~= nil, text)
+    end
+end)
+-- A new session, as near as a test gets: the plugin started again from the save, the DB rebuilt from it.
+T.step("next session: the save", function()
+    WORLD.disable("doors")
+    T.check("off: the doors leave the world", DOORS.entity("cinder") == nil)
+    for _, door in ipairs(DOORS.doors) do SCIDB.removeEntry("doors_" .. door.key) end
+    SCIDB.removeEntry("doors_section")
+    WORLD.enable("doors")
+    T.check("next session: still awake", DOORS.awake())
+    T.check("next session: found and linked kept", DOORS.found("calder") and DOORS.linked("mid") and DOORS.noteKnown("calder"))
+end)
+T.wait(1)
+T.step("next session: the doors back, the DB rebuilt", function()
+    T.check("next session: doors in the world", DOORS.entity("cinder") ~= nil)
+    T.check("next session: the DB entries", SCIDB.has("doors_calder") and SCIDB.has("doors_rim"))
+    DOORS.sleep()
+    T.check("asleep again: none in the world", DOORS.entity("cinder") == nil)
+end)

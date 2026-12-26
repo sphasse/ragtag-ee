@@ -178,6 +178,10 @@ Achievements (hidden): **Unknown Salvage** (a fragment aboard), **Six of Twelve*
 Science DB: the **Ancient Alien Artifacts** section (a fragment entry each, with glyph; the Analysis; the hub; Lisk's
 Lexicon in eight parts) and Lisk's People entry. All of it follows the flags (`M.dbSync`, run at every `SCIDB.sync`).
 
+The doors: the first fragment aboard wakes the makers' doors (`DOORS.wake()`, the `doors` world plugin, also on a
+loaded save that already has one). They are a world plugin, not part of the arc: see "World Plugins: Doors" in
+[GM_GUIDE.md](GM_GUIDE.md).
+
 ## Design notes
 
 - **State** (`st`): `hub`, `anoms` (spot → anomaly), `frags` (place → fragment in space), `pickable`, `sockets`,

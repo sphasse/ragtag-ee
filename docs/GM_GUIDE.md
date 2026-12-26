@@ -267,6 +267,34 @@ Every client draws the whales from its own copy of the client zip (`scripts/ragt
 shows a whale's radar blip but nothing on the main screen. Nothing about the whales is saved between sessions. The
 **Whale Range** lab (`install.py --labs`) is a test range with the same menu.
 
+### World Plugins: Doors
+
+**The doors** (`world/doors.lua`) are the fragments' makers' other work: three pairs of folds in space, each pair far
+apart (about 185-200U), every door 30U or more from a port. They sleep until the crew takes its **first ancient
+artifact** aboard (the fragments arc wakes them), then stay for good.
+
+How the crew finds and opens one:
+1. **Science sees it.** A door has no radar blip and no 3D model. On Science's long-range radar its gravity and electrical
+   signature makes the **blue and red signal bands spike together** in its direction. Science clicks there to select it
+   (no blip needed) and scans it: far off, "Unresolved... closer"; the door is logged in the Science DB (**The doors**).
+2. **Close in (5U).** It shimmers onto short-range radar as a faint violet dot, a scan reads its **note** (a beam
+   frequency, e.g. 540 THz), and it counts as an enemy so Weapons can target it and the beams fire on it.
+3. **Weapons tunes the beams** to the note and fires into it: three hits within 30 s open it ("The fold brightens... 2 of
+   3"). A wrong note just scatters.
+4. **The wormhole** grows over about 12 s, holds a minute, and shrinks away over about 10 s. Anything reaching its heart
+   comes out at the partner door: the crew (systems shaken a little: impulse, maneuvering, warp and reactor) and any
+   patrol on their tail. The Science DB then names where it leads.
+5. **Cooldown:** after it closes, both doors of that pair vanish completely for a minute, then quietly return.
+
+The pairs: the Calder door (past Calder's Reach) and the Rim door; the Cinder door (beyond the Cinder Fields) and the
+Lastchance door; the Halcyon door (south of Halcyon Rest) and the Marches door (the Escrow Marches). What the crew has
+found, read and crossed is kept in the save.
+
+**World Plugins → Doors**: Door status (every door's state, note and what the crew knows); Awake ON/OFF (wake them
+early, or put them to sleep); Reveal all doors (everything known in the Science DB); Open a door... / Close a door...;
+End cooldowns; Ship to a door...; and the tuning: Cooldown (30/60/120/300 s), Open time (30/60/120/240 s), Hits to wake
+(1/2/3/5), Shake (0/0.1/0.15/0.3). Switching the plugin off takes the doors out of the world.
+
 ### World Plugins: Rumors, Combat and the Pit
 
 - **Combat...**: **Combat status** pops up the fight log's size and, for each ship, its crew number, Pit skill and

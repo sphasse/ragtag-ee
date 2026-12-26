@@ -156,11 +156,15 @@ local function _found() return _list(RT.flag("fragments_found")) end
 local function _seated() return _list(RT.flag("fragments_seated")) end
 local function _awake() return RT.flag("fragments_breakthrough") and true or false end
 
+-- The makers' doors (world/doors.lua) wake with the first ancient artifact aboard (the user, 2026-12-25).
+local function _wakeDoors() if DOORS and DOORS.wake then DOORS.wake() end end
+
 local function _addFound(place)
     local l = _found()
     if _has(l, place) then return false end
     l[#l + 1] = place
     RT.flag("fragments_found", table.concat(l, ","))
+    _wakeDoors()
     return true
 end
 local function _addSeated(place)
@@ -1093,6 +1097,7 @@ M.phases.init = {
     enter = function(st)
         ARC.stationHook(_OSTIA, _liskHook)
         _ensureLayout()
+        if #_found() > 0 then _wakeDoors() end   -- (a save that already has an artifact aboard)
         ARC.route("fragments", {
             {"fragments_arc_done", "done"},
             {function() return #_seated() >= 12 end, "gate"},

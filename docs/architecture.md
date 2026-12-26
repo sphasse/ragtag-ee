@@ -77,8 +77,10 @@ without touching comms, and a small renderer shows it and wires the "Take:" repl
 `traffic` (freighters on their routes, with a density setting),
 `sciencedb` (the Drift's Science database, which follows the campaign flags),
 `combat` (the fight log and skill-matched opponents, `world/combat/`),
-`pit` (the Pit: a fighting ring south of the Deep Shroud, bouts for purses) and
-`whales` (space whales the GM sends: lone ones and migrations; Kuri148, PR #2).
+`pit` (the Pit: a fighting ring south of the Deep Shroud, bouts for purses),
+`whales` (space whales the GM sends: lone ones and migrations; Kuri148, PR #2) and
+`doors` (the makers' doors: folds in space opened by a beam note into a wormhole to a partner door; asleep until
+`DOORS.wake()`, which the fragments arc calls at the first ancient artifact aboard).
 Plugins can be toggled and tuned by the GM at runtime. Each has a regression test in
 `tests/world/`. Pieces several layers share but that are not plugins (the tow beam, the
 Hollow registries, gun platforms, set-piece battles, NPC voices, pirate parley, `PICKUP`, the one

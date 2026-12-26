@@ -105,6 +105,17 @@ Contributors add **universe extensions** and **scenarios** independently.
     (`WHALES.HURT_SECS`); killed, a "whale_killed" event, no standing cost; the songs (`sfx/whale_song_{1,2,3}.ogg`, `RT.SOUNDS`, `tools/make_whale_sounds.py`) on the
     server's speakers (`sound = "server"`, the default, through `RT.sound`), on every client (an sfx entity with no
     position) or off; nothing saved. Lab: `scenarios/whale_range/scenario_67_whale_range.lua` (Whale Range, `--labs`)
+  - `world/doors.lua` — the doors (DOORS, the `doors` world plugin, 2026-12-25): the fragments' makers' wormholes, three
+    pairs ~185-200U apart (`DOORS.PAIRS`, each door 25U+ from ports; the test holds them to it). Asleep until
+    `DOORS.wake()` (the fragments arc calls it at the first artifact aboard: contract 12, the plugin reads no story
+    flag); kept in `RT.campaign.doors` (awake, found, notes, linked). A door is a bare entity: a hull (indestructible),
+    a gravity+electrical `radar_signature` (Science's blue and red bands spike together), scannable, no blip or model;
+    within `near_u` (5U) of a player ship a violet blip, its note (a beam frequency, 400+20n THz) in the scan, and the
+    "Fold" faction (enemy of Independent: player beams fire only at enemies). `hits` right-note beam hits (`onTakingDamage`,
+    the instigator's `beam_weapons.frequency`) in `hit_window` open a stock `WormHole()` to the partner, grown, held and
+    shrunk by scaling its gravity range, billboard and radar trace; anything crossing goes (patrols follow), a player
+    ship is shaken (`shake`); then both doors are gone for `cooldown`. Science DB section "The doors" (`DOORS.dbSync`,
+    an `SCIDB.onSync` hook). GM: World Plugins -> Doors (status, awake, reveal, open/close, end cooldowns, ship to, tuning)
   - `world/` — ambient plugins: `_engine.lua` (WORLD), `proximity` (zones, spawns, the patrol watchdog, the GM menu;
     its pieces in `world/proximity/`, loaded by it: `jammers` (the combat warp jammers), `shakedown` (what a Concord
     stop says), `control` (the faction-zone tint)), `defenders`, `salvage`, `traffic`, `rumors`, `sciencedb`, `combat`, `pit` (the Pit: a fighting ring south of the Deep Shroud, the station and region in

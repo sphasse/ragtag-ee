@@ -1462,7 +1462,14 @@ place the late three, Ship -> hub / Ship -> Ostia Highport travel shortcuts, ope
 
 ---
 
-## The doors: the makers' wormholes — PLANNED 2026-12-25 (not built)
+## The doors: the makers' wormholes — BUILT 2026-12-25
+
+Built as planned: `ee/ragtag/world/doors.lua` (DOORS, the `doors` world plugin), test `tests/world/doors.lua`, GM
+guide section "World Plugins: Doors" in `docs/GM_GUIDE.md`. As built: the three pairs below (Calder ↔ Rim, Cinder ↔
+Lastchance, Halcyon ↔ Marches), 3 right-note hits within 30 s, a door within 5U is an enemy of the crew (the "Fold"
+faction) so player beams fire on it, grow 12 s / open 60 s / shrink 10 s / cooldown 60 s, a crossing takes 0.15 from
+impulse, maneuvering, warp and reactor health. Open after a playtest: whether 5U is close enough to feel like a find,
+and whether the Science signal spike reads clearly enough without a hint.
 
 The user, 2026-12-25 (after brainstorming out-of-the-box ideas: "an unstable wormhole network, or something the players
 can do to open a wormhole if they work it out"). Tied to the fragments' lore, lightly: the fragments' makers also left

@@ -1,0 +1,481 @@
+-- ee/ragtag/world/doors.lua
+-- DOORS: the doors (the user, 2026-12-25; the design: scenarios/sandbox/plan.md, "The doors"). Folds in space, in pairs
+-- far apart across the Drift: invisible but for a signature (gravity and electrical together: Science's blue and red
+-- signal bands spike together in its direction), selectable and scannable on Science's radar with no blip. Close (NEAR_U)
+-- it shimmers onto short-range radar, its scan gives its note (a beam frequency), and it is an enemy of the crew's ship
+-- so her beams fire on it (the engine fires player beams only at enemies; nobody else is near enough to matter). Hit with
+-- the right note HITS times within HIT_WINDOW seconds, it opens: a wormhole grows (GROW_SECS), holds (OPEN_SECS) sending
+-- whatever reaches its heart to the partner door (patrols too), and shrinks away (SHRINK_SECS). Then both doors of the
+-- pair are gone for COOLDOWN seconds. Each crossing shakes a player ship a little.
+--
+-- A world plugin: on/off and tuned from World Plugins -> Doors. Story-free (contract 12): asleep until DOORS.wake()
+-- (the fragments arc calls it at the first ancient artifact aboard; the GM can too); what the crew has found is kept in
+-- the campaign record (RT.campaign.doors: awake, found, notes, linked). The Science DB gets a section, "The doors".
+--   DOORS.wake() / DOORS.sleep()      the doors in the world, or not (remembered in the save)
+--   DOORS.open(key) / DOORS.close(key) open or shut one now (GM, tests)
+--   DOORS.doors / DOORS.byKey          the six (see DOORS.PAIRS)
+-- Test: tests/world/doors.lua.
+
+DOORS = DOORS or {}
+local ID = "doors"
+local U = 1000
+
+-- Three pairs, far apart (each about 185-200U), every door 30U or more from a port and clear of planets, suns,
+-- minefields and the hub (the test checks). note: the beam frequency that wakes it (0-20; shown as 400 + 20n THz).
+DOORS.PAIRS = {
+    {id = "mid",    a = {key = "calder",     name = "The Calder door",     x = -80,  y = 10,  note = 7},
+                    b = {key = "rim",        name = "The Rim door",        x = 118,  y = 0,   note = 13}},
+    {id = "south",  a = {key = "cinder",     name = "The Cinder door",     x = -75,  y = 95,  note = 3},
+                    b = {key = "lastchance", name = "The Lastchance door", x = 110,  y = 85,  note = 17}},
+    {id = "shroud", a = {key = "halcyon",    name = "The Halcyon door",    x = 25,   y = -55, note = 11},
+                    b = {key = "marches",    name = "The Marches door",    x = -140, y = 55,  note = 5}},
+}
+DOORS.SIGNATURE = {gravity = 0.5, electrical = 0.6, biological = 0}   -- the twin spike (blue and red)
+DOORS.WORMHOLE_R = 2500        -- the open wormhole's pull, as the stock WormHole's
+DOORS.WORMHOLE_SIZE = 5000     -- its image (billboard)
+DOORS.SHIMMER = {170, 120, 255, 255}
+DOORS.HOSTILE = "Fold"         -- a door near the crew: an enemy, so player beams fire on it
+DOORS.MIN_PORT_U, DOORS.MIN_PAIR_U = 25, 100   -- the placement rules (the test holds the doors to them)
+
+VERSE.addFaction{name = DOORS.HOSTILE, color = {170, 120, 255},
+    desc = "A fold in space. Not a ship, not a station: something older.", enemies = {"Independent"}}
+
+local _P = {id = ID, name = "Doors", default_enabled = true}
+_P.defaults = {
+    cooldown    = 60,    -- seconds both doors of a pair are gone after one closes (the user: "a minute or so")
+    open_secs   = 60,    -- the wormhole held open
+    grow_secs   = 12,    -- ... growing from nothing
+    shrink_secs = 10,    -- ... shrinking away
+    hits        = 3,     -- right-note beam hits that wake a door (a beam fires about every 6 s)
+    hit_window  = 30,    -- ... within this many seconds
+    shake       = 0.15,  -- health each crossing takes from a player ship's impulse, maneuvering, warp and reactor
+    near_u      = 5,     -- close enough to read its note, see it shimmer, and fire on it
+}
+local function cfg(k) return WORLD.get(ID, k) end
+
+DOORS.doors, DOORS.byKey = {}, {}
+for _, pair in ipairs(DOORS.PAIRS) do
+    for _, side in ipairs({"a", "b"}) do
+        local d = pair[side]
+        d.pair = pair
+        d.partner = pair[side == "a" and "b" or "a"]
+        DOORS.doors[#DOORS.doors + 1] = d
+        DOORS.byKey[d.key] = d
+    end
+end
+
+-- ── The save ─────────────────────────────────────────────────────────────────
+local function _rec()
+    local c = RT.campaign
+    if not c then return {found = {}, notes = {}, linked = {}} end
+    c.doors = c.doors or {}
+    local r = c.doors
+    r.found, r.notes, r.linked = r.found or {}, r.notes or {}, r.linked or {}
+    return r
+end
+local function _save() if RT.saveCampaign then RT.saveCampaign() end end
+
+function DOORS.awake() return _rec().awake == true end
+function DOORS.found(key) return _rec().found[key] == true end
+function DOORS.noteKnown(key) return _rec().notes[key] == true end
+function DOORS.linked(pair_id) return _rec().linked[pair_id] == true end
+function DOORS.thz(note) return 400 + 20 * note end
+
+-- ── Text ─────────────────────────────────────────────────────────────────────
+local function _sector(d) return tostring(getSectorName(d.x * U, d.y * U)) end
+local function _where(d)
+    local reg = VERSE.regionAt and VERSE.regionAt(d.x * U, d.y * U)
+    return "sector " .. _sector(d) .. (reg and (", " .. reg.name) or ", open space")
+end
+
+local _FAR = "Unresolved: a fold in space, with gravity and an electrical hum where there is nothing at all. Too far to "
+    .. "read: closer."
+local function _nearText(d)
+    return string.format("A fold in space, close enough to read. It hums steadily at %d THz, and it answers to that note: "
+        .. "beams tuned to %d THz should wake it.", DOORS.thz(d.note), DOORS.thz(d.note))
+end
+
+-- ── The doors in the world ───────────────────────────────────────────────────
+-- st.live[key] = {ent, state = "idle"|"growing"|"open"|"shrinking"|"cooling", t, hits, wh, near}
+local _st   -- the plugin's state (set at init)
+
+local function _kill(e) if e and e:isValid() then e:destroy() end end
+
+local function _makeDoor(d)
+    local e = createEntity()
+    e.components = {
+        transform = {},
+        hull = {current = 1000, max = 1000, allow_destruction = false},
+        radar_signature = {gravity = DOORS.SIGNATURE.gravity, electrical = DOORS.SIGNATURE.electrical,
+                           biological = DOORS.SIGNATURE.biological},
+    }
+    e:setPosition(d.x * U, d.y * U)
+    e:setScanningParameters(2, 1)
+    e:setDescriptions(_FAR, _FAR)
+    e:setCallSign("Unknown")
+    e:onTakingDamage(function(self, instigator) DOORS.hit(d, instigator) end)
+    return e
+end
+
+local function _live(d) return _st and _st.live[d.key] end
+
+local function _spawn(d)
+    local L = _live(d)
+    if not L then return end
+    _kill(L.ent)
+    L.ent, L.state, L.hits, L.near = _makeDoor(d), "idle", {}, nil
+end
+
+local function _clear()
+    if not _st then return end
+    for _, L in pairs(_st.live) do _kill(L.ent); _kill(L.wh) end
+    _st.live = {}
+end
+
+local function _build()
+    _clear()
+    if not (_st and DOORS.awake()) then return end
+    for _, d in ipairs(DOORS.doors) do
+        _st.live[d.key] = {}
+        _spawn(d)
+    end
+end
+
+-- ── Science DB ───────────────────────────────────────────────────────────────
+local function _entryText(d)
+    local lines = {string.format("Where: %s.", _where(d))}
+    if DOORS.noteKnown(d.key) then
+        lines[#lines + 1] = string.format("Its note: %d THz. Beams tuned to it, fired into the fold from close by, wake it.",
+            DOORS.thz(d.note))
+    else
+        lines[#lines + 1] = "Its note: not yet read. Bring the ship within a few units and scan it."
+    end
+    if DOORS.linked(d.pair.id) then
+        lines[#lines + 1] = string.format("It leads to %s (%s).", d.partner.name, _where(d.partner))
+    else
+        lines[#lines + 1] = "Where it leads: unknown."
+    end
+    return table.concat(lines, "\n\n")
+end
+
+local function _entryKV(d)
+    return {["Sector"] = _sector(d), ["Note"] = DOORS.noteKnown(d.key) and (DOORS.thz(d.note) .. " THz") or "unknown",
+            ["Leads to"] = DOORS.linked(d.pair.id) and d.partner.name or "unknown"}
+end
+
+function DOORS.dbSync()
+    if not (SCIDB and SCIDB.addSection and SCIDB.has("people")) then return end
+    local any = false
+    for _, d in ipairs(DOORS.doors) do if DOORS.found(d.key) then any = true end end
+    if not any then
+        for _, d in ipairs(DOORS.doors) do SCIDB.removeEntry("doors_" .. d.key) end
+        SCIDB.removeEntry("doors_section")
+        return
+    end
+    SCIDB.addSection("doors_section", "The doors",
+        "Folds in space, found round the Drift: invisible but for a hum on Science's signal bands, where gravity and an "
+        .. "electrical signature spike together. Each answers to one beam note, and opens for a minute into a passage "
+        .. "to another, far away.")
+    for _, d in ipairs(DOORS.doors) do
+        local key = "doors_" .. d.key
+        if DOORS.found(d.key) then
+            if SCIDB.has(key) then
+                local e = SCIDB.get(key)
+                e:setLongDescription(_entryText(d))
+                for k, v in pairs(_entryKV(d)) do pcall(function() SCIDB.setKV(e, k, v) end) end
+            else
+                SCIDB.addEntryOnce(key, "doors_section", d.name, _entryText(d), _entryKV(d))
+            end
+        elseif SCIDB.has(key) then
+            SCIDB.removeEntry(key)
+        end
+    end
+end
+if SCIDB and SCIDB.onSync then SCIDB.onSync(function() DOORS.dbSync() end) end
+
+local function _mark(field, key)
+    local r = _rec()
+    if r[field][key] then return false end
+    r[field][key] = true
+    _save()
+    DOORS.dbSync()
+    return true
+end
+
+-- ── Waking a door: the beam note ─────────────────────────────────────────────
+local function _log(ship, text, color) pcall(function() ship:addToShipLog(text, color or "#C0A0FF") end) end
+
+function DOORS.hit(d, instigator)
+    local L = _live(d)
+    if L and L.ent and L.ent:isValid() then L.ent:setHull(1000) end   -- (nothing hurts it)
+    local p = RT.playerShip(instigator)
+    if not (L and p and L.state == "idle") then return end
+    local now = getScenarioTime()
+    if p:getBeamFrequency() ~= d.note then
+        if now - (L.scatter_at or -99) > 4 then
+            L.scatter_at = now
+            _log(p, "[Weapons] The beam scatters off the fold. Wrong frequency.", "#FFAA40")
+        end
+        return
+    end
+    local keep = {}
+    for _, t in ipairs(L.hits) do if now - t <= cfg("hit_window") then keep[#keep + 1] = t end end
+    keep[#keep + 1] = now
+    L.hits = keep
+    if #keep >= cfg("hits") then
+        _log(p, "[Science] The fold is opening!", "#C0A0FF")
+        DOORS.open(d.key)
+    else
+        _log(p, string.format("[Science] The fold brightens at the note. (%d of %d)", #keep, cfg("hits")), "#C0A0FF")
+    end
+end
+
+-- ── The wormhole ─────────────────────────────────────────────────────────────
+local function _shake(p)
+    local s = cfg("shake")
+    if s <= 0 then return end
+    for _, sys in ipairs({"impulse", "maneuver", "warp", "reactor"}) do
+        pcall(function()
+            if p:hasSystem(sys) then p:setSystemHealth(sys, math.max(-1, p:getSystemHealth(sys) - s)) end
+        end)
+    end
+end
+
+local function _crossed(d, target)
+    local p = RT.playerShip(target)
+    if not p then return end   -- (anything else just goes through: patrols follow)
+    _shake(p)
+    _log(p, string.format("[Science] Through! We came out at %s, %s.", d.partner.name, _where(d.partner)), "#C0A0FF")
+    _log(p, "[Engineering] Everything rattled. Check the systems.", "#FFAA40")
+    _mark("found", d.partner.key)
+    _mark("linked", d.pair.id)
+    RT.emit("door_crossed", {from = d.key, to = d.partner.key, ship = p:getCallSign()}, "normal")
+end
+
+local function _setSize(L, f)
+    local wh = L.wh
+    if not (wh and wh:isValid()) then return end
+    f = math.max(0, math.min(1, f))
+    pcall(function() wh.components.gravity.range = math.max(1, DOORS.WORMHOLE_R * f) end)
+    pcall(function() wh.components.billboard_render.size = DOORS.WORMHOLE_SIZE * f end)
+    pcall(function() wh.components.radar_trace.radius = DOORS.WORMHOLE_R * f end)
+    pcall(function() wh.components.avoid_object.range = DOORS.WORMHOLE_R * 1.2 * f end)
+end
+
+function DOORS.open(key)
+    local d = DOORS.byKey[key]
+    local L = d and _live(d)
+    if not (L and L.state == "idle" and L.ent and L.ent:isValid()) then return false end
+    local wh = WormHole():setPosition(d.x * U, d.y * U):setTargetPosition(d.partner.x * U, d.partner.y * U)
+    wh:onTeleportation(function(self, target) _crossed(d, target) end)
+    L.wh, L.state, L.t, L.hits = wh, "growing", getScenarioTime(), {}
+    _setSize(L, 0)
+    RT.emit("door_opened", {door = d.key}, "normal")
+    return true
+end
+
+-- Shut a door now (the GM): it shrinks away at once, and the pair cools down.
+function DOORS.close(key)
+    local d = DOORS.byKey[key]
+    local L = d and _live(d)
+    if not (L and (L.state == "growing" or L.state == "open")) then return false end
+    L.state, L.t = "shrinking", getScenarioTime()
+    return true
+end
+
+local function _cool(pair)
+    for _, d in ipairs({pair.a, pair.b}) do
+        local L = _live(d)
+        if L then
+            _kill(L.ent); _kill(L.wh)
+            L.ent, L.wh, L.state, L.t = nil, nil, "cooling", getScenarioTime()
+        end
+    end
+end
+
+-- ── Each frame ───────────────────────────────────────────────────────────────
+-- The nearest player ship to a door, and its distance.
+local function _nearest(d)
+    local best, bd = nil, math.huge
+    for _, p in ipairs(RT.players or {}) do
+        if RT.valid(p) then
+            local x, y = p:getPosition()
+            local dist = math.sqrt((x - d.x * U) ^ 2 + (y - d.y * U) ^ 2)
+            if dist < bd then best, bd = p, dist end
+        end
+    end
+    return best, bd
+end
+
+local function _tickDoor(d, now)
+    local L = _live(d)
+    if not L then return end
+    if L.state == "cooling" then
+        if now - L.t >= cfg("cooldown") then _spawn(d) end
+        return
+    end
+    local e = L.ent
+    if not (e and e:isValid()) then return end
+    -- Near the crew: it shimmers on short-range radar, reads its note, and her beams may fire on it.
+    local p, dist = _nearest(d)
+    local near = p ~= nil and dist <= cfg("near_u") * U
+    if near ~= L.near then
+        L.near = near
+        if near then
+            e.components.radar_trace = {icon = "radar/blip.png", radius = 200, min_size = 10, max_size = 24,
+                                        color = DOORS.SHIMMER}
+            e:setFaction(DOORS.HOSTILE)
+            e:setDescriptions(_nearText(d), _nearText(d))
+        else
+            e.components.radar_trace = nil
+            e.components.faction = nil
+            e:setDescriptions(_FAR, _FAR)
+        end
+    end
+    -- Found (any scan by a player ship), its note read (scanned while near).
+    for _, ps in ipairs(RT.players or {}) do
+        if RT.valid(ps) and e:isScannedBy(ps) then
+            if _mark("found", d.key) then _log(ps, "[Science] Logged: " .. d.name .. ", " .. _where(d) .. ".") end
+            if near and _mark("notes", d.key) then
+                _log(ps, string.format("[Science] %s hums at %d THz. Tune the beams to it.", d.name, DOORS.thz(d.note)))
+            end
+        end
+    end
+    -- The wormhole's life.
+    if L.state == "growing" then
+        local f = (now - L.t) / math.max(0.1, cfg("grow_secs"))
+        _setSize(L, f)
+        if f >= 1 then L.state, L.t = "open", now end
+    elseif L.state == "open" then
+        if now - L.t >= cfg("open_secs") then L.state, L.t = "shrinking", now end
+    elseif L.state == "shrinking" then
+        local f = 1 - (now - L.t) / math.max(0.1, cfg("shrink_secs"))
+        _setSize(L, f)
+        if f <= 0 then _cool(d.pair) end
+    end
+end
+
+function _P.init(state)
+    _st = state
+    state.live = {}
+    _build()
+    DOORS.dbSync()
+end
+
+function _P.update(state, delta, now)
+    _st = state
+    if not DOORS.awake() then return end
+    if next(state.live) == nil then _build() end
+    for _, d in ipairs(DOORS.doors) do _tickDoor(d, now) end
+end
+
+function _P.cleanup(state)
+    _st = state
+    _clear()
+end
+
+-- ── Waking and sleeping ──────────────────────────────────────────────────────
+function DOORS.wake()
+    local r = _rec()
+    if r.awake then return false end
+    r.awake = true
+    _save()
+    if _st and WORLD.isEnabled(ID) then _build() end
+    log("[DOORS] the doors are awake")
+    return true
+end
+
+function DOORS.sleep()
+    local r = _rec()
+    r.awake = false
+    _save()
+    _clear()
+end
+
+-- A door's live state, for the GM and the tests: "idle" | "growing" | "open" | "shrinking" | "cooling" | nil.
+function DOORS.stateOf(key) local L = _st and _st.live[key]; return L and L.state end
+function DOORS.entity(key) local L = _st and _st.live[key]; return L and L.ent end
+function DOORS.wormhole(key) local L = _st and _st.live[key]; return L and L.wh end
+
+-- ── GM ───────────────────────────────────────────────────────────────────────
+function DOORS.statusText()
+    local lines = {string.format("DOORS: %s. Cooldown %ds, open %ds, %d hits in %ds, shake %.2f.",
+        DOORS.awake() and "awake" or "asleep (the first ancient artifact aboard wakes them)", cfg("cooldown"),
+        cfg("open_secs"), cfg("hits"), cfg("hit_window"), cfg("shake"))}
+    for _, d in ipairs(DOORS.doors) do
+        local L = _st and _st.live[d.key]
+        local stt = L and L.state or "-"
+        if L and L.state == "cooling" then
+            stt = string.format("cooling %ds", math.max(0, math.ceil(cfg("cooldown") - (getScenarioTime() - L.t))))
+        end
+        lines[#lines + 1] = string.format("  %s (%s), %d THz: %s%s%s%s", d.name, _sector(d), DOORS.thz(d.note), stt,
+            DOORS.found(d.key) and ", found" or "", DOORS.noteKnown(d.key) and ", note known" or "",
+            DOORS.linked(d.pair.id) and ", linked" or "")
+    end
+    return table.concat(lines, "\n")
+end
+
+local function _gmShip()
+    for _, obj in ipairs(getGMSelection() or {}) do
+        local p = RT.playerShip(obj)
+        if p then return p end
+    end
+    local p = RT.players[1]
+    if RT.valid(p) then return p end
+end
+
+local function _cycle(list, cur)
+    for i, v in ipairs(list) do if v == cur then return list[i % #list + 1] end end
+    return list[1]
+end
+
+local function _doorList(add, back, verb, fn)
+    clearGMFunctions()
+    add("← Back to Doors", back)
+    for _, d in ipairs(DOORS.doors) do
+        add(verb .. " " .. d.name:gsub("^The ", ""):gsub(" door$", ""), function() fn(d); back() end)
+    end
+end
+
+function _P.gmMenu(add, showSelf)
+    add("Door status", function() addGMMessage(DOORS.statusText()) end)
+    add("Awake: " .. (DOORS.awake() and "ON" or "OFF"), function()
+        if DOORS.awake() then DOORS.sleep() else DOORS.wake() end
+        showSelf()
+    end)
+    add("Reveal all doors", function()
+        local r = _rec()
+        for _, d in ipairs(DOORS.doors) do r.found[d.key], r.notes[d.key] = true, true end
+        for _, pair in ipairs(DOORS.PAIRS) do r.linked[pair.id] = true end
+        _save(); DOORS.dbSync()
+        addGMMessage("Every door found, its note known and its partner named in the Science DB.")
+    end)
+    add("Open a door...", function() _doorList(add, showSelf, "Open", function(d)
+        if not DOORS.open(d.key) then addGMMessage(d.name .. " can't open now (asleep, cooling or already open).") end
+    end) end)
+    add("Close a door...", function() _doorList(add, showSelf, "Close", function(d) DOORS.close(d.key) end) end)
+    add("End cooldowns", function()
+        for _, d in ipairs(DOORS.doors) do
+            local L = _live(d)
+            if L and L.state == "cooling" then _spawn(d) end
+        end
+    end)
+    add("Ship to a door...", function() _doorList(add, showSelf, "Ship →", function(d)
+        local p = _gmShip()
+        if p then p:setPosition(d.x * U + 3 * U, d.y * U) end
+    end) end)
+    add("Cooldown: " .. cfg("cooldown") .. "s", function()
+        WORLD.set(ID, "cooldown", _cycle({30, 60, 120, 300}, cfg("cooldown"))); showSelf()
+    end)
+    add("Open time: " .. cfg("open_secs") .. "s", function()
+        WORLD.set(ID, "open_secs", _cycle({30, 60, 120, 240}, cfg("open_secs"))); showSelf()
+    end)
+    add("Hits to wake: " .. cfg("hits"), function()
+        WORLD.set(ID, "hits", _cycle({1, 2, 3, 5}, cfg("hits"))); showSelf()
+    end)
+    add(string.format("Shake: %.2f", cfg("shake")), function()
+        WORLD.set(ID, "shake", _cycle({0, 0.1, 0.15, 0.3}, cfg("shake"))); showSelf()
+    end)
+end
+
+WORLD.register(_P)

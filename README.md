@@ -37,6 +37,9 @@ and the **Maw Lab**, a test bed for one of the campaign's set pieces
 - **Engineering presets** (save and restore three power and coolant setups) and an **end-of-session report** the GM shows on every console
 - **Proximity spawn system**: faction patrols that scale with player strength, region danger, and reputation (see below)
 - **Gun platforms** (contributed by Kuri148): old Relic guns standing in the Boneyard
+- **The doors**: three pairs of hidden folds in space, far apart across the Drift. Science spots one as an odd spike on
+  its signal bands, a close scan reads its note, and beams tuned to that note open it briefly into a wormhole to its
+  partner (patrols can follow). They wake once the crew has found its first ancient artifact
 - **Space whales** (contributed by Kuri148): animated giants that drift near a ship, pass by, or cross the Drift
   in migrations, on their own now and then or when the GM sends them; they shy away from ships and sing (on the server's speakers or every
   client). Wildlife, at war with nobody, but any ship can target them. The client zip carries their models and songs
