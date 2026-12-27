@@ -1475,7 +1475,9 @@ text tells the crew to use the beams (the scan says it resonates at one frequenc
 "Wrong frequency" the hint if they shoot). Then (the same day): "An unusual fold in space." until a full scan, a triple
 scan (three passes, no simple stage) that gives the frequency from any range; 4U is now only the glow and the beams;
 the glow heats violet → red → orange → near white with the right-frequency hits, cooling as they leave the window.
-2026-12-27: no log line on a hit (no "n of 3", no "Wrong frequency", no "opening"): the colour is the only progress. Open after a playtest: whether 5U is close enough to feel like a find,
+2026-12-27: no log line on a hit (no "n of 3", no "Wrong frequency", no "opening"): the colour is the only progress.
+Then: the far door opens too, on the same clock ("it is strange to jump to a dot"); a ship comes out 1-1.3U ahead of
+the far gateway along its heading, outside its disc, and a quick crew can go back before it closes. Open after a playtest: whether 5U is close enough to feel like a find,
 and whether the Science signal spike reads clearly enough without a hint.
 
 The user, 2026-12-25 (after brainstorming out-of-the-box ideas: "an unstable wormhole network, or something the players

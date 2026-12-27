@@ -290,10 +290,12 @@ How the crew finds and opens one:
    violet through red and orange to near white as it nears opening, cooling back to violet as the hits fade out of
    the 30 s, and that colour is the only sign of progress. A beam at the wrong frequency does nothing. If a table is
    stuck, a nudge from you: "lasers have a frequency too".
-4. **The gateway** grows to 1U across over about 12 s, holds 30 s, and shrinks away over about 10 s. It has no
-   gravity: it pulls and moves nothing, so Helm has to fly into the disc. Any ship that does comes out beside the
-   partner door, keeping its heading and speed: the crew (systems shaken a little: impulse, maneuvering, warp and reactor) and any
-   patrol on their tail. The Science DB then names where it leads.
+4. **The gateways:** the far door opens too, on the same clock, so both ends grow to 1U across over about 12 s, hold
+   30 s, and shrink away over about 10 s together. They have no gravity: they pull and move nothing, so Helm has to fly
+   into a disc. Any ship that does comes out of the other gateway, about 1-1.3U ahead of it along its heading
+   (outside that disc, so it isn't sent straight back), keeping its speed: the crew (systems shaken a little: impulse,
+   maneuvering, warp and reactor) and any patrol on their tail. A quick crew can turn round and go back through
+   before it closes. The Science DB then names where it leads.
 5. **Cooldown:** after it closes, both doors of that pair vanish completely for a minute, then quietly return.
 
 The pairs: the Calder door (past Calder's Reach) and the Rim door; the Cinder door (beyond the Cinder Fields) and the

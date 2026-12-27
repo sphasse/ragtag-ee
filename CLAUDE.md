@@ -117,9 +117,10 @@ Contributors add **universe extensions** and **scenarios** independently.
     full at `full_u`, 2U: its alpha; violet, heating through red and orange to near white with each right-note hit,
     `DOORS.HEAT`, cooling as hits leave `hit_window`) and the
     "Fold" faction (enemy of Independent: player beams fire only at enemies). `hits` right-note beam hits (`onTakingDamage`,
-    the instigator's `beam_weapons.frequency`) in `hit_window` open a gateway 1U across (a stock `WormHole()` stripped of
-    its gravity and avoid_object: no pull; grown, held and shrunk by scaling its billboard and radar trace); a ship that
-    flies inside the disc is moved beside the partner door by DOORS itself (`_transit`; patrols follow), a player
+    the instigator's `beam_weapons.frequency`) in `hit_window` open a gateway 1U across at both doors of the pair, on one clock
+    (a stock `WormHole()` each, stripped of its gravity and avoid_object: no pull; grown, held and shrunk by scaling its
+    billboard and radar trace); a ship that flies inside either disc is moved out of the other, 1-1.3U ahead along its
+    heading (`DOORS.ARRIVE_SPREAD`, outside that disc), by DOORS itself (`_transit`; patrols follow; a quick crew can go back), a player
     ship is shaken (`shake`); then both doors are gone for `cooldown`. Science DB section "The doors" (`DOORS.dbSync`,
     an `SCIDB.onSync` hook). Callsign blank until found (the radars draw a label from the callsign alone), then its name (`DOORS.label`, kept in step each frame).
     GM: World Plugins -> Doors (status, awake, reveal, forget (`DOORS.forget`: back to undiscovered), open/close, end

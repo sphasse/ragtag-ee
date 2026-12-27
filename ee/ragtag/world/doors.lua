@@ -4,9 +4,9 @@
 -- signal bands spike together in its direction), selectable and scannable on Science's radar with no blip and no label. Close (near_u, 4U)
 -- it shimmers onto short-range radar, its scan gives its note (a beam frequency), and it is an enemy of the crew's ship
 -- so her beams fire on it (the engine fires player beams only at enemies; nobody else is near enough to matter). Hit with
--- the right note HITS times within HIT_WINDOW seconds, it opens: a wormhole grows (GROW_SECS), holds (OPEN_SECS) sending
--- whatever reaches its heart to the partner door (patrols too), and shrinks away (SHRINK_SECS). Then both doors of the
--- pair are gone for COOLDOWN seconds. Each crossing shakes a player ship a little.
+-- the right note HITS times within HIT_WINDOW seconds, it opens, and so does its partner: a wormhole at each end grows
+-- (GROW_SECS), holds (OPEN_SECS) sending whatever flies into it out of the other (patrols too; either way, so a quick
+-- crew can go back), and shrinks away (SHRINK_SECS). Then both doors of the pair are gone for COOLDOWN seconds. Each crossing shakes a player ship a little.
 --
 -- A world plugin: on/off and tuned from World Plugins -> Doors. Story-free (contract 12): asleep until DOORS.wake()
 -- (the fragments arc calls it at the first ancient artifact aboard; the GM can too); what the crew has found is kept in
@@ -33,7 +33,11 @@ DOORS.PAIRS = {
 DOORS.SIGNATURE = {gravity = 0.5, electrical = 0.6, biological = 0}   -- the twin spike (blue and red)
 DOORS.WORMHOLE_R = 500         -- the open gateway's radius: 1U across (the user, 2026-12-26). Fly into it to cross
 DOORS.WORMHOLE_SIZE = 1000     -- its image (billboard), the same 1U
-DOORS.ARRIVE_SPREAD = {150, 450}   -- out beside the partner door, this far from its centre
+-- Both ends open together (the user, 2026-12-27: "it is strange to jump to a dot"): the partner door is a gateway too,
+-- on the same clock, so a quick crew can go back. A ship comes out ahead of the far gateway along its own heading,
+-- this far from its centre (outside the disc, so it isn't sent straight back), a little to either side.
+DOORS.ARRIVE_SPREAD = {1000, 1300}
+DOORS.ARRIVE_SIDE = 250
 -- No gravity (the user: it neither pulls nor moves anything): the stock WormHole's gravity, which does the engine's
 -- teleport, is taken off and the crossing is done here (DOORS' own check of what is inside the disc).
 DOORS.SHIMMER = {170, 120, 255, 255}
@@ -305,8 +309,9 @@ function DOORS.radius(key)
     return (L and L.wh and L.wh:isValid()) and DOORS.WORMHOLE_R * (L.f or 0) or 0
 end
 
--- Anything that has flown inside the open disc goes through: out beside the partner door, keeping its heading and speed.
--- Ships only (an impulse engine), never one docked (a launch in its clamp goes with its carrier), each once in 3 s.
+-- Anything that has flown inside an open disc goes through, either way: out ahead of the far gateway along its heading
+-- (DOORS.ARRIVE_SPREAD, outside that disc), keeping its speed. Ships only (an impulse engine), never one docked (a
+-- launch in its clamp goes with its carrier), each once in 3 s from each end.
 local function _transit(d, L, now)
     local r = DOORS.WORMHOLE_R * (L.f or 0)
     if r < 50 then return end
@@ -314,35 +319,53 @@ local function _transit(d, L, now)
     for _, o in ipairs(getObjectsInRadius(d.x * U, d.y * U, r) or {}) do
         if o ~= L.wh and o ~= L.ent and o:isValid() and o.components.impulse_engine
                 and not (o.getDockedWith and o:getDockedWith()) and now - (L.sent[o] or -99) > 3 then
-            local a = math.random() * 2 * math.pi
+            local ok, rot = pcall(function() return o:getRotation() end)
+            local a = math.rad(ok and rot or 0)
             local s = DOORS.ARRIVE_SPREAD[1] + math.random() * (DOORS.ARRIVE_SPREAD[2] - DOORS.ARRIVE_SPREAD[1])
-            o:setPosition(d.partner.x * U + math.cos(a) * s, d.partner.y * U + math.sin(a) * s)
+            local side = (math.random() * 2 - 1) * DOORS.ARRIVE_SIDE
+            o:setPosition(d.partner.x * U + math.cos(a) * s - math.sin(a) * side,
+                          d.partner.y * U + math.sin(a) * s + math.cos(a) * side)
             L.sent[o] = now
             _crossed(d, o)
         end
     end
 end
 
-function DOORS.open(key)
-    local d = DOORS.byKey[key]
-    local L = d and _live(d)
-    if not (L and L.state == "idle" and L.ent and L.ent:isValid()) then return false end
+-- One end's gateway, starting to grow at t.
+local function _openEnd(d, L, t)
     local wh = WormHole():setPosition(d.x * U, d.y * U)
     wh.components.gravity = nil        -- no pull, no engine teleport: _transit does the crossing
     wh.components.avoid_object = nil   -- (patrols on the crew's tail may follow it in)
-    L.wh, L.state, L.t, L.hits, L.sent = wh, "growing", getScenarioTime(), {}, {}
+    L.wh, L.state, L.t, L.hits, L.sent = wh, "growing", t, {}, {}
     _setSize(L, 0)
-    RT.emit("door_opened", {door = d.key}, "normal")
+end
+
+-- Open a door: both ends of its pair, on one clock (they grow, hold and shrink together).
+function DOORS.open(key)
+    local d = DOORS.byKey[key]
+    local L, P = d and _live(d), d and _live(d.partner)
+    if not (L and L.state == "idle" and L.ent and L.ent:isValid()) then return false end
+    if not (P and P.state == "idle" and P.ent and P.ent:isValid()) then return false end
+    local t = getScenarioTime()
+    _openEnd(d, L, t)
+    _openEnd(d.partner, P, t)
+    RT.emit("door_opened", {door = d.key, partner = d.partner.key}, "normal")
     return true
 end
 
--- Shut a door now (the GM): it shrinks away at once, and the pair cools down.
+-- Shut a door now (the GM): both ends shrink away at once, and the pair cools down.
 function DOORS.close(key)
     local d = DOORS.byKey[key]
-    local L = d and _live(d)
-    if not (L and (L.state == "growing" or L.state == "open")) then return false end
-    L.state, L.t = "shrinking", getScenarioTime()
-    return true
+    if not d then return false end
+    local done = false
+    for _, e in ipairs({d, d.partner}) do
+        local L = _live(e)
+        if L and (L.state == "growing" or L.state == "open") then
+            L.state, L.t = "shrinking", getScenarioTime()
+            done = true
+        end
+    end
+    return done
 end
 
 local function _cool(pair)

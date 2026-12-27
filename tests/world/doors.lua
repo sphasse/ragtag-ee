@@ -2,8 +2,9 @@
 -- artifact aboard); the placement rules (pairs far apart, every door clear of ports, planets and suns); a door's
 -- signature (gravity and electrical: Science's twin spike) with no blip and no model far off; a far scan finds it (the
 -- Science DB section and entry), a near one reads its note and it shimmers on radar and is an enemy of the ship; a wrong
--- note scatters, the right one three times opens it; the wormhole grows to full size, sends the ship (shaken) and a
--- patrol to the partner door, shrinks; both doors of the pair gone for the cooldown, then back; the save; the GM menu;
+-- note does nothing, the right one three times opens it and its partner; both wormholes grow to full size, one sends
+-- the ship (shaken, out ahead of the far gateway) and a patrol to the partner door, and the far one brings it back;
+-- they shrink together; both doors of the pair gone for the cooldown, then back; the save; the GM menu;
 -- the plugin off. Timings shortened with the plugin's settings.
 -- Not covered: Science's signal bands as drawn (a client screen), a real Weapons screen's targeting click.
 
@@ -155,21 +156,27 @@ end)
 T.wait(0.3)
 T.step("two right hits again: still not open (the old ones gone)", function()
     T.eq("two again: still idle", DOORS.stateOf("calder"), "idle")
+    WORLD.set("doors", "open_secs", 5)   -- (room to cross, come back and let a patrol follow)
     beam(DOORS.entity("calder"), A)
 end)
 T.wait(0.3)
-T.step("three right hits: it opens", function()
+T.step("three right hits: it opens, and so does the far end", function()
     T.check("opening: growing", DOORS.stateOf("calder") == "growing" or DOORS.stateOf("calder") == "open", DOORS.stateOf("calder"))
     local wh = DOORS.wormhole("calder")
     T.check("opening: a wormhole", wh ~= nil and wh:isValid())
     T.check("no gravity: nothing pulled", wh.components.gravity == nil)
     T.check("nothing steers round it (patrols may follow)", wh.components.avoid_object == nil)
+    local far = DOORS.wormhole("rim")
+    T.check("far end: a wormhole too", far ~= nil and far:isValid())
+    T.eq("far end: on the same clock", DOORS.stateOf("rim"), DOORS.stateOf("calder"))
+    T.check("far end: no gravity either", far and far.components.gravity == nil)
 end)
 T.waitFor("open: full size", function() return DOORS.stateOf("calder") == "open" end, 3)
 local imp0
 T.step("open: 1U across", function()
     local wh = DOORS.wormhole("calder")
     T.eq("open: radius 0.5U (1U across)", DOORS.radius("calder"), 500)
+    T.eq("far end: open, 1U across too", DOORS.radius("rim"), 500)
     T.eq("open: its image 1U", wh.components.billboard_render.size, 1000)
     -- Just outside the disc: nothing moves the ship.
     A:setPosition(cal.x * U + 800, cal.y * U)
@@ -178,10 +185,21 @@ T.wait(1)
 T.step("outside the disc: not pulled, not sent", function()
     T.check("outside: still 0.8U off", math.abs(dist(A, cal.x * U, cal.y * U) - 800) < 20, dist(A, cal.x * U, cal.y * U))
     imp0 = A:getSystemHealth("impulse")
+    A:setRotation(0)                              -- heading east
     A:setPosition(cal.x * U + 200, cal.y * U)   -- into the disc
 end)
 T.waitFor("crossed: at the Rim door", function() return dist(A, rim.x * U, rim.y * U) < 1500 end, 3)
 local patrol
+T.step("crossed: out ahead of the far gateway, outside its disc", function()
+    local d = dist(A, rim.x * U, rim.y * U)
+    T.check("arrived: outside the far disc (1-1.3U out)", d >= 1000 and d <= 1350, d)
+    local ax = A:getPosition()
+    T.check("arrived: ahead along the heading (east of it)", ax > rim.x * U + 900, ax - rim.x * U)
+end)
+T.wait(0.5)
+T.step("not sent straight back", function()
+    T.check("still at the Rim side", dist(A, rim.x * U, rim.y * U) < 1500, dist(A, rim.x * U, rim.y * U))
+end)
 T.step("crossed", function()
     T.check("crossed: shaken", A:getSystemHealth("impulse") < imp0, A:getSystemHealth("impulse"))
     T.check("crossed: linked", DOORS.linked("mid"))
@@ -198,9 +216,19 @@ T.step("crossed", function()
     patrol:orderIdle()
 end)
 T.waitFor("patrols follow", function() return RT.valid(patrol) and dist(patrol, rim.x * U, rim.y * U) < 1500 end, 3)
+T.step("back through the far gateway, quickly", function()
+    A:setRotation(180)                            -- turned round, heading west
+    A:setPosition(rim.x * U - 200, rim.y * U)    -- into the Rim disc
+end)
+T.waitFor("back: at the Calder door", function() return dist(A, cal.x * U, cal.y * U) < 1500 end, 3)
+T.step("back: out west of the Calder gateway", function()
+    local ax = A:getPosition()
+    T.check("back: ahead along the heading (west of it)", ax < cal.x * U - 900, ax - cal.x * U)
+    T.eq("back: both ends still open", DOORS.stateOf("rim"), DOORS.stateOf("calder"))
+end)
 T.waitFor("it shrinks away: both doors gone (cooling)", function()
     return DOORS.stateOf("calder") == "cooling" and DOORS.stateOf("rim") == "cooling"
-end, 6)
+end, 10)
 T.step("cooling: nothing to see or open", function()
     T.check("cooling: the wormhole gone", DOORS.wormhole("calder") == nil)
     T.check("cooling: no door entities", DOORS.entity("calder") == nil and DOORS.entity("rim") == nil)
@@ -213,8 +241,11 @@ end, 4)
 
 -- ── The GM ───────────────────────────────────────────────────────────────────
 T.step("GM: open, close, status, the menu", function()
+    WORLD.set("doors", "open_secs", 2)
     T.check("GM open", DOORS.open("halcyon"))
+    T.check("GM open: the far end too", DOORS.wormhole("marches") ~= nil)
     T.check("GM close", DOORS.close("halcyon"))
+    T.eq("GM close: the far end shrinks too", DOORS.stateOf("marches"), "shrinking")
     T.check("status: lists the doors", DOORS.statusText():find("The Halcyon door", 1, true) ~= nil)
     local labels = {}
     local P = WORLD._registry and WORLD._registry.doors
