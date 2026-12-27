@@ -43,14 +43,14 @@ class FakeLLM:
             cs = "CPV Diligence"
             if '"callsign":"' in new:
                 cs = new.split('"callsign":"', 1)[1].split('"', 1)[0]
-            return json.dumps({"intent": "Answer the hail in character.",
-                               "actions": [{"action": "say", "args": {"speaker": cs, "text": "Keep your transponder on and we'll get along fine."}}]})
+            return json.dumps({"intent": "A patrol hailed the crew.",
+                               "note": f"{cs} hailed the crew. Suggestion: answer as a routine transponder check."})
         if "comms_ask" in new:
-            return json.dumps({"intent": "Share a rumour.", "actions": [{"action": "say", "args": {
-                "speaker": "Port Vesper", "text": "Word is Grinning Teeth have been sniffing around the asteroid lane."}}]})
+            return json.dumps({"intent": "The crew asked a port for news.",
+                               "note": "The crew asked Port Vesper for news; nothing seeded yet."})
         if "GAME MASTER INSTRUCTION" in new:
-            return json.dumps({"intent": "Follow the GM.", "actions": [{"action": "spawn_salvage", "args": {"credits": 40, "label": "Loose crate"}}]})
-        return json.dumps({"intent": "Nothing needed right now.", "actions": []})
+            return json.dumps({"intent": "Follow the GM.", "note": "Watching for that; nothing to report yet."})
+        return json.dumps({"intent": "Nothing needed right now.", "note": ""})
 
 
 def load_config(path: Path) -> dict:

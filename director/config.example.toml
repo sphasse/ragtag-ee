@@ -32,6 +32,7 @@ console_token = ""
 
 min_seconds_between_urgent_calls = 4
 min_seconds_between_calls = 20
+# The model only writes notes for the GM: at most this many notes from one reply, and this many a minute.
 max_actions_per_reply = 4
 max_actions_per_minute = 8
 react_to_ticks = true

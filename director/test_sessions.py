@@ -28,6 +28,68 @@ class FakeLLM:
                            "recap": "Last time, the crew hauled cargo (fake recap).",
                            "npcs": {"Mags Oduya": "fixer, amused by the crew"}})
 
+class ReplyLLM:
+    """Gives one canned reply, and keeps the prompts it was shown."""
+    model = "reply-llm"
+    last_latency = 0.0
+
+    def __init__(self, reply):
+        self.reply = reply
+        self.seen = []
+
+    def chat(self, messages):
+        self.seen.append(messages)
+        return json.dumps(self.reply)
+
+
+class NotesOnly(unittest.TestCase):
+    """The model writes a note and nothing else (observation only, 2026-12-27): no actions list in its prompt, an
+    invented action ("undock") goes nowhere and is not fed back, and the GM's own console actions never show as its."""
+
+    def _director(self, reply):
+        tmp = Path(tempfile.mkdtemp())
+        cfg = {"director": {"memory_file": str(tmp / "memory.json"), "sessions_dir": str(tmp / "sessions")}}
+        llm = ReplyLLM(reply)
+        d = Director(cfg, object(), llm, HERE)
+        d._new_run("run-1")
+        return d, llm
+
+    def test_a_note_becomes_a_gm_note(self):
+        d, _ = self._director({"intent": "x", "note": "Magpie docked at Halcyon Rest, 45% hull."})
+        d._think([], [])
+        self.assertEqual([c["action"] for c in d.outgoing], ["gm_note"])
+        self.assertEqual(d.outgoing[0]["args"]["text"], "Magpie docked at Halcyon Rest, 45% hull.")
+
+    def test_an_empty_note_sends_nothing(self):
+        d, _ = self._director({"intent": "quiet", "note": ""})
+        d._think([], [])
+        self.assertEqual(d.outgoing, [])
+
+    def test_invented_actions_are_ignored_and_not_fed_back(self):
+        d, llm = self._director({"intent": "x", "actions": [
+            {"action": "undock", "args": {}}, {"action": "say", "args": {"speaker": "A", "text": "hi"}},
+            {"action": "gm_note", "args": {"text": "Crew left Port Vesper."}}]})
+        d._think([], [])
+        self.assertEqual([c["action"] for c in d.outgoing], ["gm_note"])
+        self.assertEqual(list(d.rejections), [])
+        d._think([], [])
+        situation = llm.seen[-1][1]["content"]
+        self.assertNotIn("undock", situation)
+        self.assertNotIn("rejected", situation)
+
+    def test_the_prompt_offers_no_actions(self):
+        d, llm = self._director({"intent": "x", "note": ""})
+        d.queue_action("say", {"speaker": "Port Vesper", "text": "Welcome."}, "gm")   # the GM's, from the console
+        d._think([], [])
+        system, situation = llm.seen[-1][0]["content"], llm.seen[-1][1]["content"]
+        self.assertNotIn('"actions"', system)
+        self.assertIn('"note"', system)
+        self.assertNotIn("{{", system)
+        self.assertNotIn("Welcome.", situation)          # the GM's line is not shown as the model's
+        self.assertNotIn("yours to control", situation)
+        self.assertNotIn("you may fire", situation)
+
+
 FIGHT = {"ship": "Magpie", "region": "the Shroud", "secs": 100, "enemies": "2 x MT52 Hornet",
          "factions": "Shroud Raiders", "count": 2, "kills": 2, "hull_lost_pct": 59, "min_hull_pct": 41,
          "outcome": "won", "odds": 1.3, "odds_text": "even", "toughness": "hard"}

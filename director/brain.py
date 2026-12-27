@@ -336,8 +336,8 @@ class Director:
             self.next_cmd_id += 1
             self.outgoing.append(cmd)
             self.action_times.append(time.time())
-            if source == "llm":
-                self.recent_own.append(f"{action} {_compact(cleaned, 160)}")
+            if source == "llm" and action == "gm_note":
+                self.recent_own.append(str(cleaned.get("text", ""))[:160])
         self._log("action", f"#{cmd['id']} ({source}) {action} {_compact(cleaned, 240)}")
         return True, "queued" + note
 
@@ -354,7 +354,8 @@ class Director:
             cmd = {"id": self.next_cmd_id, "action": item["action"], "args": cleaned, "source": "llm"}
             self.next_cmd_id += 1
             self.outgoing.append(cmd)
-            self.recent_own.append(f"{item['action']} {_compact(cleaned, 160)}")
+            if item["action"] == "gm_note":
+                self.recent_own.append(str(cleaned.get("text", ""))[:160])
         self._log("action", f"#{cmd['id']} (approved) {item['action']} {_compact(cleaned, 240)}")
         return True, "approved"
 
@@ -424,14 +425,12 @@ class Director:
         npcs = "\n".join(f"- {k}: {v}" for k, v in list(mem.get("npcs", {}).items())[-20:]) or "(none yet)"
         notes = "\n".join(f"- {n}" for n in mem.get("notes", [])[-10:]) or "(none)"
         return (self.system_template
-                .replace("{{ACTIONS}}", act.catalog_for_prompt())
                 .replace("{{WORLD}}", self.world.strip() or "(no world description generated)")
                 .replace("{{BIBLE}}", self.bible.strip() or "(no campaign bible provided)")
                 .replace("{{CAMPAIGN_LOG}}", camp_log)
                 .replace("{{NPCS}}", npcs)
                 .replace("{{NOTES}}", notes)
-                .replace("{{DIRECTIVES}}", mem.get("directives") or "(none)")
-                .replace("{{MAX_ACTIONS}}", str(self.max_actions_per_reply)))
+                .replace("{{DIRECTIVES}}", mem.get("directives") or "(none)"))
 
     def _situation(self, trigger: list[dict], gm: list[str]) -> str:
         st = self.state or {}
@@ -467,27 +466,19 @@ class Director:
                 lines.append("Nearby (within 30u):")
                 for n in near[:12]:
                     tag = " HOSTILE" if n.get("hostile") else ""
-                    tag += " [yours to control]" if n.get("ai_spawned") is True else ""
                     lines.append(f"  - {n.get('callsign')} ({n.get('faction')} {n.get('type')}, {n.get('dist_u')}u){tag}")
         beats = st.get("beats") or []
         if beats:
-            lines.append("Story beats:")
+            lines.append("Story beats (the GM's):")
             for b in beats:
                 mark = "x" if b.get("fired") else " "
-                who = " (you may fire this)" if b.get("ai") and not b.get("fired") else ""
-                lines.append(f"  [{mark}] {b.get('id')}: {b.get('desc')}{who}")
-        bud = st.get("budget") or {}
-        if bud:
-            lines.append(f"Budget: your hostiles alive {bud.get('ai_hostiles_alive')}/{bud.get('max_ai_hostiles')}, "
-                         f"credits you've given {bud.get('credits_given')}/{bud.get('credit_cap')}")
+                lines.append(f"  [{mark}] {b.get('id')}: {b.get('desc')}")
         if st.get("extra"):
             lines.append(f"Scenario details: {_compact(st['extra'], 400)}")
         camp = st.get("campaign") or {}
         if camp:
             flags = camp.get("flags") or {}
             lines.append(f"Campaign: upgrades {camp.get('upgrades') or []}; story flags {_compact(flags, 300)}")
-        if st.get("paused"):
-            lines.append("NOTE: the GM has paused you in-game; only gm_note will be accepted.")
 
         lines.append("")
         trigger_ids = {e.get("id") for e in trigger}
@@ -497,11 +488,8 @@ class Director:
             for e in older:
                 lines.append(f"- [{_fmt_time(e.get('t'))}] {e.get('type')}: {_compact(e.get('data'), 220)}")
         if self.recent_own:
-            lines.append("## Your recent actions")
+            lines.append("## Your recent notes to the GM")
             lines.extend(f"- {a}" for a in self.recent_own)
-        if self.recent_results:
-            lines.append("## Results reported by the game")
-            lines.extend(f"- {r}" for r in self.recent_results)
         if self.rejections:
             lines.append("## Problems with your earlier output")
             lines.extend(f"- {r}" for r in self.rejections)
@@ -518,7 +506,7 @@ class Director:
         for g in gm:
             lines.append(f"- GAME MASTER INSTRUCTION (follow it, within the rules): {g}")
         lines.append("")
-        lines.append('Reply with one JSON object: {"intent": "...", "actions": [...], "remember": "optional"}')
+        lines.append('Reply with one JSON object: {"intent": "...", "note": "... or empty", "remember": "optional"}')
         return "\n".join(lines)
 
     def _think(self, trigger: list[dict], gm: list[str]) -> None:
@@ -538,25 +526,29 @@ class Director:
             intent = str(reply.get("intent", ""))[:300]
             self.last_intent = intent
             self._log("think", f"({self.llm.last_latency:.1f}s) {intent}")
-            acts = reply.get("actions") or []
-            if not isinstance(acts, list):
-                acts = []
             with self.lock:
                 self.rejections.clear()
-            for item in acts[: self.max_actions_per_reply]:
+            # The model writes a note and nothing else (observation only). An older-style "actions" list is still
+            # read for its gm_note text; anything else in it is ignored, logged for the GM, and never fed back to the
+            # model (a rejection listed in the next prompt only taught it the name).
+            notes = []
+            note = reply.get("note")
+            if isinstance(note, str) and note.strip():
+                notes.append(note.strip())
+            acts = reply.get("actions") or []
+            for item in acts if isinstance(acts, list) else []:
                 if not isinstance(item, dict):
                     continue
                 name = str(item.get("action", ""))
-                if name == "noop":
-                    continue
-                ok, msg = self.queue_action(name, item.get("args") or {}, "llm", intent)
+                args = item.get("args") if isinstance(item.get("args"), dict) else {}
+                if name == "gm_note" and isinstance(args.get("text"), str) and args["text"].strip():
+                    notes.append(args["text"].strip())
+                elif name not in ("", "noop"):
+                    self._log("ignore", f"model asked for '{name}' (it can only write notes): ignored")
+            for text in notes[: self.max_actions_per_reply]:
+                ok, msg = self.queue_action("gm_note", {"text": text}, "llm", intent)
                 if not ok:
-                    self._log("reject", f"{name}: {msg}")
-                    with self.lock:
-                        self.rejections.append(f"{name} {_compact(item.get('args'), 120)} rejected: {msg}")
-            if len(acts) > self.max_actions_per_reply:
-                with self.lock:
-                    self.rejections.append(f"Only the first {self.max_actions_per_reply} actions were used.")
+                    self._log("reject", f"gm_note: {msg}")
             remember = reply.get("remember")
             if isinstance(remember, str) and remember.strip():
                 with self.lock:
