@@ -286,11 +286,10 @@ How the crew finds and opens one:
    at 2U, and it counts as an enemy so Weapons can target it and the beams fire on it.
 3. **The crew works out the rest.** Nothing tells them to shoot it: the scan gives only the frequency. The answer is
    the beam lasers, whose frequency Weapons sets (the same 400-800 THz scale): tuned to the resonance, three hits
-   within 30 s open it ("The fold brightens: it's resonating. (2 of 3)"). Each right hit **heats its glow** on the
-   radar, violet through red and orange to near white as it nears opening, cooling back to violet as the hits fade
-   out of the 30 s. A beam at the wrong frequency scatters
-   ("Wrong frequency"), which is the hint if they shoot first. If a table is stuck, a nudge from you: "lasers have a
-   frequency too".
+   within 30 s open it. Nothing is logged on a hit, right or wrong: each right hit **heats its glow** on the radar,
+   violet through red and orange to near white as it nears opening, cooling back to violet as the hits fade out of
+   the 30 s, and that colour is the only sign of progress. A beam at the wrong frequency does nothing. If a table is
+   stuck, a nudge from you: "lasers have a frequency too".
 4. **The gateway** grows to 1U across over about 12 s, holds 30 s, and shrinks away over about 10 s. It has no
    gravity: it pulls and moves nothing, so Helm has to fly into the disc. Any ship that does comes out beside the
    partner door, keeping its heading and speed: the crew (systems shaken a little: impulse, maneuvering, warp and reactor) and any

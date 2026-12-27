@@ -257,24 +257,14 @@ function DOORS.hit(d, instigator)
     if L and L.ent and L.ent:isValid() then L.ent:setHull(1000) end   -- (nothing hurts it)
     local p = RT.playerShip(instigator)
     if not (L and p and L.state == "idle") then return end
+    -- No log line on a hit, right or wrong (the user, 2026-12-27): the glow's heat is the only sign of progress.
+    if p:getBeamFrequency() ~= d.note then return end
     local now = getScenarioTime()
-    if p:getBeamFrequency() ~= d.note then
-        if now - (L.scatter_at or -99) > 4 then
-            L.scatter_at = now
-            _log(p, "[Weapons] The beam scatters off the fold. Wrong frequency.", "#FFAA40")
-        end
-        return
-    end
     local keep = {}
     for _, t in ipairs(L.hits) do if now - t <= cfg("hit_window") then keep[#keep + 1] = t end end
     keep[#keep + 1] = now
     L.hits = keep
-    if #keep >= cfg("hits") then
-        _log(p, "[Science] The fold is opening!", "#C0A0FF")
-        DOORS.open(d.key)
-    else
-        _log(p, string.format("[Science] The fold brightens: it's resonating. (%d of %d)", #keep, cfg("hits")), "#C0A0FF")
-    end
+    if #keep >= cfg("hits") then DOORS.open(d.key) end
 end
 
 -- ── The wormhole ─────────────────────────────────────────────────────────────
