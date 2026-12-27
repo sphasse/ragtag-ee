@@ -387,6 +387,10 @@ function DOORS.open(key)
     local t = getScenarioTime()
     _openEnd(d, L, t)
     _openEnd(d.partner, P, t)
+    -- The doors themselves go now, at both ends (the user, 2026-12-27): nothing left to target or scan while the
+    -- gateways are open, only the gateways (no hull: not targetable). They stay gone through the cooldown.
+    _kill(L.ent); _kill(P.ent)
+    L.ent, P.ent = nil, nil
     RT.emit("door_opened", {door = d.key, partner = d.partner.key}, "normal")
     return true
 end
@@ -430,6 +434,8 @@ local function _nearest(d)
     return best, bd
 end
 
+local _tickEntity   -- (below)
+
 local function _tickDoor(d, now)
     local L = _live(d)
     if not L then return end
@@ -438,7 +444,24 @@ local function _tickDoor(d, now)
         return
     end
     local e = L.ent
-    if not (e and e:isValid()) then return end
+    if e and e:isValid() then _tickEntity(d, L, e, now) end
+    -- The wormhole's life (the door itself is gone once it opens).
+    if L.state == "growing" then
+        local f = (now - L.t) / math.max(0.1, cfg("grow_secs"))
+        _setSize(L, f)
+        if f >= 1 then L.state, L.t = "open", now end
+    elseif L.state == "open" then
+        if now - L.t >= cfg("open_secs") then L.state, L.t = "shrinking", now end
+    elseif L.state == "shrinking" then
+        local f = 1 - (now - L.t) / math.max(0.1, cfg("shrink_secs"))
+        _setSize(L, f)
+        if f <= 0 then _cool(d.pair); return end
+    end
+    if L.wh then _transit(d, L, now) end
+end
+
+-- A door's own entity, each frame while it is there: its label, glow, heat, and a full scan read.
+_tickEntity = function(d, L, e, now)
     local label = DOORS.label(d)   -- (follows the save: a scan, a crossing, the GM's reveal or forget)
     if e:getCallSign() ~= label then e:setCallSign(label) end
     -- Near the crew: it shimmers on short-range radar, and her beams may fire on it.
@@ -484,19 +507,6 @@ local function _tickDoor(d, now)
             end
         end
     end
-    -- The wormhole's life.
-    if L.state == "growing" then
-        local f = (now - L.t) / math.max(0.1, cfg("grow_secs"))
-        _setSize(L, f)
-        if f >= 1 then L.state, L.t = "open", now end
-    elseif L.state == "open" then
-        if now - L.t >= cfg("open_secs") then L.state, L.t = "shrinking", now end
-    elseif L.state == "shrinking" then
-        local f = 1 - (now - L.t) / math.max(0.1, cfg("shrink_secs"))
-        _setSize(L, f)
-        if f <= 0 then _cool(d.pair); return end
-    end
-    if L.wh then _transit(d, L, now) end
 end
 
 function _P.init(state)

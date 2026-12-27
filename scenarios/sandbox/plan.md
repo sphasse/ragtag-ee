@@ -1479,7 +1479,8 @@ the glow heats violet → red → orange → near white with the right-frequency
 Then: the far door opens too, on the same clock ("it is strange to jump to a dot"); a ship comes out 1-1.3U ahead of
 the far gateway along its heading, outside its disc, and a quick crew can go back before it closes. Probes cross
 too: as far past the far gateway as they were sent past the near one (aimed at it: just outside the far disc), a
-scout's look through before committing. Open after a playtest: whether 5U is close enough to feel like a find,
+scout's look through before committing. Then: both doors vanish the moment the gateways start to open (the cooldown's
+hiding, early), so there is nothing left to target; the cooldown still counts from the close. Open after a playtest: whether 5U is close enough to feel like a find,
 and whether the Science signal spike reads clearly enough without a hint.
 
 The user, 2026-12-25 (after brainstorming out-of-the-box ideas: "an unstable wormhole network, or something the players

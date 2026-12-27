@@ -170,6 +170,9 @@ T.step("three right hits: it opens, and so does the far end", function()
     T.check("far end: a wormhole too", far ~= nil and far:isValid())
     T.eq("far end: on the same clock", DOORS.stateOf("rim"), DOORS.stateOf("calder"))
     T.check("far end: no gravity either", far and far.components.gravity == nil)
+    T.check("opening: the doors themselves gone at both ends (nothing to target)",
+        DOORS.entity("calder") == nil and DOORS.entity("rim") == nil)
+    T.check("opening: the gateway has no hull (not targetable)", wh.components.hull == nil)
 end)
 T.waitFor("open: full size", function() return DOORS.stateOf("calder") == "open" end, 3)
 local imp0
