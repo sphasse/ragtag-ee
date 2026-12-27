@@ -179,8 +179,10 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   "not yet" and the count; the GM's Ship Upgrades menu grants it regardless) gives a ship the **Finch**: a small launch (one forward laser, one
   forward tube with three HVLI, warp 1, one repair drone) that is built straight into the clamp once the ship is in open space. A crew
   member flies it by picking it on the ship list. It keeps its carrier's books (credits and standing) and
-  never takes the carrier's upgrades. Destroyed in a fight, it leaves **Crew remains** where it died: flown into, they
-  bring its hold's cargo home (no credits); the first one lost earns the **Man Overboard** achievement. Lost, it stays lost (in the save) until one of those three shipwrights sells a
+  never takes the carrier's upgrades. Destroyed in a fight, it leaves **Crew remains** where it died, named for the players
+  who were at its stations ("Crew remains: Ana, Ben"; three names at most, the scan lists them all). Those are the names
+  each PC gives on EmptyEpsilon's main menu: a PC never given one goes by its computer login, so have the players type
+  theirs. Flown into, the remains bring its hold's cargo home (no credits); the first one lost earns the **Man Overboard** achievement. Lost, it stays lost (in the save) until one of those three shipwrights sells a
   replacement (**Replace the Finch**, 800 cr; the clamp survives). The GM can replace it free: **Ship Upgrades →
   <ship> → Replace Finch** (or Linnet). Lost with the ship itself, it comes back with the ship. While it rides the
   clamp the main screen shows it (a small tug) on the ship's stern flank (the Linnet on the other flank), but it has no blip, name

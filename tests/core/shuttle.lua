@@ -393,6 +393,13 @@ T.step("lost", function()
     launch:setPosition(x + 5000, y)
     S._pos[launch] = {x + 5000, y}
     lost_at = {x + 5000, y}
+    -- The crew's names (getPlayersInfo): a headless game has no clients, so none, and no error.
+    local none = S.crewNames(launch)
+    T.check("crew names: a table, empty with no clients", type(none) == "table" and #none == 0)
+    T.eq("remains name: no names", S.remainsName({}), "Crew remains")
+    T.eq("remains name: two", S.remainsName({"Ana", "Ben"}), "Crew remains: Ana, Ben")
+    T.eq("remains name: five (three shown)", S.remainsName({"Ana", "Ben", "Cy", "Dee", "Ed"}), "Crew remains: Ana, Ben, Cy +2")
+    S._crew[launch] = {"Ana", "Ben"}   -- as the once-a-second read would keep them with two PCs at its stations
     launch:setCanBeDestroyed(true)
     applyDamageToEntity(launch, 100000, {type = "kinetic", instigator = T.P()})
 end)
@@ -400,9 +407,12 @@ T.wait(2)
 T.step("crew remains where it died", function()
     for _, o in ipairs(getObjectsInRadius(lost_at[1], lost_at[2], 3000)) do
         local ok, cs = pcall(function() return o:getCallSign() end)
-        if ok and cs == S.REMAINS then remains = o end
+        if ok and cs and cs:sub(1, #S.REMAINS) == S.REMAINS then remains = o end
     end
     T.check("remains: there", remains ~= nil and remains:isValid())
+    T.eq("remains: named for the crew", remains and remains:getCallSign(), "Crew remains: Ana, Ben")
+    T.check("remains: the scan names them", remains and remains:getDescription("fullscan"):find("(Ana and Ben)", 1, true) ~= nil,
+        remains and remains:getDescription("fullscan"))
     T.check("remains: the scan says what they are", remains and remains:getDescription("fullscan"):find("the cargo in its hold", 1, true) ~= nil,
         remains and remains:getDescription("fullscan"))
     T.check("remains: the crate not home yet", not crate_home)

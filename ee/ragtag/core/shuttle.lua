@@ -79,6 +79,43 @@ end
 -- yard builds a new one.
 S.REMAINS = "Crew remains"
 S._pos = S._pos or {}   -- launch -> {x, y} as of the last frame (a ship being destroyed can't be asked where it is)
+
+-- The crew's names (the user, 2026-12-27): the players at the launch's stations, as each PC's main menu names them
+-- (EmptyEpsilon's getPlayersInfo; a PC never given a name goes by its computer login). Kept once a second while the
+-- launch lives (S._crew, S.CREW_EVERY), like its position: a destroyed ship has no stations to ask about.
+S._crew = S._crew or {}   -- launch -> {names}
+S._crew_t = S._crew_t or {}   -- launch -> when its names were last read
+S.CREW_EVERY = 1
+S.REMAINS_NAMES = 3       -- names in the remains' callsign; more are "+N" (the scan lists them all)
+function S.crewNames(s)
+    local names, seen = {}, {}
+    local ok, list = pcall(getPlayersInfo, s)
+    if not ok or type(list) ~= "table" then return names end
+    for _, p in ipairs(list) do
+        local n = type(p) == "table" and type(p.name) == "string" and p.name:match("^%s*(.-)%s*$") or ""
+        if n ~= "" and not seen[n] then
+            seen[n] = true
+            names[#names + 1] = n
+        end
+    end
+    return names
+end
+
+-- "Ana", "Ana and Ben", "Ana, Ben and Cy".
+local function _andList(names)
+    if #names <= 1 then return names[1] or "" end
+    return table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names]
+end
+
+-- The remains' callsign: "Crew remains", or "Crew remains: Ana, Ben" (S.REMAINS_NAMES at most, then "+N").
+function S.remainsName(names)
+    if not names or #names == 0 then return S.REMAINS end
+    local shown = {}
+    for i = 1, math.min(#names, S.REMAINS_NAMES) do shown[i] = names[i] end
+    local more = #names - #shown
+    return S.REMAINS .. ": " .. table.concat(shown, ", ") .. (more > 0 and (" +" .. more) or "")
+end
+
 function S.crewRemains(s)
     local ok, x, y = pcall(function() return s:getPosition() end)
     if not ok or not x then
@@ -91,14 +128,17 @@ function S.crewRemains(s)
     local cname = RT.valid(c) and c:getCallSign() or "her ship"
     local held = {}
     for _, item in ipairs(S._hold[s] or {}) do held[#held + 1] = item end
-    return PICKUP.spawn{x = x, y = y, callsign = S.REMAINS,
-        desc = {"Debris and a flight recorder.", "What is left of the " .. name .. " and the crew aboard: personal "
-            .. "effects, the flight recorder" .. (#held > 0 and ", and the cargo in its hold" or "") .. "."},
+    local crew = S._crew[s] or {}
+    local who = #crew > 0 and _andList(crew) or nil
+    return PICKUP.spawn{x = x, y = y, callsign = S.remainsName(crew),
+        desc = {"Debris and a flight recorder.", "What is left of the " .. name .. " and the crew aboard"
+            .. (who and (" (" .. who .. ")") or "") .. ": personal effects, the flight recorder"
+            .. (#held > 0 and ", and the cargo in its hold" or "") .. "."},
         on_pickup = function(obj, ship, owner)
             for _, item in ipairs(held) do RT.toHold(ship, item.label, item.fn) end
         end,
-        log = "The crew remains from the " .. name .. " are recovered" .. (#held > 0 and ", with the cargo from its hold" or "")
-            .. ". They are going home aboard the " .. cname .. ".",
+        log = "The crew remains from the " .. name .. (who and (": " .. who .. ",") or "") .. " are recovered"
+            .. (#held > 0 and ", with the cargo from its hold" or "") .. ". They are going home aboard the " .. cname .. ".",
         color = "#C0C0C0"}
 end
 
@@ -285,6 +325,7 @@ function S.take(carrier, slot)
     if not s or not S.isAboard(s) then return nil end
     local name = S.nameOf(s)
     S._hidden[s], S._hold[s], S._seating[s], S._placed[s], S._pos[s] = nil, nil, nil, nil, nil
+    S._crew[s], S._crew_t[s] = nil, nil
     S._craft[s], S._slot[s] = nil, nil
     if S._of[carrier] then S._of[carrier][slot] = nil end
     s:destroy()
@@ -595,6 +636,10 @@ function S.update()
     for s in pairs(S._craft) do
         if RT.valid(s) then
             S._pos[s] = {s:getPosition()}   -- (for its crew remains, should it be destroyed)
+            if not S._crew_t[s] or now - S._crew_t[s] >= S.CREW_EVERY then
+                S._crew_t[s] = now
+                S._crew[s] = S.crewNames(s)  -- (their names, likewise)
+            end
             if S.isAboard(s) then
                 S.hide(s)
                 if not S.isSeated(s) and not S._seating[s] then
@@ -620,6 +665,7 @@ function S.update()
         local slot = S._slot[s] or 1
         if not RT.valid(s) then
             S._hidden[s], S._hold[s], S._pos[s] = nil, nil, nil
+            S._crew[s], S._crew_t[s] = nil, nil
             S._seating[s], S._placed[s] = nil, nil
             S._craft[s], S._slot[s] = nil, nil
             if S._of[c] and S._of[c][slot] == s then

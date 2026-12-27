@@ -36,7 +36,9 @@ Contributors add **universe extensions** and **scenarios** independently.
     with mine racks, always offered, the racks take what fits; a hull patch, an energy cell; one load each, into its
     hold: `RT.suppliesMenu`, `RT.SUPPLIES`, at most `RT.LAUNCH_HOLD_MAX` loads; all free at a port that gives missiles
     away, a port the Road to Ostia took: the launch replaced Ostia's supply drop) besides restocking its own HVLI, the
-    shipwright won't sell to it, a launch destroyed in a fight leaves "Crew remains" where it died and counts toward the "Man Overboard"
+    shipwright won't sell to it, a launch destroyed in a fight leaves "Crew remains" where it died, named for the players at its stations
+    ("Crew remains: Ana, Ben": `getPlayersInfo`, each PC's main-menu name, read once a second while it lives, `S._crew`,
+    `S.crewNames`, `S.remainsName`) and counts toward the "Man Overboard"
     achievement (`STATS` "launches_lost") (`S.crewRemains`, its
     last position kept each frame in `S._pos`: a dying ship's own can't be read; they bring its hold home), a lost launch
     stays lost (its slot in the record, `launches_lost`, `RT.SHUTTLE.isLost`) until a hangar shipwright sells a replacement
