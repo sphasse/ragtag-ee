@@ -295,7 +295,10 @@ How the crew finds and opens one:
    into a disc. Any ship that does comes out of the other gateway, about 1-1.3U ahead of it along its heading
    (outside that disc, so it isn't sent straight back), keeping its speed: the crew (systems shaken a little: impulse,
    maneuvering, warp and reactor) and any patrol on their tail. A quick crew can turn round and go back through
-   before it closes. The Science DB then names where it leads.
+   before it closes. The Science DB then names where it leads. **Probes cross too:** a probe Relay sends into a
+   gateway comes out of the far one on the same heading and goes as far past it as it was sent past the near one
+   (clicked 5U beyond, it stops 5U beyond the far gateway); one sent right at the gateway stops just outside the far
+   disc. Linked to Science, it's a look at the far side before the crew commits.
 5. **Cooldown:** after it closes, both doors of that pair vanish completely for a minute, then quietly return.
 
 The pairs: the Calder door (past Calder's Reach) and the Rim door; the Cinder door (beyond the Cinder Fields) and the

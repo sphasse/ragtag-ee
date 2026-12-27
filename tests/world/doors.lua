@@ -4,7 +4,7 @@
 -- Science DB section and entry), a near one reads its note and it shimmers on radar and is an enemy of the ship; a wrong
 -- note does nothing, the right one three times opens it and its partner; both wormholes grow to full size, one sends
 -- the ship (shaken, out ahead of the far gateway) and a patrol to the partner door, and the far one brings it back;
--- they shrink together; both doors of the pair gone for the cooldown, then back; the save; the GM menu;
+-- they shrink together; probes launched through stop as far past the far gateway as they were sent past the near one; both doors of the pair gone for the cooldown, then back; the save; the GM menu;
 -- the plugin off. Timings shortened with the plugin's settings.
 -- Not covered: Science's signal bands as drawn (a client screen), a real Weapons screen's targeting click.
 
@@ -238,6 +238,56 @@ end)
 T.waitFor("after the cooldown: both back", function()
     return DOORS.stateOf("calder") == "idle" and DOORS.stateOf("rim") == "idle"
 end, 4)
+
+-- ── Probes ───────────────────────────────────────────────────────────────────
+-- A probe flown into a gateway goes on out of the far one: as far past it as its target was past this one; one aimed
+-- at the gateway itself stops just outside the far disc (the user, 2026-12-27).
+local cin, lch, probe_far, probe_at
+T.step("probes: the Cinder gateways open", function()
+    cin, lch = DOORS.byKey.cinder, DOORS.byKey.lastchance
+    WORLD.set("doors", "open_secs", 30)
+    T.check("probes: open", DOORS.open("cinder"))
+end)
+T.waitFor("probes: open at full size", function() return DOORS.stateOf("cinder") == "open" end, 3)
+-- Launched as Relay does (commandLaunchProbe: the engine's own probe, 1U/s): the one just launched from A.
+local function launch(x, y)
+    A:setScanProbeCount(math.max(2, A:getScanProbeCount()))
+    local ax, ay = A:getPosition()
+    local before = {}
+    for _, o in ipairs(getObjectsInRadius(ax, ay, 300)) do before[o] = true end
+    A:commandLaunchProbe(x, y)
+    for _, o in ipairs(getObjectsInRadius(ax, ay, 300)) do
+        if not before[o] and o.components.allow_radar_link then return o end
+    end
+end
+T.step("probes: one launched 2U west, clicked 5U east of the gateway", function()
+    A:setPosition(cin.x * U - 2000, cin.y * U)
+    probe_far = launch(cin.x * U + 5000, cin.y * U)
+    T.check("probe past it: launched", probe_far ~= nil)
+end)
+T.wait(0.2)
+T.step("probes: one launched 2U north, clicked right on the gateway", function()
+    A:setPosition(cin.x * U, cin.y * U - 2000)
+    probe_at = launch(cin.x * U, cin.y * U)
+    T.check("probe at it: launched", probe_at ~= nil)
+end)
+T.waitFor("probes: through to the Lastchance side", function()
+    return probe_far:isValid() and probe_at:isValid() and dist(probe_far, lch.x * U, lch.y * U) < 6000
+        and dist(probe_at, lch.x * U, lch.y * U) < 2000
+end, 5)
+T.waitFor("probes: come to rest", function() return probe_far.components.move_to == nil and probe_at.components.move_to == nil end, 8)
+T.step("probes: where they stopped", function()
+    local fx, fy = probe_far:getPosition()
+    T.check("probe past it: 5U east of the far gateway", math.abs(fx - (lch.x * U + 5000)) < 150 and math.abs(fy - lch.y * U) < 150,
+        (fx - lch.x * U) .. "," .. (fy - lch.y * U))
+    local ax, ay = probe_at:getPosition()
+    T.check("probe at it: just outside the far disc, on its heading (south)", math.abs(ax - lch.x * U) < 150
+        and ay - lch.y * U > DOORS.WORMHOLE_R and ay - lch.y * U < 800, (ax - lch.x * U) .. "," .. (ay - lch.y * U))
+    T.check("probes: not sent back", dist(probe_at, cin.x * U, cin.y * U) > 100 * U)
+    DOORS.close("cinder")
+    probe_far:destroy(); probe_at:destroy()
+end)
+T.waitFor("probes: the Cinder pair cooling", function() return DOORS.stateOf("cinder") == "cooling" end, 4)
 
 -- ── The GM ───────────────────────────────────────────────────────────────────
 T.step("GM: open, close, status, the menu", function()

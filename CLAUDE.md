@@ -120,7 +120,9 @@ Contributors add **universe extensions** and **scenarios** independently.
     the instigator's `beam_weapons.frequency`) in `hit_window` open a gateway 1U across at both doors of the pair, on one clock
     (a stock `WormHole()` each, stripped of its gravity and avoid_object: no pull; grown, held and shrunk by scaling its
     billboard and radar trace); a ship that flies inside either disc is moved out of the other, 1-1.3U ahead along its
-    heading (`DOORS.ARRIVE_SPREAD`, outside that disc), by DOORS itself (`_transit`; patrols follow; a quick crew can go back), a player
+    heading (`DOORS.ARRIVE_SPREAD`, outside that disc), by DOORS itself (`_transit`; patrols follow; a quick crew can go back); a probe
+    too (`_sendProbe`: out past the far disc on its heading, its `move_to.target` as far past the far gateway as it
+    was past this one, or `DOORS.PROBE_OUT` if it was aimed at the gateway), a player
     ship is shaken (`shake`); then both doors are gone for `cooldown`. Science DB section "The doors" (`DOORS.dbSync`,
     an `SCIDB.onSync` hook). Callsign blank until found (the radars draw a label from the callsign alone), then its name (`DOORS.label`, kept in step each frame).
     GM: World Plugins -> Doors (status, awake, reveal, forget (`DOORS.forget`: back to undiscovered), open/close, end

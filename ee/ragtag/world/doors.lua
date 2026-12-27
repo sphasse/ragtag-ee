@@ -38,6 +38,10 @@ DOORS.WORMHOLE_SIZE = 1000     -- its image (billboard), the same 1U
 -- this far from its centre (outside the disc, so it isn't sent straight back), a little to either side.
 DOORS.ARRIVE_SPREAD = {1000, 1300}
 DOORS.ARRIVE_SIDE = 250
+-- Probes cross too (the user, 2026-12-27): a probe flown into a gateway keeps going out of the far one, on the same
+-- heading, to a point as far past the far gateway as its target was past this one ("clicked 5U past it: 5U past the
+-- other"). One whose target was at the gateway (or inside the disc) stops just outside the far disc, here.
+DOORS.PROBE_OUT = 600
 -- No gravity (the user: it neither pulls nor moves anything): the stock WormHole's gravity, which does the engine's
 -- teleport, is taken off and the crossing is done here (DOORS' own check of what is inside the disc).
 DOORS.SHIMMER = {170, 120, 255, 255}
@@ -309,15 +313,49 @@ function DOORS.radius(key)
     return (L and L.wh and L.wh:isValid()) and DOORS.WORMHOLE_R * (L.f or 0) or 0
 end
 
+-- A probe through the gateway at d: out just past the far disc on its heading (towards its target, or its last
+-- heading if it had already stopped), its target moved to the same distance and direction past the far gateway as it
+-- was past this one, or to where it comes out if that is nearer (it stops there; the engine's arrival still fires).
+local function _sendProbe(d, o)
+    local px, py = o:getPosition()
+    local cx, cy = d.x * U, d.y * U
+    local mt = o.components.move_to
+    local tgt = mt and mt.target
+    local dx, dy, rest = nil, nil, 0
+    if tgt and tgt[1] then
+        dx, dy = tgt[1] - px, tgt[2] - py
+        rest = math.sqrt((tgt[1] - cx) ^ 2 + (tgt[2] - cy) ^ 2)
+    end
+    if not dx or dx * dx + dy * dy < 1 then
+        local ok, rot = pcall(function() return o:getRotation() end)
+        local a = math.rad(ok and rot or 0)
+        dx, dy, rest = math.cos(a), math.sin(a), 0
+    end
+    local n = math.sqrt(dx * dx + dy * dy)
+    dx, dy = dx / n, dy / n
+    local fx, fy = d.partner.x * U, d.partner.y * U
+    local out = DOORS.PROBE_OUT
+    o:setPosition(fx + dx * out, fy + dy * out)
+    if mt then
+        local go = math.max(rest, out)
+        mt.target = {fx + dx * go, fy + dy * go}
+    end
+    RT.emit("door_probe", {from = d.key, to = d.partner.key}, "low")
+end
+
 -- Anything that has flown inside an open disc goes through, either way: out ahead of the far gateway along its heading
--- (DOORS.ARRIVE_SPREAD, outside that disc), keeping its speed. Ships only (an impulse engine), never one docked (a
--- launch in its clamp goes with its carrier), each once in 3 s from each end.
+-- (DOORS.ARRIVE_SPREAD, outside that disc), keeping its speed. Ships (an impulse engine), never one docked (a launch
+-- in its clamp goes with its carrier), and probes (_sendProbe); each once in 3 s from each end.
 local function _transit(d, L, now)
     local r = DOORS.WORMHOLE_R * (L.f or 0)
     if r < 50 then return end
     L.sent = L.sent or {}
     for _, o in ipairs(getObjectsInRadius(d.x * U, d.y * U, r) or {}) do
-        if o ~= L.wh and o ~= L.ent and o:isValid() and o.components.impulse_engine
+        if o ~= L.wh and o ~= L.ent and o:isValid() and now - (L.sent[o] or -99) > 3
+                and not o.components.impulse_engine and isObjectType(o, "ScanProbe") then
+            L.sent[o] = now
+            _sendProbe(d, o)
+        elseif o ~= L.wh and o ~= L.ent and o:isValid() and o.components.impulse_engine
                 and not (o.getDockedWith and o:getDockedWith()) and now - (L.sent[o] or -99) > 3 then
             local ok, rot = pcall(function() return o:getRotation() end)
             local a = math.rad(ok and rot or 0)
