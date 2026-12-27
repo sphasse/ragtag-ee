@@ -276,13 +276,17 @@ artifact** aboard (the fragments arc wakes them), then stay for good.
 How the crew finds and opens one:
 1. **Science sees it.** A door has no radar blip and no 3D model. On Science's long-range radar its gravity and electrical
    signature makes the **blue and red signal bands spike together** in its direction. Science clicks there to select it
-   (no blip needed) and scans it: far off, "Unresolved... closer"; the door is logged in the Science DB (**The doors**).
+   (no blip needed). Before a scan it reads only "An unusual fold in space." The scan is a **triple scan** (three
+   passes, no simple stage), and from any range Science can scan it gives its **resonance** (a frequency, e.g. 540 THz:
+   "It resonates sharply at a single frequency... as if energy tuned to it could excite it"); the door is logged in
+   the Science DB (**The doors**).
 2. **Close in (4U).** It shimmers onto short-range radar as a faint violet dot that brightens as the ship closes, full
-   at 2U; a scan reads its **resonance** (a frequency, e.g. 540 THz: "It resonates sharply at a single frequency... as
-   if energy tuned to it could excite it"), and it counts as an enemy so Weapons can target it and the beams fire on it.
+   at 2U, and it counts as an enemy so Weapons can target it and the beams fire on it.
 3. **The crew works out the rest.** Nothing tells them to shoot it: the scan gives only the frequency. The answer is
    the beam lasers, whose frequency Weapons sets (the same 400-800 THz scale): tuned to the resonance, three hits
-   within 30 s open it ("The fold brightens: it's resonating. (2 of 3)"). A beam at the wrong frequency scatters
+   within 30 s open it ("The fold brightens: it's resonating. (2 of 3)"). Each right hit **heats its glow** on the
+   radar, violet through red and orange to near white as it nears opening, cooling back to violet as the hits fade
+   out of the 30 s. A beam at the wrong frequency scatters
    ("Wrong frequency"), which is the hint if they shoot first. If a table is stuck, a nudge from you: "lasers have a
    frequency too".
 4. **The gateway** grows to 1U across over about 12 s, holds 30 s, and shrinks away over about 10 s. It has no

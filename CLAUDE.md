@@ -109,8 +109,11 @@ Contributors add **universe extensions** and **scenarios** independently.
     pairs ~185-200U apart (`DOORS.PAIRS`, each door 25U+ from ports; the test holds them to it). Asleep until
     `DOORS.wake()` (the fragments arc calls it at the first artifact aboard: contract 12, the plugin reads no story
     flag); kept in `RT.campaign.doors` (awake, found, notes, linked). A door is a bare entity: a hull (indestructible),
-    a gravity+electrical `radar_signature` (Science's blue and red bands spike together), scannable, no blip or model;
-    within `near_u` (4U) of a player ship a violet blip (fading in to full at `full_u`, 2U: its alpha), its note (a beam frequency, 400+20n THz) in the scan, and the
+    a gravity+electrical `radar_signature` (Science's blue and red bands spike together), no blip or model; "An unusual
+    fold in space." until a full scan, a triple scan (`DOORS.SCAN_DEPTH` 3, `allow_simple_scan` false) that gives its
+    note (a beam frequency, 400+20n THz) from any range; within `near_u` (4U) of a player ship a blip (fading in to
+    full at `full_u`, 2U: its alpha; violet, heating through red and orange to near white with each right-note hit,
+    `DOORS.HEAT`, cooling as hits leave `hit_window`) and the
     "Fold" faction (enemy of Independent: player beams fire only at enemies). `hits` right-note beam hits (`onTakingDamage`,
     the instigator's `beam_weapons.frequency`) in `hit_window` open a gateway 1U across (a stock `WormHole()` stripped of
     its gravity and avoid_object: no pull; grown, held and shrunk by scaling its billboard and radar trace); a ship that

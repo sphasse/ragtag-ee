@@ -38,10 +38,31 @@ DOORS.ARRIVE_SPREAD = {150, 450}   -- out beside the partner door, this far from
 -- teleport, is taken off and the crossing is done here (DOORS' own check of what is inside the disc).
 DOORS.SHIMMER = {170, 120, 255, 255}
 DOORS.GLOW_MIN = 30   -- its alpha at the edge of near_u (full: 255 at full_u)
--- The shimmer's colour at brightness f (0 at near_u, 1 at full_u).
-function DOORS.glowColor(f)
-    local s = DOORS.SHIMMER
-    return {s[1], s[2], s[3], math.floor(DOORS.GLOW_MIN + (255 - DOORS.GLOW_MIN) * f + 0.5)}
+-- The shimmer heats as the right frequency builds in it (the user, 2026-12-26): violet at rest, then red, orange and
+-- near white as it nears opening, so the crew can tell it is doing something. Stops from cold (0) to open (1).
+DOORS.HEAT = {
+    {0.00, {170, 120, 255}},   -- violet (DOORS.SHIMMER)
+    {0.33, {255,  60,  40}},   -- red
+    {0.67, {255, 150,  30}},   -- orange
+    {1.00, {255, 245, 200}},   -- near white
+}
+local function _heatRGB(h)
+    h = math.max(0, math.min(1, h or 0))
+    for i = 2, #DOORS.HEAT do
+        local a, b = DOORS.HEAT[i - 1], DOORS.HEAT[i]
+        if h <= b[1] then
+            local t = (h - a[1]) / math.max(1e-6, b[1] - a[1])
+            return {math.floor(a[2][1] + (b[2][1] - a[2][1]) * t + 0.5), math.floor(a[2][2] + (b[2][2] - a[2][2]) * t + 0.5),
+                    math.floor(a[2][3] + (b[2][3] - a[2][3]) * t + 0.5)}
+        end
+    end
+    return {table.unpack(DOORS.HEAT[#DOORS.HEAT][2])}
+end
+-- The shimmer's colour at brightness f (0 at near_u, 1 at full_u) and heat h (0 at rest, 1 open).
+function DOORS.glowColor(f, h)
+    local c = _heatRGB(h)
+    c[4] = math.floor(DOORS.GLOW_MIN + (255 - DOORS.GLOW_MIN) * f + 0.5)
+    return c
 end
 DOORS.HOSTILE = "Fold"         -- a door near the crew: an enemy, so player beams fire on it
 DOORS.MIN_PORT_U, DOORS.MIN_PAIR_U = 25, 100   -- the placement rules (the test holds the doors to them)
@@ -98,14 +119,15 @@ local function _where(d)
     return "sector " .. _sector(d) .. (reg and (", " .. reg.name) or ", open space")
 end
 
-local _FAR = "Unresolved: a fold in space, with gravity and an electrical hum where there is nothing at all. Too far to "
-    .. "read: closer."
-local function _nearText(d)
+-- What Science reads (the user, 2026-12-26): only this until a full scan, which takes three passes (SCAN_DEPTH) and
+-- has no simple stage, so one scan gives the frequency.
+DOORS.UNSCANNED = "An unusual fold in space."
+DOORS.SCAN_COMPLEXITY, DOORS.SCAN_DEPTH = 2, 3
+local function _scannedText(d)
     -- A clue, not an instruction (the user, 2026-12-26): it resonates at one frequency; working out that the beam
     -- lasers carry a frequency of their own is the crew's.
-    return string.format("A fold in space, close enough to read. It resonates sharply at a single frequency, %d THz, "
-        .. "and nothing else. The fold strains at that frequency, as if energy tuned to it could excite it.",
-        DOORS.thz(d.note))
+    return string.format("An unusual fold in space. It resonates sharply at a single frequency, %d THz, and nothing "
+        .. "else. The fold strains at that frequency, as if energy tuned to it could excite it.", DOORS.thz(d.note))
 end
 
 -- ── The doors in the world ───────────────────────────────────────────────────
@@ -130,8 +152,10 @@ local function _makeDoor(d)
                            biological = DOORS.SIGNATURE.biological},
     }
     e:setPosition(d.x * U, d.y * U)
-    e:setScanningParameters(2, 1)
-    e:setDescriptions(_FAR, _FAR)
+    e:setScanningParameters(DOORS.SCAN_COMPLEXITY, DOORS.SCAN_DEPTH)
+    e.components.scan_state.allow_simple_scan = false   -- (one three-pass scan goes straight to full)
+    e.components.science_description = {not_scanned = DOORS.UNSCANNED, friend_or_foe_identified = DOORS.UNSCANNED,
+                                         simple_scan = DOORS.UNSCANNED, full_scan = _scannedText(d)}
     e:setCallSign(DOORS.label(d))
     e:onTakingDamage(function(self, instigator) DOORS.hit(d, instigator) end)
     return e
@@ -167,7 +191,7 @@ local function _entryText(d)
     if DOORS.noteKnown(d.key) then
         lines[#lines + 1] = string.format("Its resonance: %d THz, sharp and single.", DOORS.thz(d.note))
     else
-        lines[#lines + 1] = "Its resonance: not yet read. Closer, and scan it again."
+        lines[#lines + 1] = "Its resonance: not yet read. A full scan reads it."
     end
     if DOORS.linked(d.pair.id) then
         lines[#lines + 1] = string.format("It leads to %s (%s).", d.partner.name, _where(d.partner))
@@ -366,7 +390,7 @@ local function _tickDoor(d, now)
     if not (e and e:isValid()) then return end
     local label = DOORS.label(d)   -- (follows the save: a scan, a crossing, the GM's reveal or forget)
     if e:getCallSign() ~= label then e:setCallSign(label) end
-    -- Near the crew: it shimmers on short-range radar, reads its note, and her beams may fire on it.
+    -- Near the crew: it shimmers on short-range radar, and her beams may fire on it.
     local p, dist = _nearest(d)
     local near = p ~= nil and dist <= cfg("near_u") * U
     if near ~= L.near then
@@ -375,28 +399,36 @@ local function _tickDoor(d, now)
             e.components.radar_trace = {icon = "radar/blip.png", radius = 200, min_size = 10, max_size = 24,
                                         color = DOORS.glowColor(0)}
             e:setFaction(DOORS.HOSTILE)
-            e:setDescriptions(_nearText(d), _nearText(d))
         else
             e.components.radar_trace = nil
             e.components.faction = nil
-            e:setDescriptions(_FAR, _FAR)
         end
     end
-    -- The shimmer brightens as the ship closes: faint at near_u, full at full_u (in ten steps).
+    -- Its heat: the right-frequency hits still inside hit_window, of the hits it takes (old ones cool off); full while
+    -- the gateway is open.
+    if L.state == "idle" then
+        local keep = {}
+        for _, t in ipairs(L.hits or {}) do if now - t <= cfg("hit_window") then keep[#keep + 1] = t end end
+        L.hits = keep
+        L.heat = #keep / math.max(1, cfg("hits"))
+    else
+        L.heat = 1
+    end
+    -- The shimmer brightens as the ship closes: faint at near_u, full at full_u (in ten steps), coloured by its heat.
     if near then
         local nu, fu = cfg("near_u") * U, cfg("full_u") * U
         local f = math.max(0, math.min(1, (nu - dist) / math.max(1, nu - fu)))
         local lvl = math.floor(f * 10 + 0.5)
-        if lvl ~= L.glow and e.components.radar_trace then
-            L.glow = lvl
-            e.components.radar_trace.color = DOORS.glowColor(lvl / 10)
+        if (lvl ~= L.glow or L.heat ~= L.shown_heat) and e.components.radar_trace then
+            L.glow, L.shown_heat = lvl, L.heat
+            e.components.radar_trace.color = DOORS.glowColor(lvl / 10, L.heat)
         end
     end
-    -- Found (any scan by a player ship), its note read (scanned while near).
+    -- A full scan by a player ship (three passes, from wherever Science can scan it): found, and its frequency read.
     for _, ps in ipairs(RT.players or {}) do
         if RT.valid(ps) and e:isScannedBy(ps) then
             if _mark("found", d.key) then _log(ps, "[Science] Logged: " .. d.name .. ", " .. _where(d) .. ".") end
-            if near and _mark("notes", d.key) then
+            if _mark("notes", d.key) then
                 _log(ps, string.format("[Science] %s resonates at a single frequency: %d THz.", d.name, DOORS.thz(d.note)))
             end
         end

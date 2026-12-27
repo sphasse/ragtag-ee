@@ -1472,7 +1472,9 @@ impulse, maneuvering, warp and reactor health. Changed 2026-12-26 (the user): no
 "Unknown" over the empty spot, a giveaway); the glow from 4U, brightening to full at 2U, and 4U for the note and the
 beams too; the gateway 1U across with no gravity (nothing pulled or moved; fly into the disc to cross), open 30 s; no
 text tells the crew to use the beams (the scan says it resonates at one frequency; the lasers are theirs to work out,
-"Wrong frequency" the hint if they shoot). Open after a playtest: whether 5U is close enough to feel like a find,
+"Wrong frequency" the hint if they shoot). Then (the same day): "An unusual fold in space." until a full scan, a triple
+scan (three passes, no simple stage) that gives the frequency from any range; 4U is now only the glow and the beams;
+the glow heats violet → red → orange → near white with the right-frequency hits, cooling as they leave the window. Open after a playtest: whether 5U is close enough to feel like a find,
 and whether the Science signal spike reads clearly enough without a hint.
 
 The user, 2026-12-25 (after brainstorming out-of-the-box ideas: "an unstable wormhole network, or something the players
