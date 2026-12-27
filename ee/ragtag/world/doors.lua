@@ -101,6 +101,12 @@ local _st   -- the plugin's state (set at init)
 
 local function _kill(e) if e and e:isValid() then e:destroy() end end
 
+-- Its radar label: "Unknown" until the crew has scanned it, then its name ("Calder door").
+function DOORS.label(d)
+    if DOORS.found(d.key) then return (d.name:gsub("^The ", "")) end
+    return "Unknown"
+end
+
 local function _makeDoor(d)
     local e = createEntity()
     e.components = {
@@ -112,7 +118,7 @@ local function _makeDoor(d)
     e:setPosition(d.x * U, d.y * U)
     e:setScanningParameters(2, 1)
     e:setDescriptions(_FAR, _FAR)
-    e:setCallSign("Unknown")
+    e:setCallSign(DOORS.label(d))
     e:onTakingDamage(function(self, instigator) DOORS.hit(d, instigator) end)
     return e
 end
@@ -317,6 +323,8 @@ local function _tickDoor(d, now)
     end
     local e = L.ent
     if not (e and e:isValid()) then return end
+    local label = DOORS.label(d)   -- (follows the save: a scan, a crossing, the GM's reveal or forget)
+    if e:getCallSign() ~= label then e:setCallSign(label) end
     -- Near the crew: it shimmers on short-range radar, reads its note, and her beams may fire on it.
     local p, dist = _nearest(d)
     local near = p ~= nil and dist <= cfg("near_u") * U
@@ -393,6 +401,16 @@ function DOORS.sleep()
     _clear()
 end
 
+-- Back to undiscovered (the GM, for testing): nothing found, read or crossed, the Science DB section gone, and every
+-- door made again unscanned, idle and "Unknown" (an open wormhole or a cooldown ends). Awake stays as it is.
+function DOORS.forget()
+    local r = _rec()
+    r.found, r.notes, r.linked = {}, {}, {}
+    _save()
+    DOORS.dbSync()
+    if _st and DOORS.awake() and WORLD.isEnabled(ID) then _build() end
+end
+
 -- A door's live state, for the GM and the tests: "idle" | "growing" | "open" | "shrinking" | "cooling" | nil.
 function DOORS.stateOf(key) local L = _st and _st.live[key]; return L and L.state end
 function DOORS.entity(key) local L = _st and _st.live[key]; return L and L.ent end
@@ -450,6 +468,11 @@ function _P.gmMenu(add, showSelf)
         for _, pair in ipairs(DOORS.PAIRS) do r.linked[pair.id] = true end
         _save(); DOORS.dbSync()
         addGMMessage("Every door found, its note known and its partner named in the Science DB.")
+    end)
+    add("Forget all doors", function()
+        DOORS.forget()
+        addGMMessage("Every door hidden again: nothing found, no note known, nothing crossed, the Science DB section "
+            .. "gone, every door back as an unscanned \"Unknown\". (The Long Way Round, if earned, stays earned.)")
     end)
     add("Open a door...", function() _doorList(add, showSelf, "Open", function(d)
         if not DOORS.open(d.key) then addGMMessage(d.name .. " can't open now (asleep, cooling or already open).") end

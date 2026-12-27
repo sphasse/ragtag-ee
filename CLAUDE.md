@@ -115,7 +115,9 @@ Contributors add **universe extensions** and **scenarios** independently.
     the instigator's `beam_weapons.frequency`) in `hit_window` open a stock `WormHole()` to the partner, grown, held and
     shrunk by scaling its gravity range, billboard and radar trace; anything crossing goes (patrols follow), a player
     ship is shaken (`shake`); then both doors are gone for `cooldown`. Science DB section "The doors" (`DOORS.dbSync`,
-    an `SCIDB.onSync` hook). GM: World Plugins -> Doors (status, awake, reveal, open/close, end cooldowns, ship to, tuning)
+    an `SCIDB.onSync` hook). Callsign "Unknown" until found, then its name (`DOORS.label`, kept in step each frame).
+    GM: World Plugins -> Doors (status, awake, reveal, forget (`DOORS.forget`: back to undiscovered), open/close, end
+    cooldowns, ship to, tuning)
   - `world/` — ambient plugins: `_engine.lua` (WORLD), `proximity` (zones, spawns, the patrol watchdog, the GM menu;
     its pieces in `world/proximity/`, loaded by it: `jammers` (the combat warp jammers), `shakedown` (what a Concord
     stop says), `control` (the faction-zone tint)), `defenders`, `salvage`, `traffic`, `rumors`, `sciencedb`, `combat`, `pit` (the Pit: a fighting ring south of the Deep Shroud, the station and region in

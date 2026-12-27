@@ -290,8 +290,13 @@ The pairs: the Calder door (past Calder's Reach) and the Rim door; the Cinder do
 Lastchance door; the Halcyon door (south of Halcyon Rest) and the Marches door (the Escrow Marches). What the crew has
 found, read and crossed is kept in the save. The first crossing earns the hidden achievement **The Long Way Round**.
 
+A door reads **Unknown** on the radar and on Science until the crew has scanned it, then by its name ("Calder door"); a
+door first reached by crossing to it is named too.
+
 **World Plugins → Doors**: Door status (every door's state, note and what the crew knows); Awake ON/OFF (wake them
-early, or put them to sleep); Reveal all doors (everything known in the Science DB); Open a door... / Close a door...;
+early, or put them to sleep); Reveal all doors (everything known in the Science DB); Forget all doors (back to
+undiscovered, for testing: nothing found, read or crossed, the Science DB section gone, every door an unscanned
+"Unknown" again; they stay awake, and The Long Way Round stays earned); Open a door... / Close a door...;
 End cooldowns; Ship to a door...; and the tuning: Cooldown (30/60/120/300 s), Open time (30/60/120/240 s), Hits to wake
 (1/2/3/5), Shake (0/0.1/0.15/0.3). Switching the plugin off takes the doors out of the world.
 
