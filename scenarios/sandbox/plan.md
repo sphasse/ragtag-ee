@@ -1467,8 +1467,12 @@ place the late three, Ship -> hub / Ship -> Ostia Highport travel shortcuts, ope
 Built as planned: `ee/ragtag/world/doors.lua` (DOORS, the `doors` world plugin), test `tests/world/doors.lua`, GM
 guide section "World Plugins: Doors" in `docs/GM_GUIDE.md`. As built: the three pairs below (Calder ↔ Rim, Cinder ↔
 Lastchance, Halcyon ↔ Marches), 3 right-note hits within 30 s, a door within 5U is an enemy of the crew (the "Fold"
-faction) so player beams fire on it, grow 12 s / open 60 s / shrink 10 s / cooldown 60 s, a crossing takes 0.15 from
-impulse, maneuvering, warp and reactor health. Open after a playtest: whether 5U is close enough to feel like a find,
+faction) so player beams fire on it, grow 12 s / open 60 s (30 s since 2026-12-26) / shrink 10 s / cooldown 60 s, a crossing takes 0.15 from
+impulse, maneuvering, warp and reactor health. Changed 2026-12-26 (the user): no label until found (the radars drew
+"Unknown" over the empty spot, a giveaway); the glow from 4U, brightening to full at 2U, and 4U for the note and the
+beams too; the gateway 1U across with no gravity (nothing pulled or moved; fly into the disc to cross), open 30 s; no
+text tells the crew to use the beams (the scan says it resonates at one frequency; the lasers are theirs to work out,
+"Wrong frequency" the hint if they shoot). Open after a playtest: whether 5U is close enough to feel like a find,
 and whether the Science signal spike reads clearly enough without a hint.
 
 The user, 2026-12-25 (after brainstorming out-of-the-box ideas: "an unstable wormhole network, or something the players

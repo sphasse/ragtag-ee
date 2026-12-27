@@ -1,7 +1,7 @@
 -- ee/ragtag/world/doors.lua
 -- DOORS: the doors (the user, 2026-12-25; the design: scenarios/sandbox/plan.md, "The doors"). Folds in space, in pairs
 -- far apart across the Drift: invisible but for a signature (gravity and electrical together: Science's blue and red
--- signal bands spike together in its direction), selectable and scannable on Science's radar with no blip. Close (NEAR_U)
+-- signal bands spike together in its direction), selectable and scannable on Science's radar with no blip and no label. Close (near_u, 4U)
 -- it shimmers onto short-range radar, its scan gives its note (a beam frequency), and it is an enemy of the crew's ship
 -- so her beams fire on it (the engine fires player beams only at enemies; nobody else is near enough to matter). Hit with
 -- the right note HITS times within HIT_WINDOW seconds, it opens: a wormhole grows (GROW_SECS), holds (OPEN_SECS) sending
@@ -31,9 +31,18 @@ DOORS.PAIRS = {
                     b = {key = "marches",    name = "The Marches door",    x = -140, y = 55,  note = 5}},
 }
 DOORS.SIGNATURE = {gravity = 0.5, electrical = 0.6, biological = 0}   -- the twin spike (blue and red)
-DOORS.WORMHOLE_R = 2500        -- the open wormhole's pull, as the stock WormHole's
-DOORS.WORMHOLE_SIZE = 5000     -- its image (billboard)
+DOORS.WORMHOLE_R = 500         -- the open gateway's radius: 1U across (the user, 2026-12-26). Fly into it to cross
+DOORS.WORMHOLE_SIZE = 1000     -- its image (billboard), the same 1U
+DOORS.ARRIVE_SPREAD = {150, 450}   -- out beside the partner door, this far from its centre
+-- No gravity (the user: it neither pulls nor moves anything): the stock WormHole's gravity, which does the engine's
+-- teleport, is taken off and the crossing is done here (DOORS' own check of what is inside the disc).
 DOORS.SHIMMER = {170, 120, 255, 255}
+DOORS.GLOW_MIN = 30   -- its alpha at the edge of near_u (full: 255 at full_u)
+-- The shimmer's colour at brightness f (0 at near_u, 1 at full_u).
+function DOORS.glowColor(f)
+    local s = DOORS.SHIMMER
+    return {s[1], s[2], s[3], math.floor(DOORS.GLOW_MIN + (255 - DOORS.GLOW_MIN) * f + 0.5)}
+end
 DOORS.HOSTILE = "Fold"         -- a door near the crew: an enemy, so player beams fire on it
 DOORS.MIN_PORT_U, DOORS.MIN_PAIR_U = 25, 100   -- the placement rules (the test holds the doors to them)
 
@@ -43,13 +52,14 @@ VERSE.addFaction{name = DOORS.HOSTILE, color = {170, 120, 255},
 local _P = {id = ID, name = "Doors", default_enabled = true}
 _P.defaults = {
     cooldown    = 60,    -- seconds both doors of a pair are gone after one closes (the user: "a minute or so")
-    open_secs   = 60,    -- the wormhole held open
+    open_secs   = 30,    -- the wormhole held open (the user, 2026-12-26: 30 s)
     grow_secs   = 12,    -- ... growing from nothing
     shrink_secs = 10,    -- ... shrinking away
     hits        = 3,     -- right-note beam hits that wake a door (a beam fires about every 6 s)
     hit_window  = 30,    -- ... within this many seconds
     shake       = 0.15,  -- health each crossing takes from a player ship's impulse, maneuvering, warp and reactor
-    near_u      = 5,     -- close enough to read its note, see it shimmer, and fire on it
+    near_u      = 4,     -- close enough to see it shimmer, read its note, and fire on it (the user, 2026-12-26: 4U)
+    full_u      = 2,     -- ... the shimmer brightening to full here
 }
 local function cfg(k) return WORLD.get(ID, k) end
 
@@ -91,8 +101,11 @@ end
 local _FAR = "Unresolved: a fold in space, with gravity and an electrical hum where there is nothing at all. Too far to "
     .. "read: closer."
 local function _nearText(d)
-    return string.format("A fold in space, close enough to read. It hums steadily at %d THz, and it answers to that note: "
-        .. "beams tuned to %d THz should wake it.", DOORS.thz(d.note), DOORS.thz(d.note))
+    -- A clue, not an instruction (the user, 2026-12-26): it resonates at one frequency; working out that the beam
+    -- lasers carry a frequency of their own is the crew's.
+    return string.format("A fold in space, close enough to read. It resonates sharply at a single frequency, %d THz, "
+        .. "and nothing else. The fold strains at that frequency, as if energy tuned to it could excite it.",
+        DOORS.thz(d.note))
 end
 
 -- ── The doors in the world ───────────────────────────────────────────────────
@@ -101,10 +114,11 @@ local _st   -- the plugin's state (set at init)
 
 local function _kill(e) if e and e:isValid() then e:destroy() end end
 
--- Its radar label: "Unknown" until the crew has scanned it, then its name ("Calder door").
+-- Its radar label: none until the crew has scanned it, then its name ("Calder door"). Blank, not "Unknown": the radars
+-- draw a callsign's label even where there is no blip, so any name would float on the map over a hidden door.
 function DOORS.label(d)
     if DOORS.found(d.key) then return (d.name:gsub("^The ", "")) end
-    return "Unknown"
+    return ""
 end
 
 local function _makeDoor(d)
@@ -151,10 +165,9 @@ end
 local function _entryText(d)
     local lines = {string.format("Where: %s.", _where(d))}
     if DOORS.noteKnown(d.key) then
-        lines[#lines + 1] = string.format("Its note: %d THz. Beams tuned to it, fired into the fold from close by, wake it.",
-            DOORS.thz(d.note))
+        lines[#lines + 1] = string.format("Its resonance: %d THz, sharp and single.", DOORS.thz(d.note))
     else
-        lines[#lines + 1] = "Its note: not yet read. Bring the ship within a few units and scan it."
+        lines[#lines + 1] = "Its resonance: not yet read. Closer, and scan it again."
     end
     if DOORS.linked(d.pair.id) then
         lines[#lines + 1] = string.format("It leads to %s (%s).", d.partner.name, _where(d.partner))
@@ -165,7 +178,7 @@ local function _entryText(d)
 end
 
 local function _entryKV(d)
-    return {["Sector"] = _sector(d), ["Note"] = DOORS.noteKnown(d.key) and (DOORS.thz(d.note) .. " THz") or "unknown",
+    return {["Sector"] = _sector(d), ["Resonance"] = DOORS.noteKnown(d.key) and (DOORS.thz(d.note) .. " THz") or "unknown",
             ["Leads to"] = DOORS.linked(d.pair.id) and d.partner.name or "unknown"}
 end
 
@@ -178,10 +191,14 @@ function DOORS.dbSync()
         SCIDB.removeEntry("doors_section")
         return
     end
-    SCIDB.addSection("doors_section", "The doors",
-        "Folds in space, found round the Drift: invisible but for a hum on Science's signal bands, where gravity and an "
-        .. "electrical signature spike together. Each answers to one beam note, and opens for a minute into a passage "
-        .. "to another, far away.")
+    local crossed = false
+    for _, pair in ipairs(DOORS.PAIRS) do if DOORS.linked(pair.id) then crossed = true end end
+    local intro = "Folds in space, found round the Drift: invisible but for a hum on Science's signal bands, where gravity "
+        .. "and an electrical signature spike together. Each resonates at a single frequency of its own."
+        .. (crossed and " Excited at that frequency, a fold opens for a little while into a passage to another, far away."
+            or "")
+    local sec = SCIDB.addSection("doors_section", "The doors", intro)
+    if sec then pcall(function() sec:setLongDescription(intro) end) end   -- (an existing section: its text follows the save)
     for _, d in ipairs(DOORS.doors) do
         local key = "doors_" .. d.key
         if DOORS.found(d.key) then
@@ -232,7 +249,7 @@ function DOORS.hit(d, instigator)
         _log(p, "[Science] The fold is opening!", "#C0A0FF")
         DOORS.open(d.key)
     else
-        _log(p, string.format("[Science] The fold brightens at the note. (%d of %d)", #keep, cfg("hits")), "#C0A0FF")
+        _log(p, string.format("[Science] The fold brightens: it's resonating. (%d of %d)", #keep, cfg("hits")), "#C0A0FF")
     end
 end
 
@@ -263,19 +280,43 @@ local function _setSize(L, f)
     local wh = L.wh
     if not (wh and wh:isValid()) then return end
     f = math.max(0, math.min(1, f))
-    pcall(function() wh.components.gravity.range = math.max(1, DOORS.WORMHOLE_R * f) end)
+    L.f = f
     pcall(function() wh.components.billboard_render.size = DOORS.WORMHOLE_SIZE * f end)
     pcall(function() wh.components.radar_trace.radius = DOORS.WORMHOLE_R * f end)
-    pcall(function() wh.components.avoid_object.range = DOORS.WORMHOLE_R * 1.2 * f end)
+end
+
+-- The gateway's current radius (0 when shut).
+function DOORS.radius(key)
+    local L = _st and _st.live[key]
+    return (L and L.wh and L.wh:isValid()) and DOORS.WORMHOLE_R * (L.f or 0) or 0
+end
+
+-- Anything that has flown inside the open disc goes through: out beside the partner door, keeping its heading and speed.
+-- Ships only (an impulse engine), never one docked (a launch in its clamp goes with its carrier), each once in 3 s.
+local function _transit(d, L, now)
+    local r = DOORS.WORMHOLE_R * (L.f or 0)
+    if r < 50 then return end
+    L.sent = L.sent or {}
+    for _, o in ipairs(getObjectsInRadius(d.x * U, d.y * U, r) or {}) do
+        if o ~= L.wh and o ~= L.ent and o:isValid() and o.components.impulse_engine
+                and not (o.getDockedWith and o:getDockedWith()) and now - (L.sent[o] or -99) > 3 then
+            local a = math.random() * 2 * math.pi
+            local s = DOORS.ARRIVE_SPREAD[1] + math.random() * (DOORS.ARRIVE_SPREAD[2] - DOORS.ARRIVE_SPREAD[1])
+            o:setPosition(d.partner.x * U + math.cos(a) * s, d.partner.y * U + math.sin(a) * s)
+            L.sent[o] = now
+            _crossed(d, o)
+        end
+    end
 end
 
 function DOORS.open(key)
     local d = DOORS.byKey[key]
     local L = d and _live(d)
     if not (L and L.state == "idle" and L.ent and L.ent:isValid()) then return false end
-    local wh = WormHole():setPosition(d.x * U, d.y * U):setTargetPosition(d.partner.x * U, d.partner.y * U)
-    wh:onTeleportation(function(self, target) _crossed(d, target) end)
-    L.wh, L.state, L.t, L.hits = wh, "growing", getScenarioTime(), {}
+    local wh = WormHole():setPosition(d.x * U, d.y * U)
+    wh.components.gravity = nil        -- no pull, no engine teleport: _transit does the crossing
+    wh.components.avoid_object = nil   -- (patrols on the crew's tail may follow it in)
+    L.wh, L.state, L.t, L.hits, L.sent = wh, "growing", getScenarioTime(), {}, {}
     _setSize(L, 0)
     RT.emit("door_opened", {door = d.key}, "normal")
     return true
@@ -329,10 +370,10 @@ local function _tickDoor(d, now)
     local p, dist = _nearest(d)
     local near = p ~= nil and dist <= cfg("near_u") * U
     if near ~= L.near then
-        L.near = near
+        L.near, L.glow = near, nil
         if near then
             e.components.radar_trace = {icon = "radar/blip.png", radius = 200, min_size = 10, max_size = 24,
-                                        color = DOORS.SHIMMER}
+                                        color = DOORS.glowColor(0)}
             e:setFaction(DOORS.HOSTILE)
             e:setDescriptions(_nearText(d), _nearText(d))
         else
@@ -341,12 +382,22 @@ local function _tickDoor(d, now)
             e:setDescriptions(_FAR, _FAR)
         end
     end
+    -- The shimmer brightens as the ship closes: faint at near_u, full at full_u (in ten steps).
+    if near then
+        local nu, fu = cfg("near_u") * U, cfg("full_u") * U
+        local f = math.max(0, math.min(1, (nu - dist) / math.max(1, nu - fu)))
+        local lvl = math.floor(f * 10 + 0.5)
+        if lvl ~= L.glow and e.components.radar_trace then
+            L.glow = lvl
+            e.components.radar_trace.color = DOORS.glowColor(lvl / 10)
+        end
+    end
     -- Found (any scan by a player ship), its note read (scanned while near).
     for _, ps in ipairs(RT.players or {}) do
         if RT.valid(ps) and e:isScannedBy(ps) then
             if _mark("found", d.key) then _log(ps, "[Science] Logged: " .. d.name .. ", " .. _where(d) .. ".") end
             if near and _mark("notes", d.key) then
-                _log(ps, string.format("[Science] %s hums at %d THz. Tune the beams to it.", d.name, DOORS.thz(d.note)))
+                _log(ps, string.format("[Science] %s resonates at a single frequency: %d THz.", d.name, DOORS.thz(d.note)))
             end
         end
     end
@@ -360,8 +411,9 @@ local function _tickDoor(d, now)
     elseif L.state == "shrinking" then
         local f = 1 - (now - L.t) / math.max(0.1, cfg("shrink_secs"))
         _setSize(L, f)
-        if f <= 0 then _cool(d.pair) end
+        if f <= 0 then _cool(d.pair); return end
     end
+    if L.wh then _transit(d, L, now) end
 end
 
 function _P.init(state)
@@ -402,7 +454,7 @@ function DOORS.sleep()
 end
 
 -- Back to undiscovered (the GM, for testing): nothing found, read or crossed, the Science DB section gone, and every
--- door made again unscanned, idle and "Unknown" (an open wormhole or a cooldown ends). Awake stays as it is.
+-- door made again unscanned, idle and unlabelled (an open wormhole or a cooldown ends). Awake stays as it is.
 function DOORS.forget()
     local r = _rec()
     r.found, r.notes, r.linked = {}, {}, {}
@@ -472,7 +524,7 @@ function _P.gmMenu(add, showSelf)
     add("Forget all doors", function()
         DOORS.forget()
         addGMMessage("Every door hidden again: nothing found, no note known, nothing crossed, the Science DB section "
-            .. "gone, every door back as an unscanned \"Unknown\". (The Long Way Round, if earned, stays earned.)")
+            .. "gone, every door back unscanned with no label. (The Long Way Round, if earned, stays earned.)")
     end)
     add("Open a door...", function() _doorList(add, showSelf, "Open", function(d)
         if not DOORS.open(d.key) then addGMMessage(d.name .. " can't open now (asleep, cooling or already open).") end
@@ -486,13 +538,13 @@ function _P.gmMenu(add, showSelf)
     end)
     add("Ship to a door...", function() _doorList(add, showSelf, "Ship →", function(d)
         local p = _gmShip()
-        if p then p:setPosition(d.x * U + 3 * U, d.y * U) end
+        if p then p:setPosition(d.x * U + 8 * U, d.y * U) end   -- (outside near_u: the approach can be tested)
     end) end)
     add("Cooldown: " .. cfg("cooldown") .. "s", function()
         WORLD.set(ID, "cooldown", _cycle({30, 60, 120, 300}, cfg("cooldown"))); showSelf()
     end)
     add("Open time: " .. cfg("open_secs") .. "s", function()
-        WORLD.set(ID, "open_secs", _cycle({30, 60, 120, 240}, cfg("open_secs"))); showSelf()
+        WORLD.set(ID, "open_secs", _cycle({15, 30, 60, 120}, cfg("open_secs"))); showSelf()
     end)
     add("Hits to wake: " .. cfg("hits"), function()
         WORLD.set(ID, "hits", _cycle({1, 2, 3, 5}, cfg("hits"))); showSelf()

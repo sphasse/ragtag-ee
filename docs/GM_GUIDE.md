@@ -277,12 +277,17 @@ How the crew finds and opens one:
 1. **Science sees it.** A door has no radar blip and no 3D model. On Science's long-range radar its gravity and electrical
    signature makes the **blue and red signal bands spike together** in its direction. Science clicks there to select it
    (no blip needed) and scans it: far off, "Unresolved... closer"; the door is logged in the Science DB (**The doors**).
-2. **Close in (5U).** It shimmers onto short-range radar as a faint violet dot, a scan reads its **note** (a beam
-   frequency, e.g. 540 THz), and it counts as an enemy so Weapons can target it and the beams fire on it.
-3. **Weapons tunes the beams** to the note and fires into it: three hits within 30 s open it ("The fold brightens... 2 of
-   3"). A wrong note just scatters.
-4. **The wormhole** grows over about 12 s, holds a minute, and shrinks away over about 10 s. Anything reaching its heart
-   comes out at the partner door: the crew (systems shaken a little: impulse, maneuvering, warp and reactor) and any
+2. **Close in (4U).** It shimmers onto short-range radar as a faint violet dot that brightens as the ship closes, full
+   at 2U; a scan reads its **resonance** (a frequency, e.g. 540 THz: "It resonates sharply at a single frequency... as
+   if energy tuned to it could excite it"), and it counts as an enemy so Weapons can target it and the beams fire on it.
+3. **The crew works out the rest.** Nothing tells them to shoot it: the scan gives only the frequency. The answer is
+   the beam lasers, whose frequency Weapons sets (the same 400-800 THz scale): tuned to the resonance, three hits
+   within 30 s open it ("The fold brightens: it's resonating. (2 of 3)"). A beam at the wrong frequency scatters
+   ("Wrong frequency"), which is the hint if they shoot first. If a table is stuck, a nudge from you: "lasers have a
+   frequency too".
+4. **The gateway** grows to 1U across over about 12 s, holds 30 s, and shrinks away over about 10 s. It has no
+   gravity: it pulls and moves nothing, so Helm has to fly into the disc. Any ship that does comes out beside the
+   partner door, keeping its heading and speed: the crew (systems shaken a little: impulse, maneuvering, warp and reactor) and any
    patrol on their tail. The Science DB then names where it leads.
 5. **Cooldown:** after it closes, both doors of that pair vanish completely for a minute, then quietly return.
 
@@ -290,14 +295,14 @@ The pairs: the Calder door (past Calder's Reach) and the Rim door; the Cinder do
 Lastchance door; the Halcyon door (south of Halcyon Rest) and the Marches door (the Escrow Marches). What the crew has
 found, read and crossed is kept in the save. The first crossing earns the hidden achievement **The Long Way Round**.
 
-A door reads **Unknown** on the radar and on Science until the crew has scanned it, then by its name ("Calder door"); a
-door first reached by crossing to it is named too.
+A door has **no label** on the radar or on Science until the crew has scanned it (the radars would draw any name over
+the empty spot), then its name ("Calder door"); a door first reached by crossing to it is named too.
 
 **World Plugins → Doors**: Door status (every door's state, note and what the crew knows); Awake ON/OFF (wake them
 early, or put them to sleep); Reveal all doors (everything known in the Science DB); Forget all doors (back to
-undiscovered, for testing: nothing found, read or crossed, the Science DB section gone, every door an unscanned
-"Unknown" again; they stay awake, and The Long Way Round stays earned); Open a door... / Close a door...;
-End cooldowns; Ship to a door...; and the tuning: Cooldown (30/60/120/300 s), Open time (30/60/120/240 s), Hits to wake
+undiscovered, for testing: nothing found, read or crossed, the Science DB section gone, every door unscanned and
+unlabelled again; they stay awake, and The Long Way Round stays earned); Open a door... / Close a door...;
+End cooldowns; Ship to a door... (8U east of it, outside the glow); and the tuning: Cooldown (30/60/120/300 s), Open time (15/30/60/120 s), Hits to wake
 (1/2/3/5), Shake (0/0.1/0.15/0.3). Switching the plugin off takes the doors out of the world.
 
 ### World Plugins: Rumors, Combat and the Pit

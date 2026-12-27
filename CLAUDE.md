@@ -110,12 +110,13 @@ Contributors add **universe extensions** and **scenarios** independently.
     `DOORS.wake()` (the fragments arc calls it at the first artifact aboard: contract 12, the plugin reads no story
     flag); kept in `RT.campaign.doors` (awake, found, notes, linked). A door is a bare entity: a hull (indestructible),
     a gravity+electrical `radar_signature` (Science's blue and red bands spike together), scannable, no blip or model;
-    within `near_u` (5U) of a player ship a violet blip, its note (a beam frequency, 400+20n THz) in the scan, and the
+    within `near_u` (4U) of a player ship a violet blip (fading in to full at `full_u`, 2U: its alpha), its note (a beam frequency, 400+20n THz) in the scan, and the
     "Fold" faction (enemy of Independent: player beams fire only at enemies). `hits` right-note beam hits (`onTakingDamage`,
-    the instigator's `beam_weapons.frequency`) in `hit_window` open a stock `WormHole()` to the partner, grown, held and
-    shrunk by scaling its gravity range, billboard and radar trace; anything crossing goes (patrols follow), a player
+    the instigator's `beam_weapons.frequency`) in `hit_window` open a gateway 1U across (a stock `WormHole()` stripped of
+    its gravity and avoid_object: no pull; grown, held and shrunk by scaling its billboard and radar trace); a ship that
+    flies inside the disc is moved beside the partner door by DOORS itself (`_transit`; patrols follow), a player
     ship is shaken (`shake`); then both doors are gone for `cooldown`. Science DB section "The doors" (`DOORS.dbSync`,
-    an `SCIDB.onSync` hook). Callsign "Unknown" until found, then its name (`DOORS.label`, kept in step each frame).
+    an `SCIDB.onSync` hook). Callsign blank until found (the radars draw a label from the callsign alone), then its name (`DOORS.label`, kept in step each frame).
     GM: World Plugins -> Doors (status, awake, reveal, forget (`DOORS.forget`: back to undiscovered), open/close, end
     cooldowns, ship to, tuning)
   - `world/` — ambient plugins: `_engine.lua` (WORLD), `proximity` (zones, spawns, the patrol watchdog, the GM menu;
