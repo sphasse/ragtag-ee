@@ -112,7 +112,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     playtest 2026-12-28, a whale died in a rock field; GM "Avoid rocks: ON/OFF"); no callsign (no radar label; `w.label` names it on the GM's status), the "Wildlife" faction
     (`VERSE.addFaction`, at war with nobody) and a hull (`WHALES.HULL`: the engine lets a crew target only what has
     one), so any ship can target one and an AI ship ordered to attack it does; hurt, it flees whoever hurt it
-    (`WHALES.HURT_SECS`); killed, a "whale_killed" event, no standing cost; the songs (`sfx/whale_song_{1,2,3}.ogg`, `RT.SOUNDS`, `tools/make_whale_sounds.py`) on the
+    (`WHALES.HURT_SECS`); killed, a "whale_killed" event, no standing cost, and its spoils where it died (2026-12-28: two casks of "Whale oil" and two
+    slabs of "Blubber", `PICKUP.spawn`, 100-200 cr in all, a calf half: `WHALES.SPOILS`, `WHALES.dropSpoils`); the songs (`sfx/whale_song_{1,2,3}.ogg`, `RT.SOUNDS`, `tools/make_whale_sounds.py`) on the
     server's speakers (`sound = "server"`, the default, through `RT.sound`), on every client (an sfx entity with no
     position) or off; nothing saved. Lab: `scenarios/whale_range/scenario_67_whale_range.lua` (Whale Range, `--labs`)
   - `world/doors.lua` — the doors (DOORS, the `doors` world plugin, 2026-12-25): the fragments' makers' wormholes, four

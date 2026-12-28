@@ -6,7 +6,8 @@
 -- whale"). The "Wildlife" faction, at war with nobody: every ship can select and target a whale (it has a hull,
 -- WHALES.HULL; the engine lets a crew target only what has one), the Weapons "next enemy" button skips it, and AI
 -- ships leave it alone unless ordered to attack (a future whale hunt). Hurt, a whale flees whoever hurt it for
--- WHALES.HURT_SECS; killed, it goes out as a "whale_killed" event. Killing one costs no standing (yet).
+-- WHALES.HURT_SECS; killed, it goes out as a "whale_killed" event and leaves whale oil and blubber worth
+-- 100-200 cr in all (WHALES.SPOILS). Killing one costs no standing (yet).
 -- By Kuri148 (PR #2, 2026-12-20): the whale, its model, songs, movement and the Whale Range lab; made a world plugin
 -- with spawning options when it was brought in (2026-12-21).
 --
@@ -44,6 +45,52 @@ VERSE.addFaction{name = WHALES.FACTION, color = {120, 220, 255},
     desc = "Living things that make their home in open space. They belong to no one and fight no one."}
 WHALES.HULL = 400          -- an adult's hull (a calf's is scaled by its size: 160)
 WHALES.HURT_SECS = 30      -- how long a hurt whale flees whoever hurt it
+
+-- What a dead whale leaves (the user, 2026-12-28): casks of whale oil and slabs of blubber where it died, worth
+-- `min`-`max` credits in all (a calf `calf` of that), split at random among the pieces; each pays the ship that flies
+-- into it (PICKUP: a launch's take goes to its carrier). Whoever killed it, they're there for anyone.
+WHALES.SPOILS = {
+    min = 100, max = 200, calf = 0.5,
+    spread = 400,            -- metres from where it died
+    pieces = {
+        {callsign = "Whale oil", n = 2, desc = {"A sealed cask, warm to the scan.",
+            "A cask of whale oil, rendered from a leviathan. Prized for lamps, lubricants and perfume."}},
+        {callsign = "Blubber", n = 2, desc = {"A large mass of organic matter.",
+            "A slab of leviathan blubber. Rich in oil; every port's renderer will pay for it."}},
+    },
+}
+
+-- Drop a dead whale's spoils where it died (w.x, w.y: a dying entity's own position can't be read). Returns them and
+-- the total credits (kept on the record too: w.spoils, w.spoils_cr).
+function WHALES.dropSpoils(w)
+    local S = WHALES.SPOILS
+    local total = math.random(S.min, S.max)
+    if (w.size or 10) < 10 then total = total * S.calf end
+    local list = {}
+    for _, kind in ipairs(S.pieces) do
+        for _ = 1, kind.n do list[#list + 1] = {kind = kind, weight = 0.5 + math.random()} end
+    end
+    local wsum = 0
+    for _, p in ipairs(list) do wsum = wsum + p.weight end
+    local out, paid = {}, 0
+    for i, p in ipairs(list) do
+        local value = (i == #list) and (math.floor(total + 0.5) - paid)
+            or math.floor(total * p.weight / wsum / 5 + 0.5) * 5
+        paid = paid + value
+        local a = math.random() * 2 * math.pi
+        local r = S.spread * (0.3 + 0.7 * math.random())
+        local kind = p.kind
+        out[#out + 1] = PICKUP.spawn{
+            x = w.x + math.cos(a) * r, y = w.y + math.sin(a) * r,
+            callsign = kind.callsign, desc = kind.desc,
+            credits = value, reason = "whale spoils",
+            log = string.format("%s aboard: worth %d cr at any port.", kind.callsign, value),
+            color = "#E0C060",
+        }
+    end
+    w.spoils, w.spoils_cr = out, paid
+    return out, paid
+end
 
 -- The songs (tools/make_whale_sounds.py), registered as cues so the server plays them as it does every other cue
 -- (the GM's Sounds... menu lists them too).
@@ -148,6 +195,7 @@ local function _body(w)
         if RT.valid(instigator) then w.hurt_by = instigator end
     end)
     RT.onKill(e, function(_, instigator)
+        WHALES.dropSpoils(w)
         local reg = VERSE and VERSE.regionAt and VERSE.regionAt(w.x, w.y)
         RT.emit("whale_killed", {calf = w.size < 10, region = reg and reg.name or "open space",
             by_player = RT.isPlayer(instigator), by = RT.valid(instigator) and instigator:getCallSign() or nil}, "normal")

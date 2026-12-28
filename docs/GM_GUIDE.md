@@ -235,7 +235,8 @@ harmless: no weapons, ships pass through them, and they turn away and swim off f
 - **Rocks and mines:** asteroids and mines go off when a whale touches them, so whales swim round them (and round
   planets, black holes and stations), slowing down to thread a dense belt like the Gauntlet. Playtest 2026-12-28: a
   whale swam straight into an asteroid field and died; **Avoid rocks: ON/OFF** switches this.
-- **Killed:** the director hears of it (a `whale_killed` event). Killing one costs no standing. The buttons act on the player ship you have selected on
+- **Killed:** the director hears of it (a `whale_killed` event). Killing one costs no standing. It leaves two casks of **Whale oil** and two slabs of **Blubber** where it died,
+  100-200 cr in all (a calf half), paid to whichever ship flies into each (a launch's take to its carrier). The buttons act on the player ship you have selected on
 the map, or the campaign's ship:
 
 - **Whale status**: how many are swimming, each migration and how long it has been under way, each lone whale's region.

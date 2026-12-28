@@ -363,7 +363,7 @@ T.step("switched back on", function()
 end)
 
 -- ── Hunted (what a future whale hunt needs) ──────────────────────────────────
-local hunter, prey
+local hunter, prey, spoil_c0
 local kills = {}
 T.step("a hunter ordered to attack a whale", function()
     RT.on(function(ev) if ev.type == "whale_killed" then kills[#kills + 1] = ev end end)
@@ -393,6 +393,31 @@ T.step("killed: reported, and gone", function()
     T.check("killed: off the list", #WHALES.list == 0)
     T.check("killed: every pose gone", next(prey.book.poses) == nil)
     hunter:destroy()
+    -- Its spoils (the user, 2026-12-28): two casks of oil, two slabs of blubber, 100-200 cr in all, where it died.
+    T.eq("spoils: four pieces", #(prey.spoils or {}), 4)
+    T.check("spoils: 100-200 cr in all", prey.spoils_cr and prey.spoils_cr >= 100 and prey.spoils_cr <= 200,
+        tostring(prey.spoils_cr))
+    local names = {}
+    for _, o in ipairs(prey.spoils or {}) do
+        names[o:getCallSign()] = (names[o:getCallSign()] or 0) + 1
+    end
+    T.eq("spoils: two casks of oil", names["Whale oil"], 2)
+    T.eq("spoils: two slabs of blubber", names["Blubber"], 2)
+    local ox, oy = prey.spoils[1]:getPosition()
+    T.check("spoils: within the spread", math.sqrt((ox - prey.x) ^ 2 + (oy - prey.y) ^ 2) <= WHALES.SPOILS.spread + 1)
+    spoil_c0 = RT.credits(A)
+    A:setPosition(ox, oy)
+end)
+T.wait(2)
+T.step("spoils: flown into, paid", function()
+    T.check("spoils: collected", not prey.spoils[1]:isValid())
+    T.check("spoils: credits", RT.credits(A) > spoil_c0, string.format("%d -> %d", spoil_c0, RT.credits(A)))
+    for _, o in ipairs(prey.spoils) do if o:isValid() then o:destroy() end end
+    -- A calf: half.
+    local _, cr = WHALES.dropSpoils({x = 0, y = 0, size = 4})
+    T.check("spoils: a calf half (50-100)", cr >= 50 and cr <= 100, tostring(cr))
+    local _, cr2 = WHALES.dropSpoils({x = 0, y = 0, size = 4})
+    T.check("spoils: a second calf too", cr2 >= 50 and cr2 <= 100)
 end)
 
 -- ── The GM's buttons ─────────────────────────────────────────────────────────
