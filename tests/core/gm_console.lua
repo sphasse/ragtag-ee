@@ -223,7 +223,8 @@ T.step("assign now", function()
     T.check("clear: empty again", has("From: (pick)"), labels())
 end)
 
--- ── The director console's side (director/console.html): typed text, and the status panels ──
+-- ── GMCONSOLE.postDelivery with typed text (what the old director console's form sent), and the status panels
+-- the director console shows read-only ──
 T.step("console: a typed delivery", function()
     local m, text = GMCONSOLE.postDelivery{origin = HOME, dest = DEST, cargo = "a crate of live eels",
         brief = "Keep them wet.", done = "The eels made it. Mostly.", pay = 333, secs = 900, special = true, who = B}
@@ -262,11 +263,10 @@ T.step("console: the status panels", function()
     local broken = {}
     for _, p in ipairs(cs.panels) do if p.text:find("^%(could not build") then broken[#broken + 1] = p.title .. ": " .. p.text end end
     T.check("panels: every one built", #broken == 0, table.concat(broken, "; "))
+    T.check("panels only: no job form lists (the director console only observes)", cs.job == nil)
     local home = false
-    for _, cs_ in ipairs(cs.job.ports) do if cs_ == HOME then home = true end end
-    T.check("job lists: the ports", home, #cs.job.ports)
-    T.eq("job lists: the ships, primary first", cs.job.ships[1], A:getCallSign())
-    T.check("job lists: the stock cargo", #cs.job.cargo > 0)
+    for _, cs_ in ipairs(GMCONSOLE.ports()) do if cs_ == HOME then home = true end end
+    T.check("the New delivery ports (in-game menu)", home)
 end)
 
 T.step("restore the GM functions", function()

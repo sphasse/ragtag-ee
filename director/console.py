@@ -1,4 +1,5 @@
-"""Tiny web console for the human GM (standard library only)."""
+"""Tiny web console for the human GM (standard library only): the observer's notes, a question box, pause,
+Summarise now, the session summaries and the game's GM status panels. Read-only toward the game."""
 
 from __future__ import annotations
 
@@ -58,41 +59,12 @@ def start_console(director: Director, bind: str, port: int, token: str = "") -> 
             if path == "/api/prompt":
                 director.gm_prompt(str(body.get("text", "")))
                 return self._json({"ok": True})
-            if path == "/api/directives":
-                director.set_directives(str(body.get("text", "")))
-                return self._json({"ok": True})
-            if path == "/api/mode":
-                mode = body.get("mode")
-                if mode in ("auto", "approve"):
-                    director.mode = mode
-                    director._log("gm", f"Mode set to {mode}")
-                return self._json({"ok": True, "mode": director.mode})
             if path == "/api/pause":
                 director.paused = bool(body.get("paused"))
-                director._log("gm", "Director paused" if director.paused else "Director resumed")
+                director._log("gm", "Notes paused" if director.paused else "Notes resumed")
                 return self._json({"ok": True})
-            if path == "/api/approve":
-                ok, msg = director.approve(int(body.get("id", 0)))
-                return self._json({"ok": ok, "msg": msg})
-            if path == "/api/reject":
-                ok, msg = director.reject(int(body.get("id", 0)))
-                return self._json({"ok": ok, "msg": msg})
-            if path == "/api/draft":
-                action = str(body.get("action", ""))
-                hint = str(body.get("hint", ""))
-                ok, result = director.draft_action(action, hint)
-                if ok:
-                    return self._json({"ok": True, "args": result})
-                return self._json({"ok": False, "msg": result})
-            if path == "/api/action":
-                args = body.get("args") or {}
-                ok, msg = director.queue_action(str(body.get("action", "")), args, "gm")
-                return self._json({"ok": ok, "msg": msg})
-            if path == "/api/restore_campaign":
-                camp = director.memory.get("campaign_mirror")
-                if not camp:
-                    return self._json({"ok": False, "msg": "no campaign backup stored yet"})
-                ok, msg = director.queue_action("restore_campaign", {"campaign": camp}, "gm")
+            if path == "/api/summarise":
+                ok, msg = director.summarise_now()
                 return self._json({"ok": ok, "msg": msg})
             return self._send(404, b"not found", "text/plain")
 

@@ -68,10 +68,9 @@ labs in `scenarios/_battlelab/` hold 63, 64 and 89.
 - `python tools/check.py` and `python3 tools/game_tests.py --ee <EmptyEpsilon dir>` before the PR.
 
 ## Framework and director changes
-- Director actions live in two places that must match: `DIR.ACTIONS` in `ee/ragtag/director/actions/*.lua` (the
-  safety boundary: validate and clamp everything) and `director/actions.py` (what the model is told). The director
-  is observation-only: only `gm_note` and `noop` are open to the model; every other action is GM-only on both
-  sides (`check.py` enforces the match and the guard). Add a smoke-test case.
+- The director only observes (2026-12-27): it reads events and state from the mailbox, writes notes for the GM and
+  each session's summary, and sends nothing back but a heartbeat. Don't add commands to the mailbox (`check.py`
+  refuses `cmds` / `DIR.ACTIONS` / `DIR.execute` in `ee/ragtag/director.lua` and `director/*.py`).
 - Game code never names `DIR`: report what happened with `RT.emit(type, data, priority)`.
 - Credits, standing and upgrades are per ship. Outside story arcs, pass the ship to `RT.addCredits`,
   `RT.addReputation` and `RT.grantUpgrade` (`check.py` enforces it).

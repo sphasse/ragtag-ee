@@ -23,8 +23,7 @@ json_mode = true
 max_tokens = 900
 
 [director]
-# "auto" runs model actions immediately; "approve" queues them for the GM.
-mode = "auto"
+# The director only observes: it writes notes for the GM and each session's summary. Nothing goes back to the game.
 console_bind = "0.0.0.0"
 console_port = 8765
 # Optional: require ?token=... on the console URL.
@@ -32,9 +31,6 @@ console_token = ""
 
 min_seconds_between_urgent_calls = 4
 min_seconds_between_calls = 20
-# The model only writes notes for the GM: at most this many notes from one reply, and this many a minute.
-max_actions_per_reply = 4
-max_actions_per_minute = 8
 react_to_ticks = true
 
 system_prompt = "prompts/system.md"
@@ -46,5 +42,6 @@ campaigns_dir = "../scenarios"
 campaign_bible = ""
 memory_file = "director_memory.json"
 # Per-session records: each session's events (<key>.events.jsonl) and, once the GM shows the end-of-session report,
-# its summary and "Last time..." recap (<key>.summary.json, <key>.md). <key> is the campaign and session: sandbox-s012.
+# its summary and "Last time..." recap (<key>.summary.json, <key>.md; the console's Summarise now writes a partial one
+# during play). The observer's notes are kept with the events and feed the summary. <key> is the campaign and session: sandbox-s012.
 sessions_dir = "sessions"

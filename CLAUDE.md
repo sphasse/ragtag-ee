@@ -67,8 +67,8 @@ Contributors add **universe extensions** and **scenarios** independently.
   - `verse.lua` (VERSE engine: builds the universe from data) + `verse/schema.lua` (VERSE.extend, validation)
   - `verse/drift.lua` — base universe **data** (no engine calls)
   - `verse/extensions/*.lua` — community universe additions; `index.lua` is generated
-  - `director.lua` (DIR: the mailbox to the AI director and nothing else: it listens to the event bus) +
-    `director/actions/*.lua` (the action whitelist; `index.lua` is generated)
+  - `director.lua` (DIR: the mailbox to the AI director and nothing else: it listens to the event bus and ships
+    events and state out; it reads only the director's heartbeat back, no commands)
   - `jobs/` — the job board: `_engine.lua` (`JOBS.board` decides the offers, a renderer shows them), one file per job type
   - `world/shared/` — shared world pieces used by several layers (the verse, jobs, arcs, world plugins), loaded by
     `core.lua`: `tow` (TOW), `hollow` (HOLLOW), `platforms` (PLATFORMS), `battle` (BATTLE), `voice` (RT.voice),
@@ -238,19 +238,22 @@ Contributors add **universe extensions** and **scenarios** independently.
   balancing set-piece battles (see its README); `scenario_64_auditlab.lua` — Audit Lab: the Ledger arc's carry and
   Concord Audit Service attack from the last fragment, replayable from the GM screen; `scenario_89_platform_range.lua` — Platform Range: one barrage and one lance gun platform to fly into
 - `director/` — Python 3.11+ stdlib-only AI director; `generated/world.md` is generated. Its browser GM console
-  (`console.html`) has three tabs: Director's desk; Game status (every GM status text full height:
+  (`console.html`) has two tabs, both read-only: Notes (the model's notes, Ask (a question answered in its next note),
+  Pause notes, Summarise now, the session summaries); Game status (every GM status text full height:
   `GMCONSOLE.consoleState()` in `gm_console.lua`, sent as `state.gm` only while the console polls: the heartbeat's
-  `gm` flag); Post a job (typed delivery jobs: the GM-only `new_job` action, `GMCONSOLE.postDelivery/assignDelivery`).
+  `gm` flag). Since 2026-12-27 it only observes: no actions, no approvals, no Post a job (the in-game New delivery
+  stays). The model's notes are kept in the session's record (`director_note` events) and feed its summary.
   Per-session records (`brain.py`, `director/sessions/`, gitignored): every event of a session in
   `<campaign>-s<NNN>.events.jsonl` (the sandbox sends its session number, `DIR.init{num}`); when the GM shows the
   end-of-session report (the game emits `session_report` with the report's text and the session's fights, rated by
   `ENCOUNTER`) it writes the session's summary and "Last time..." recap from those facts (`<key>.summary.json`,
-  `<key>.md`, and the campaign log); a session closed without the report is summarised when the next one starts.
+  `<key>.md`, and the campaign log); a session closed without the report (or with only Summarise now's partial one,
+  `complete: false`) is summarised when the next one starts.
   Observation only: nothing goes back to the game. Unit tests: `director/test_sessions.py` (CI runs them)
 - `tests/` — in-game regression tests run by `tools/game_tests.py` (never installed into a played game): `_harness.lua`,
   `arcs/<arc>.lua` (one per story arc), `jobs/<type>.lua` (one per job type) plus `jobs/board.lua`, `jobs/multiship.lua`
   and `jobs/credits.lua`, `world/<plugin>.lua` (one per world plugin) plus `world/engine.lua`, and `core/records.lua`
-  (per-ship ownership), `core/events.lua` (event bus, beats, the director's mailbox and its observation-only guard),
+  (per-ship ownership), `core/events.lua` (event bus, beats, the director's mailbox; a command planted in it is ignored),
   `core/gm_console.lua` (the GM menus act on the ship picked; the GM's New delivery job), `core/travel.lua` (every arc's
   "Ship → ..." GM travel shortcuts; the Missions list's state marks: ■ finished, ▶ running, □ available (including an arc still in its hook), × not available), `core/primary.lua` (losing and restoring the primary ship),
   `core/ship_list.lua` (the sandbox's "Create player ship" list: one Light Freighter entry per named ship),
@@ -302,14 +305,15 @@ Contributors add **universe extensions** and **scenarios** independently.
 1. **Scenarios never rebuild or hard-code the universe.** They call `VERSE.build`, place their own objects with
    `VERSE.at("Place", dx, dy)`, and list every universe place they rely on in `VERSE.requirePlaces{...}`.
 2. **Extensions only add.** Renaming/removing a place in `drift.lua` is a breaking change; `check.py` lists every scenario it breaks.
-3. **The model never sends Lua.** Director actions are whitelisted in `ee/ragtag/director/actions/*.lua` (`DIR.ACTIONS`) and
-   mirrored in `director/actions.py`; change both together and clamp every argument on the Lua side (`check.py` checks the two match).
-4. **Director is observation-only** (as of 2026-10-29). The model may send only `gm_note` and `noop`; everything the crew can
-   see or that changes the campaign (`say`, `set_objective`, ...) is GM-only, refused in `actions.py` and again in Lua unless
-   the GM sent it (`DIR._h.fromGM(cmd)`). Beats are scripted (`RT.defineBeat` / `RT.fireBeat`); there is no `ai = true`.
+3. **Nothing goes back to the game from the director.** Its side of the mailbox is a heartbeat (`{proto, run, hb,
+   event_ack, gm}`); the game reads nothing else from it. No commands, no action whitelist (removed 2026-12-27; `check.py`
+   refuses `cmds` / `DIR.ACTIONS` / `DIR.execute` in `ee/ragtag/director.lua` and `director/*.py`).
+4. **The director only observes** (notes only since 2026-10-29, no actions at all since 2026-12-27). The model writes
+   notes for the GM; the director keeps them with the session's events and writes each session's summary. Beats are
+   scripted (`RT.defineBeat` / `RT.fireBeat`); there is no `ai = true`.
 5. **Each campaign has its own save** via `RT.useCampaign("<folder name>")` and its own `scenarios/<campaign>/bible.md`.
 6. Scenario numbers must not collide with stock EmptyEpsilon or each other (`check.py` enforces; ranges in CONTRIBUTING.md).
-7. Generated files (`extensions/index.lua`, `director/actions/index.lua`, `director/generated/world.md`, `docs/verse_map.svg`,
+7. Generated files (`extensions/index.lua`, `director/generated/world.md`, `docs/verse_map.svg`,
    `docs/verse_control_map.svg`, `ee/ragtag/ships_used.lua`, the map SVGs and PNGs in `assets/maps/` and `ee/ragtag/img/`)
    come from `check.py --fix`; never hand-edit. Likewise the Twelve Fragments' `missions/fragments/data.lua` and
    `ee/ragtag/img/fragments/*.png` come from `tools/make_glyphs.py` (`check.py` fails when they are stale), the

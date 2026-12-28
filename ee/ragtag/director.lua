@@ -7,20 +7,18 @@
 -- a mailbox. Each key has exactly one writer:
 --
 --   "rt.from_scenario"  written here, read by the director over HTTP
---       {proto, run, seq, events=[...], cmd_ack, results=[...], state={...}}
+--       {proto, run, seq, events=[...], state={...}}
 --   "rt.from_director"  written by the director over HTTP, read here
---       {proto, run, hb, event_ack, paused, cmds=[{id, action, args, source}]}
+--       {proto, run, hb, event_ack, gm}   (a heartbeat, what it has read, whether its console is open)
 --
 -- This file is ONLY that mailbox. The game does not call into it: core, jobs, world
 -- plugins and arcs report what happens with RT.emit (core/events.lua) and this file
 -- listens (RT.on), queues the events and ships them out with a state snapshot. Take
 -- the require away and the campaign plays exactly the same.
 --
--- The director is observation-only. It only ever asks for *named, whitelisted
--- actions* and never sends raw Lua; every action validates and clamps its arguments
--- here. What the model itself may ask for cannot touch the game (a private note to
--- the GM, or nothing); anything the crew can see or that changes the campaign is
--- GM-only and refused unless the GM sent it from the console (see director/actions/).
+-- The director only observes (2026-12-27: it watches and summarises the session for the
+-- GM and the campaign log). Nothing it writes is acted on: the director's side of the
+-- mailbox carries no commands, and anything else in it is ignored.
 
 -- EE's built-in toJSON fails with "invalid key to 'next'" whenever a table
 -- has two or more values that are themselves non-empty tables.  Root cause:
@@ -63,7 +61,7 @@ local function _json(v, depth)
 end
 
 DIR = DIR or {}
-DIR.PROTO = 1
+DIR.PROTO = 2   -- 2 (2026-12-27): no commands, no results
 DIR.KEY_OUT = "rt.from_scenario"
 DIR.KEY_IN = "rt.from_director"
 
@@ -72,8 +70,6 @@ DIR.run = nil
 DIR.seq = 0
 DIR.events = {}               -- unacknowledged outgoing events
 DIR.next_event_id = 1
-DIR.last_cmd_id = 0
-DIR.results = {}              -- last few action results, reported back
 DIR.dirty = true
 DIR.last_write = -100
 DIR.last_pump = -100
@@ -85,7 +81,6 @@ DIR.last_hb = nil
 DIR.last_hb_time = -1000
 DIR.online = false
 DIR.session = {}              -- id, title, premise, cast, tone: sent with session_start
-DIR.pending_hails = {}        -- GM "say" hails waiting for the player's comms to be free
 DIR.last_tick = 0
 
 -- Tunables a scenario may override after require().
@@ -233,7 +228,7 @@ function DIR.buildState()
     end
     st.player = st.players[1] or {destroyed = true}
 
-    -- The GM's status panels and the job form's lists (GMCONSOLE.consoleState, gm_console.lua), only
+    -- The GM's status panels (GMCONSOLE.consoleState, gm_console.lua), only
     -- while the director console is open (the director sets gm in its heartbeat), rebuilt at most every
     -- DIR.GM_INTERVAL seconds: they are some tens of kB. Never read by the model's prompt.
     local now = getScenarioTime()
@@ -272,8 +267,6 @@ function DIR.update(delta)
     if not DIR.enabled or DIR.run == nil then return end
     local now = getScenarioTime()
 
-    DIR.processPendingHails(now)
-
     -- Periodic tick, so a quiet stretch still prompts a summary.
     if now - DIR.last_tick >= DIR.config.tick_minutes * 60 then
         DIR.last_tick = now
@@ -285,7 +278,8 @@ function DIR.update(delta)
 
     local storage = getScriptStorage()
 
-    -- 1. Read what the director sent.
+    -- 1. Read the director's heartbeat: what it has read, and whether its console is open. Nothing else in it
+    -- is read (it carries no commands).
     local raw = storage:get(DIR.KEY_IN)
     if type(raw) == "string" and raw ~= "" then
         local ok, msg = pcall(fromJSON, raw)
@@ -300,16 +294,6 @@ function DIR.update(delta)
             end
             -- The GM has the director console open: send its status panels too (DIR.buildState).
             if msg.gm == 1 or msg.gm == true then DIR.gm_until = now + 15 end
-            if type(msg.cmds) == "table" then
-                for _, cmd in ipairs(msg.cmds) do
-                    local cid = tonumber(cmd.id) or 0
-                    if cid > DIR.last_cmd_id then
-                        DIR.last_cmd_id = cid
-                        DIR.execute(cmd)
-                        DIR.dirty = true
-                    end
-                end
-            end
         end
     end
 
@@ -328,100 +312,10 @@ function DIR.update(delta)
             log("[DIR] buildState failed: " .. tostring(state_val))
             state_val = {}
         end
-        local out = {
-            proto = DIR.PROTO, run = DIR.run, seq = DIR.seq,
-            events = DIR.events, cmd_ack = DIR.last_cmd_id, results = DIR.results,
-            state = state_val,
-        }
+        local out = {proto = DIR.PROTO, run = DIR.run, seq = DIR.seq, events = DIR.events, state = state_val}
         -- Our own serialiser: see _json above.
         storage:set(DIR.KEY_OUT, _json(out))
         DIR.dirty = false
         DIR.last_write = now
     end
 end
-
---------------------------------------------------------------------------------
--- Command execution
---------------------------------------------------------------------------------
-
-function DIR.execute(cmd)
-    local action = tostring(cmd.action or "")
-    local args = type(cmd.args) == "table" and cmd.args or {}
-    local handler = DIR.ACTIONS[action]
-    local ok, msg
-    if handler == nil then
-        ok, msg = false, "unknown action"
-    else
-        local success, r1, r2 = pcall(handler, args, cmd)
-        if not success then
-            ok, msg = false, "error: " .. tostring(r1)
-            log("[DIR] action " .. action .. " crashed: " .. tostring(r1))
-        else
-            ok, msg = r1, r2
-        end
-    end
-    table.insert(DIR.results, {id = cmd.id, action = action, ok = ok and true or false, msg = tostring(msg or "")})
-    while #DIR.results > 12 do table.remove(DIR.results, 1) end
-end
-
-local function str(v, max_len, default)
-    if v == nil then return default end
-    return RT.cleanText(v, max_len or 200)
-end
-
-local function num(v, lo, hi, default)
-    local n = tonumber(v)
-    if n == nil then return default end
-    if n < lo then n = lo end
-    if n > hi then n = hi end
-    return n
-end
-
--- Shared helpers for action files loaded from director/actions/*.lua.
-DIR._h = {
-    str = str,
-    num = num,
-    -- True when the GM sent the command from the console. Every action with an effect in the
-    -- game starts with:  if not DIR._h.fromGM(cmd) then return false, "GM only" end
-    fromGM = function(cmd) return type(cmd) == "table" and cmd.source == "gm" end,
-}
-
---------------------------------------------------------------------------------
--- Action whitelist. Each returns ok(bool), message(string).
--- Actions are loaded from ee/ragtag/director/actions/index.lua (generated).
--- To add a new action: create a .lua file in that directory and run check.py --fix.
--- Keep any new action in sync with director/actions.py (Python validation layer).
---------------------------------------------------------------------------------
-
-DIR.ACTIONS = {}
-
--- Hails queued by the GM's "say" while the crew's comms were busy.
-function DIR.processPendingHails(now)
-    for i = #DIR.pending_hails, 1, -1 do
-        local h = DIR.pending_hails[i]
-        local ent = RT.find(h.speaker)
-        -- Remove expired or orphaned hails.
-        if not RT.valid(ent) or not RT.anyPlayerAlive() or now > h.until_t then
-            table.remove(DIR.pending_hails, i)
-            -- Deliver as ship-log fallback to all alive ships.
-            RT.shipLog("[" .. h.speaker .. "] " .. h.text, "#C0E0FF")
-        else
-            -- Try to open comms to the primary ship; fall back to log on the rest.
-            local delivered = false
-            if RT.valid(RT.player) and ent:sendCommsMessage(RT.player, h.text) then
-                delivered = true
-            end
-            if delivered then
-                -- Secondary ships get a log copy so no one misses the hail.
-                for i2 = 2, #RT.players do
-                    if RT.valid(RT.players[i2]) then
-                        RT.players[i2]:addToShipLog("[" .. h.speaker .. "] " .. h.text, "#C0E0FF")
-                    end
-                end
-                table.remove(DIR.pending_hails, i)
-            end
-        end
-    end
-end
-
-require("ragtag/director/actions/index.lua")

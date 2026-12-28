@@ -109,11 +109,9 @@ remove the `require` and the campaign plays exactly the same.
 | `DIR.enabled` | Set false (Director=Off setting) to stop queueing events and skip the mailbox |
 | `DIR.update(delta)` | Call every frame |
 | `DIR.config.tick_minutes` | Minutes between `tick` events (default 4) |
-| `DIR.ACTIONS` | The action whitelist, one file per action in `ee/ragtag/director/actions/` |
+**The session dictionary** passed to `DIR.init` is the director's briefing: `id, title, premise, tone, cast{name, where, role, voice}, locations{name, note}, director_guidance`. `director_guidance` should say what to watch for and summarise.
 
-**The session dictionary** passed to `DIR.init` is the director's briefing: `id, title, premise, tone, cast{name, where, role, voice}, locations{name, note}, director_guidance`. Make `where` the exact callsign of the character's ship or station so the GM's `say` from the console arrives as a real hail. `director_guidance` should say what to watch for and summarise.
-
-**Actions.** The model may send `gm_note` (a private note to the human GM) and `noop`. Everything the crew can see or that changes the campaign is GM-only: `say`, `set_objective`, `rename_ship`, `restore_campaign`. A GM-only action is refused on the Python side for the model and again on the Lua side unless `cmd.source == "gm"`.
+**No actions** (2026-12-27). The director only observes: the model writes notes for the GM, kept with the session's record of events, and the director writes each session's summary from them. Nothing goes back to the game; there is no action whitelist (`check.py` refuses `cmds`, `DIR.ACTIONS`, `DIR.execute` in the mailbox code).
 
 **Events the framework emits:** `region_entered`, `transport_destroyed`, `wreck_scanned`, `session_start`, `objective`, `beat`, `upgrade`, `player_damaged` (75/50/25%), `comms_ask` (station "any news?"), `npc_hailed`, `destroyed` / `combat_kill` (ships registered with `RT.reportKills`), `pickup`, `job_complete`, `prox_spawned` / `prox_cleared`, `escort_ambush`, `achievement`, `tick`, plus whatever the session emits. Conventions for session events: `choice` with `{beat, choice}` for player decisions, `session_end` with `{session, outcome, note, flags, credits}`.
 
@@ -122,20 +120,18 @@ Two ScriptStorage keys, each written by exactly one side, both JSON strings:
 
 `rt.from_scenario` (scenario writes, ~1/s when changed and every 3 s):
 ```
-{proto: 1, run: "s1-123-456", seq, events: [{id, t, type, data, pri}], cmd_ack, results: [{id, action, ok, msg}], state: {...}}
+{proto: 2, run: "s1-123-456", seq, events: [{id, t, type, data, pri}], state: {...}}
 ```
 `rt.from_director` (director writes every poll):
 ```
-{proto: 1, run, hb, event_ack, paused, cmds: [{id, action, args, source: "llm"|"gm"}]}
+{proto: 2, run, hb, event_ack, gm}
 ```
 - `run` changes on every scenario start; the director resets its counters when it sees a new one, and the scenario ignores director messages for other runs.
-- Events stay in `from_scenario` until acknowledged (`event_ack`); commands stay in `from_director` until acknowledged (`cmd_ack`). Both are idempotent by id.
+- Events stay in `from_scenario` until acknowledged (`event_ack`), idempotent by id. `gm` = 1 while the director's console is open: the state then carries the GM's status panels (`state.gm`).
 - `hb` changing tells the scenario the director is alive (GM gets "AI director connected/offline").
 - `/exec.lua` reads: `return getScriptStorage():get("rt.from_scenario") or ""`. Writes: `getScriptStorage():set("rt.from_director", "<escaped json>") return "ok"`. See `director/ee_link.py` for string escaping.
 
-## 4. Adding a new director action
-The director is observation-only, so a new action is either harmless to the game (like
-`gm_note`) or GM-only. `check.py` rejects anything else.
-1. Lua: a file in `ee/ragtag/director/actions/` with `DIR.ACTIONS.my_action = function(args, cmd) ... return true, "message" end`, then `python tools/check.py --fix` (regenerates the index). Unless it is on the observer list in `check.py` (`gm_note`, `noop`), start it with `if not DIR._h.fromGM(cmd) then return false, "GM only" end`. Validate and clamp every argument (`DIR._h.str`, `DIR._h.num`); return `false, "reason"` instead of erroring.
-2. Python: add a matching `Action(...)` to `director/actions.py` with argument specs and help text, `llm_allowed=False`.
-3. Test: add a case to `tools/smoke_test.py` and to `tests/core/events.lua`.
+## 4. Giving the director more to see
+There are no director actions (removed 2026-12-27). To give the director something to note or summarise, emit an
+event (`RT.emit(type, data, priority)`) or add a state provider; GM tools that act on the game belong in the GM
+menus (`gm_console.lua`), not the director.

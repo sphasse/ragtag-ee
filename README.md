@@ -198,9 +198,9 @@ Standing with each faction, kept per ship (see [docs/REPUTATION.md](docs/REPUTAT
 ## Optional: AI Director
 
 An AI director on a separate PC watches the session through the game's HTTP API and helps the
-GM keep track of it. **It is observation-only**: the model can leave the GM a private note, and
-nothing else. It cannot hail the crew, spawn anything or change the campaign. The GM can send a
-line to the crew ("say") or set the objective from the director's web console.
+GM keep track of it. **It only observes**: it writes the GM private notes and, at the end of each
+session, a summary and a "Last time..." recap for the campaign log. Nothing goes back to the game:
+it cannot hail the crew, spawn anything or change the campaign, and neither can its console.
 
 ### AI PC Setup
 
@@ -234,10 +234,11 @@ line to the crew ("say") or set the objective from the director's web console.
    Open `http://localhost:8765/` for the GM console.
 
 ### Director Features
-- **A live view of the session**: events, the ships' state, active jobs, story beats
-- **Notes for the GM**: the model summarises what is happening as private GM notes
-- **Campaign memory**: a summary of each session, kept for the next one
-- **GM console actions**: speak to the crew as a station or ship, set the objective, rename the ship, restore a campaign save (the model can help draft the text; the GM sends it)
+- **A live view of the session**: events, the ship's state, what's nearby, every GM status screen (**Game status**)
+- **Notes for the GM**: the model notes what is happening; ask it a question ("who have they angered tonight?")
+- **Session summaries**: every event and note of a session is kept (`director/sessions/`); when the GM shows the
+  end-of-session report it writes the session's summary and recap (`<campaign>-s<NNN>.md`), kept in the campaign
+  log for the next session. **Summarise now** writes a partial one during play
 
 ---
 
@@ -247,8 +248,8 @@ line to the crew ("say") or set the objective from the director's web console.
 - **Campaign buttons**: Campaign Status, Session report, Reputation, Jobs, Ship Upgrades (per ship), World Plugins, Missions (story arcs), campaign backup and restore (slots labelled with the session and time they were made)
 - **Job generation**: Stations offer procedural contracts weighted by type and by the asking ship's tier
 - **Encounter spawns**: Patrols spawn by zone (see Proximity Spawn System)
-- **Director console** (if running): the session at a glance, notes from the model, lines to the crew; every GM
-  status screen full height (**Game status**), and a **Post a job** form with typed cargo and briefing (see the GM guide)
+- **Director console** (if running): the session at a glance, the model's notes and session summaries, and every GM
+  status screen full height (**Game status**); read-only (see the GM guide)
 
 ### For the Crew
 - **Station docking**: Request work, buy upgrades, hear rumors
@@ -315,7 +316,7 @@ point it at your real campaign. `--launch` and the game tests use a throwaway sa
 | Director says "scenario mailbox empty" | Start a scenario with Director setting set to On |
 | GM screen says "AI director offline" | Director not running or can't reach server |
 | Director connected but writes no notes | Check console for model errors, verify context length ≥8192 |
-| Model's actions show as rejected | Expected for anything but `gm_note`: the director is observation-only |
+| Log shows "model asked for ... ignored" | Expected: the director only writes notes; anything else the model asks for goes nowhere |
 | Model replies cut off or ignore rules | Increase context length or use larger model |
 | LUA-Error in EmptyEpsilon | Check `EmptyEpsilon.log` for file/line number |
 

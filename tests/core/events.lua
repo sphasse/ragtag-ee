@@ -1,6 +1,6 @@
 -- The event bus (RT.emit / RT.on), scripted beats, state providers, and the AI director's
--- mailbox on top of them. The director is observation-only: it hears events, and nothing the
--- model can send has an effect in the game.
+-- mailbox on top of them. The director only observes: it hears events and state, and its side of the
+-- mailbox carries no commands (one written there anyway is ignored).
 --
 -- Not covered: the HTTP side (tools/smoke_test.py drives the real mailbox over /exec.lua) and the
 -- Python director itself.
@@ -15,10 +15,6 @@ local function count(etype)
 end
 local function last(etype)
     for i = #heard, 1, -1 do if heard[i].type == etype then return heard[i] end end
-end
-local function run(action, args, source)
-    DIR.execute({id = 9000 + #DIR.results, action = action, args = args, source = source})
-    return DIR.results[#DIR.results]
 end
 
 -- ── The bus ──────────────────────────────────────────────────────────────────
@@ -107,100 +103,34 @@ T.step("the queue stays bounded with nobody reading it", function()
     T.check("dir: at most 60 queued", #DIR.events <= 60, #DIR.events)
 end)
 
--- ── Observation only: the model's commands cannot touch the game ─────────────
-T.step("what the model may send", function()
-    local r = run("gm_note", {text = "a private note"}, "llm")
-    T.check("llm: gm_note accepted (the crew never sees it)", r.ok, r.msg)
-    r = run("noop", {}, "llm")
-    T.check("llm: noop accepted", r.ok, r.msg)
-end)
-T.step("what it may not", function()
-    local objective = RT.objective
-    local name = T.P():getCallSign()
-    local r = run("say", {speaker = "Port Vesper", text = "The model speaks."}, "llm")
-    T.check("llm: say refused", not r.ok, r.msg)
-    T.eq("llm: no hail was queued", #DIR.pending_hails, 0)
-    r = run("say", {speaker = "Nobody", text = "The model writes to the log.", channel = "log"}, "llm")
-    T.check("llm: say to the log refused", not r.ok, r.msg)
-    r = run("set_objective", {text = "Obey the model"}, "llm")
-    T.check("llm: set_objective refused", not r.ok, r.msg)
-    T.eq("llm: the objective is unchanged", RT.objective, objective)
-    r = run("rename_ship", {name = "Hacked"}, "llm")
-    T.check("llm: rename_ship refused", not r.ok, r.msg)
-    T.eq("llm: the ship keeps its name", T.P():getCallSign(), name)
-    r = run("restore_campaign", {campaign = {credits = 999999}}, "llm")
-    T.check("llm: restore_campaign refused", not r.ok, r.msg)
-    r = run("spawn_group", {faction = "Corsairs"}, "llm")
-    T.check("llm: an action that does not exist is refused", not r.ok and r.msg == "unknown action", r.msg)
-    r = run("say", {speaker = "Port Vesper", text = "No source at all."}, nil)
-    T.check("llm: a command with no source is treated as the model's", not r.ok, r.msg)
-end)
-T.step("every action with an effect is GM-only", function()
-    -- Whatever is on the whitelist: sent as the model, only gm_note and noop may succeed.
-    local harmless = {gm_note = true, noop = true}
-    local leaked = {}
-    for name in pairs(DIR.ACTIONS) do
-        if not harmless[name] then
-            local r = run(name, {text = "x", speaker = "x", name = "x", campaign = {}}, "llm")
-            if r.ok then leaked[#leaked + 1] = name end
-        end
-    end
-    T.check("llm: nothing else on the whitelist runs for the model", #leaked == 0, table.concat(leaked, ", "))
-end)
-T.step("the GM still can", function()
-    local r = run("say", {speaker = "Nobody", text = "The GM speaks.", channel = "log"}, "gm")
-    T.check("gm: say accepted", r.ok, r.msg)
-    r = run("set_objective", {text = "GM objective"}, "gm")
-    T.check("gm: set_objective accepted", r.ok, r.msg)
-    T.eq("gm: the objective changed", RT.objective, "GM objective")
+-- ── Observation only: the mailbox carries no commands ────────────────────────
+-- The director's side of the mailbox is a heartbeat (what it has read, whether its console is open). A command
+-- written into it, by an old director or anyone else, is never read: nothing changes in the game.
+T.step("a command in the director's mailbox is ignored", function()
+    T.check("dir: no command handler", DIR.execute == nil and DIR.ACTIONS == nil)
+    local objective, name = RT.objective, T.P():getCallSign()
+    local pending = #DIR.events
+    getScriptStorage():set(DIR.KEY_IN, string.format(
+        '{"proto":2,"run":"%s","hb":777,"event_ack":0,"gm":0,"cmds":['
+        .. '{"id":1,"action":"set_objective","args":{"text":"Obey the director"},"source":"gm"},'
+        .. '{"id":2,"action":"rename_ship","args":{"name":"Hacked"},"source":"gm"}]}', DIR.run))
+    DIR.last_pump = -100
+    DIR.update(0)
+    T.eq("dir: the heartbeat was read", DIR.last_hb, 777)
+    T.eq("dir: the objective is unchanged", RT.objective, objective)
+    T.eq("dir: the ship keeps its name", T.P():getCallSign(), name)
+    T.eq("dir: nothing acknowledged away", #DIR.events >= pending, true)
+    getScriptStorage():set(DIR.KEY_IN, "")
 end)
 
--- ── The director console: the GM's typed job and the status panels ───────────
-T.step("the GM's typed job (new_job)", function()
-    local function posted()
-        for _, e in ipairs(JOBS._injected) do if e.category == GMCONSOLE.GM_JOBS then return e.record end end
-    end
-    local r = run("new_job", {origin = "Port Vesper", dest = "Port Vesper", cargo = "eels"}, "llm")
-    T.check("job: refused from the model", not r.ok and posted() == nil, r.msg)
-    r = run("new_job", {origin = "Port Vesper", dest = "Nowhere Station"}, "gm")
-    T.check("job: an unknown port is refused", not r.ok and r.msg:find("unknown ending port", 1, true) ~= nil, r.msg)
-    local dest
-    for _, cs in ipairs(GMCONSOLE.ports()) do if cs ~= "Port Vesper" then dest = cs; break end end
-    r = run("new_job", {origin = "Port Vesper", dest = dest, ship = "No Such Ship"}, "gm")
-    T.check("job: an unknown ship is refused", not r.ok and r.msg:find("No Such Ship", 1, true) ~= nil, r.msg)
-    r = run("new_job", {origin = "Port Vesper", dest = dest, cargo = "a crate of live eels",
-                        brief = "Keep them wet.\nDo not open the crate.", done = "The eels made it. Mostly.",
-                        pay = "250", minutes = "12", kind = "normal", urgent = "no", mode = "post"}, "gm")
-    T.check("job: posted by the GM", r.ok, r.msg)
-    local m = posted()
-    T.check("job: on the engine's list", m ~= nil)
-    if m then
-        T.eq("job: the typed cargo", m.cargo, "a crate of live eels")
-        T.eq("job: the typed briefing, line break kept", m.brief, "Keep them wet.\nDo not open the crate.")
-        T.eq("job: the typed delivery message", m.complete_msg, "The eels made it. Mostly.")
-        T.eq("job: the pay", m.reward, 250)
-        T.eq("job: the time", m.time_limit, 720)
-        T.check("job: normal work, not [SPECIAL]", not m.special and not m.story)
-    end
-    r = run("new_job", {origin = "Port Vesper", dest = dest, pay = 99999999, minutes = -5}, "gm")
-    m = nil
-    for _, e in ipairs(JOBS._injected) do
-        if e.category == GMCONSOLE.GM_JOBS and e.record.cargo ~= "a crate of live eels" then m = e.record end
-    end
-    T.check("job: clamped (pay at most 20000, at least a minute)", r.ok and m and m.reward == 20000 and m.time_limit == 60, r.msg)
-    r = run("new_job", {origin = "Port Vesper", dest = dest, ship = "any", mode = "assign"}, "gm")
-    T.check("job: assigning to any ship is refused", not r.ok, r.msg)
-    for i = #JOBS._injected, 1, -1 do
-        if JOBS._injected[i].category == GMCONSOLE.GM_JOBS then JOBS.removeInjected(JOBS._injected[i].id) end
-    end
-end)
+-- ── The director console: the status panels ──────────────────────────────────
 T.step("the console's status panels go out only while it is open", function()
     DIR.gm_until, DIR._gm_cache = 0, nil
     T.check("gm: not in the snapshot with the console closed", DIR.buildState().gm == nil)
     DIR.gm_until = getScenarioTime() + 15
     local st = DIR.buildState()
     T.check("gm: in the snapshot while it is open", st.gm ~= nil and #st.gm.panels > 0)
-    T.check("gm: the job form's ports", st.gm ~= nil and #st.gm.job.ports > 0)
+    T.check("gm: no job form any more", st.gm ~= nil and st.gm.job == nil)
     T.check("gm: never in what the model reads (state.player)", st.player.gm == nil)
     DIR.gm_until, DIR._gm_cache = 0, nil
 end)

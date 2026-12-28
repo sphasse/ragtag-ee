@@ -1,5 +1,6 @@
-"""The AI director: syncs with the scenario mailbox, decides when to ask the
-model for a move, validates its answer, and keeps campaign memory."""
+"""The AI director: an observer. It reads the scenario mailbox (events and state), asks the model now and then
+for a short note for the GM, keeps every event and note of a session, and writes the session's summary for the
+campaign log. Nothing goes back to the game (2026-12-27): its side of the mailbox is a heartbeat."""
 
 from __future__ import annotations
 
@@ -11,16 +12,17 @@ import time
 from pathlib import Path
 from typing import Any
 
-import actions as act
 from ee_link import EELink, EEError
 from llm import LLMClient, LLMError, parse_json_reply
 
-PROTO = 1
+PROTO = 2   # 2 (2026-12-27): the mailbox carries no commands
 
 # Per-session records: events not worth keeping for a session's summary (periodic, or the crew asking for news).
 _UNARCHIVED = {"tick", "comms_ask"}
 # How many of a session's events (the latest) go into its summary prompt, besides the report and the fights.
 SUMMARY_EVENTS = 80
+# How many of the observer's notes during play (the latest) go into it.
+SUMMARY_NOTES = 40
 
 
 def fight_line(f: dict) -> str:
@@ -63,12 +65,9 @@ class Director:
         self.base_dir = base_dir
         self.lock = threading.RLock()
 
-        self.mode = dcfg.get("mode", "auto")                 # auto | approve
         self.paused = False
         self.min_gap_high = float(dcfg.get("min_seconds_between_urgent_calls", 4))
         self.min_gap_normal = float(dcfg.get("min_seconds_between_calls", 20))
-        self.max_actions_per_reply = int(dcfg.get("max_actions_per_reply", 4))
-        self.max_actions_per_minute = int(dcfg.get("max_actions_per_minute", 8))
         self.react_to_ticks = bool(dcfg.get("react_to_ticks", True))
 
         prompt_path = base_dir / dcfg.get("system_prompt", "prompts/system.md")
@@ -94,10 +93,6 @@ class Director:
         self.run: str | None = None
         self.hb = 0
         self.event_ack = 0
-        self.next_cmd_id = 1
-        self.outgoing: list[dict] = []
-        self.cmd_ack = 0
-        self.seen_results: set = set()
         self.state: dict = {}
         self.session: dict = {}
         self.ee_online = False
@@ -109,23 +104,19 @@ class Director:
         self.history: collections.deque = collections.deque(maxlen=40)   # events for context
         self.pending: list[dict] = []                                    # events not yet shown to the model
         self.gm_prompts: list[str] = []
-        self.recent_results: collections.deque = collections.deque(maxlen=10)
-        self.recent_own: collections.deque = collections.deque(maxlen=10)
-        self.rejections: collections.deque = collections.deque(maxlen=6)
-        self.action_times: collections.deque = collections.deque(maxlen=50)
+        self.recent_own: collections.deque = collections.deque(maxlen=10)   # the model's last notes
+        self.rejections: collections.deque = collections.deque(maxlen=6)    # (a reply that wasn't JSON)
         self.busy = False
         self.last_call = 0.0
         self.last_intent = ""
-        self.approvals: list[dict] = []
-        self.next_approval_id = 1
 
         self.log: collections.deque = collections.deque(maxlen=400)
-        self._log("info", f"Director ready. Mode={self.mode}. Model={llm.model}.")
+        self._log("info", f"Director ready (observing). Model={llm.model}.")
 
     # ------------------------------------------------------------------ memory
 
     def _load_memory(self) -> dict:
-        base = {"campaign_log": [], "npcs": {}, "notes": [], "directives": "", "campaign_mirror": None}
+        base = {"campaign_log": [], "npcs": {}, "notes": []}
         if self.memory_path.exists():
             try:
                 data = json.loads(self.memory_path.read_text(encoding="utf-8"))
@@ -187,19 +178,6 @@ class Director:
                 self.event_ack = eid
                 self._on_event(ev)
 
-            self.cmd_ack = int(msg.get("cmd_ack") or 0)
-            self.outgoing = [c for c in self.outgoing if c["id"] > self.cmd_ack]
-            for r in msg.get("results") or []:
-                if not isinstance(r, dict):
-                    continue
-                key = (self.run, r.get("id"))
-                if key in self.seen_results:
-                    continue
-                self.seen_results.add(key)
-                status = "ok" if r.get("ok") else "FAILED"
-                self.recent_results.append(f"#{r.get('id')} {r.get('action')} {status}: {r.get('msg')}")
-                self._log("result", f"#{r.get('id')} {r.get('action')} {status}: {r.get('msg')}")
-
             if isinstance(msg.get("state"), dict):
                 self.state = msg["state"]
                 ses = self.state.get("session")
@@ -208,15 +186,11 @@ class Director:
                     self.session = ses
                     self._load_campaign_bible(str(ses.get("campaign") or ""))
                     self._start_session(ses)
-                camp = self.state.get("campaign")
-                if isinstance(camp, dict) and camp != self.memory.get("campaign_mirror"):
-                    self.memory["campaign_mirror"] = camp
-                    self.save_memory()
 
             self.hb += 1
+            # A heartbeat and nothing else: what has been read, and whether the console is open (then the game
+            # sends its GM status panels, state.gm).
             out = {"proto": PROTO, "run": self.run, "hb": self.hb, "event_ack": self.event_ack,
-                   "paused": self.paused, "cmds": list(self.outgoing),
-                   # Ask for the GM's status panels (state.gm) only while someone has the console open.
                    "gm": 1 if time.time() < self.gm_view_until else 0}
         try:
             self.ee.write_director(out)
@@ -227,14 +201,9 @@ class Director:
         self.run = run
         self.session = {}
         self.event_ack = 0
-        self.next_cmd_id = 1
-        self.outgoing = []
-        self.cmd_ack = 0
         self.pending = []
         self.history.clear()
-        self.recent_results.clear()
         self.recent_own.clear()
-        self.approvals = []
         self._log("info", f"New scenario run detected: {run}")
 
     def _on_event(self, ev: dict) -> None:
@@ -272,7 +241,7 @@ class Director:
             return
         self.session_key = key
         prev = self.memory.get("open_session")
-        if prev and prev != key and self._events_path(prev).exists() and not self._summary_path(prev).exists():
+        if prev and prev != key and self._events_path(prev).exists() and not self._summary_complete(prev):
             ev = {"type": "session_end", "data": {"outcome": "ended without an end-of-session report"}}
             threading.Thread(target=self._summarise_session, args=(ev, prev), daemon=True).start()
         with self.lock:
@@ -314,75 +283,41 @@ class Director:
         else:
             self._log("info", f"No bible at {path}; using the default.")
 
-    # ----------------------------------------------------------------- actions
+    # ------------------------------------------------------------------- notes
 
-    # LLM sometimes uses natural-language synonyms for action names.
-    _ACTION_ALIASES: dict[str, str] = {"talk": "say", "speak": "say", "inspect": "noop"}
-
-    def queue_action(self, action: str, args: dict, source: str, intent: str = "") -> tuple[bool, str]:
-        action = self._ACTION_ALIASES.get(action, action)
-        ok, cleaned, note = act.validate(action, args, from_llm=(source == "llm"))
-        if not ok:
-            return False, note
+    def add_note(self, text: str, intent: str = "") -> bool:
+        """The model's note for the GM: shown on the console and kept in the session's record (so it feeds the
+        session's summary). It never reaches the game."""
+        text = str(text or "").strip()[:400]
+        if not text:
+            return False
         with self.lock:
-            if self.run is None:
-                return False, "no scenario running"
-            if source == "llm" and self.mode == "approve":
-                self.approvals.append({"id": self.next_approval_id, "action": action, "args": cleaned,
-                                       "intent": intent, "t": time.strftime("%H:%M:%S")})
-                self.next_approval_id += 1
-                return True, "awaiting GM approval" + note
-            cmd = {"id": self.next_cmd_id, "action": action, "args": cleaned, "source": source}
-            self.next_cmd_id += 1
-            self.outgoing.append(cmd)
-            self.action_times.append(time.time())
-            if source == "llm" and action == "gm_note":
-                self.recent_own.append(str(cleaned.get("text", ""))[:160])
-        self._log("action", f"#{cmd['id']} ({source}) {action} {_compact(cleaned, 240)}")
-        return True, "queued" + note
-
-    def approve(self, approval_id: int) -> tuple[bool, str]:
-        with self.lock:
-            item = next((a for a in self.approvals if a["id"] == approval_id), None)
-            if not item:
-                return False, "not found"
-            self.approvals.remove(item)
-        ok, cleaned, note = act.validate(item["action"], item["args"], from_llm=True)
-        if not ok:
-            return False, note
-        with self.lock:
-            cmd = {"id": self.next_cmd_id, "action": item["action"], "args": cleaned, "source": "llm"}
-            self.next_cmd_id += 1
-            self.outgoing.append(cmd)
-            if item["action"] == "gm_note":
-                self.recent_own.append(str(cleaned.get("text", ""))[:160])
-        self._log("action", f"#{cmd['id']} (approved) {item['action']} {_compact(cleaned, 240)}")
-        return True, "approved"
-
-    def reject(self, approval_id: int) -> tuple[bool, str]:
-        with self.lock:
-            item = next((a for a in self.approvals if a["id"] == approval_id), None)
-            if not item:
-                return False, "not found"
-            self.approvals.remove(item)
-            self.rejections.append(f"GM rejected: {item['action']} {_compact(item['args'], 120)}")
-        return True, "rejected"
+            self.recent_own.append(text[:160])
+            t = (self.state or {}).get("time")
+        self._archive({"t": t, "type": "director_note", "data": {"text": text}})
+        self._log("note", text)
+        return True
 
     # -------------------------------------------------------------- GM inputs
 
     def gm_prompt(self, text: str) -> None:
+        """A question or request from the GM ("summarise the last stretch"): answered in the next note."""
         text = text.strip()
         if not text:
             return
         with self.lock:
             self.gm_prompts.append(text)
-        self._log("gm", f"Instruction: {text}")
+        self._log("gm", f"Asked: {text}")
 
-    def set_directives(self, text: str) -> None:
-        with self.lock:
-            self.memory["directives"] = text.strip()
-            self.save_memory()
-        self._log("gm", "Standing directives updated.")
+    def summarise_now(self) -> tuple[bool, str]:
+        """Write the current session's summary now (the GM's button), marked partial: the end-of-session report,
+        or the next session's start, writes it again in full."""
+        key = self.session_key
+        if not key:
+            return False, "no session yet"
+        ev = {"type": "session_end", "data": {"outcome": "Summarised by the GM during play."}}
+        threading.Thread(target=self._summarise_session, args=(ev, key, False), daemon=True).start()
+        return True, f"writing the summary of {key}"
 
     # ---------------------------------------------------------------- thinking
 
@@ -405,8 +340,6 @@ class Director:
                 go = True
             if not go:
                 return
-            if self._actions_last_minute() >= self.max_actions_per_minute and not has_gm:
-                return
             trigger = list(self.pending)
             self.pending = []
             gm = list(self.gm_prompts)
@@ -414,10 +347,6 @@ class Director:
             self.busy = True
             self.last_call = now
         threading.Thread(target=self._think, args=(trigger, gm), daemon=True).start()
-
-    def _actions_last_minute(self) -> int:
-        cutoff = time.time() - 60
-        return sum(1 for t in self.action_times if t > cutoff)
 
     def _system_prompt(self) -> str:
         mem = self.memory
@@ -429,8 +358,7 @@ class Director:
                 .replace("{{BIBLE}}", self.bible.strip() or "(no campaign bible provided)")
                 .replace("{{CAMPAIGN_LOG}}", camp_log)
                 .replace("{{NPCS}}", npcs)
-                .replace("{{NOTES}}", notes)
-                .replace("{{DIRECTIVES}}", mem.get("directives") or "(none)"))
+                .replace("{{NOTES}}", notes))
 
     def _situation(self, trigger: list[dict], gm: list[str]) -> str:
         st = self.state or {}
@@ -504,7 +432,7 @@ class Director:
         else:
             lines.append("- (nothing new)")
         for g in gm:
-            lines.append(f"- GAME MASTER INSTRUCTION (follow it, within the rules): {g}")
+            lines.append(f"- THE GM ASKS (answer it in your note): {g}")
         lines.append("")
         lines.append('Reply with one JSON object: {"intent": "...", "note": "... or empty", "remember": "optional"}')
         return "\n".join(lines)
@@ -545,10 +473,8 @@ class Director:
                     notes.append(args["text"].strip())
                 elif name not in ("", "noop"):
                     self._log("ignore", f"model asked for '{name}' (it can only write notes): ignored")
-            for text in notes[: self.max_actions_per_reply]:
-                ok, msg = self.queue_action("gm_note", {"text": text}, "llm", intent)
-                if not ok:
-                    self._log("reject", f"gm_note: {msg}")
+            for text in notes[:2]:
+                self.add_note(text, intent)
             remember = reply.get("remember")
             if isinstance(remember, str) and remember.strip():
                 with self.lock:
@@ -565,103 +491,43 @@ class Director:
             with self.lock:
                 self.busy = False
 
-    # ------------------------------------------------------ GM action drafting
-
-    def _draft_prompt(self, action_name: str, hint: str) -> str:
-        spec = act.ACTIONS.get(action_name)
-        if not spec:
-            raise ValueError(f"unknown action: {action_name!r}")
-        st = self.state or {}
-        p = st.get("player") or {}
-        near = p.get("nearby") or []
-        ses = self.session or {}
-
-        lines = [
-            "You help a GM pre-fill an action in an EmptyEpsilon tabletop-style bridge-simulator session.",
-            "",
-            "## Current state",
-        ]
-        if p.get("callsign"):
-            lines.append(f"Ship: {p['callsign']}, hull {p.get('hull')}/{p.get('hull_max')}, "
-                         f"sector {p.get('sector')}, docked with {p.get('docked_with') or 'nothing'}")
-        if st.get("objective"):
-            lines.append(f"Objective: {st['objective']}")
-        if near:
-            lines.append("Nearby: " + ", ".join(
-                f"{n['callsign']} ({n['faction']}, {n['dist_u']}u{'  HOSTILE' if n.get('hostile') else ''})"
-                for n in near[:8]))
-        cast = ses.get("cast") or []
-        if cast:
-            lines.append("Scene cast: " + ", ".join(f"{c.get('name')} at {c.get('where', '?')}" for c in cast))
-        recent = list(self.history)[-5:]
-        if recent:
-            lines.append("Recent events: " + "; ".join(
-                f"{e.get('type')} {_compact(e.get('data'), 80)}" for e in recent))
-
-        lines += [
-            "",
-            f"## Action to fill: {action_name}",
-            spec.help,
-            "Arguments (fill what you can):",
-        ]
-        for name, arg in spec.args.items():
-            req = "required" if arg.required else "optional"
-            t = "|".join(arg.choices) if arg.choices else arg.type
-            h = f" — {arg.help}" if arg.help else ""
-            lines.append(f"  {name} ({req}, {t}){h}")
-        if hint:
-            lines.append(f"\nGM note: {hint}")
-        lines += [
-            "",
-            "Reply with a single JSON object of argument names to values.",
-            "Use real callsigns from the state. Keep text in-character and concise (1-3 sentences max).",
-            "Omit any argument you are not confident about.",
-        ]
-        return "\n".join(lines)
-
-    def draft_action(self, action_name: str, hint: str) -> tuple[bool, object]:
-        """Ask the LLM to suggest argument values for one action. Returns (ok, args|error_str)."""
-        try:
-            prompt = self._draft_prompt(action_name, hint)
-        except ValueError as e:
-            return False, str(e)
-        try:
-            raw = self.llm.chat([{"role": "user", "content": prompt}])
-            reply = parse_json_reply(raw)
-        except (LLMError, ValueError) as e:
-            self._log("error", f"draft_action failed: {e}")
-            return False, str(e)
-        spec = act.ACTIONS[action_name]
-        result: dict = {}
-        for name in spec.args:
-            if name in reply and reply[name] not in (None, ""):
-                result[name] = reply[name]
-        return True, result
-
     def _summary_prompt(self, key: str, title: str, report: str, fights: list[dict], events: list[dict],
                         outcome: str) -> str:
         lines = [f"- [{_fmt_time(e.get('t'))}] {e.get('type')}: {_compact(e.get('data'), 160)}"
-                 for e in events if e.get("type") not in ("session_start", "session_report")][-SUMMARY_EVENTS:]
+                 for e in events
+                 if e.get("type") not in ("session_start", "session_report", "director_note")][-SUMMARY_EVENTS:]
+        notes = [f"- [{_fmt_time(e.get('t'))}] {(e.get('data') or {}).get('text', '')}"
+                 for e in events if e.get("type") == "director_note"][-SUMMARY_NOTES:]
         fight_text = "\n".join(f"- {fight_line(f)}" for f in fights) or "(no fights)"
         return (
             "You are the chronicler of a space-western bridge-simulator campaign. Summarise the session below for the "
             "campaign log, and write the 'Last time...' recap read to the crew at the start of the next session.\n"
-            "Use ONLY the facts below: the end-of-session report, the fights and the events. Do not invent ships, "
-            "people, places, cargo or outcomes. Describe each fight's difficulty with the word the record gives it "
-            "(easy, solid, hard, brutal) and its odds (favoured, even, outmatched) when given.\n\n"
+            "Use ONLY the facts below: the end-of-session report, the fights, the events and the observer's notes "
+            "made during play. Do not invent ships, people, places, cargo or outcomes. Describe each fight's "
+            "difficulty with the word the record gives it (easy, solid, hard, brutal) and its odds (favoured, even, "
+            "outmatched) when given.\n\n"
             f"Session {key}: {title}. {outcome}\n\n"
             f"## End-of-session report\n{report or '(none: the GM did not show one)'}\n\n"
             f"## Fights\n{fight_text}\n\n"
             f"## Events (oldest first)\n" + ("\n".join(lines) or "(none recorded)") + "\n\n"
+            f"## The observer's notes during play (oldest first)\n" + ("\n".join(notes) or "(none)") + "\n\n"
             'Reply with JSON: {"title": "a short episode title", '
             '"summary": ["3-6 short past-tense bullet points: what the crew did and chose, and the hardest fights"], '
             '"recap": "3-5 sentences, past tense, addressed to the crew: Last time, ...", '
             '"npcs": {"Name": "one line: who they are and how they feel about the crew"}}'
         )
 
-    def _summarise_session(self, ev: dict, key: str | None = None) -> None:
-        """Write and save a session's summary: its report and fights (when the GM showed the end-of-session report)
-        and its record of events. Kept in sessions/<key>.summary.json and <key>.md, and in the campaign log."""
+    def _summary_complete(self, key: str) -> bool:
+        """A summary written once the session was over (not the GM's mid-session Summarise now)."""
+        try:
+            return json.loads(self._summary_path(key).read_text(encoding="utf-8")).get("complete", True) is not False
+        except (OSError, ValueError):
+            return False
+
+    def _summarise_session(self, ev: dict, key: str | None = None, complete: bool = True) -> None:
+        """Write and save a session's summary: its report and fights (when the GM showed the end-of-session report),
+        its record of events and the notes made during play. Kept in sessions/<key>.summary.json and <key>.md, and
+        in the campaign log. complete=False: the GM's Summarise now, mid-session (written again at its end)."""
         key = key or self.session_key or "session"
         data = ev.get("data") or {}
         events = self._read_events(key)
@@ -686,12 +552,15 @@ class Director:
             "session": key, "session_title": title, "title": str(reply.get("title") or title or key)[:80],
             "summary": summary, "recap": str(reply.get("recap") or "")[:1200], "outcome": outcome,
             "fights": fights, "report": report, "events": len(events),
-            "written": time.strftime("%Y-%m-%d %H:%M"),
+            "notes": sum(1 for e in events if e.get("type") == "director_note"),
+            "complete": complete, "written": time.strftime("%Y-%m-%d %H:%M"),
         }
         try:
             self.sessions_dir.mkdir(parents=True, exist_ok=True)
             _write_atomic(self._summary_path(key), json.dumps(record, indent=2, ensure_ascii=False))
-            md = [f"# {record['title']}", "", f"*{key}{(': ' + title) if title else ''}, written {record['written']}*", ""]
+            partial = "" if complete else " (partial: written during play)"
+            md = [f"# {record['title']}", "",
+                  f"*{key}{(': ' + title) if title else ''}, written {record['written']}{partial}*", ""]
             if record["recap"]:
                 md += ["## Last time...", "", record["recap"], ""]
             md += ["## What happened", ""] + [f"- {s}" for s in summary] + [""]
@@ -710,7 +579,7 @@ class Director:
             if isinstance(npcs, dict):
                 for k, v in list(npcs.items())[:12]:
                     self.memory["npcs"][str(k)[:40]] = str(v)[:200]
-            if self.memory.get("open_session") == key and key != self.session_key:
+            if self.memory.get("open_session") == key and key != self.session_key and complete:
                 self.memory["open_session"] = None
             self.save_memory()
         self._log("info", f"Session {key} summarised: {self._summary_path(key).name} and {key}.md.")
@@ -725,12 +594,9 @@ class Director:
         with self.lock:
             return {
                 "ee_online": self.ee_online, "ee_error": self.last_ee_error, "run": self.run,
-                "busy": self.busy, "mode": self.mode, "paused": self.paused, "model": self.llm.model,
-                "last_intent": self.last_intent, "session": self.session, "state": self.state,
-                "approvals": list(self.approvals), "outgoing": list(self.outgoing),
-                "log": list(self.log)[-150:], "directives": self.memory.get("directives", ""),
+                "busy": self.busy, "paused": self.paused, "model": self.llm.model,
+                "last_intent": self.last_intent, "session": self.session, "session_key": self.session_key,
+                "state": self.state, "log": list(self.log)[-150:],
                 "campaign_log": self.memory.get("campaign_log", []), "npcs": self.memory.get("npcs", {}),
                 "pending_events": len(self.pending),
-                "actions": {k: {"help": a.help, "llm": a.llm_allowed, "args": {n: {"type": g.type, "required": g.required, "choices": g.choices} for n, g in a.args.items()}}
-                            for k, a in act.ACTIONS.items()},
             }

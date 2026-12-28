@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Director's desk</title>
+<title>Director: session observer</title>
 <style>
 :root {
   --bg: #EFEAE0; --panel: #F8F5EE; --ink: #1E2A33; --muted: #5E6B73; --line: #D6CDBD;
@@ -47,16 +47,15 @@ section { background: var(--panel); border: 1px solid var(--line); border-radius
 .slip textarea { min-height: 76px; background: var(--panel); font-size: 16px; resize: vertical; }
 .slip .row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
 .slip .hint { color: var(--muted); font-size: 13px; margin-left: auto; }
-.quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.quick button { font-size: 13px; padding: 3px 9px; }
-
 .intent { font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: 16px; font-style: italic; color: var(--muted); margin: 0 0 10px; min-height: 1.4em; }
 #log { max-height: 52vh; overflow-y: auto; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .entry { display: grid; grid-template-columns: 62px 58px 1fr; gap: 8px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
 .entry .t { color: var(--muted); }
 .entry .k { font-weight: 600; }
-.k.event { color: var(--event); } .k.think { color: var(--brass); } .k.action { color: var(--ok); }
-.k.error, .k.reject { color: var(--bad); } .k.result { color: var(--muted); } .k.gm { color: var(--ink); }
+.k.event { color: var(--event); } .k.think { color: var(--muted); } .k.note { color: var(--brass); }
+.k.error, .k.ignore { color: var(--bad); } .k.gm { color: var(--ink); }
+.recap { font-style: italic; }
+.partial { color: var(--muted); font-size: 13px; }
 .entry .x { overflow-wrap: anywhere; }
 
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 14px; }
@@ -68,11 +67,6 @@ ul.plain li:last-child { border-bottom: 0; }
 .fired { color: var(--muted); text-decoration: line-through; }
 .hostile { color: var(--bad); }
 .empty { color: var(--muted); font-size: 14px; }
-.approval { border: 1px solid var(--brass); border-radius: 8px; padding: 8px; margin-bottom: 8px; font-size: 14px; }
-.approval .why { color: var(--muted); font-style: italic; margin-bottom: 4px; }
-.approval .btns { display: flex; gap: 6px; margin-top: 6px; }
-.fields { display: grid; gap: 6px; margin: 8px 0; }
-.fields label { font-size: 13px; color: var(--muted); }
 details summary { cursor: pointer; font-weight: 600; }
 nav.tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
 nav.tabs button { border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; background: transparent; padding: 7px 14px; margin-bottom: -1px; color: var(--muted); }
@@ -95,18 +89,6 @@ nav.tabs button[aria-selected="true"] { background: var(--panel); border-color: 
   font: 13.5px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
 mark { background: var(--brass-soft); color: inherit; outline: 1px solid var(--brass); border-radius: 2px; }
 
-/* Post a job */
-.job-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; max-width: 900px; }
-.job-form .wide { grid-column: 1 / -1; }
-.job-form label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
-.job-form textarea { resize: vertical; }
-.job-form .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.job-form .check { display: flex; gap: 6px; align-items: center; width: auto; }
-.job-form .check input { width: auto; }
-@media (max-width: 700px) { .job-form { grid-template-columns: 1fr; } }
-#job-results { font-size: 14px; margin-top: 10px; }
-#job-results .ok { color: var(--ok); } #job-results .bad { color: var(--bad); }
-
 #toast { position: fixed; bottom: 16px; right: 16px; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 6px; opacity: 0; transition: opacity .2s; }
 #toast.show { opacity: .95; }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
@@ -114,7 +96,7 @@ mark { background: var(--brass-soft); color: inherit; outline: 1px solid var(--b
 </head>
 <body>
 <header>
-  <h1>Director's desk</h1>
+  <h1>Session observer</h1>
   <div class="lights" aria-live="polite">
     <span><span id="d-ee" class="dot"></span><span id="t-ee">Game: offline</span></span>
     <span><span id="d-ai" class="dot on"></span><span id="t-ai">Model: idle</span></span>
@@ -123,9 +105,8 @@ mark { background: var(--brass-soft); color: inherit; outline: 1px solid var(--b
 </header>
 
 <nav class="tabs" role="tablist" aria-label="Views">
-  <button role="tab" id="tab-desk" aria-controls="view-desk" aria-selected="true">Director's desk</button>
+  <button role="tab" id="tab-desk" aria-controls="view-desk" aria-selected="true">Notes</button>
   <button role="tab" id="tab-status" aria-controls="view-status" aria-selected="false">Game status</button>
-  <button role="tab" id="tab-job" aria-controls="view-job" aria-selected="false">Post a job</button>
 </nav>
 
 <div class="view" id="view-status" role="tabpanel" aria-labelledby="tab-status" hidden>
@@ -142,95 +123,35 @@ mark { background: var(--brass-soft); color: inherit; outline: 1px solid var(--b
   </div>
 </div>
 
-<div class="view" id="view-job" role="tabpanel" aria-labelledby="tab-job" hidden>
-  <section>
-    <h2>Post a job</h2>
-    <p class="empty" style="margin-top:0">A delivery, written here, with your own cargo and words. Empty fields use a stock cargo and briefing, and what the board would pay and allow.</p>
-    <div class="job-form">
-      <div><label for="job-origin">From</label><select id="job-origin"></select></div>
-      <div><label for="job-dest">To</label><select id="job-dest"></select></div>
-      <div class="wide"><label for="job-cargo">Cargo</label>
-        <input id="job-cargo" list="job-cargo-list" maxlength="60" placeholder="Empty: a stock cargo for the starting port">
-        <datalist id="job-cargo-list"></datalist></div>
-      <div class="wide"><label for="job-brief">Briefing (what the crew is told when they take it)</label>
-        <textarea id="job-brief" rows="4" maxlength="800" placeholder="Empty: a stock briefing"></textarea></div>
-      <div class="wide"><label for="job-done">On delivery (what the receiving port says)</label>
-        <textarea id="job-done" rows="2" maxlength="400" placeholder="Empty: a stock thank-you"></textarea></div>
-      <div><label for="job-pay">Pay (credits)</label><input id="job-pay" type="number" min="0" max="20000" step="5" placeholder="What the board would pay"></div>
-      <div><label for="job-minutes">Time limit (minutes)</label><input id="job-minutes" type="number" min="1" max="240" placeholder="What the board would allow"></div>
-      <div><label for="job-ship">For</label><select id="job-ship"></select></div>
-      <div><label for="job-kind">Kind</label>
-        <select id="job-kind"><option value="special">[SPECIAL]: no 2-job cap, no failure penalty</option><option value="normal">Normal work</option></select></div>
-      <div class="wide row">
-        <label class="check"><input type="checkbox" id="job-urgent"> Urgent</label>
-        <span style="flex:1"></span>
-        <button id="job-assign">Assign now</button>
-        <button id="job-post" class="primary">Post on the board</button>
-      </div>
-    </div>
-    <div id="job-results" aria-live="polite"></div>
-  </section>
-</div>
-
 <div class="view grid" id="view-desk" role="tabpanel" aria-labelledby="tab-desk">
   <main>
     <section class="slip">
-      <h2><label for="prompt">Tell the director what you want</label></h2>
-      <textarea id="prompt" placeholder="e.g. Have Grinning Teeth taunt them about the bribe, then send two scouts from behind."></textarea>
+      <h2><label for="prompt">Ask the observer</label></h2>
+      <textarea id="prompt" placeholder="e.g. What has the crew been up to for the last half hour? Who have they made angry?"></textarea>
       <div class="row">
-        <button class="primary" id="send">Send instruction</button>
-        <span class="hint">Ctrl+Enter sends</span>
-      </div>
-      <div class="quick" aria-label="Quick instructions">
-        <button data-q="Add a surprise complication right now that fits the story.">Twist</button>
-        <button data-q="Raise the pressure a notch, but keep it survivable.">Escalate</button>
-        <button data-q="The crew is struggling. Ease off and give them a breather or a lucky break.">Ease off</button>
-        <button data-q="Add some flavour radio chatter from someone nearby. No combat.">Chatter</button>
-        <button data-q="Give Engineering a small problem to solve, justified in-fiction.">Engineering task</button>
-        <button data-q="Give Science something interesting to scan nearby.">Science task</button>
+        <button class="primary" id="send">Ask</button>
+        <button id="summarise" title="Write this session's summary now (written again in full when the session ends)">Summarise now</button>
+        <span class="hint">Ctrl+Enter asks. The observer only watches: nothing here changes the game.</span>
       </div>
     </section>
 
     <section>
-      <h2>What the director is thinking</h2>
+      <h2>Notes</h2>
       <p class="intent" id="intent"></p>
       <div id="log" role="log"></div>
     </section>
 
     <section>
-      <details>
-        <summary>Standing directives</summary>
-        <p class="empty">Apply to every decision until you change them. For example: "Keep fights short tonight, we only have an hour."</p>
-        <textarea id="directives" rows="3"></textarea>
-        <div style="margin-top:8px"><button id="save-dir">Save directives</button></div>
-      </details>
-    </section>
-
-    <section>
-      <details>
-        <summary>Campaign memory</summary>
-        <div id="memory"></div>
-        <div style="margin-top:8px"><button id="restore">Restore campaign save to the game server</button></div>
-      </details>
+      <h2>Session summaries</h2>
+      <div id="memory"></div>
     </section>
   </main>
 
   <aside>
     <section>
       <h2>Control</h2>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">
-        <label for="mode" style="color:var(--muted)">Model actions</label>
-        <select id="mode" style="width:auto">
-          <option value="auto">run immediately</option>
-          <option value="approve">wait for my approval</option>
-        </select>
-        <button id="pause">Pause director</button>
-      </div>
-    </section>
-
-    <section id="approvals-sec">
-      <h2>Waiting for approval</h2>
-      <div id="approvals"><p class="empty">Nothing waiting.</p></div>
+      <button id="pause">Pause notes</button>
+      <p class="empty" style="margin:6px 0 0">Paused, it still records every event for the summary; it just stops writing notes.</p>
     </section>
 
     <section>
@@ -239,29 +160,8 @@ mark { background: var(--brass-soft); color: inherit; outline: 1px solid var(--b
     </section>
 
     <section>
-      <h2>Story beats</h2>
-      <ul class="plain" id="beats"></ul>
-    </section>
-
-    <section>
       <h2>Nearby</h2>
       <ul class="plain" id="nearby"></ul>
-    </section>
-
-    <section>
-      <h2>Do it yourself</h2>
-      <label for="act" class="empty">Send an action directly, without the model.</label>
-      <select id="act"></select>
-      <div style="margin-top:6px">
-        <label for="act-hint" style="font-size:13px;color:var(--muted)">What do you want (optional — helps the AI draft)</label>
-        <input id="act-hint" placeholder="e.g. have the nearby trader warn about corsairs">
-      </div>
-      <div class="fields" id="fields"></div>
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-        <button id="draft-act">Draft with AI</button>
-        <button id="send-act" class="primary">Send action</button>
-      </div>
-      <p id="draft-status" style="font-size:13px;color:var(--muted);margin:6px 0 0;min-height:1.2em"></p>
     </section>
   </aside>
 </div>
@@ -270,7 +170,7 @@ mark { background: var(--brass-soft); color: inherit; outline: 1px solid var(--b
 <script>
 const $ = (id) => document.getElementById(id);
 const token = new URLSearchParams(location.search).get("token") || "";
-let status = null, actionsBuilt = false, lastLogLen = -1, lastLogKey = "";
+let status = null, lastLogKey = "";
 
 function api(path, body) {
   const opts = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
@@ -283,87 +183,15 @@ function fmtTime(s) { s = Math.floor(s || 0); return String(Math.floor(s/60)).pa
 function send() {
   const text = $("prompt").value.trim();
   if (!text) return;
-  api("/api/prompt", {text}).then(() => { $("prompt").value = ""; toast("Instruction sent"); });
+  api("/api/prompt", {text}).then(() => { $("prompt").value = ""; toast("Asked"); });
 }
 $("send").onclick = send;
 $("prompt").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); });
-document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => api("/api/prompt", {text: b.dataset.q}).then(() => toast("Instruction sent")));
-$("save-dir").onclick = () => api("/api/directives", {text: $("directives").value}).then(() => toast("Directives saved"));
-$("mode").onchange = () => api("/api/mode", {mode: $("mode").value}).then(r => toast("Model actions: " + (r.mode === "auto" ? "run immediately" : "wait for approval")));
-$("pause").onclick = () => api("/api/pause", {paused: !status.paused}).then(() => toast(status.paused ? "Director resumed" : "Director paused"));
-$("restore").onclick = () => { if (confirm("Overwrite the campaign save on the game server with the director's backup?")) api("/api/restore_campaign", {}).then(r => toast(r.msg)); };
-
-let _actions = {};
-
-function buildActions(actions) {
-  _actions = actions;
-  const sel = $("act");
-  sel.innerHTML = Object.keys(actions).filter(k => k !== "noop").map(k => `<option value="${k}">${k}</option>`).join("");
-  sel.onchange = () => { renderFields(actions[sel.value]); $("draft-status").textContent = ""; };
-  renderFields(actions[sel.value]);
-  $("send-act").onclick = () => {
-    const spec = actions[sel.value], args = {};
-    for (const [name] of Object.entries(spec.args)) {
-      const el = document.getElementById("f-" + name);
-      if (el && el.value !== "") args[name] = el.value;
-    }
-    if (sel.value === "restore_campaign") { toast("Use the campaign memory panel for this"); return; }
-    api("/api/action", {action: sel.value, args}).then(r => toast(r.ok ? "Action sent" : "Not sent: " + r.msg));
-  };
-  $("draft-act").onclick = draftAction;
-  actionsBuilt = true;
-}
-
-function renderFields(spec) {
-  $("fields").innerHTML = `<p class="empty" style="margin:0">${esc(spec.help)}</p>` + Object.entries(spec.args).map(([n, a]) => {
-    const req = a.required ? "" : " (optional)";
-    const hint = a.help ? ` · <span style="color:var(--muted);font-style:italic">${esc(a.help)}</span>` : "";
-    const label = `<label for="f-${n}">${esc(n)}${req}${hint}</label>`;
-    if (a.choices) return label + `<select id="f-${n}"><option value=""></option>${a.choices.map(c => `<option>${esc(c)}</option>`).join("")}</select>`;
-    const multiline = ["text", "intro", "greeting", "description", "event_1", "event_2", "lines", "options"].includes(n);
-    if (multiline) return label + `<textarea id="f-${n}" rows="2"></textarea>`;
-    return label + `<input id="f-${n}">`;
-  }).join("");
-  // Clear AI-draft highlight when any field is edited manually
-  $("fields").querySelectorAll("input,textarea,select").forEach(el => {
-    el.addEventListener("input", () => { el.style.background = ""; el.dataset.aiDrafted = ""; });
-  });
-}
-
-function draftAction() {
-  const action = $("act").value;
-  const hint   = $("act-hint").value.trim();
-  const spec   = _actions[action];
-  if (!spec) return;
-  const btn = $("draft-act");
-  const status = $("draft-status");
-  btn.disabled = true;
-  btn.textContent = "Drafting…";
-  status.textContent = "";
-  api("/api/draft", {action, hint})
-    .then(r => {
-      if (!r.ok) { status.textContent = "Draft failed: " + (r.msg || "unknown error"); return; }
-      const args = r.args || {};
-      let filled = 0;
-      for (const [name, val] of Object.entries(args)) {
-        const el = document.getElementById("f-" + name);
-        if (!el || val == null) continue;
-        const s = typeof val === "string" ? val : JSON.stringify(val, null, 2);
-        el.value = s;
-        el.dataset.aiDrafted = "1";
-        el.style.background = "var(--brass-soft)";
-        filled++;
-      }
-      status.textContent = filled > 0
-        ? `AI filled ${filled} field${filled > 1 ? "s" : ""} — edit as needed, then Send.`
-        : "AI had no confident suggestions for this action.";
-    })
-    .catch(e => { status.textContent = "Draft failed: " + e.message; })
-    .finally(() => { btn.disabled = false; btn.textContent = "Draft with AI"; });
-}
+$("pause").onclick = () => api("/api/pause", {paused: !status.paused}).then(() => toast(status.paused ? "Notes resumed" : "Notes paused"));
+$("summarise").onclick = () => api("/api/summarise", {}).then(r => toast(r.ok ? "Writing the summary…" : "Not now: " + r.msg));
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────
-const VIEWS = ["desk", "status", "job"];
+const VIEWS = ["desk", "status"];
 function showView(name) {
   if (!VIEWS.includes(name)) name = "desk";
   for (const k of VIEWS) {
@@ -436,61 +264,14 @@ function renderStatus(st, online) {
   }
 }
 
-// ── Post a job (the GM-only new_job action) ───────────────────────────────────
-let jobListsKey = "";
-function fillSelect(el, options) {   // options: [[value, label]]; keeps the current choice
-  const cur = el.value;
-  el.innerHTML = options.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
-  if (options.some(([v]) => v === cur)) el.value = cur;
-}
-function renderJob(st, s) {
-  const job = (st.gm && st.gm.job) || {};
-  const ports = arr(job.ports), ships = arr(job.ships), cargo = arr(job.cargo);
-  const key = JSON.stringify([ports, ships, cargo]);
-  if (key !== jobListsKey) {
-    jobListsKey = key;
-    const portOpts = [["", ports.length ? "(pick a port)" : "(waiting for the game)"]].concat(ports.map(p => [p, p]));
-    fillSelect($("job-origin"), portOpts);
-    fillSelect($("job-dest"), portOpts);
-    const shipOpts = ships.map((c, i) => [i === 0 ? "" : c, i === 0 ? c + " (the campaign ship)" : c]);
-    if (ships.length > 1) shipOpts.push(["any", "Any ship (post only)"]);
-    fillSelect($("job-ship"), shipOpts.length ? shipOpts : [["", "(waiting for the game)"]]);
-    $("job-cargo-list").innerHTML = [...new Set(cargo)].map(c => `<option value="${esc(c)}">`).join("");
-  }
-  const ready = s.ee_online && ports.length > 0;
-  $("job-post").disabled = $("job-assign").disabled = !ready;
-  const res = (s.log || []).filter(e => e.kind === "result" && / new_job /.test(e.text)).slice(-5).reverse();
-  $("job-results").innerHTML = res.map(e => `<div class="${/ new_job ok/.test(e.text) ? "ok" : "bad"}">${esc(e.t)} ${esc(e.text.replace(/^#\d+ new_job /, ""))}</div>`).join("");
-}
-function sendJob(mode) {
-  const origin = $("job-origin").value, dest = $("job-dest").value;
-  if (!origin || !dest) { toast("Pick both ports"); return; }
-  if (origin === dest) { toast("The two ports are the same"); return; }
-  if (mode === "assign" && $("job-ship").value === "any") { toast("Pick a ship to assign it to"); return; }
-  const args = {origin, dest, mode, kind: $("job-kind").value, urgent: $("job-urgent").checked ? "yes" : "no"};
-  for (const [k, id] of [["cargo", "job-cargo"], ["brief", "job-brief"], ["done", "job-done"], ["pay", "job-pay"], ["minutes", "job-minutes"], ["ship", "job-ship"]]) {
-    const v = $(id).value.trim();
-    if (v !== "") args[k] = v;
-  }
-  api("/api/action", {action: "new_job", args}).then(r => toast(r.ok ? "Sent to the game" : "Not sent: " + r.msg));
-}
-$("job-post").onclick = () => sendJob("post");
-$("job-assign").onclick = () => sendJob("assign");
-
-function fireBeat(id) { api("/api/action", {action: "fire_beat", args: {beat: id}}).then(r => toast(r.ok ? "Beat sent: " + id : r.msg)); }
-function approve(id, yes) { api(yes ? "/api/approve" : "/api/reject", {id}).then(r => toast(r.msg)); }
-window.fireBeat = fireBeat; window.approve = approve;
-
 function render(s) {
   status = s;
   $("d-ee").className = "dot" + (s.ee_online ? " on" : "");
   $("t-ee").textContent = s.ee_online ? "Game: connected" : ("Game: offline" + (s.ee_error ? " (" + s.ee_error.slice(0, 60) + ")" : ""));
   $("d-ai").className = "dot " + (s.paused ? "" : (s.busy ? "busy" : "on"));
-  $("t-ai").textContent = s.paused ? "Director paused" : (s.busy ? "Model: thinking…" : "Model: " + s.model);
+  $("t-ai").textContent = s.paused ? "Notes paused" : (s.busy ? "Model: thinking…" : "Model: " + s.model);
   $("t-run").textContent = s.session && s.session.title ? `${s.session.title}${s.pending_events ? " · " + s.pending_events + " new events" : ""}` : (s.run ? "Scenario running" : "No scenario running");
-  $("pause").textContent = s.paused ? "Resume director" : "Pause director";
-  if (document.activeElement !== $("mode")) $("mode").value = s.mode;
-  if (document.activeElement !== $("directives") && $("directives").dataset.loaded !== "1") { $("directives").value = s.directives || ""; $("directives").dataset.loaded = "1"; }
+  $("pause").textContent = s.paused ? "Resume notes" : "Pause notes";
   $("intent").textContent = s.last_intent ? "“" + s.last_intent + "”" : "";
 
   const key = s.log.length + (s.log.length ? s.log[s.log.length - 1].t + s.log[s.log.length - 1].text : "");
@@ -501,11 +282,6 @@ function render(s) {
     if (atBottom) box.scrollTop = box.scrollHeight;
   }
 
-  $("approvals").innerHTML = s.approvals.length ? s.approvals.map(a => `<div class="approval">
-      <div class="why">${esc(a.intent)}</div><strong>${esc(a.action)}</strong> ${esc(JSON.stringify(a.args))}
-      <div class="btns"><button class="primary" onclick="approve(${a.id}, true)">Approve</button><button onclick="approve(${a.id}, false)">Reject</button></div></div>`).join("")
-    : `<p class="empty">Nothing waiting.</p>`;
-
   const st = s.state || {}, p = st.player || {};
   $("ship").innerHTML = p.callsign ? `
     <dt>Ship</dt><dd>${esc(p.callsign)} in ${esc(p.sector)}</dd>
@@ -515,19 +291,14 @@ function render(s) {
     <dt>Objective</dt><dd>${esc(st.objective || "none")}</dd>
     <dt>Game time</dt><dd>${fmtTime(st.time)}</dd>` : `<dt>Ship</dt><dd>${p.destroyed ? "destroyed" : "waiting for a scenario"}</dd>`;
 
-  const beats = st.beats || [];
-  $("beats").innerHTML = beats.length ? beats.map(b => `<li><span class="${b.fired ? "fired" : ""}" title="${esc(b.desc)}">${esc(b.id)}${b.ai ? "" : " (scripted)"}</span>${b.fired ? "" : `<button onclick="fireBeat('${esc(b.id)}')">Fire</button>`}</li>`).join("") : `<li class="empty">No beats yet.</li>`;
-
   const near = p.nearby || [];
   $("nearby").innerHTML = near.length ? near.map(n => `<li><span class="${n.hostile ? "hostile" : ""}">${esc(n.callsign)}</span><span class="empty">${esc(n.faction)} · ${n.dist_u}u</span></li>`).join("") : `<li class="empty">Nothing within 30u.</li>`;
 
-  const mem = (s.campaign_log || []).map(c => `<p><strong>${esc(c.title || c.session)}</strong> (${esc(c.outcome || "")})<br>${(c.summary || []).map(esc).join("<br>")}</p>`).join("");
+  const mem = (s.campaign_log || []).slice().reverse().map(c => `<p><strong>${esc(c.title || c.session)}</strong> <span class="partial">${esc(c.session || "")}${c.session === s.session_key ? " (this session, so far)" : ""}</span><br>${(c.summary || []).map(esc).join("<br>")}${c.recap ? `<br><span class="recap">${esc(c.recap)}</span>` : ""}</p>`).join("");
   const npcs = Object.entries(s.npcs || {}).map(([k, v]) => `<li><span><strong>${esc(k)}</strong>: ${esc(v)}</span></li>`).join("");
   $("memory").innerHTML = (mem || `<p class="empty">No sessions summarised yet.</p>`) + (npcs ? `<h2 style="margin-top:10px">Characters</h2><ul class="plain">${npcs}</ul>` : "");
 
-  if (!actionsBuilt && s.actions) buildActions(s.actions);
   if (!$("view-status").hidden) renderStatus(st, s.ee_online);
-  renderJob(st, s);
 }
 
 function tick() { api("/api/status").then(render).catch(() => { $("t-ee").textContent = "Console lost contact with the director"; }).finally(() => setTimeout(tick, 1500)); }

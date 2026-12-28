@@ -390,7 +390,7 @@ DO NOT:
 - Push narrative or complications
 - Suggest opportunities or actions to the crew
 
-Your only outputs are gm_note (a private note to the human GM) and noop.
+Your only output is a private note to the human GM; your notes feed the session's summary.
 
 Your summaries should be factual and concise:
 - Current location and activity

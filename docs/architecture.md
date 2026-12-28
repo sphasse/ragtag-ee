@@ -184,18 +184,17 @@ one writer each:
 │ EmptyEpsilon (server)         │  HTTP       │ director/main.py                  │
 │  scenario + scripts/ragtag/   │◄───────────►│  polls the mailbox every 1.5 s    │
 │  ScriptStorage mailbox        │ /exec.lua   │  asks the model when needed       │
-│   rt.from_scenario  ──────────┼─ events ───►│  validates and sends actions      │
-│   rt.from_director  ◄─────────┼─ actions ───┤  GM web console on :8765          │
+│   rt.from_scenario  ──────────┼─ events ───►│  notes, session summaries         │
+│   rt.from_director  ◄─────────┼─ heartbeat ─┤  GM web console on :8765          │
 └───────────────────────────────┘   :8080     │        ▼ OpenAI-compatible API    │
      ▲ crew stations (LAN)                     │  Ollama / llama.cpp / LM Studio   │
                                                └───────────────────────────────────┘
 ```
 
-**The director is observation-only.** It hears events and reads the state snapshot. The model
-may send two actions, neither of which touches the game: `gm_note` (a private note to the human
-GM) and `noop`. Everything the crew can see or that changes the campaign (`say`,
-`set_objective`, `rename_ship`, `restore_campaign`) is GM-only: `director/actions.py` keeps it
-from the model, and the Lua side refuses it again unless the command came from the GM console.
-The model never sends Lua, only names from the whitelist in `ee/ragtag/director/actions/`.
-`check.py` checks that the two lists match and that every action other than `gm_note` and `noop`
-carries the GM-only guard; `tests/core/events.lua` checks it in a running game.
+**The director only observes** (2026-12-27; until then it had a whitelist of GM-only actions). It hears
+events and reads the state snapshot; the model writes notes for the GM, kept with the session's record of
+events in `director/sessions/`, and the director writes each session's summary and recap from them. Its side
+of the mailbox is a heartbeat (`{proto, run, hb, event_ack, gm}`: what it has read, whether its console is open)
+and the game reads nothing else from it. `check.py` refuses command handling in `ee/ragtag/director.lua` and
+`director/*.py`; `tests/core/events.lua` and the smoke test plant a command in the mailbox and check that
+nothing happens.

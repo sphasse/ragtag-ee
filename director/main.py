@@ -48,7 +48,7 @@ class FakeLLM:
         if "comms_ask" in new:
             return json.dumps({"intent": "The crew asked a port for news.",
                                "note": "The crew asked Port Vesper for news; nothing seeded yet."})
-        if "GAME MASTER INSTRUCTION" in new:
+        if "THE GM ASKS" in new:
             return json.dumps({"intent": "Follow the GM.", "note": "Watching for that; nothing to report yet."})
         return json.dumps({"intent": "Nothing needed right now.", "note": ""})
 

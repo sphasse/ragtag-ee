@@ -134,8 +134,7 @@ function GMCONSOLE.campaignText(session)
     return table.concat(lines, "\n")
 end
 
--- ── GM jobs: a delivery the GM writes (in-game "Jobs... → New delivery...", or the director
--- console's "Post a job" form, which can also type the cargo, briefing and completion message) ──
+-- ── GM jobs: a delivery the GM writes (in-game "Jobs... → New delivery...") ──
 GMCONSOLE.GM_JOBS = "GM_JOBS"   -- their JOBS.inject category
 
 local function _delivery() return JOBS.module("delivery") end
@@ -356,7 +355,7 @@ function GMCONSOLE.add(opts)
     -- The GM writes a delivery job: starting and ending port, cargo, time, pay and who it is for,
     -- then posts it on the starting port's board or hands it straight to a ship. EE's GM screen
     -- has buttons but no text box, so the cargo and its lines come from the delivery archetypes
-    -- (picked, or Random); the director console's "Post a job" form can type them. Time and pay
+    -- (picked, or Random). Time and pay
     -- start at what the board would offer ("suggested") and follow the ports until the GM changes
     -- them. The draft is kept between visits. Building and posting: GMCONSOLE.buildDelivery & co.
     local showNewDelivery, showPostedJobs, showPortPicker, showCargoPicker, showAdjust
@@ -852,7 +851,7 @@ end
 
 -- ── For the director's browser console ────────────────────────────────────────
 -- director.lua sends this with its state snapshot while the console is open (director/console.html:
--- "Game status" shows the panels full height; "Post a job" uses the lists). Read-only.
+-- "Game status" shows the panels full height). Read-only.
 
 -- A ship's active jobs, one line each.
 function GMCONSOLE.jobsText(p)
@@ -879,8 +878,8 @@ function GMCONSOLE.jobsText(p)
     return table.concat(L, "\n")
 end
 
--- {panels = {{group, title, text}, ...}, job = {ports, cargo, ships}}. Each panel is built in a
--- pcall: one that fails shows its error, the rest still come.
+-- {panels = {{group, title, text}, ...}}: the director console's read-only Game status tab. Each panel is
+-- built in a pcall: one that fails shows its error, the rest still come.
 function GMCONSOLE.consoleState()
     local panels = {}
     local function add(group, title, fn)
@@ -889,10 +888,8 @@ function GMCONSOLE.consoleState()
                                text = ok and tostring(text or "") or ("(could not build: " .. tostring(text) .. ")")}
     end
     if RT.campaign then add("Campaign", "Campaign status", function() return GMCONSOLE.campaignText() end) end
-    local ships = {}
     RT.forEachPlayer(function(p)
         local cs = p:getCallSign()
-        ships[#ships + 1] = cs
         add("Ships", cs .. ": jobs", function() return GMCONSOLE.jobsText(p) end)
         add("Ships", cs .. ": standing", function() return GMCONSOLE.repText(p) end)
         if GMCONSOLE.shipText then add("Ships", cs .. ": ship", function() return GMCONSOLE.shipText(p) end) end
@@ -907,9 +904,5 @@ function GMCONSOLE.consoleState()
     if RUMORS and RUMORS.statusText then add("World", "Rumors", RUMORS.statusText) end
     if PIT and PIT.statusText then add("World", "The Pit", PIT.statusText) end
     if COMBAT and COMBAT.statusText then add("World", "Combat", COMBAT.statusText) end
-
-    local cargo = {}
-    local d = JOBS.module("delivery")
-    for _, a in ipairs(d and d.archetypes() or {}) do cargo[#cargo + 1] = a.cargo end
-    return {panels = panels, job = {ports = GMCONSOLE.ports(), cargo = cargo, ships = ships}}
+    return {panels = panels}
 end

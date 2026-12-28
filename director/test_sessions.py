@@ -1,6 +1,6 @@
 """Per-session records (brain.py): every event of a session kept in sessions/<key>.events.jsonl, and its summary and
 "Last time..." recap saved when the GM shows the end-of-session report (a "session_report" event), or at the next
-session's start when one ended without it. Run: python -m unittest discover -s director -p "test_*.py"."""
+session's start when one ended without it (or has only the GM's mid-session Summarise now); the observer's notes. Run: python -m unittest discover -s director -p "test_*.py"."""
 
 from __future__ import annotations
 
@@ -43,8 +43,9 @@ class ReplyLLM:
 
 
 class NotesOnly(unittest.TestCase):
-    """The model writes a note and nothing else (observation only, 2026-12-27): no actions list in its prompt, an
-    invented action ("undock") goes nowhere and is not fed back, and the GM's own console actions never show as its."""
+    """The director only observes (2026-12-27): the model writes a note and nothing else; notes are kept with the
+    session's record (and feed its summary); an invented action ("undock") goes nowhere and is not fed back; and the
+    director's side of the mailbox is a heartbeat with no commands in it."""
 
     def _director(self, reply):
         tmp = Path(tempfile.mkdtemp())
@@ -52,25 +53,29 @@ class NotesOnly(unittest.TestCase):
         llm = ReplyLLM(reply)
         d = Director(cfg, object(), llm, HERE)
         d._new_run("run-1")
+        _start(d, 4)
         return d, llm
 
-    def test_a_note_becomes_a_gm_note(self):
+    def _notes(self, d):
+        return [e["data"]["text"] for e in d._read_events(d.session_key) if e["type"] == "director_note"]
+
+    def test_a_note_is_logged_and_kept_with_the_session(self):
         d, _ = self._director({"intent": "x", "note": "Magpie docked at Halcyon Rest, 45% hull."})
         d._think([], [])
-        self.assertEqual([c["action"] for c in d.outgoing], ["gm_note"])
-        self.assertEqual(d.outgoing[0]["args"]["text"], "Magpie docked at Halcyon Rest, 45% hull.")
+        self.assertEqual(self._notes(d), ["Magpie docked at Halcyon Rest, 45% hull."])
+        self.assertEqual([e["text"] for e in d.log if e["kind"] == "note"], ["Magpie docked at Halcyon Rest, 45% hull."])
 
-    def test_an_empty_note_sends_nothing(self):
+    def test_an_empty_note_keeps_nothing(self):
         d, _ = self._director({"intent": "quiet", "note": ""})
         d._think([], [])
-        self.assertEqual(d.outgoing, [])
+        self.assertEqual(self._notes(d), [])
 
     def test_invented_actions_are_ignored_and_not_fed_back(self):
         d, llm = self._director({"intent": "x", "actions": [
             {"action": "undock", "args": {}}, {"action": "say", "args": {"speaker": "A", "text": "hi"}},
             {"action": "gm_note", "args": {"text": "Crew left Port Vesper."}}]})
         d._think([], [])
-        self.assertEqual([c["action"] for c in d.outgoing], ["gm_note"])
+        self.assertEqual(self._notes(d), ["Crew left Port Vesper."])
         self.assertEqual(list(d.rejections), [])
         d._think([], [])
         situation = llm.seen[-1][1]["content"]
@@ -79,15 +84,39 @@ class NotesOnly(unittest.TestCase):
 
     def test_the_prompt_offers_no_actions(self):
         d, llm = self._director({"intent": "x", "note": ""})
-        d.queue_action("say", {"speaker": "Port Vesper", "text": "Welcome."}, "gm")   # the GM's, from the console
-        d._think([], [])
+        d.gm_prompt("Who have they angered tonight?")
+        d._think([], ["Who have they angered tonight?"])
         system, situation = llm.seen[-1][0]["content"], llm.seen[-1][1]["content"]
         self.assertNotIn('"actions"', system)
         self.assertIn('"note"', system)
         self.assertNotIn("{{", system)
-        self.assertNotIn("Welcome.", situation)          # the GM's line is not shown as the model's
+        self.assertIn("THE GM ASKS (answer it in your note): Who have they angered tonight?", situation)
         self.assertNotIn("yours to control", situation)
         self.assertNotIn("you may fire", situation)
+
+    def test_the_heartbeat_carries_no_commands(self):
+        class Link:
+            written = []
+
+            def read_scenario(self):
+                return {"proto": 2, "run": "run-1", "events": [{"id": 1, "t": 5, "type": "job_complete",
+                                                                 "data": {"job": "delivery"}, "pri": "normal"}]}
+
+            def write_director(self, msg):
+                self.written.append(msg)
+        d, _ = self._director({"intent": "x", "note": ""})
+        d.ee = Link()
+        d.poll()
+        self.assertEqual(set(d.ee.written[-1]), {"proto", "run", "hb", "event_ack", "gm"})
+        self.assertEqual(d.ee.written[-1]["event_ack"], 1)
+
+    def test_the_summary_reads_the_notes(self):
+        d, _ = self._director({"intent": "x", "note": "The crew sided with Reva against the Concord."})
+        d._think([], [])
+        p = d._summary_prompt(d.session_key, "", "", [], d._read_events(d.session_key), "")
+        self.assertIn("## The observer's notes during play", p)
+        self.assertIn("The crew sided with Reva against the Concord.", p)
+        self.assertNotIn("director_note:", p)    # (not listed again among the events)
 
 
 FIGHT = {"ship": "Magpie", "region": "the Shroud", "secs": 100, "enemies": "2 x MT52 Hornet",
@@ -164,6 +193,32 @@ class SessionRecords(unittest.TestCase):
         self.assertEqual(rec["fights"], [FIGHT])       # the fights from its own record of events
         self.assertIn("without an end-of-session report", rec["outcome"])
         self.assertEqual(d2.memory["open_session"], "sandbox-s008")
+
+
+    def test_summarise_now_writes_a_partial_summary(self):
+        _start(self.d, 9)
+        self.d._on_event({"type": "fight", "t": 60, "data": FIGHT})
+        self.assertFalse(Director(self.cfg, object(), FakeLLM(), HERE).summarise_now()[0])   # (no session yet)
+        ok, _ = self.d.summarise_now()
+        self.assertTrue(ok)
+        path = self.tmp / "sessions" / "sandbox-s009.summary.json"
+        for _ in range(50):
+            if path.exists():
+                break
+            time.sleep(0.1)
+        rec = json.loads(path.read_text(encoding="utf-8"))
+        self.assertFalse(rec["complete"])
+        self.assertIn("partial", (self.tmp / "sessions" / "sandbox-s009.md").read_text(encoding="utf-8"))
+        self.assertEqual(self.d.memory["campaign_log"][-1]["session"], "sandbox-s009")
+        # The session is still open: the next one's start writes it again, in full.
+        d2 = Director(self.cfg, object(), FakeLLM(), HERE)
+        _start(d2, 10)
+        for _ in range(50):
+            if json.loads(path.read_text(encoding="utf-8")).get("complete"):
+                break
+            time.sleep(0.1)
+        self.assertTrue(json.loads(path.read_text(encoding="utf-8"))["complete"])
+        self.assertEqual(sum(1 for c in d2.memory["campaign_log"] if c["session"] == "sandbox-s009"), 1)
 
 
 if __name__ == "__main__":

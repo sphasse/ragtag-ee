@@ -12,8 +12,8 @@ with a _build/ in it (EE_DIR works too).
 With --ee, start a ragtag scenario on the server first (httpserver=8080 in options.ini) and
 stop the director: both write the same mailbox key. That mode changes the running campaign.
 
-It checks the universe was built and sends every director action once, checking the game's
-replies. Story arcs and jobs have their own tests: tools/game_tests.py.
+It checks the universe was built, that the director's mailbox carries events and the GM's status
+panels out and that a command written into it is ignored (the director only observes). Story arcs and jobs have their own tests: tools/game_tests.py.
 """
 
 from __future__ import annotations
@@ -39,11 +39,9 @@ class Bridge:
         self.ee = ee
         self.hb = 0
         self.ack = 0
-        self.cmds: list[dict] = []
-        self.next_id = 1
         self.events: list[dict] = []
-        self.results: dict[int, dict] = {}
         self.msg: dict = {}
+        self.extra: dict = {}   # anything more to write in the heartbeat (the test of a planted command)
         self.gm = 0   # 1: ask for the GM's status panels, as the director does while its console is open
 
     def sync(self) -> dict:
@@ -57,29 +55,10 @@ class Bridge:
             if ev["id"] > self.ack:
                 self.ack = ev["id"]
                 self.events.append(ev)
-        cmd_ack = msg.get("cmd_ack") or 0
-        self.cmds = [c for c in self.cmds if c["id"] > cmd_ack]
-        for r in msg.get("results") or []:
-            self.results[r["id"]] = r
         self.hb += 1
-        self.ee.write_director({"proto": 1, "run": msg["run"], "hb": self.hb, "event_ack": self.ack,
-                                "paused": False, "cmds": self.cmds, "gm": self.gm})
+        self.ee.write_director(dict({"proto": 2, "run": msg["run"], "hb": self.hb, "event_ack": self.ack,
+                                     "gm": self.gm}, **self.extra))
         return msg
-
-    def send(self, action: str, args: dict, source: str = "llm") -> int:
-        cid = self.next_id
-        self.next_id += 1
-        self.cmds.append({"id": cid, "action": action, "args": args, "source": source})
-        return cid
-
-    def wait_result(self, cid: int, timeout: float = 10) -> dict | None:
-        end = time.time() + timeout
-        while time.time() < end:
-            self.sync()
-            if cid in self.results:
-                return self.results[cid]
-            time.sleep(0.7)
-        return None
 
     def wait_event(self, pred, timeout: float = 30) -> dict | None:
         end = time.time() + timeout
@@ -104,33 +83,28 @@ def check(name: str, ok: bool, detail: str = "") -> None:
     print(f"  {'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""))
 
 
-def test_actions(b: Bridge) -> None:
-    print("Director actions:")
-    # (name, action, args, sent by, expected to succeed). The director is observation-only: the
-    # model may leave the GM a note or do nothing; whatever the crew can see is the GM's to send.
-    cases = [
-        ("model: gm_note",            "gm_note",  {"text": "Smoke test GM note"}, "llm", True),
-        ("model: noop",               "noop",     {}, "llm", True),
-        ("model: say refused",        "say",      {"speaker": "Port Vesper", "text": "Smoke test: the model speaks."}, "llm", False),
-        ("model: say to log refused", "say",      {"speaker": "Someone", "text": "Smoke test log line.", "channel": "log"}, "llm", False),
-        ("model: set_objective refused", "set_objective", {"text": "Smoke test objective"}, "llm", False),
-        ("model: rename_ship refused", "rename_ship", {"name": "Hacked"}, "llm", False),
-        ("model: unknown action refused", "launch_nukes", {}, "llm", False),
-        ("GM: say as station hail",   "say",      {"speaker": "Port Vesper", "text": "Smoke test: hello from the dock."}, "gm", True),
-        ("GM: say to log",            "say",      {"speaker": "Someone", "text": "Smoke test log line.", "channel": "log"}, "gm", True),
-    ]
-    for name, action, args, source, expect in cases:
-        cid = b.send(action, args, source)
-        r = b.wait_result(cid)
-        if r is None:
-            check(name, False, "no result")
-        else:
-            check(name, bool(r["ok"]) == expect, r["msg"])
+def test_observer(b: Bridge) -> None:
+    """The director only observes: the game's side carries events and state and nothing about commands, and a
+    command written into the director's side anyway (as an old director would) changes nothing."""
+    print("Director mailbox (observe only):")
+    msg = b.sync()
+    check("proto 2, no command fields", msg.get("proto") == 2 and "cmd_ack" not in msg and "results" not in msg,
+          str(msg.get("proto")))
+    before = b.lua("local p = getPlayerShip(-1); return p and p:getCallSign() or ''")
+    b.extra = {"cmds": [{"id": 1, "action": "rename_ship", "args": {"name": "Hacked"}, "source": "gm"},
+                        {"id": 2, "action": "say", "args": {"speaker": "Port Vesper", "text": "Smoke"}, "source": "gm"}]}
+    for _ in range(5):
+        b.sync()
+        time.sleep(0.7)
+    b.extra = {}
+    after = b.lua("local p = getPlayerShip(-1); return p and p:getCallSign() or ''")
+    check("a planted command is ignored", before == after and after != "Hacked", f"{before} -> {after}")
+    check("still no command fields", "results" not in b.sync())
 
 
 def test_console(b: Bridge) -> None:
     """The director console's side of the mailbox: the GM's status panels (state.gm, only while it asks)
-    come through the real encoder and HTTP intact, and the GM-only new_job posts a typed job."""
+    come through the real encoder and HTTP intact."""
     print("Director console:")
     st = b.sync()["state"]
     check("no GM panels unless asked", "gm" not in st)
@@ -148,15 +122,7 @@ def test_console(b: Bridge) -> None:
           camp[:60].replace("\n", " "))
     check("arcs and rumors among them", any(t == "Rumors" for t in titles) and
           sum(1 for p in panels if p.get("group") == "Story arcs") >= 5)
-    ports = ((gm or {}).get("job") or {}).get("ports") or []
-    check("job form's ports", "Port Vesper" in ports, f"{len(ports)} ports")
-    dest = next((p for p in ports if p != "Port Vesper"), "")
-    job = {"origin": "Port Vesper", "dest": dest, "cargo": "smoke-test eels", "brief": "Line one.\nLine two.",
-           "pay": 120, "minutes": 20, "kind": "normal", "mode": "post"}
-    r = b.wait_result(b.send("new_job", job, "llm"))
-    check("model: new_job refused", r is not None and not r["ok"], r and r["msg"])
-    r = b.wait_result(b.send("new_job", job, "gm"))
-    check("GM: new_job posts a typed job", r is not None and r["ok"] and "smoke-test eels" in r["msg"], r and r["msg"])
+    check("no job form any more", "job" not in (gm or {}))
     b.gm = 0
 
 
@@ -200,7 +166,7 @@ def run_checks(url: str) -> int:
     b.sync()
     print(f"Scenario run {b.msg['run']}")
     test_verse(b)
-    test_actions(b)
+    test_observer(b)
     test_console(b)
     print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
     return 0 if not FAIL else 1
