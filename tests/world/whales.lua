@@ -1,8 +1,9 @@
 -- Space whales (WHALES, world/whales.lua) and the flipbook that draws them (FLIPBOOK, world/shared/flipbook.lua):
 -- a whale's pose entities and the one on show, the stroke moving on, swimming, startling, singing on the server, on
 -- the clients or not at all, a lingering whale moving on and leaving, a whale passing a ship, a migration (its pod,
--- calves, route ends, the GM's routes across the Drift), the GM's buttons, whales on their own, and the plugin
--- switched off taking every whale with it.
+-- calves, route ends, the GM's routes across the Drift), going round a mine and a wall of asteroids and through a
+-- belt as dense as the Gauntlet unhurt (and into a rock with avoiding off), the GM's buttons, whales on their own,
+-- and the plugin switched off taking every whale with it.
 --
 -- Not covered: what the whales look like and how the songs sound (a headless game draws and plays nothing); a whole
 -- migration flown (tens of minutes: the test moves whales to their route's end).
@@ -248,6 +249,119 @@ T.step("the GM's routes cross the Drift", function()
     end
 end)
 
+-- ── Going round things (playtest 2026-12-28: a whale swam through a rock field and died) ─────────────────
+-- A fast whale (10x speed, 5x turn: the same geometry, in seconds) on a 14U route with a mine in its path and a
+-- wall of asteroids across it: it gets there unhurt and every rock is still there. Then, switched off, one swims
+-- straight into a rock: the rock goes off (what the playtest saw).
+local rocks, mine, runner, low_hull, went_round = {}, nil, nil, nil, false
+T.step("hazards in a whale's way", function()
+    local ax, ay = A:getPosition()
+    local bx, by = ax + 50000, ay + 20000
+    mine = Mine():setPosition(bx + 3500, by)
+    for i = -8, 8 do
+        rocks[#rocks + 1] = Asteroid():setPosition(bx + 8000, by + i * 450):setSize(150)
+    end
+    local hz = WHALES.hazards(bx + 6000, by, 6000, 400)
+    T.eq("hazards: the mine and every rock", #hz, #rocks + 1)
+    T.eq("clear: straight ahead it would touch the mine", WHALES.clearAlong(bx, by, 0, 8000, hz) < 3500, true)
+    T.eq("clear: straight up it is open", WHALES.clearAlong(bx, by, -90, 8000, hz), 8000)
+    T.eq("setup: avoiding on by default", WORLD.get("whales", "avoid"), true)
+    runner = WHALES.spawn{x = bx, y = by, heading = 0, mode = "travel", route = {{bx + 14000, by}},
+                          speed = 600, turn_rate = 30}
+    low_hull = runner.body.components.hull.current
+end)
+T.waitFor("the whale gets past them", function()
+    if RT.valid(runner.body) then
+        runner._trace = runner._trace or {}
+        if #runner._trace < 40 and (not runner._tt or T.now() >= runner._tt) then
+            runner._tt = T.now() + 1
+            local ax, ay = A:getPosition()
+            runner._trace[#runner._trace + 1] = string.format("(%.0f,%.0f h%.0f o%s)", runner.x - ax - 50000,
+                runner.y - ay - 20000, runner.heading, tostring(runner._avoid_off))
+        end
+        low_hull = math.min(low_hull, runner.body.components.hull.current)
+        went_round = went_round or runner.avoiding == true
+        return false
+    end
+    return true
+end, 90)
+T.step("unhurt, and nothing went off", function()
+    T.eq("avoid: the whale was never hurt", low_hull, math.floor(WHALES.HULL))
+    T.check("avoid: it went round something", went_round)
+    T.check("avoid: the mine is still there", mine:isValid())
+    local left = 0
+    for _, r in ipairs(rocks) do if r:isValid() then left = left + 1 end end
+    T.eq("avoid: every rock still there", left, #rocks)
+    local ax, ay = A:getPosition()
+    T.check("avoid: it reached its route's end (and is gone)", #WHALES.list == 0,
+        string.format("at %.0f, %.0f from the start (the end is 14000, 0), heading %.0f, off %s, speed x%.2f",
+            runner.x - ax - 50000, runner.y - ay - 20000, runner.heading, tostring(runner._avoid_off),
+            runner._avoid_f or 1) .. " " .. table.concat(runner._trace or {}, " "))
+end)
+-- A belt as dense as the Gauntlet's (150 rocks in 77U by 8U: about one every 2U, sizes 80-260), laid out from a
+-- fixed seed: with the margin it reads as a solid wall too long to go round, so the whale squeezes through.
+local belt, crosser = {}, nil
+T.step("a belt as dense as the Gauntlet", function()
+    for _, r in ipairs(rocks) do if r:isValid() then r:destroy() end end
+    if mine:isValid() then mine:destroy() end
+    local ax, ay = A:getPosition()
+    local bx, by = ax + 50000, ay + 60000
+    local seed = 12345
+    local function rnd() seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 end
+    for _ = 1, 45 do
+        belt[#belt + 1] = Asteroid():setPosition(bx + 4000 + rnd() * 6000, by - 15000 + rnd() * 30000)
+            :setSize(80 + rnd() * 180)
+    end
+    crosser = WHALES.spawn{x = bx, y = by, heading = 0, mode = "travel", route = {{bx + 16000, by}},
+                           speed = 600, turn_rate = 30}
+    low_hull, went_round = crosser.body.components.hull.current, false
+end)
+local trace = {}
+T.waitFor("the whale crosses the belt", function()
+    if RT.valid(crosser.body) then
+        if #trace < 60 and (not crosser._tt or T.now() >= crosser._tt) then
+            crosser._tt = T.now() + 2
+            local ax, ay = A:getPosition()
+            trace[#trace + 1] = string.format("(%.0f,%.0f h%.0f o%s%s f%.2f)", crosser.x - ax - 50000, crosser.y - ay - 60000,
+                crosser.heading, tostring(crosser._avoid_off), crosser.squeezing and "S" or "", crosser._avoid_f or 1)
+        end
+        if crosser.body.components.hull.current < low_hull then
+            trace[#trace + 1] = "HIT"
+        end
+        low_hull = math.min(low_hull, crosser.body.components.hull.current)
+        went_round = went_round or crosser.avoiding == true
+        return false
+    end
+    return true
+end, 120)
+T.step("through the belt unhurt", function()
+    local left = 0
+    for _, r in ipairs(belt) do if r:isValid() then left = left + 1 end end
+    T.eq("belt: every rock still there", left, #belt)
+    T.check("belt: the whale was never hurt", low_hull == math.floor(WHALES.HULL), table.concat(trace, " "))
+    T.check("belt: it steered", went_round)
+    for _, r in ipairs(belt) do if r:isValid() then r:destroy() end end
+    WHALES.removeAll()
+end)
+local lone_rock
+T.step("switched off, a whale swims into a rock", function()
+    WORLD.set("whales", "avoid", false)
+    local ax, ay = A:getPosition()
+    local bx, by = ax + 50000, ay - 20000
+    lone_rock = Asteroid():setPosition(bx + 3000, by):setSize(150)
+    runner = WHALES.spawn{x = bx, y = by, heading = 0, mode = "travel", route = {{bx + 8000, by}},
+                          speed = 600, turn_rate = 30}
+end)
+T.waitFor("the rock goes off", function() return not lone_rock:isValid() end, 30)
+T.step("switched back on", function()
+    T.check("off: the whale was hurt", not RT.valid(runner.body)
+        or runner.body.components.hull.current < runner.body.components.hull.max)
+    WORLD.set("whales", "avoid", true)
+    WHALES.removeAll()
+    if mine:isValid() then mine:destroy() end
+    for _, r in ipairs(rocks) do if r:isValid() then r:destroy() end end
+end)
+
 -- ── Hunted (what a future whale hunt needs) ──────────────────────────────────
 local hunter, prey
 local kills = {}
@@ -307,6 +421,9 @@ T.step("the GM's buttons", function()
     press("Songs: server")
     T.eq("GM: songs to the clients", WORLD.get("whales", "sound"), "client")
     WORLD.set("whales", "sound", "server")
+    press("Avoid rocks: ON")
+    T.eq("GM: avoiding switched off", WORLD.get("whales", "avoid"), false)
+    WORLD.set("whales", "avoid", true)
     press("Remove all whales")
     T.eq("GM: all removed", #WHALES.list, 0)
     for _, b in ipairs(buttons) do

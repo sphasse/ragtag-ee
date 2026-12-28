@@ -101,7 +101,10 @@ Contributors add **universe extensions** and **scenarios** independently.
     two regions, with adults, calves and speed; "On their own", on by default since 2026-12-22: a rogue passing a ship
     in quiet space about hourly, a migration about every two hours (each wait 0.5-1.5x the average), never two pods at once, past
     a ship in quiet space or along a route, with a port rumor while it swims, `WHALES.ambientMigration`); they shy from ships within 1.5U
-    and sing within 10U; no callsign (no radar label; `w.label` names it on the GM's status), the "Wildlife" faction
+    and sing within 10U; they steer round asteroids and mines (which go off at a touch), planets, black holes and
+    stations (`WHALES.AVOID`, `WHALES.hazards/clearAlong/turnHits`: headings fanned out from the wanted one, the turn
+    onto each checked as well as the line after it, keeping to one side, squeezing through dense belts slower;
+    playtest 2026-12-28, a whale died in a rock field; GM "Avoid rocks: ON/OFF"); no callsign (no radar label; `w.label` names it on the GM's status), the "Wildlife" faction
     (`VERSE.addFaction`, at war with nobody) and a hull (`WHALES.HULL`: the engine lets a crew target only what has
     one), so any ship can target one and an AI ship ordered to attack it does; hurt, it flees whoever hurt it
     (`WHALES.HURT_SECS`); killed, a "whale_killed" event, no standing cost; the songs (`sfx/whale_song_{1,2,3}.ogg`, `RT.SOUNDS`, `tools/make_whale_sounds.py`) on the

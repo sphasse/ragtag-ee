@@ -225,6 +225,9 @@ harmless: no weapons, ships pass through them, and they turn away and swim off f
 - **AI ships** leave them alone unless ordered to attack. For a whale hunt, select a ship and order it to attack a
   whale.
 - **Hurt:** a whale flees whoever hurt it for 30 seconds.
+- **Rocks and mines:** asteroids and mines go off when a whale touches them, so whales swim round them (and round
+  planets, black holes and stations), slowing down to thread a dense belt like the Gauntlet. Playtest 2026-12-28: a
+  whale swam straight into an asteroid field and died; **Avoid rocks: ON/OFF** switches this.
 - **Killed:** the director hears of it (a `whale_killed` event). Killing one costs no standing. The buttons act on the player ship you have selected on
 the map, or the campaign's ship:
 
@@ -251,6 +254,7 @@ the map, or the campaign's ship:
     ("Haulers say there's a pod of leviathans crossing near the Rim. Nobody saw this one coming either."), gone with
     the pod.
   - Switch it off for a session where whales would get in the way.
+- **Avoid rocks: ON/OFF** (on by default): whales steer round asteroids, mines, planets, black holes and stations.
 - **Remove all whales**.
 
 **Moving a whale on the map.** Drag it like anything else and it stays where you put it. A lingering whale makes

@@ -80,6 +80,7 @@ _P.defaults = {
     ambient_chance = 1.0,    -- ...and (when a ship is in quiet space) it comes
     migration_secs = 7200,   -- a migration, on average this often (never while another pod is out)...
     migration_chance = 1.0,  -- ...and it comes
+    avoid = true,            -- whales swim round asteroids, mines, planets, black holes and stations (WHALES.AVOID)
 }
 local function cfg(key) return WORLD.get(ID, key) end
 
@@ -330,6 +331,160 @@ function WHALES.sing(w, d)
     return played
 end
 
+-- ── Going round things ────────────────────────────────────────────────────
+-- A whale's body is a sensor, and the engine's asteroids and mines go off when anything touches them (an asteroid:
+-- 35 damage and gone; a mine: 160), so a pod swimming straight through a rock field died (playtest 2026-12-28). So a
+-- whale looks ahead: every `every` seconds it lists the hazards near it (asteroids, mines, planets, gravity wells that
+-- hurt, stations) and, of the headings fanned out from the one it wants, takes the nearest that is clear for
+-- `look` ahead (at least look_min, or look_turns turning circles at its speed), turning faster while it goes round;
+-- if none is clear it takes the one clear the furthest and slows. GM switch: World Plugins -> Whales -> "Avoid rocks".
+WHALES.AVOID = {
+    every = 0.5,          -- seconds between looks
+    margin = 400,         -- clearance past the hazard's own radius and the whale's
+    look_min = 1500,      -- look this far ahead at least...
+    look_turns = 2.5,     -- ...or this many turning radii (speed / turn rate)
+    fan = 15,             -- headings tried: the wanted one, then this many degrees either side, and so on...
+    max_off = 165,        -- ...out to this far round
+    turn_boost = 2,       -- turn rate while going round something
+    slow_below = 0.5,     -- clear for less than this share of the look-ahead: slow down, to a third at worst
+    station_margin = 600, -- stations: a whale keeps this far off their hull
+    squeeze_look = 0.5,   -- squeezing (nothing open with the margin): look this share as far...
+    squeeze_speed = 0.5,  -- ...and swim at this share of its speed (a third at worst)
+    sharp_turn = 45,      -- a turn sharper than this (degrees)...
+    sharp_speed = 0.5,    -- ...is swum at this share of its speed (a tighter circle)
+}
+
+-- The hazards within r of (x, y): {x, y, r} with r the distance the whale's centre must keep from theirs to stay
+-- clear of touching (their radius and the whale's own; the margin is added when a heading is checked).
+function WHALES.hazards(x, y, r, own)
+    local out = {}
+    for _, o in ipairs(getObjectsInRadius(x, y, r)) do
+        local c = o.components
+        local hr
+        local phys = c.physics
+        local size = phys and tonumber(phys.size) or nil   -- (a rectangle's size is a table: not a hazard we know)
+        if c.explode_on_touch or c.delayed_explode_on_touch then
+            hr = size or (c.explode_on_touch and c.explode_on_touch.blast_range) or 300
+        elseif c.planet_render then
+            hr = math.max(size or 0, tonumber(c.planet_render.size) or 0)
+        elseif c.gravity and (tonumber(c.gravity.damage) or 0) > 0 then
+            hr = (tonumber(c.gravity.range) or 5000) * 0.5
+        elseif size and isObjectType(o, "SpaceStation") then
+            hr = size + WHALES.AVOID.station_margin
+        end
+        if hr then
+            local ox, oy = o:getPosition()
+            out[#out + 1] = {x = ox, y = oy, r = hr + own}
+        end
+    end
+    return out
+end
+
+-- How far a whale at (x, y) can swim on heading h (degrees) before it comes within `pad` of touching one of the
+-- hazards, up to `look`. One it is already that close to only counts while the heading takes it closer (so it can
+-- slide out along the edge instead of turning away and back at a corner).
+function WHALES.clearAlong(x, y, h, look, hazards, pad)
+    local c, s = math.cos(math.rad(h)), math.sin(math.rad(h))
+    local best = look
+    pad = pad or WHALES.AVOID.margin
+    for _, z in ipairs(hazards) do
+        local dx, dy = z.x - x, z.y - y
+        local along = dx * c + dy * s
+        if along > 0 then
+            local r = z.r + pad
+            local perp = math.abs(-dx * s + dy * c)
+            local d2 = dx * dx + dy * dy
+            if d2 < r * r then
+                if perp < math.sqrt(d2) * 0.97 then return 0 end
+            elseif perp < r then
+                local hit = along - math.sqrt(r * r - perp * perp)
+                if hit < best then best = math.max(0, hit) end
+            end
+        end
+    end
+    return best
+end
+
+-- The turn from heading h onto `target` at speed v and turn rate `turn`, in quarter seconds: true if it comes within
+-- `pad` of touching a hazard on the way (a sharp turn sweeps an arc the straight look never checked: playtest test
+-- 2026-12-28, a whale turning 120 degrees in a belt clipped a rock); else where the turn ends.
+function WHALES.turnHits(x, y, h, target, v, turn, hazards, pad)
+    local dt = 0.25
+    local left = _turnToward(h, target)
+    for _ = 1, 48 do
+        if math.abs(left) <= 1 then break end
+        local step = math.max(-turn * dt, math.min(turn * dt, left))
+        h, left = h + step, left - step
+        x, y = _ahead(x, y, h, v * dt)
+        for _, z in ipairs(hazards) do
+            local r = z.r + pad
+            if (z.x - x) ^ 2 + (z.y - y) ^ 2 < r * r then return true end
+        end
+    end
+    return false, x, y
+end
+
+-- The heading to swim and a speed factor, given the heading it wants. Looks again every AVOID.every seconds.
+-- First with the full margin; where nothing is open with it (a dense belt like the Gauntlet's reads as a solid wall
+-- 2U thick per rock) it squeezes: no margin, a shorter look, slower, looking twice as often.
+local function _avoid(w, want, speed, turn, now)
+    local A = WHALES.AVOID
+    if not cfg("avoid") then w.avoiding, w.squeezing = nil, nil; return want, 1, turn end
+    local look = math.max(A.look_min, A.look_turns * speed / math.rad(turn))
+    if not w._look_at or now >= w._look_at then
+        local own = w.size * 40
+        w._hazards = WHALES.hazards(w.x, w.y, look + 3000, own)
+        w.avoiding, w.squeezing = nil, nil
+        local off_best, f = 0, 1
+        if #w._hazards > 0 then
+            -- Once it starts round one way it keeps to that side until the way it wants is clear again (a whale that
+            -- tried both sides each look circled in front of a wall of rocks); the other side only when its own has
+            -- nothing open.
+            local side = w._avoid_side or ((_turnToward(want, w.heading) >= 0) and 1 or -1)
+            local function pass(pad, reach)
+                local best_off, best_clear = 0, -1
+                local function try(sgn, off)
+                    -- The turn onto it first (slowed for a sharp one, as it will swim it), then the line from there.
+                    local h = want + sgn * off
+                    local v = speed * ((math.abs(_turnToward(w.heading, h)) > A.sharp_turn) and A.sharp_speed or 1)
+                    local hit, tx, ty = WHALES.turnHits(w.x, w.y, w.heading, h, v, turn * A.turn_boost, w._hazards,
+                        pad * 0.5)
+                    local clear = hit and 0 or WHALES.clearAlong(tx, ty, h, reach, w._hazards, pad)
+                    if clear > best_clear then best_off, best_clear = sgn * off, clear end
+                    return clear >= reach
+                end
+                if try(1, 0) then return 0, reach, true end
+                for _, sgn in ipairs({side, -side}) do
+                    local off = A.fan
+                    while off <= A.max_off do
+                        if try(sgn, off) then return sgn * off, reach, true end
+                        off = off + A.fan
+                    end
+                end
+                return best_off, best_clear, false
+            end
+            local clear, found
+            off_best, clear, found = pass(A.margin, look)
+            if found then
+                if clear < look * A.slow_below then f = math.max(1 / 3, clear / (look * A.slow_below)) end
+            else
+                local reach = math.max(own * 3, look * A.squeeze_look)
+                off_best, clear, found = pass(0, reach)
+                w.squeezing = true
+                f = found and A.squeeze_speed or math.max(1 / 3, A.squeeze_speed * clear / reach)
+            end
+            if off_best ~= 0 then w.avoiding = true; w._avoid_side = off_best > 0 and 1 or -1 else w._avoid_side = nil end
+            if math.abs(_turnToward(w.heading, want + off_best)) > A.sharp_turn then f = math.min(f, A.sharp_speed) end
+        else
+            w._avoid_side = nil
+        end
+        w._look_at = now + (w.squeezing and A.every / 2 or A.every)
+        w._avoid_off, w._avoid_f = off_best, f
+    end
+    local off = w._avoid_off or 0
+    return want + off, w._avoid_f or 1, (w._hazards and #w._hazards > 0) and turn * A.turn_boost or turn
+end
+
 -- ── Each frame ────────────────────────────────────────────────────────────
 
 local function _steer(w, delta, now)
@@ -372,6 +527,9 @@ local function _steer(w, delta, now)
         end
         want = w.wander
     end
+    local f
+    want, f, turn = _avoid(w, want, speed, turn, now)
+    speed = speed * f
     local step = turn * delta
     w.heading = (w.heading + math.max(-step, math.min(step, _turnToward(w.heading, want)))) % 360
     w.x, w.y = _ahead(x, y, w.heading, speed * delta)
@@ -546,8 +704,9 @@ function WHALES.statusText()
     for _, w in ipairs(WHALES.list) do
         if not w.pod then
             local reg = VERSE and VERSE.regionAt and VERSE.regionAt(w.x, w.y)
-            lines[#lines + 1] = string.format("  %s: %s, in %s.", w.label,
-                w.mode == "travel" and "passing through" or "lingering", reg and reg.name or "open space")
+            lines[#lines + 1] = string.format("  %s: %s, in %s%s.", w.label,
+                w.mode == "travel" and "passing through" or "lingering", reg and reg.name or "open space",
+                w.avoiding and ", going round something" or "")
         end
     end
     lines[#lines + 1] = "Client songs need the client zip (scripts/ragtag/sfx/) on every bridge PC; whales need its models/ folder."
@@ -635,6 +794,9 @@ function _P.gmMenu(add, showSelf)
     end)
     add("On their own: " .. (cfg("ambient") and "ON" or "OFF"), function()
         WORLD.set(ID, "ambient", not cfg("ambient")); showSelf()
+    end)
+    add("Avoid rocks: " .. (cfg("avoid") and "ON" or "OFF"), function()
+        WORLD.set(ID, "avoid", not cfg("avoid")); showSelf()
     end)
     add("Remove all whales", function()
         local n = #WHALES.list
