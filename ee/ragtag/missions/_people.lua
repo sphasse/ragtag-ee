@@ -242,6 +242,19 @@ SCIDB.defineProfile("sloane_profile", {
         .. "wait in the dark. He laughs at his own bad luck and remembers everyone's name.\n\n"
         .. "He says he is from Tamsin Hollow, and that his sister is waiting for him there.",
     kv = {["Found"] = "The Meridian Lark, adrift", ["From"] = "Tamsin Hollow (he says)", ["Manner"] = "Charming"},
+    -- After Rigged (missions/rigged.lua): the Pit.
+    later = {
+        when = function() return RT.flag("rigged_arc_done") ~= nil end,
+        desc = "Found adrift on the Meridian Lark, which he had scuttled himself; took the Finch and every credit "
+            .. "aboard before the crew of the Magpie caught up with him.\n\n"
+            .. "Out of Hob's Landing's lockup within weeks, paying the marshals in forged tokens. Turned up at the Pit "
+            .. "aboard a yacht, the Sure Thing, offering a crew three times the purse to throw a bout, with his own "
+            .. "money on the same book against them, and the Lady Fortune syndicate's stake too. Left by jump drive, "
+            .. "no flight plan filed, owing the syndicate a fortune.\n\n"
+            .. "Thin, quick, easy to like. Remembers everyone's name. Never pays.",
+        kv = {["Found"] = "The Meridian Lark, adrift", ["Last seen"] = "The Pit, jumping out", ["Manner"] = "Charming",
+              ["Warrants"] = "Hob's Landing: fraud, theft, escape", ["Owes"] = "The Lady Fortune syndicate"},
+    },
 })
 
 -- Old saves recorded profiles as "<key>_known"; those meetings all happened in the Rezkov arc. Run before

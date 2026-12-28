@@ -428,9 +428,25 @@ local function _log(ship, text, color)
     if RT.valid(ship) then ship:addToShipLog("[The Pit] " .. text, color or "#E0A060") end
 end
 
+-- A crew the pit boss won't book for a while, and what he says (a story's call: the Rigged arc's thrown fight that
+-- fooled nobody). This session only.
+PIT._barred = PIT._barred or {}   -- ship -> {till, text}
+function PIT.bar(ship, secs, text)
+    if RT.valid(ship) then PIT._barred[ship] = {till = getScenarioTime() + (secs or 0), text = text} end
+end
+function PIT.unbar(ship) PIT._barred[ship] = nil end
+function PIT.barredFor(ship)
+    local b = ship and PIT._barred[ship]
+    if b and getScenarioTime() < b.till then return b end
+    if ship then PIT._barred[ship] = nil end
+    return nil
+end
+
 -- Why a ship can't sign up now, or nil.
 function PIT.whyNot(st, ship)
     if not RT.valid(ship) then return "No ship." end
+    local bar = PIT.barredFor(ship)
+    if bar then return bar.text or '"Not today. Not you."' end
     if JOBS and JOBS.maxTier(ship) < PIT.MIN_TIER then
         return '"That tub? Come back when you\'ve put a thousand credits of steel on it. I don\'t book funerals."'
     end
@@ -724,6 +740,11 @@ PIT.RULES = "The rules: you get " .. PIT.COUNTDOWN .. " seconds to get inside th
     .. "ring and you lose. They stay in too: if one of mine runs, you win. What dies in there is nobody's "
     .. "business but ours. Win and the purse is yours."
 
+-- Bouts are booked in person (the user, 2026-12-28: so the crew sees who else is at the station): docked at the pit
+-- boss's station. PIT.signUp itself doesn't ask (the GM and the tests book from anywhere).
+PIT.DOCK_TO_BOOK = true
+PIT.DOCK_FIRST = '"Dock with my station first. I book crews I can look in the eye."'
+
 function PIT.hook(source, target)
     if not RT.isPlayer(source) then return end
     local st = WORLD.state("pit")
@@ -755,6 +776,7 @@ function PIT.hook(source, target)
             log("[PIT] " .. PIT.BOSS .. "'s profile added to the Science database")
         end
         local why = PIT.whyNot(st, ship)
+        if not why and PIT.DOCK_TO_BOOK and not ship:isDocked(target) then why = PIT.DOCK_FIRST end
         if why then
             setCommsMessage(why)
             addCommsReply("Back", function(s2, t2) RT.stationComms(s2, t2) end)

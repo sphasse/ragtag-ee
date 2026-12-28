@@ -78,6 +78,13 @@ local function _heard(e)
     end
 end
 
+-- Has the crew heard this news (this session, or an earlier one)? For an arc that follows a piece of news (Rigged:
+-- the news of Sloane's escape).
+function AFTERMATH.heard(id)
+    local saved = _saved()
+    return ((saved and saved[id]) or AFTERMATH._session_heard[id]) and true or false
+end
+
 -- Bring the rumor pool in line with the arc flags.
 function AFTERMATH.sync()
     if not RUMORS or not RUMORS.add then return end

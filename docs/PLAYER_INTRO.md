@@ -95,7 +95,7 @@ Some things are for sale only once you have earned them in the story (availabili
 fake transponder code, for one, which lets a ship the Concord wants slip past it for ten minutes.
 
 Short of cash and long on nerve? **The Pit**, a fight promoter's station south of the Deep Shroud, books
-bouts against other crews for a purse. Ask the pit boss what's on the card.
+bouts against other crews for a purse. Dock at his station and ask the pit boss what's on the card.
 
 **Space whales.** Out in quiet space you may meet a leviathan: a vast, gentle animal about a unit long, glowing
 with freckles of light. Now and then a lone one swims past; once in a while a whole pod crosses the Drift, and the

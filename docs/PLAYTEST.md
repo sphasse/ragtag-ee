@@ -208,7 +208,7 @@ Details: [scenarios/arena/README.md](../scenarios/arena/README.md).
 
 - [ ] Do the rumors get the crew there ("south of the Deep Shroud ... not as far as the Maw")? Is the ring easy to
       find once close, and the opening obvious?
-- [ ] The pit boss: the three offers and purses read right; the rules are clear before signing
+- [ ] The pit boss: the three offers and purses read right; the rules are clear before signing; he books only a docked crew (2026-12-28), and there's time to undock and reach the opening
 - [ ] The spectators: eight yachts round the ring (Science scans: there to watch and bet; Relay can hail them)
 - [ ] 60 s to get in through the opening: enough from the station? Is the rock dense enough that going over it
       hurts (35 a rock)?

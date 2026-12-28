@@ -145,7 +145,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     cooldowns, ship to, tuning)
   - `world/` — ambient plugins: `_engine.lua` (WORLD), `proximity` (zones, spawns, the patrol watchdog, the GM menu;
     its pieces in `world/proximity/`, loaded by it: `jammers` (the combat warp jammers), `shakedown` (what a Concord
-    stop says), `control` (the faction-zone tint)), `defenders`, `salvage`, `traffic`, `rumors`, `sciencedb`, `combat`, `pit` (the Pit: a fighting ring south of the Deep Shroud, the station and region in
+    stop says), `control` (the faction-zone tint)), `defenders`, `salvage`, `traffic`, `rumors`, `sciencedb`, `combat`, `pit` (the Pit: a fighting ring south of the Deep Shroud, bouts booked docked at its station (`PIT.DOCK_TO_BOOK`,
+    2026-12-28), a crew barred for a while by a story (`PIT.bar`: Rigged's dive), the station and region in
     `verse/extensions/the_pit.lua`; tier-2 bouts for purses, three offers from `MATCH`, logged by `BOUT`; skill aimed
     at hard fights, `PIT.EXPECT`; its opponents held in the ring by avoid markers and a wall, `PIT.holdInside`;
     field fights elsewhere are logged by `ENCOUNTER` as BOUT rows with source "field", jammer counts included)
@@ -207,6 +208,13 @@ Contributors add **universe extensions** and **scenarios** independently.
     (`heavy_bow`, 5,000 cr, tube line, needs the heavy frame, `core/upgrades.lua`) and Galen's military fuel is gone
     (save format 4 drops it); a Concord port's defender follows its port's faction, and a lane picket turned Republic is left alone,
     `world/defenders.lua`).
+    Rigged (`rigged.lua`, after the Lone Survivor's caught or escaped ending, its news heard (`AFTERMATH.heard`), then
+    2 board jobs): Sloane on a yacht, the Sure Thing, by the Pit's station offers 3x the purse to throw the next bout
+    (a shield to zero and 25% hull lost, then run from the ring); he bets against the crew and the Lady Fortune
+    syndicate's stake, never pays, and leaves by jump drive every way (no pursuit; at large for another story); a
+    dive that fools nobody: barred 30 min. Won anyway: he blames the crew, and the syndicate's enforcers (the Pit's
+    hard card) jump them 20U from the Pit under an indestructible warp jammer (`M.JAMMER_U`, gone out of its reach
+    or with the enforcers). One-time.
     Arcs belong to the primary ship only (`ARC.player()`; other player ships just work the job board; if it is lost, a ship
     that joins under or is renamed to the campaign's ship name becomes the primary again: `RT.promotePrimary`), and declare
     their saved flags in `M.flags` / `M.reads` (`check.py` rejects undeclared flag names).

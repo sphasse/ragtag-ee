@@ -136,7 +136,7 @@ does the same: the next session waits for the derelict again.
 
 | Flag | Values |
 |---|---|
-| `survivor_arc_done` | `"caught"` / `"escaped"` / `"destroyed"` / `"lost"` |
+| `survivor_arc_done` | `"caught"` / `"escaped"` / `"destroyed"` / `"lost"` (Rigged follows caught or escaped, once its news is heard: [GM_RIGGED_MISSION.md](GM_RIGGED_MISSION.md)) |
 
 Science DB: People → **Jarek Sloane**; Mission Briefings → **The survivor's passage**.
 
