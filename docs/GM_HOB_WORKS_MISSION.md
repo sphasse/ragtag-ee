@@ -16,7 +16,7 @@ Where it sits in the campaign:
 
 - **It turns the science thread into the cure.** The Boneyard's archive (or the survivors' own notes)
   becomes a funded project. The arc ends when the crew pays the Works (`hob_arc_done = "funded"`);
-  Lullaby takes time to build: three board jobs later the Works hail the crew back to Hob's Landing to pick it up,
+  Lullaby takes time to build: ten board jobs later the Works hail the crew back to Hob's Landing to pick it up,
   which starts the Maw finale ([GM_MAW_MISSION.md](GM_MAW_MISSION.md)).
 - **It introduces Anton Marchetti**, the Works' young chief engineer (about thirty): his father, a Free
   Ship engineer, was killed in the last year of the Settlement War, and he grew up in the Works' test

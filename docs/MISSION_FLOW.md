@@ -101,7 +101,7 @@ flowchart TD
 | The Hob Works | The Ledger, the Boneyard (with the survivors rescued) and Corsair finished, then 5 board jobs | [GM_HOB_WORKS_MISSION.md](GM_HOB_WORKS_MISSION.md) |
 | The List | The Boneyard finished | [GM_LIST_MISSION.md](GM_LIST_MISSION.md) |
 | Cold Chain | The Hob Works funded, then 3 board jobs | [GM_COLD_CHAIN_MISSION.md](GM_COLD_CHAIN_MISSION.md) |
-| The Maw | The Hob Works funded, one set of scans reported to Sauvola (waived if the List is disabled), then 3 board jobs | [GM_MAW_MISSION.md](GM_MAW_MISSION.md) |
+| The Maw | The Hob Works funded, one set of scans reported to Sauvola (waived if the List is disabled), then 10 board jobs | [GM_MAW_MISSION.md](GM_MAW_MISSION.md) |
 | Ice Haul | Rezkov finished or declined | [GM_ICEHAUL_MISSION.md](GM_ICEHAUL_MISSION.md) |
 | The Bounty | Rezkov finished or declined, 1,000 cr of upgrades | [GM_BOUNTY_MISSION.md](GM_BOUNTY_MISSION.md) |
 | The Lamplighter | The Bounty over (any outcome), then 2 board jobs | [GM_LAMPLIGHTER_MISSION.md](GM_LAMPLIGHTER_MISSION.md) |

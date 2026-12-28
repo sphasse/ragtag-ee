@@ -23,7 +23,7 @@ Where it sits in the campaign:
 
 ## Triggers
 
-- The Hob Works funded, then **3 board jobs** by the primary ship (Lullaby takes time to build). Starts on its own.
+- The Hob Works funded, then **10 board jobs** by the primary ship (Lullaby takes time to build). Starts on its own.
 - And **at least one set of scans reported to Sauvola** (The List: `list_paid` not empty, or the List over), so the
   crew has met the Hollow as people with registries before the finale. Waived if the GM has disabled the List.
   **Mission criteria** shows it ("now: yes/no").
@@ -163,7 +163,7 @@ cr** left over, the crew's (`M.CELEBRATION_PAY`, once: `maw_celebrated`).
 | `→ Done: Liberation` / `→ Done: Mercy` | End the arc |
 
 Helpers, shown only in their phase:
-- **Satisfy done jobs** (waiting): the 3 board jobs counted as done.
+- **Satisfy done jobs** (waiting): the 10 board jobs counted as done.
 - **Ship → Hob's** (hook), **Ship → Lullaby** (haul to wake).
 - **Lullaby → heart** (haul): Lullaby 2U from the heart, off the tow, the ship beside it.
 - **Start broadcast** (haul): skips the 5U rule and the dock.
@@ -235,6 +235,12 @@ moved to an arc just outside its edge (`verse/extensions/lastchance_defense.lua`
   Hob's, with 2,000 cr left over from Lullaby's budget. Hollow didn't strictly drop off outside the ring: a hunter
   that lost the ship searched round the ship's last heard position, so a crew that went quiet in place had it fly
   straight back into earshot. It now searches beyond where it lost the ship (`HUNT`'s `_lostAt`).
+
+### History
+
+- 2026-12-28: the gate after the Hob Works was funded went from 3 board jobs to 10 (`M.JOBS_AFTER_FUNDED`), to give
+  the crew open play between the heist and the Maw. A campaign already counting keeps its start point
+  (`maw_jobs_base`): only the number to reach changed. Cold Chain still opens 3 jobs after funding.
 
 ### Testing
 

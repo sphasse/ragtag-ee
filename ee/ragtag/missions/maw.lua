@@ -44,7 +44,8 @@ M.no_auto_cancel = true
 local U = 1000
 
 -- ── Tuning ──────────────────────────────────────────────────────────────────
-M.JOBS_AFTER_FUNDED = 3       -- board jobs by the primary ship after the Hob Works was funded
+M.JOBS_AFTER_FUNDED = 10      -- board jobs by the primary ship after the Hob Works was funded (3 until 2026-12-28:
+                              -- 10 gives the crew open play between the heist and the finale's run-up)
 M.HEART          = {x = 156 * U, y = 109 * U}   -- the Maw region's centre (not the Maw station)
 -- What the crew sees: the release zone, anywhere inside its dotted ring (CURE.cfg.release_u round the
 -- heart). The radar shows the name with no dot at the centre, so the centre does not look like the target.
