@@ -255,8 +255,42 @@ T.step("ENCOUNTER: what it recorded", function()
     T.check("session_report: the session's number", ev and (ev.data.session_num or 0) >= 1)
 end)
 
+-- The ship destroyed mid-fight with no player ship left (playtest 2026-12-28, in the Pit: the world plugins don't tick
+-- then, so WORLD.update calls each one's shipsLost, and combat's closes the fight as lost). The test's own ship must
+-- live, so the open fight is moved onto a stand-in that is destroyed.
+local Y, D
+T.step("ENCOUNTER: another fight", function()
+    if RT.valid(J) then J:destroy() end
+    A:setHull(A:getHullMax())
+    local ax, ay = A:getPosition()
+    Y = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(ax + 3000, ay)
+    Y:orderIdle()
+end)
+T.wait(1.5)
+T.step("ENCOUNTER: hurt", function() A:setHull(A:getHullMax() * 0.5) end)
+T.waitFor("ENCOUNTER: the second fight opens", function() return ENCOUNTER._open[A] ~= nil end, 4)
+T.step("ENCOUNTER: the ship destroyed", function()
+    local ax, ay = A:getPosition()
+    D = CpuShip():setTemplate("Adder MK5"):setFaction("Independent"):setPosition(ax, ay + 20000)
+    local f = ENCOUNTER._open[A]
+    ENCOUNTER._open[A], ENCOUNTER._open[D], f.ship = nil, f, D
+    rows0 = #BOUT.rows()
+    D:destroy()
+end)
+T.waitFor("ENCOUNTER: shipsLost closes it", function()
+    WORLD.shipsLost(getScenarioTime())
+    return #BOUT.rows() > rows0
+end, 4)
+T.step("ENCOUNTER: recorded as lost", function()
+    local row = BOUT.rows()[#BOUT.rows()]
+    T.eq("lost: a field row", row.source, "field")
+    T.eq("lost: outcome", row.outcome, "lost")
+    T.eq("lost: the event too", fights[#fights].data.outcome, "lost")
+    T.check("combat: has shipsLost", WORLD._registry.combat.shipsLost ~= nil)
+end)
+
 T.step("tidy up", function()
-    for _, s in ipairs({E, N, F, G, X, J}) do if RT.valid(s) then s:destroy() end end
+    for _, s in ipairs({E, N, F, G, X, J, Y}) do if RT.valid(s) then s:destroy() end end
     ENCOUNTER.QUIET_SECS, ENCOUNTER.MIN_SECS = 20, 5
     TUNE.setDefaultDial(1.0)
     A:setHull(A:getHullMax())

@@ -20,7 +20,8 @@ Add `require("ragtag/world/<name>.lua")` to `ee/ragtag/world.lua`.
 | `P.defaults` | table | Default config values — overridable at runtime via `WORLD.set` |
 | `P.default_enabled` | bool | `false` = starts disabled (default: true) |
 | `P.init(state)` | function | Called once before the first update tick |
-| `P.update(state, delta, now)` | function | Called every frame while enabled |
+| `P.update(state, delta, now)` | function | Called every frame while enabled and at least one player ship is alive |
+| `P.shipsLost(state, now)` | function | Optional. Called every frame instead of `update` once no player ship is left (the session is ending): close what was open for a ship and record it as lost. Must be safe to call repeatedly. The Pit closes its bout, `combat` its field fights (playtest 2026-12-28: a death in the Pit was never logged) |
 | `P.cleanup(state)` | function | Called when disabled mid-session |
 
 `state` is a fresh Lua table owned by the engine; use it for all mutable plugin state.

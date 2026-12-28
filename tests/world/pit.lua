@@ -384,6 +384,30 @@ T.step("yielded mid-fight: rated", function()
 end)
 T.closeComms()
 
+-- ── The ship destroyed mid-bout ──────────────────────────────────────────────
+-- Playtest 2026-12-28: the Magpie died in the ring and the bout was never logged: with no player ship alive the world
+-- plugins don't tick, and the Pit's "the ship was lost" check was in its tick. WORLD.update now calls each plugin's
+-- shipsLost then; the test calls that directly (its own ship must live, so it can't really die).
+local rows_before
+T.step("book, go in (to die)", function()
+    T.check("death: booked", book("easy"))
+    T.moveTo(cx, cy)
+end)
+T.waitFor("death: fighting", function() return st.bout and st.bout.phase == "fighting" end, 3)
+T.step("every player ship gone: the bout is logged, lost", function()
+    rows_before = #BOUT.rows()
+    WORLD.shipsLost(getScenarioTime())
+    T.check("death: the bout is over", st.bout == nil)
+    T.eq("death: one row logged", #BOUT.rows(), rows_before + 1)
+    T.eq("death: lost", lastRow().outcome, "lost")
+    T.eq("death: a Pit row", lastRow().source, "pit")
+    WORLD.shipsLost(getScenarioTime())
+    T.eq("death: called again (every frame), nothing more", #BOUT.rows(), rows_before + 1)
+    PIT._asks[A] = nil   -- (the ship lived, so the pit boss would ask how it was: not part of this)
+    PIT._hails = {}
+end)
+T.closeComms()
+
 -- ── Between bouts: the pit boss's station is a port ─────────────────────────
 local hull0, energy0
 T.step("battered, low on missiles", function()

@@ -55,6 +55,12 @@ function P.update(st, delta, now)
     ENCOUNTER.tick(now)
 end
 
+-- Every player ship gone (WORLD.shipsLost): the open field fights close as lost (ENCOUNTER.tick closes a fight whose
+-- ship is gone).
+function P.shipsLost(st, now)
+    ENCOUNTER.tick(now)
+end
+
 function P.gmMenu(add, showSelf)
     add("Combat status", function() addGMMessage(COMBAT.statusText()) end)
     add("Combat tuning...", function() TUNE.showGM(showSelf) end)

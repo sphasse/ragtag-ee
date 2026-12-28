@@ -128,9 +128,23 @@ function WORLD.showPluginMenu(id, showWorldMenu)
     P.gmMenu(addGMFunction, showSelf)
 end
 
+-- No player ship is left (the session is ending): plugins don't tick, but each one's optional
+-- `shipsLost(st, now)` runs, every frame until the end, to close what was open for a ship (the Pit's bout, a field
+-- fight: recorded as lost). Playtest 2026-12-28: the Magpie died in the Pit and its bout was never logged, since the
+-- Pit's "the ship was lost" check was in the tick this skipped.
+function WORLD.shipsLost(now)
+    for _, id in ipairs(WORLD._order) do
+        local P, st = WORLD._registry[id], WORLD._state[id]
+        if WORLD._enabled[id] and P.shipsLost and st and st._initialized then
+            local ok, err = pcall(P.shipsLost, st, now)
+            if not ok then log("[WORLD] " .. id .. ".shipsLost error: " .. tostring(err)) end
+        end
+    end
+end
+
 -- Called every frame from the scenario update().
 function WORLD.update(delta)
-    if not RT.anyPlayerAlive() then return end
+    if not RT.anyPlayerAlive() then return WORLD.shipsLost(getScenarioTime()) end
     local now = getScenarioTime()
     for _, id in ipairs(WORLD._order) do
         if WORLD._enabled[id] then

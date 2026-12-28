@@ -904,6 +904,11 @@ function P.update(st, delta, now)
     PIT.tickHails(now)
 end
 
+-- Every player ship gone (WORLD.shipsLost): the bout is lost, and logged.
+function P.shipsLost(st, now)
+    if st.bout then PIT.finish(st, "lost", "The ship was lost.", "destroyed") end
+end
+
 function P.cleanup(st)
     if st.bout then PIT.finish(st, "lost", "The Pit closed.", "closed") end
     if RUMORS and RUMORS.removeCategory then RUMORS.removeCategory("PIT") end
