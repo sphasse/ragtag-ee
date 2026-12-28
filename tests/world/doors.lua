@@ -18,9 +18,12 @@ local function dist(e, x, y)
 end
 local function setFreq(p, n) p.components.beam_weapons.frequency = n end
 local function beam(e, p) applyDamageToEntity(e, 5, {type = "energy", instigator = p}) end
+local story_rule   -- the fragments arc's rule (which ship a door answers), set aside: this test's ship carries nothing
 
 T.step("setup: asleep", function()
     A = T.P()
+    story_rule = DOORS.attunedBy(nil)   -- (no rule: every player ship)
+    T.check("setup: the story registered its rule", story_rule ~= nil)
     T.check("setup: the plugin runs", WORLD.isEnabled("doors"))
     T.eq("default: open 30 s", WORLD.get("doors", "open_secs"), 30)
     T.eq("default: glow from 4U", WORLD.get("doors", "near_u"), 4)
@@ -53,10 +56,19 @@ T.step("placement: far apart, clear of ports, planets and suns", function()
         end
         T.check(door.name .. ": a note 0-20", door.note >= 0 and door.note <= 20)
     end
+    -- One on the crew's most-flown lane (2026-12-28): within 2U of the straight line from Port Vesper to Hob's Landing.
+    local r = DOORS.byKey.road
+    local vx, vy = VERSE.at("Port Vesper", 0, 0)
+    local hx, hy = VERSE.at("Hob's Landing", 0, 0)
+    vx, vy, hx, hy = vx / U, vy / U, hx / U, hy / U
+    local off = math.abs((hx - vx) * (vy - r.y) - (vx - r.x) * (hy - vy)) / math.sqrt((hx - vx) ^ 2 + (hy - vy) ^ 2)
+    T.check("the Vesper Road door: on the Vesper - Hob's lane", off <= 2, string.format("%.1fU off", off))
+    local t = ((r.x - vx) * (hx - vx) + (r.y - vy) * (hy - vy)) / ((hx - vx) ^ 2 + (hy - vy) ^ 2)
+    T.check("the Vesper Road door: between the two ports", t > 0.2 and t < 0.8, string.format("%.2f", t))
 end)
 
 -- ── Woken ────────────────────────────────────────────────────────────────────
-T.step("woken: six doors, invisible", function()
+T.step("woken: eight doors, invisible", function()
     T.check("wake: true the first time", DOORS.wake())
     T.check("wake: false again (once)", not DOORS.wake())
     for _, door in ipairs(DOORS.doors) do
@@ -348,6 +360,48 @@ T.wait(0.5)
 T.step("forgotten: stays forgotten until scanned", function()
     T.check("forgotten: not found again", not DOORS.found("calder"))
     T.eq("forgotten: still no label", DOORS.entity("calder"):getCallSign(), "")
+end)
+
+-- ── Who a door answers (2026-12-28) ──────────────────────────────────────────
+-- Only a ship the story's rule names (the one with an artifact aboard): another ship 3U off sees nothing, and nothing
+-- marks the door an enemy. The fragments arc's own rule is checked in tests/arcs/fragments.lua.
+T.step("a ship the door doesn't answer: nothing", function()
+    DOORS.attunedBy(function(s) return false end)
+    T.check("attuned: no", not DOORS.attuned(A))
+    A:setPosition(cal.x * U + 3 * U, cal.y * U)
+end)
+T.wait(0.5)
+T.step("not answered: no shimmer, nothing to fire at", function()
+    local e = DOORS.entity("calder")
+    T.check("unanswered: no glow on radar", e.components.radar_trace == nil)
+    T.check("unanswered: no faction", e.components.faction == nil)
+    DOORS.attunedBy(function(s) return s == A end)
+end)
+T.wait(0.5)
+T.step("the ship it answers: it shimmers", function()
+    local e = DOORS.entity("calder")
+    T.check("answered: on radar", e.components.radar_trace ~= nil)
+    T.check("answered: an enemy", e.components.faction ~= nil)
+    -- Science's reading stirs (2026-12-28): what answers it, more as the ship closes. 3U: a strong thrum.
+    DOORS.attunedBy(function(s) return s == A and "the test's hold" or false end)
+end)
+T.wait(0.5)
+T.step("Science's reading: what answers it, by distance", function()
+    local e = DOORS.entity("calder")
+    local txt = e.components.science_description.not_scanned
+    T.check("stir 3U: a strong thrum from the hold", txt:find("From the test's hold, a strong thrum", 1, true) ~= nil, txt)
+    T.check("stir: the scanned text too", e.components.science_description.full_scan:find("the test's hold", 1, true) ~= nil)
+    T.eq("stir: 15U, a faint warmth", DOORS.stirText("x", 15), "From x, a faint warmth answers it.")
+    T.eq("stir: 1U, a clear tone", DOORS.stirText("x", 1), "From x, a clear tone answers it.")
+    T.check("stir: 25U, nothing", DOORS.stirText("x", 25) == nil)
+    A:setPosition(cal.x * U + 30 * U, cal.y * U)
+end)
+T.wait(0.5)
+T.step("Science's reading: far off, no stir", function()
+    local e = DOORS.entity("calder")
+    T.eq("stir 30U: none", e.components.science_description.not_scanned, DOORS.UNSCANNED)
+    DOORS.attunedBy(story_rule)
+    A:setPosition(cal.x * U + 40 * U, cal.y * U)
     DOORS.sleep()
     T.check("asleep again: none in the world", DOORS.entity("cinder") == nil)
 end)

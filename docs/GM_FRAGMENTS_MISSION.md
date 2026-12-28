@@ -180,7 +180,12 @@ Lexicon in eight parts) and Lisk's People entry. All of it follows the flags (`M
 
 The doors: the first fragment aboard wakes the makers' doors (`DOORS.wake()`, the `doors` world plugin, also on a
 loaded save that already has one). They are a world plugin, not part of the arc: see "World Plugins: Doors" in
-[GM_GUIDE.md](GM_GUIDE.md).
+[GM_GUIDE.md](GM_GUIDE.md). The arc tells them which ship they answer (`M.attuned`, registered with
+`DOORS.attunedBy`, 2026-12-28): the ship with an artifact aboard (found, not seated): the Magpie, or the Finch while
+one it picked up rides in it (until it docks back in its clamp), or the Magpie with Lisk's coupler fitted; never
+another crew's ship. A door shows itself (its shimmer, and the enemy flag the beams need) only to that ship, and
+Science's reading of it names what answers ("From the artifacts in the Magpie's hold, a faint warmth answers it."),
+stronger as that ship closes.
 
 ## Design notes
 

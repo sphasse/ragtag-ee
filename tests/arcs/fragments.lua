@@ -445,6 +445,66 @@ end)
 T.closeComms()
 
 -- ── GM states ────────────────────────────────────────────────────────────────
+-- Which ship a door answers (2026-12-28): the arc ship with an artifact aboard (not seated), or with the coupler; never
+-- another ship (a launch, another crew).
+local found_saved, seated_saved, coupler_saved
+T.step("the doors answer the artifacts", function()
+    local found, seated = RT.flag("fragments_found"), RT.flag("fragments_seated")
+    found_saved, seated_saved = found, seated
+    local had_coupler = RT.hasUpgrade("resonance_coupler")
+    if had_coupler then RT.revokeUpgrade("resonance_coupler") end
+    T.check("doors: the arc's rule is registered", DOORS.attunedBy(nil) == M_f.attuned)
+    DOORS.attunedBy(M_f.attuned)
+    RT.flag("fragments_found", ""); RT.flag("fragments_seated", "")
+    T.check("doors: nothing aboard: no", not DOORS.attuned(T.P()))
+    RT.flag("fragments_found", "4")
+    T.check("doors: one aboard: yes", DOORS.attuned(T.P()))
+    T.eq("doors: what answers (Science's hint)", DOORS.answerer(T.P()),
+        "the artifact in the " .. T.P():getCallSign() .. "'s hold")
+    local px, py = T.P():getPosition()
+    local other = CpuShip():setTemplate("Adder MK5"):setFaction("Independent"):setPosition(px + 30000, py)
+    T.check("doors: another ship: no", not DOORS.attuned(other))
+    other:destroy()
+    RT.flag("fragments_seated", "4")
+    T.check("doors: it seated (nothing aboard): no", not DOORS.attuned(T.P()))
+    RT.grantUpgrade("resonance_coupler")
+    T.check("doors: the coupler fitted: yes", DOORS.attuned(T.P()))
+    T.check("doors: the coupler answers", tostring(DOORS.answerer(T.P())):find("Lisk's coupler", 1, true) ~= nil)
+    RT.revokeUpgrade("resonance_coupler")   -- (off for the launch's checks; put back at the end if it was fitted)
+    coupler_saved = had_coupler
+    -- The launch picks one up (the user, 2026-12-28): it rides in the launch, and the doors answer the launch, not the
+    -- carrier, until the launch docks home.
+    RT.grantUpgrade("shuttle_bay")
+    local px2, py2 = T.P():getPosition()
+    T.moveTo(px2 + 60000, py2 + 60000)   -- (open space, undocked: the launch is built)
+end)
+local launch
+T.waitFor("doors: a launch built", function()
+    launch = RT.SHUTTLE.of(T.P())
+    return launch ~= nil and RT.SHUTTLE.isAboard(launch)
+end, 25)
+T.step("doors: the launch goes out", function() launch:commandUndock() end)
+T.waitFor("doors: the launch out", function() return not RT.SHUTTLE.isAboard(launch) end, 5)
+T.step("doors: the launch picks one up", function()
+    M_f.pickedUp(7, launch)
+    T.check("launch: found", (RT.flag("fragments_found") or ""):find("7", 1, true) ~= nil)
+    T.check("launch: the doors answer it", DOORS.attuned(launch))
+    T.check("launch: its hold answers", tostring(DOORS.answerer(launch)):find("'s hold", 1, true) ~= nil,
+        tostring(DOORS.answerer(launch)))
+    T.check("launch: the Magpie's one seated, this one out: the Magpie no", not DOORS.attuned(T.P()))
+    local x, y = T.P():getPosition()
+    launch:setPosition(x, y + 500)
+    launch:commandDock(T.P())
+end)
+T.waitFor("doors: the launch docks home", function() return RT.SHUTTLE.isAboard(launch) end, 25)
+T.step("doors: docked home, the artifact is the carrier's", function()
+    T.check("home: the launch no longer", not DOORS.attuned(launch))
+    T.check("home: the Magpie yes", DOORS.attuned(T.P()))
+    RT.revokeUpgrade("shuttle_bay")
+    if coupler_saved then RT.grantUpgrade("resonance_coupler") end
+    RT.flag("fragments_found", found_saved or ""); RT.flag("fragments_seated", seated_saved or "")
+end)
+
 T.gmWalk({
     {key = "scatter", phase = "scatter", check = function()
         T.eq("GM scatter: eight out", count(T.st().frags), 8)

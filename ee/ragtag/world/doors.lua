@@ -13,14 +13,14 @@
 -- the campaign record (RT.campaign.doors: awake, found, notes, linked). The Science DB gets a section, "The doors".
 --   DOORS.wake() / DOORS.sleep()      the doors in the world, or not (remembered in the save)
 --   DOORS.open(key) / DOORS.close(key) open or shut one now (GM, tests)
---   DOORS.doors / DOORS.byKey          the six (see DOORS.PAIRS)
+--   DOORS.doors / DOORS.byKey          the eight (see DOORS.PAIRS)
 -- Test: tests/world/doors.lua.
 
 DOORS = DOORS or {}
 local ID = "doors"
 local U = 1000
 
--- Three pairs, far apart (each about 185-200U), every door 30U or more from a port and clear of planets, suns,
+-- Four pairs, far apart (150U and more), every door 25U or more from a port and clear of planets, suns,
 -- minefields and the hub (the test checks). note: the beam frequency that wakes it (0-20; shown as 400 + 20n THz).
 DOORS.PAIRS = {
     {id = "mid",    a = {key = "calder",     name = "The Calder door",     x = -80,  y = 10,  note = 7},
@@ -29,6 +29,11 @@ DOORS.PAIRS = {
                     b = {key = "lastchance", name = "The Lastchance door", x = 110,  y = 85,  note = 17}},
     {id = "shroud", a = {key = "halcyon",    name = "The Halcyon door",    x = 25,   y = -55, note = 11},
                     b = {key = "marches",    name = "The Marches door",    x = -140, y = 55,  note = 5}},
+    -- One the crew can't miss (the user, 2026-12-28: the others went unfound): on the straight line from Port Vesper to
+    -- Hob's Landing, in the Rim, their most-flown lane; its partner a back door into the Arbiter Line, past Galen
+    -- toward Ostia Highport.
+    {id = "lane",   a = {key = "road",       name = "The Vesper Road door", x = 52,  y = 27,  note = 9},
+                    b = {key = "galen",      name = "The Galen door",      x = -60,  y = -85, note = 15}},
 }
 DOORS.SIGNATURE = {gravity = 0.5, electrical = 0.6, biological = 0}   -- the twin spike (blue and red)
 DOORS.WORMHOLE_R = 500         -- the open gateway's radius: 1U across (the user, 2026-12-26). Fly into it to cross
@@ -151,6 +156,14 @@ function DOORS.label(d)
     return ""
 end
 
+-- Its Science description, with the stir line (or none).
+function DOORS.describe(e, d, stir)
+    local add = stir and (" " .. stir) or ""
+    e.components.science_description = {not_scanned = DOORS.UNSCANNED .. add,
+                                         friend_or_foe_identified = DOORS.UNSCANNED .. add,
+                                         simple_scan = DOORS.UNSCANNED .. add, full_scan = _scannedText(d) .. add}
+end
+
 local function _makeDoor(d)
     local e = createEntity()
     e.components = {
@@ -162,8 +175,7 @@ local function _makeDoor(d)
     e:setPosition(d.x * U, d.y * U)
     e:setScanningParameters(DOORS.SCAN_COMPLEXITY, DOORS.SCAN_DEPTH)
     e.components.scan_state.allow_simple_scan = false   -- (one three-pass scan goes straight to full)
-    e.components.science_description = {not_scanned = DOORS.UNSCANNED, friend_or_foe_identified = DOORS.UNSCANNED,
-                                         simple_scan = DOORS.UNSCANNED, full_scan = _scannedText(d)}
+    DOORS.describe(e, d, nil)
     e:setCallSign(DOORS.label(d))
     e:onTakingDamage(function(self, instigator) DOORS.hit(d, instigator) end)
     return e
@@ -420,12 +432,51 @@ local function _cool(pair)
     end
 end
 
+-- ── Who a door answers ───────────────────────────────────────────────────────
+-- A door shows itself (the shimmer, the enemy flag the beams need) only to a ship it answers. The user, 2026-12-28: it
+-- answers the artifacts, so the ship carrying one, and not its launch. The story says which ship that is (contract 12:
+-- this plugin reads no story flag): the fragments arc registers the rule with DOORS.attunedBy(fn(ship) -> bool).
+-- With no rule, every player ship (the labs, the doors' own test). Returns the rule it replaced.
+function DOORS.attunedBy(fn)
+    local prev = DOORS._attuned
+    DOORS._attuned = fn
+    return prev
+end
+function DOORS.attuned(ship)
+    if not RT.valid(ship) then return false end
+    if not DOORS._attuned then return true end
+    local ok, yes = pcall(DOORS._attuned, ship)
+    return (ok and yes) and true or false
+end
+-- What answers the door aboard that ship, when the rule says (a string: "the artifacts in the Magpie's hold"), else nil.
+function DOORS.answerer(ship)
+    if not (DOORS._attuned and RT.valid(ship)) then return nil end
+    local ok, v = pcall(DOORS._attuned, ship)
+    return (ok and type(v) == "string") and v or nil
+end
+
+-- Science's reading of a door hints at what answers it (the user, 2026-12-28: the artifacts more energized the closer
+-- the ship gets): a line added to every stage of its description, by the nearest answering ship's distance (U).
+DOORS.STIR = {
+    {2,  "From %s, a clear tone answers it."},
+    {4,  "From %s, a strong thrum answers it, rising as the ship closes."},
+    {10, "From %s, a low hum answers it, in step."},
+    {20, "From %s, a faint warmth answers it."},
+}
+function DOORS.stirText(who, dist_u)
+    if not who then return nil end
+    for _, b in ipairs(DOORS.STIR) do
+        if dist_u <= b[1] then return string.format(b[2], who) end
+    end
+    return nil
+end
+
 -- ── Each frame ───────────────────────────────────────────────────────────────
--- The nearest player ship to a door, and its distance.
+-- The nearest player ship the door answers, and its distance.
 local function _nearest(d)
     local best, bd = nil, math.huge
     for _, p in ipairs(RT.players or {}) do
-        if RT.valid(p) then
+        if RT.valid(p) and DOORS.attuned(p) then
             local x, y = p:getPosition()
             local dist = math.sqrt((x - d.x * U) ^ 2 + (y - d.y * U) ^ 2)
             if dist < bd then best, bd = p, dist end
@@ -466,6 +517,12 @@ _tickEntity = function(d, L, e, now)
     if e:getCallSign() ~= label then e:setCallSign(label) end
     -- Near the crew: it shimmers on short-range radar, and her beams may fire on it.
     local p, dist = _nearest(d)
+    -- What answers it stirs in Science's reading, more as the ship closes.
+    local stir = p and DOORS.stirText(DOORS.answerer(p), dist / U) or nil
+    if stir ~= L.stir then
+        L.stir = stir
+        DOORS.describe(e, d, stir)
+    end
     local near = p ~= nil and dist <= cfg("near_u") * U
     if near ~= L.near then
         L.near, L.glow = near, nil

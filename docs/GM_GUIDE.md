@@ -280,8 +280,10 @@ shows a whale's radar blip but nothing on the main screen. Nothing about the wha
 
 ### World Plugins: Doors
 
-**The doors** (`world/doors.lua`) are the fragments' makers' other work: three pairs of folds in space, each pair far
-apart (about 185-200U), every door 30U or more from a port. They sleep until the crew takes its **first ancient
+**The doors** (`world/doors.lua`) are the fragments' makers' other work: four pairs of folds in space, each pair far
+apart (150U or more), every door 25U or more from a port. One, **the Vesper Road door**, sits on the straight line
+from Port Vesper to Hob's Landing in the Rim, so a crew on that lane flies past it; its partner, **the Galen door**,
+is a back door into the Arbiter Line toward Ostia. They sleep until the crew takes its **first ancient
 artifact** aboard (the fragments arc wakes them), then stay for good.
 
 How the crew finds and opens one:
@@ -291,7 +293,12 @@ How the crew finds and opens one:
    passes, no simple stage), and from any range Science can scan it gives its **resonance** (a frequency, e.g. 540 THz:
    "It resonates sharply at a single frequency... as if energy tuned to it could excite it"); the door is logged in
    the Science DB (**The doors**).
-2. **Close in (4U).** It shimmers onto short-range radar as a faint violet dot that brightens as the ship closes, full
+2. **Close in (4U), carrying an artifact.** A door answers the artifacts: only the ship with a fragment aboard (found
+   and not yet seated in the hub) makes it show. That's the crew's main ship, or the Finch while one it picked up rides
+   in it (until it docks back in its clamp), or the main ship with Lisk's coupler fitted. Other ships fly past unseen.
+   **Science's reading hints at it:** within 20U of that ship the door's description gains a line, "From the artifacts
+   in the Magpie's hold, a faint warmth answers it.", a low hum at 10U, a strong thrum at 4U, a clear tone at 2U (before
+   a scan too, so it helps the crew find one). It shimmers onto short-range radar as a faint violet dot that brightens as the ship closes, full
    at 2U, and it counts as an enemy so Weapons can target it and the beams fire on it.
 3. **The crew works out the rest.** Nothing tells them to shoot it: the scan gives only the frequency. The answer is
    the beam lasers, whose frequency Weapons sets (the same 400-800 THz scale): tuned to the resonance, three hits

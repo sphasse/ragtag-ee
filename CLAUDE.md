@@ -112,13 +112,18 @@ Contributors add **universe extensions** and **scenarios** independently.
     (`WHALES.HURT_SECS`); killed, a "whale_killed" event, no standing cost; the songs (`sfx/whale_song_{1,2,3}.ogg`, `RT.SOUNDS`, `tools/make_whale_sounds.py`) on the
     server's speakers (`sound = "server"`, the default, through `RT.sound`), on every client (an sfx entity with no
     position) or off; nothing saved. Lab: `scenarios/whale_range/scenario_67_whale_range.lua` (Whale Range, `--labs`)
-  - `world/doors.lua` — the doors (DOORS, the `doors` world plugin, 2026-12-25): the fragments' makers' wormholes, three
-    pairs ~185-200U apart (`DOORS.PAIRS`, each door 25U+ from ports; the test holds them to it). Asleep until
+  - `world/doors.lua` — the doors (DOORS, the `doors` world plugin, 2026-12-25): the fragments' makers' wormholes, four
+    pairs 150U+ apart (`DOORS.PAIRS`, each door 25U+ from ports; the test holds them to it; the "lane" pair's Vesper Road
+    door on the Port Vesper - Hob's Landing line, 2026-12-28, its partner the Galen door in the Arbiter Line). Asleep until
     `DOORS.wake()` (the fragments arc calls it at the first artifact aboard: contract 12, the plugin reads no story
     flag); kept in `RT.campaign.doors` (awake, found, notes, linked). A door is a bare entity: a hull (indestructible),
     a gravity+electrical `radar_signature` (Science's blue and red bands spike together), no blip or model; "An unusual
     fold in space." until a full scan, a triple scan (`DOORS.SCAN_DEPTH` 3, `allow_simple_scan` false) that gives its
-    note (a beam frequency, 400+20n THz) from any range; within `near_u` (4U) of a player ship a blip (fading in to
+    note (a beam frequency, 400+20n THz) from any range; within `near_u` (4U) of a ship the door answers (`DOORS.attunedBy(fn)`,
+    the story's rule: the fragments arc's `M.attuned`, the ship with an artifact aboard and not seated: the arc ship,
+    or its launch while one it picked up rides in it until it docks home (`M._carried`), or the arc ship with the
+    coupler fitted; no rule, any player ship; the rule's string, `DOORS.answerer`, names what answers, and Science's
+    description gains a line by that ship's distance, `DOORS.STIR`: 20/10/4/2U) a blip (fading in to
     full at `full_u`, 2U: its alpha; violet, heating through red and orange to near white with each right-note hit,
     `DOORS.HEAT`, cooling as hits leave `hit_window`) and the
     "Fold" faction (enemy of Independent: player beams fire only at enemies). `hits` right-note beam hits (`onTakingDamage`,

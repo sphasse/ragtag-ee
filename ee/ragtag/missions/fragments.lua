@@ -159,6 +159,41 @@ local function _awake() return RT.flag("fragments_breakthrough") and true or fal
 -- The makers' doors (world/doors.lua) wake with the first ancient artifact aboard (the user, 2026-12-25).
 local function _wakeDoors() if DOORS and DOORS.wake then DOORS.wake() end end
 
+-- ... and answer the artifacts (the user, 2026-12-28): a door shows itself only to the ship with an artifact aboard
+-- (found, not yet seated in the hub): the arc ship, or its launch while one it picked up rides in the launch (until the
+-- launch docks in its clamp: then it is the carrier's). Or the arc ship with Lisk's resonance coupler fitted (so the
+-- doors don't vanish while every piece is seated). Never another crew's ship. With the arc disabled, every player ship.
+-- The rule returns what answers the door, for Science's reading of it ("the artifacts in the Magpie's hold").
+M._carried = M._carried or {}   -- launch -> {place, ...}: picked up by a launch that hasn't docked home since
+local function _settleCarried(seated)
+    for launch, places in pairs(M._carried) do
+        local home = (not RT.valid(launch)) or (RT.SHUTTLE and RT.SHUTTLE.isAboard and RT.SHUTTLE.isAboard(launch))
+        local keep = {}
+        for _, p in ipairs(places) do if not _has(seated, p) then keep[#keep + 1] = p end end
+        if home or #keep == 0 then M._carried[launch] = nil else M._carried[launch] = keep end
+    end
+end
+local function _hold(ship, n)
+    local name = (RT.SHUTTLE and RT.SHUTTLE.nameOf and RT.SHUTTLE.nameOf(ship)) or ship:getCallSign()
+    return (n == 1 and "the artifact in the " or "the artifacts in the ") .. name .. "'s hold"
+end
+function M.attuned(ship)
+    if MISSIONS.isEnabled and not MISSIONS.isEnabled("fragments") then return true end
+    if not RT.valid(ship) then return false end
+    local seated = _seated()
+    _settleCarried(seated)
+    if M._carried[ship] then return _hold(ship, #M._carried[ship]) end
+    if ship ~= ARC.player() then return false end
+    local out = {}
+    for _, places in pairs(M._carried) do for _, p in ipairs(places) do out[p] = true end end
+    local n = 0
+    for _, p in ipairs(_found()) do if not _has(seated, p) and not out[p] then n = n + 1 end end
+    if n > 0 then return _hold(ship, n) end
+    if RT.hasUpgrade("resonance_coupler", ship) then return "Lisk's coupler aboard the " .. ship:getCallSign() end
+    return false
+end
+if DOORS and DOORS.attunedBy then DOORS.attunedBy(M.attuned) end
+
 local function _addFound(place)
     local l = _found()
     if _has(l, place) then return false end
@@ -569,12 +604,22 @@ local function _pickedUp(place, ship)
     local st = _st()
     if st then st.frags[place], st.pickable[place] = nil, nil end
     local name = M.nameOf(place)
-    ARC.log("[Science] " .. name .. " is aboard: an ancient artifact, marks cut into one face. Its glyph and where it "
-        .. "lay are in the database.", "#A0E0FF")
+    -- Picked up by the launch out flying: it rides in the launch until the launch docks home (the doors answer it).
+    local craft = RT.valid(ship) and RT.isCraft and RT.isCraft(ship)
+        and not (RT.SHUTTLE and RT.SHUTTLE.isAboard and RT.SHUTTLE.isAboard(ship))
+    if craft then
+        M._carried[ship] = M._carried[ship] or {}
+        table.insert(M._carried[ship], place)
+    end
+    local where = craft and ("aboard the " .. ((RT.SHUTTLE.nameOf and RT.SHUTTLE.nameOf(ship)) or "launch")) or "aboard"
+    ARC.log("[Science] " .. name .. " is " .. where .. ": an ancient artifact, marks cut into one face. Its glyph and "
+        .. "where it lay are in the database.", "#A0E0FF")
     M.dbSync()
     RUMORS.removeCategory("FRAG_SEED")
     if _active("scatter") or _active("lisk") then M._seedRumors() end
 end
+
+M.pickedUp = _pickedUp   -- (the test's way to have the launch pick one up)
 
 -- A full scan by the arc ship (or its launch) makes a fragment pickable.
 local function _tickScans(st)
