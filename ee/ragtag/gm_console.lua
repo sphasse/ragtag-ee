@@ -796,12 +796,25 @@ function GMCONSOLE.addUpgradesButton(back)
         addGMFunction("Ship Status", function() showShipStatusPopup(p) end)
         if RT.SHUTTLE.slots(p) > 0 then
             addGMFunction("Launch placement...", function() GMCONSOLE.showLaunchPlacement(p, function() showShipUpgradesMenu(p) end) end)
-            -- A lost launch waits to be bought again; the GM can replace it free.
-            for _, slot in ipairs(RT.SHUTTLE.lostSlots(p)) do
-                addGMFunction("Replace " .. RT.SHUTTLE.NAMES[slot], function()
-                    RT.SHUTTLE.replace(p, slot)
-                    showShipUpgradesMenu(p)
-                end)
+            -- A lost launch waits to be bought again; the GM can replace it free, or mark one lost (a loss the save
+            -- never recorded, or a story reason): then the hangar yards offer a replacement.
+            for slot = 1, RT.SHUTTLE.slots(p) do
+                local name = RT.SHUTTLE.NAMES[slot] or "launch"
+                if RT.SHUTTLE.isLost(p, slot) then
+                    addGMFunction("Replace " .. name, function()
+                        RT.SHUTTLE.replace(p, slot)
+                        showShipUpgradesMenu(p)
+                    end)
+                else
+                    addGMFunction(name .. " lost", function()
+                        local ok, why = RT.SHUTTLE.markLost(p, slot)
+                        addGMMessage(ok and string.format("The %s is marked lost. A hangar yard (Port Vesper, Hob's Landing, "
+                            .. "Dustmote Salvage) will sell %s a replacement for %d cr, or use Replace %s here.",
+                            name, p:getCallSign(), RT.SHUTTLE.REPLACE_COST, name)
+                            or ("Not marked lost: " .. tostring(why) .. "."))
+                        showShipUpgradesMenu(p)
+                    end)
+                end
             end
         end
         for _, group in ipairs(_UPGRADE_GROUPS) do

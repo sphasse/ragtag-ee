@@ -333,6 +333,20 @@ function S.take(carrier, slot)
     return name
 end
 
+-- The GM marks a launch lost (Ship Upgrades -> <ship> -> "Finch lost"): for a loss the save never recorded (playtest
+-- 2026-12-28: lost under the old rules, it was back the next session) or any story reason. One riding the clamp is
+-- taken off it; one out flying is left alone (returns false and why); none at all just marks the slot. Then a hangar
+-- yard sells a replacement as usual (or the GM's "Replace Finch").
+function S.markLost(carrier, slot)
+    slot = slot or 1
+    if not RT.valid(carrier) or slot > S.slots(carrier) then return false, "no launch slot" end
+    if S.isLost(carrier, slot) then return false, "already lost" end
+    local s = S.of(carrier, slot)
+    if s and not S.isAboard(s) then return false, "out flying: dock it first" end
+    if s then S.take(carrier, slot) else S.setLost(carrier, slot, true) end
+    return true
+end
+
 function S.recover(carrier, slot, hull_frac)
     slot = slot or 1
     if hull_frac then
@@ -679,6 +693,8 @@ function S.update()
         elseif RT.valid(c) and slot > S.slots(c) then
             S._craft[s], S._slot[s] = nil, nil
             if S._of[c] then S._of[c][slot] = nil end
+            -- (and not "built this session" any more: a bay fitted again gets a launch; playtest 2026-12-28)
+            if S._built[c] then S._built[c][slot] = nil end
             s:destroy()
             if S.slots(c) == 0 then c.components.docking_bay = nil end
         end

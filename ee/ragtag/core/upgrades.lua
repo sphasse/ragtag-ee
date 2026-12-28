@@ -182,9 +182,9 @@ RT.UPGRADES = {
      locked = function(p) return RT.launchGate(p) end,
      desc = "A docking clamp on the hull and a small launch to ride it: one forward laser, one forward tube with "
          .. "three HVLI, warp 1 only (faster, it rides the clamp). Docked, it recharges, repairs and reloads "
-         .. "from the ship. Flown from its own Helm or Single Pilot screen. The yards fit one only for a crew with "
-         .. "20 board jobs done.",
-     apply = function(p) RT.SHUTTLE.fitBay(p); RT.SHUTTLE.want(p) end},
+         .. "from the ship. Flown from its own Helm or Single Pilot screen. The yards fit a ship's first one only "
+         .. "for a crew with 20 board jobs done.",
+     apply = function(p) RT.passLaunchGate(p); RT.SHUTTLE.fitBay(p); RT.SHUTTLE.want(p) end},
     -- The bigger hull (the user, 2026-12-15: 20,000 cr, room for two launches, every upgrade carried over). The
     -- Light Freighter kept, rebuilt on a heavier frame: applied LAST (`last`), scaling whatever the other upgrades
     -- set, and a later purchase refits the whole ship (RT.refit) so the order never matters.
@@ -195,6 +195,7 @@ RT.UPGRADES = {
          .. "mines, and room for two launches. "
          .. "Heavier: speed and acceleration -10%, turn -15%.",
      apply = function(p)
+        RT.passLaunchGate(p)
         pcall(function() p:setModel(RT.HEAVY_FRAME.model) end)
         local F = RT.HEAVY_FRAME
         p:setHullMax(p:getHullMax() * F.hull); p:setHull(p:getHullMax())
@@ -365,8 +366,17 @@ end
 -- The launch's gate (the shuttle bay and the heavy frame): RT.LAUNCH_JOBS jobs done in the campaign, all sessions
 -- (STATS.jobsCompleted: the count the job achievements use, Steady Work to Lifer; the user, 2026-12-23). nil when
 -- open, else what the shipwright tells the crew.
+-- Once a ship has had a launch (the bay or the heavy frame fitted, bought or by the GM) the gate stays open for it
+-- (record.launch_gate_passed): playtest 2026-12-28, the GM took the bay off so the crew could buy it again, and no
+-- yard would sell it, the campaign's count being 8 (its statistics began mid-campaign).
 RT.LAUNCH_JOBS = 20
+function RT.passLaunchGate(ship)
+    local rec = RT.valid(ship) and not (RT.isCraft and RT.isCraft(ship)) and RT.shipRecord(ship)
+    if rec and not rec.launch_gate_passed then rec.launch_gate_passed = true end
+end
 function RT.launchGate(ship)
+    local rec = RT.valid(ship) and RT.shipRecord(ship)
+    if rec and rec.launch_gate_passed then return nil end
     local done = (STATS and STATS.jobsCompleted and STATS.jobsCompleted()) or 0
     if done >= RT.LAUNCH_JOBS then return nil end
     return string.format("the yards fit launches for crews with a record: %d jobs done, %d to go", done, RT.LAUNCH_JOBS - done)

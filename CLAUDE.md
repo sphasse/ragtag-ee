@@ -25,7 +25,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     `shuttle` (RT.SHUTTLE: the "shuttle_bay" upgrade, line "hangar", sold at Port Vesper, Hob's Landing and Dustmote Salvage
     once the campaign has `RT.LAUNCH_JOBS` (20) jobs done, every session counted (`STATS.jobsCompleted`, the job
     achievements' count; `RT.launchGate`, an upgrade's `locked` rule: the shipwright
-    lists it "not yet" with the count; the heavy frame shares it; the GM and scripts fit it regardless): a clamp on the carrier and
+    lists it "not yet" with the count; the heavy frame shares it; the GM and scripts fit it regardless; a ship's first
+    bay only: once it has had the bay or the frame, `record.launch_gate_passed`, `RT.passLaunchGate`, it can buy it again): a clamp on the carrier and
     a launch, the Finch (and with the heavy frame a second, the Linnet: `RT.SHUTTLE.slots/launches`; "<ship>'s Finch"
     if the name is already flying), a stock "Player Fighter" cut to one forward laser and one forward tube with three HVLI, warp 1 only, one repair drone (`S.REPAIR_CREW`),
     drawn as a small tug (EmptyEpsilon's "space_tug" model and its two engines at `RT.SHUTTLE.MINI`, `S.MODEL`, from `__model_data`); a real
@@ -42,7 +43,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     achievement (`STATS` "launches_lost") (`S.crewRemains`, its
     last position kept each frame in `S._pos`: a dying ship's own can't be read; they bring its hold home), a lost launch
     stays lost (its slot in the record, `launches_lost`, `RT.SHUTTLE.isLost`) until a hangar shipwright sells a replacement
-    (`RT.launchShopReply`, `S.REPLACE_COST` 800; the GM's Ship Upgrades -> <ship> -> "Replace Finch" is free), patrols don't pick it while aboard (`PROX.livePlayers`), and aboard it is
+    (`RT.launchShopReply`, `S.REPLACE_COST` 800; the GM's Ship Upgrades -> <ship> -> "Replace Finch" is free, and
+    "Finch lost" marks one lost, `S.markLost`, for a loss the save never recorded), patrols don't pick it while aboard (`PROX.livePlayers`), and aboard it is
     seated on the bow and shown on the stern (`RT.SHUTTLE.seat/place`: the engine holds a docked ship where it touched
     and turns it to face away from the carrier's centre, so it is docked dead ahead on the centreline, where that is
     the carrier's heading, and only its model is slid aft onto the stern flank with `mesh_render.mesh_offset`;
