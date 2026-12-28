@@ -139,10 +139,10 @@ local function _found(st)
     RT.flag("dunmore_found", true)
     local p = ARC.player()
     if RT.valid(st.flag) then
-        if p then st.flag:orderAttack(p) end
+        if p then RT.orderAttack(st.flag, p) end
         ARC.hail(st.flag, '"The Mission sent you? The Mission should have stayed out of the Shroud."', _FLAG_CS)
     end
-    for _, w in ipairs(st.wing) do if RT.valid(w) and p then w:orderAttack(p) end end
+    for _, w in ipairs(st.wing) do if RT.valid(w) and p then RT.orderAttack(w, p) end end
     ARC.log("[Raider Captain] The Gallows Bird and its wing are coming about. Dunmore wants a fight.", "#FF8040")
     RT.setObjective("Beat Gallows Bird", true, "dunmore")
 end

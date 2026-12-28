@@ -217,7 +217,7 @@ function AUDIT.hostile(st, hooks, why)
     for _, s in ipairs(st.fleet or {}) do
         if RT.valid(s) then
             s:setFaction("Concord Hostile")
-            if p then s:orderAttack(p) end
+            if p then RT.orderAttack(s, p) end
             st.jammers[#st.jammers + 1] = {ship = s, at = now}
         end
     end

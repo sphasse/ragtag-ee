@@ -693,7 +693,7 @@ function PIT.tick(st, now)
         _shipLines(b.ship, string.format("The Pit: get in! %d s", math.max(0, left)))
         if PIT.isInside(b.ship) then
             b.phase, b.entered_at = "fighting", now
-            for _, s in ipairs(_liveEnemies(b)) do s:orderAttack(b.ship) end
+            for _, s in ipairs(_liveEnemies(b)) do RT.orderAttack(s, b.ship, PIT.isInside) end
             b.rec = BOUT.start{source = "pit", ships = {b.ship}, enemies = _liveEnemies(b),
                 info = {slot = b.slot, predicted_r = math.floor((b.r_value or 0) * 100 + 0.5) / 100, purse = b.purse,
                         skill_r = math.floor(PIT.skill(b.ship) * 100 + 0.5) / 100}}
@@ -713,7 +713,7 @@ function PIT.tick(st, now)
             return PIT.finish(st, "won", s:getCallSign() .. " ran out of the ring: the bout is yours.", "ran", s:getCallSign())
         end
         -- Keep them on the crew (orders can drift after a target is lost).
-        s:orderAttack(b.ship)
+        RT.orderAttack(s, b.ship, PIT.isInside)   -- (and its launches in the ring)
     end
     if #_liveEnemies(b) == 0 then return PIT.finish(st, "won", "Every opponent is down.", "beaten") end
 end

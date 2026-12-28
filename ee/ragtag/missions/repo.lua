@@ -168,7 +168,7 @@ function M.spawn(st)
     e:setDescriptions("Concord customs escort.", "Concord Customs Service escort.")
     e:setCommsScript(""):setCommsFunction(function() setCommsMessage('"Customs action in progress. Stand off."') end)
     local p = ARC.player()
-    if p then e:orderAttack(p) else e:orderDefendTarget(c) end
+    if p then RT.orderAttack(e, p) else e:orderDefendTarget(c) end
     ARC.register(e)
     st.escort = e
 
@@ -298,13 +298,13 @@ local function _tickChase(st, now)
         local d = RT.dist(p, c)
         if not st.engaged and d <= M.ENGAGE_U * U then
             st.engaged = true
-            c:orderAttack(p)
+            RT.orderAttack(c, p)
             ARC.hail(c, '"' .. _CUTTER_HAIL .. '"')
         elseif st.engaged and d > M.DISENGAGE_U * U then
             st.engaged = false
             c:orderFlyTowardsBlind(ax, ay)
         end
-        if RT.valid(st.escort) and st.escort:getOrderTarget() ~= p then pcall(function() st.escort:orderAttack(p) end) end
+        if RT.valid(st.escort) and st.escort:getOrderTarget() ~= p then pcall(function() RT.orderAttack(st.escort, p) end) end
     end
 end
 

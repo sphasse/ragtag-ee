@@ -400,7 +400,7 @@ end
 local function _orderAttack(st)
     local targets = ARC.alive(st.defenders)
     for i, s in ipairs(ARC.alive(st.escorts)) do
-        if #targets > 0 then s:orderAttack(targets[((i - 1) % #targets) + 1]) end
+        if #targets > 0 then RT.orderAttack(s, targets[((i - 1) % #targets) + 1]) end
     end
 end
 

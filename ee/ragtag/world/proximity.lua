@@ -244,7 +244,7 @@ local function _engage(group)
     local tx, ty = t:getPosition()
     for _, s in ipairs(group.ships) do
         if RT.valid(s) then
-            if peaceful then s:orderFlyTowards(tx, ty) else s:orderAttack(t) end
+            if peaceful then s:orderFlyTowards(tx, ty) else RT.orderAttack(s, t) end
         end
     end
 end
@@ -519,7 +519,7 @@ local function _spawnGroup(st, region_name, player, px, py)
         player:addToShipLog("[Concord] Patrol detected in sector.", "#8888FF")
     elseif not toll then
         for _, s in ipairs(ships) do
-            if RT.valid(s) then s:orderAttack(player) end
+            if RT.valid(s) then RT.orderAttack(s, player) end
         end
     end
 
@@ -610,7 +610,7 @@ local function _processGroup(st, group, now)
             for _, s2 in ipairs(group.ships) do
                 if RT.valid(s2) then
                     s2:setFaction("Concord Hostile")
-                    if player then s2:orderAttack(player) end
+                    if player then RT.orderAttack(s2, player) end
                 end
             end
             group.is_shakedown    = false
@@ -736,7 +736,7 @@ local function _processGroup(st, group, now)
                                 setCommsMessage('"Concord Hostile. Your vessel is under arrest."')
                             end)
                             s:setFaction("Concord Hostile")
-                            s:orderAttack(player)
+                            RT.orderAttack(s, player)
                         end
                     end
                 end

@@ -381,6 +381,61 @@ T.step("unloaded", function()
 end)
 T.wait(1)
 
+-- ── Enemies fight the launch too (playtest 2026-12-28: the Pit's opponents never shot at the Finch) ──────────────
+-- RT.orderAttack(attacker, ship): the ship or a launch of its out flying within S.AIM_REACH, weighted by nearness,
+-- kept S.AIM_HOLD s. The attacker here is frozen and unarmed (only its orders are checked).
+local foe, foe2
+T.waitFor("aim: the launch out", function()
+    if S.isAboard(launch) then launch:commandUndock() end   -- (undocked while still docking, it docked anyway)
+    return not S.isAboard(launch)
+end, 10)
+T.step("aim: an enemy beside both", function()
+    local x, y = T.P():getPosition()
+    launch:setPosition(x + 2000, y)
+    foe = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(x + 1000, y + 2000)
+    foe:setImpulseMaxSpeed(0); foe:setRotationMaxSpeed(0)
+    foe.components.beam_weapons = nil; foe.components.missile_tubes = nil
+    foe2 = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(x - 3000, y)
+    foe2:setImpulseMaxSpeed(0); foe2.components.beam_weapons = nil; foe2.components.missile_tubes = nil
+    local side = S.side(T.P(), foe)
+    T.eq("aim: the side is the ship and its launch out", #side, 2)
+    T.check("aim: the launch in it", side[2] == launch)
+    T.check("aim: a launch's side is its carrier's too", #S.side(launch, foe) == 2 and S.side(launch, foe)[1] == T.P())
+    T.check("aim: a low roll, the ship", S.pickTarget(foe, T.P(), nil, 0.01) == T.P())
+    T.check("aim: a high roll, the launch", S.pickTarget(foe, T.P(), nil, 0.999) == launch)
+    RT.orderAttack(foe, T.P())
+    local t = foe:getOrderTarget()
+    T.check("aim: ordered on one of them", t == T.P() or t == launch)
+    T.check("aim: remembered", S._aim[foe] ~= nil and S._aim[foe].t == t)
+    -- On the launch: an order every frame on the ship (the Pit's) keeps it there till its time is up.
+    S._aim[foe] = {side = T.P(), t = launch, till = getScenarioTime() + 20}
+    foe:orderAttack(launch)
+    RT.orderAttack(foe, T.P())
+    T.check("aim: kept on the launch while held", foe:getOrderTarget() == launch)
+    -- Where `only` says no (the Pit: outside the ring), the launch is dropped at once.
+    RT.orderAttack(foe, T.P(), function() return false end)
+    T.check("aim: the launch ruled out: the ship", foe:getOrderTarget() == T.P())
+    -- Out of reach: never picked.
+    launch:setPosition(x + 1000 + (S.AIM_REACH + 3) * 1000, y + 2000)
+    T.eq("aim: a launch out of reach: the ship alone", #S.side(T.P(), foe), 1)
+    -- The ticker: time up, the launch out of reach, back on the ship.
+    S._aim[foe] = {side = T.P(), t = launch, till = 0}
+    foe:orderAttack(launch)
+    -- Not a ship with launches: a plain order, nothing remembered.
+    RT.orderAttack(foe2, foe)
+    T.check("aim: any other target as it was", foe2:getOrderTarget() == foe and S._aim[foe2] == nil)
+end)
+T.wait(1)
+T.step("aim: the ticker picks again", function()
+    T.check("aim: time up, back on the ship", foe:getOrderTarget() == T.P())
+    foe:orderIdle()
+end)
+T.wait(1)
+T.step("aim: on other orders, forgotten", function()
+    T.check("aim: forgotten", S._aim[foe] == nil)
+    foe:destroy(); foe2:destroy()
+end)
+
 -- ── Lost ─────────────────────────────────────────────────────────────────────
 -- Destroyed in a fight (damage, not a script): crew remains where it died, carrying its hold (the user, 2026-12-23).
 local lost_at, crate_home, remains

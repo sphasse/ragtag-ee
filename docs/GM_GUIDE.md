@@ -181,7 +181,9 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   count, so taking it off and selling it back works) gives a ship the **Finch**: a small launch (one forward laser, one
   forward tube with three HVLI, warp 1, one repair drone) that is built straight into the clamp once the ship is in open space. A crew
   member flies it by picking it on the ship list. It keeps its carrier's books (credits and standing) and
-  never takes the carrier's upgrades. Destroyed in a fight, it leaves **Crew remains** where it died, named for the players
+  never takes the carrier's upgrades. Out flying in a fight it is a target too (since 2026-12-28): an enemy sent after
+  the ship (the Pit's opponents, patrols, pirates, job and story fights) goes for the ship or a launch within 6U of it,
+  more often the nearer, and picks again every 20 s; in the Pit only a launch inside the ring. Destroyed in a fight, it leaves **Crew remains** where it died, named for the players
   who were at its stations ("Crew remains: Ana, Ben"; three names at most, the scan lists them all). Those are the names
   each PC gives on EmptyEpsilon's main menu: a PC never given one goes by its computer login, so have the players type
   theirs. Flown into, the remains bring its hold's cargo home (no credits); the first one lost earns the **Man Overboard** achievement. Lost, it stays lost (in the save) until one of those three shipwrights sells a

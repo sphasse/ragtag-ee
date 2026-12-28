@@ -135,7 +135,7 @@ function M.spawnCollectors(st)
         s:setCommsScript(""):setCommsFunction(function()
             setCommsMessage('"You had your chance to stand down. Collection is in progress."')
         end)
-        s:orderAttack(p)
+        RT.orderAttack(s, p)
         ARC.register(s)
         st.collectors[i] = s
     end
@@ -180,7 +180,7 @@ local function _tickJammed(st, now)
     end
     -- Keep them on the Magpie (they are the Magpie's, not the Reach's).
     for _, s in ipairs(alive) do
-        if p and s:getOrderTarget() ~= p then pcall(function() s:orderAttack(p) end) end
+        if p and s:getOrderTarget() ~= p then pcall(function() RT.orderAttack(s, p) end) end
     end
     local r = _reach()
     if p and r and RT.dist(p, r) > M.FLED_U * U then

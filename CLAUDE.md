@@ -44,7 +44,10 @@ Contributors add **universe extensions** and **scenarios** independently.
     last position kept each frame in `S._pos`: a dying ship's own can't be read; they bring its hold home), a lost launch
     stays lost (its slot in the record, `launches_lost`, `RT.SHUTTLE.isLost`) until a hangar shipwright sells a replacement
     (`RT.launchShopReply`, `S.REPLACE_COST` 800; the GM's Ship Upgrades -> <ship> -> "Replace Finch" is free, and
-    "Finch lost" marks one lost, `S.markLost`, for a loss the save never recorded), patrols don't pick it while aboard (`PROX.livePlayers`), and aboard it is
+    "Finch lost" marks one lost, `S.markLost`, for a loss the save never recorded), patrols don't pick it while aboard (`PROX.livePlayers`), out flying it is fought too: every attack order on a player
+    ship goes through `RT.orderAttack(attacker, ship, only)` (`check.py` refuses a bare `:orderAttack(` outside it and the attic), which picks the ship or a launch of its out within `S.AIM_REACH` (6U), weighted by
+    nearness, held `S.AIM_HOLD` (20 s), dropped when it docks or `only` says no (the Pit: in the ring), re-picked by `S.tickAim`; playtest
+    2026-12-28, the Pit's opponents never shot at the Finch), and aboard it is
     seated on the bow and shown on the stern (`RT.SHUTTLE.seat/place`: the engine holds a docked ship where it touched
     and turns it to face away from the carrier's centre, so it is docked dead ahead on the centreline, where that is
     the carrier's heading, and only its model is slid aft onto the stern flank with `mesh_render.mesh_offset`;

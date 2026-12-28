@@ -485,6 +485,25 @@ def check_pickups() -> None:
                           f"(ee/ragtag/world/shared/pickup.lua)")
 
 
+ATTACK_RE = re.compile(r':orderAttack\(')
+ATTACK_OWNER = "core/shuttle.lua"
+
+
+def check_attacks() -> None:
+    """Every attack order goes through RT.orderAttack (core/shuttle.lua): on a player ship it spreads the fight over
+    the ship and its launches out flying (playtest 2026-12-28: the Pit's opponents never shot at the Finch)."""
+    lib = ROOT / "ee" / "ragtag"
+    for f in sorted(lib.rglob("*.lua")):
+        rel = f.relative_to(lib).as_posix()
+        if rel == ATTACK_OWNER or rel.startswith("missions/attic/") or f.name == "index.lua":
+            continue
+        code = _strip_lua_comments(f.read_text(encoding="utf-8"))
+        for m in ATTACK_RE.finditer(code):
+            line = code.count("\n", 0, m.start()) + 1
+            errors.append(f"ee/ragtag/{rel}:{line}: a bare :orderAttack(: use RT.orderAttack(attacker, target) "
+                          f"(ee/ragtag/core/shuttle.lua: it lets enemies fight the ship's launches too)")
+
+
 def check_private() -> None:
     """Every file reaches other modules only through their public calls, never their `_` fields."""
     lib = ROOT / "ee" / "ragtag"
@@ -714,6 +733,7 @@ def main() -> int:
     check_arc_helpers()
     check_private()
     check_pickups()
+    check_attacks()
     check_arc_flags()
     check_objectives()
     check_api_md_sync()

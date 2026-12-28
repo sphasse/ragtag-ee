@@ -148,7 +148,7 @@ local function _found(st)
     ARC.log("[Bounty] That's the Long Odds. Ashby's running, and his escorts are turning on us.", "#FFAA40")
     RT.setObjective("Disable Long Odds", true, "bounty")
     for _, e in ipairs(st.escorts) do
-        if RT.valid(e) and p then e:orderAttack(p) end
+        if RT.valid(e) and p then RT.orderAttack(e, p) end
     end
     if RT.valid(st.long) then
         ARC.hail(st.long, '"Whoever you are, I\'m not going back. Turn around."', _LONG_CS)

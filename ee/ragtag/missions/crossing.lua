@@ -206,7 +206,7 @@ local function _spawnWhaler(st)
     s:setImpulseMaxSpeed(W.speed):setRotationMaxSpeed(W.turn):setAcceleration(W.accel)
     s:setHullMax(W.hull):setHull(W.hull)
     s:setShieldsMax(W.shields, W.shields):setShields(W.shields, W.shields)
-    s:orderAttack(target)
+    RT.orderAttack(s, target)
     st.whaler = s
     st.whaler_on_crew = false
     st.whaler_hull = _health(s)
@@ -226,12 +226,12 @@ local function _whalerAim(st, s, p)
     end
     if not st.whaler_on_crew and p and (d <= M.AGGRO_U * U or hurt) then
         st.whaler_on_crew = true
-        s:orderAttack(p)
+        RT.orderAttack(s, p)
         ARC.hail(s, '"You want to play, freighter? Fine. The fish can wait."', M.WHALER_CS)
     elseif st.whaler_on_crew and (not p or d > M.DISENGAGE_U * U) then
         st.whaler_on_crew = false
         local nt = _whalerTarget(st)
-        if nt then s:orderAttack(nt) end
+        if nt then RT.orderAttack(s, nt) end
     end
 end
 
@@ -445,7 +445,7 @@ M.phases.whaler = {
         local t = s:getOrderTarget()   -- (false, not nil, when it has none)
         if not st.whaler_on_crew and not (t and RT.valid(t)) then
             local nt = _whalerTarget(st)
-            if nt then s:orderAttack(nt) else _whalerFlee(st, '"Nothing left worth taking."') end
+            if nt then RT.orderAttack(s, nt) else _whalerFlee(st, '"Nothing left worth taking."') end
         end
     end,
 }

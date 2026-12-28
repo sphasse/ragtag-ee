@@ -601,7 +601,7 @@ local function _tickSiege(st, now)
     -- Keep the guards on the Magpie once it's close.
     for _, s in ipairs(st.guards) do
         if RT.valid(s) and p and ARC.near(p, px, py, M.ENGAGE_U * U) and s:getOrderTarget() ~= p then
-            pcall(function() s:orderAttack(p) end)
+            pcall(function() RT.orderAttack(s, p) end)
         end
     end
     if st.vane and not RT.valid(st.vane) and not st.vane_dead then

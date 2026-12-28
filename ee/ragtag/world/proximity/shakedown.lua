@@ -96,7 +96,7 @@ function PROX.shakedownComms(group)
                             setCommsMessage('"Concord Hostile. Your vessel is under arrest."')
                         end)
                         s:setFaction("Concord Hostile")
-                        s:orderAttack(player)
+                        RT.orderAttack(s, player)
                     end
                 end
             end

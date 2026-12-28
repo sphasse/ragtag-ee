@@ -165,7 +165,7 @@ local function _spawnWave(st, n)
         s:setCommsScript(""):setCommsFunction(function()
             setCommsMessage('"The Claim\'s ours now. Fly off, or stay and burn with it."')
         end)
-        if i % 2 == 1 or not p then s:orderAttack(c) else s:orderAttack(p) end
+        if i % 2 == 1 or not p then RT.orderAttack(s, c) else RT.orderAttack(s, p) end
         ARC.register(s)
         st.raiders[#st.raiders + 1] = s
     end

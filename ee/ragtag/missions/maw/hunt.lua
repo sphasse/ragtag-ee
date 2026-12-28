@@ -312,7 +312,7 @@ local function _listen(now)
                 if q then
                     rec.state, rec.quarry, rec.heard_at = "hunting", q, now
                     rec.last = {q:getPosition()}
-                    pcall(function() ship:orderAttack(q) end)
+                    pcall(function() RT.orderAttack(ship, q) end)
                     if HUNT.onHeard then pcall(HUNT.onHeard, ship, q) end
                 end
             end
@@ -335,7 +335,7 @@ local function _listen(now)
             if q then
                 rec.state, rec.quarry, rec.heard_at = "hunting", q, now
                 rec.last = {q:getPosition()}
-                pcall(function() ship:orderAttack(q) end)
+                pcall(function() RT.orderAttack(ship, q) end)
                 if HUNT.onHeard then pcall(HUNT.onHeard, ship, q) end
             elseif rec.state == "patrolling" then
                 _patrol(ship, rec)

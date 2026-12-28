@@ -157,7 +157,7 @@ function PARLEY.fight(group, line)
     p.next_halt_check = _now() + 5
     _setFaction(group, group.faction)
     local t = _target(group)
-    for _, s in ipairs(_live(group)) do if t then s:orderAttack(t) end end
+    for _, s in ipairs(_live(group)) do if t then RT.orderAttack(s, t) end end
     if line then _log(group, "[" .. _name(group) .. '] "' .. line .. '"', "#FF6060") end
     p.strength_max = p.strength_max or _strengthMax(group)
 end

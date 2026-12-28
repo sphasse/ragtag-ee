@@ -255,7 +255,7 @@ local function _spawnInterceptors(m, cx, cy)
         s:setWarpSpeed(0)
         local convoy_target = m.convoy
         if RT.valid(convoy_target) then
-            s:orderAttack(convoy_target)
+            RT.orderAttack(s, convoy_target)
         else
             s:orderRoaming()
         end

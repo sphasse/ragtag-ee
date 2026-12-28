@@ -472,7 +472,7 @@ _moveIn = function(st)
     st.moved_in = true
     local p = ARC.player()
     for _, s in ipairs(_towerShips(st)) do s:setFaction("Shroud Raiders") end
-    for _, e in ipairs(st.towers.escorts) do if RT.valid(e) and p then e:orderAttack(p) end end
+    for _, e in ipairs(st.towers.escorts) do if RT.valid(e) and p then RT.orderAttack(e, p) end end
     if RT.valid(st.towers.tug) and p then st.towers.tug:orderFlyTowards(p:getPosition()) end
     if RT.valid(st.towers.tug) then
         ARC.hail(st.towers.tug, '"That\'s what we thought. Sit tight. We\'ll have you in tow in no time."', st.tower_name)

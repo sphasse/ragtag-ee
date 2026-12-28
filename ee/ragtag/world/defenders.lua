@@ -149,7 +149,7 @@ local function _defenderComms(source, defender, station_cs, fac, slot)
             local target = RT.valid(defender) and
                 _nearestEnemy(defender, WORLD.get("defenders", "order_radius_u", 20000)) or nil
             if target and RT.valid(defender) then
-                defender:orderAttack(target)
+                RT.orderAttack(defender, target)
                 setCommsMessage('"Copy. Engaging."')
             else
                 setCommsMessage('"No valid targets in range. Holding post."')
@@ -293,7 +293,7 @@ local function _tickGuards(state)
                 if best then
                     slot.hostile_to = best
                     g:setFaction("Concord Hostile")
-                    g:orderAttack(best)
+                    RT.orderAttack(g, best)
                     best:addToShipLog(string.format(
                         "[Concord] %s: %s, you are wanted by the Concord. Power down and prepare to be boarded.",
                         g:getCallSign(), best:getCallSign()), "#FF4444")
@@ -412,7 +412,7 @@ local function _tickPicketGuards(state)
                 p.hostile_to = best
                 for _, s in ipairs(alive) do
                     s:setFaction("Concord Hostile")
-                    s:orderAttack(best)
+                    RT.orderAttack(s, best)
                 end
                 best:addToShipLog(string.format(
                     "[Concord] %s: %s, you are wanted by the Concord. Power down and prepare to be boarded.",

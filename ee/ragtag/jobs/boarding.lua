@@ -456,7 +456,7 @@ function M.update(m, entry, ctx)
             for _, p in ipairs(JOBS.ships(m)) do
                 if RT.valid(p) and RT.dist(target, p) < 8000 then
                     target:setFaction("Corsairs")
-                    target:orderAttack(p)
+                    RT.orderAttack(target, p)
                     m._attacking = true
                     JOBS.log(m, "[Target] " .. m.target_cs .. " detected our approach and is engaging!", "#FF8080")
                     break

@@ -350,7 +350,7 @@ function TOW.intercept(ship, obj, count, opts)
         end)
         RT.register(s)
         RT.reportKills(s)
-        s:orderAttack(ship)
+        RT.orderAttack(s, ship)
         out[#out + 1] = s
     end
     local lead = out[1]

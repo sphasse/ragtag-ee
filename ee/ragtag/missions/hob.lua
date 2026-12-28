@@ -329,7 +329,7 @@ local function _spot(st, p)
     local escorts = ARC.alive(st.escorts)
     for _, e in ipairs(escorts) do
         e:setFaction("Concord Hostile")
-        e:orderAttack(p)
+        RT.orderAttack(e, p)
     end
     if not st.warned then
         st.warned = true
