@@ -225,14 +225,43 @@ T.step("a station fills its slots", function()
     T.check("decide: nothing is said about a good standing", b.nag == nil and not b.closed)
     local seen, dup = {}, false
     for _, m in ipairs(first) do
-        local k = m.type .. "|" .. m.short
-        if seen[k] then dup = true end
-        seen[k] = true
+        for _, k in ipairs(JOBS.offerKeys(m)) do
+            if seen[k] then dup = true end
+            seen[k] = true
+        end
         if not (m.id and m.reward and m.reward > 0 and m.origin == HOME) then
             T.check("decide: an offer is a complete job record", false, tostring(m.short))
         end
     end
-    T.check("decide: no two offers with the same summary", not dup)
+    T.check("decide: no two offers that read the same (short text or board line)", not dup)
+end)
+-- Playtest 2026-12-28: two hacking jobs of different archetypes (different short texts) both read "Breach a Concord
+-- comms relay in the Gauntlet" on the board. Two such offers in a station's slots: only one is shown.
+T.step("two jobs that read the same are not both offered", function()
+    local saved = JOBS._station_work
+    JOBS._station_work = {}
+    local n = JOBS.stationSlots(HOME)
+    local function job(id, short)
+        return {id = id, type = "hacking", short = short, region_name = "the Gauntlet", reward = 300, origin = HOME,
+                time_limit = 600}
+    end
+    local a, b = job("dup_a", "Hack a toll relay"), job("dup_b", "Hack a customs relay")
+    local now = getScenarioTime()
+    local slots = {}
+    for i = 1, n do slots[i] = {mission = nil, offered_at = now, taken_at = nil} end
+    slots[1].mission, slots[math.min(2, n)].mission = a, b
+    JOBS._station_work[HOME] = {slots = slots}
+    local keys_a, keys_b = JOBS.offerKeys(a), JOBS.offerKeys(b)
+    T.check("keys: different short texts", keys_a[1] ~= keys_b[1])
+    T.check("keys: the same board line", keys_a[2] ~= nil and keys_a[2] == keys_b[2], tostring(keys_a[2]))
+    local shown = 0
+    for _, m in ipairs(JOBS.board(HOME, T.P()).offers) do
+        if m == a or m == b then shown = shown + 1 end
+    end
+    T.eq("dedupe: only one of the two offered", shown, 1)
+    T.check("keys: the same short text with a different type collides too",
+        JOBS.offerKeys({type = "delivery", short = "Hack a toll relay"})[1] == keys_a[1])
+    JOBS._station_work = saved
 end)
 T.step("the same jobs are there on the next visit", function()
     local again = JOBS.board(HOME, T.P()).offers

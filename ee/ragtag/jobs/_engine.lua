@@ -850,8 +850,20 @@ end
 --   _showBoard(cs, ship)   renders that to the comms window and wires the "Take:" replies.
 -- JOBS.board is built from the small steps below, in the order they run.
 
--- Two jobs with the same summary (type + short text) must not both be offered.
-local function _key(m) return tostring(m.type) .. "|" .. tostring(m.short) end
+-- Two jobs that read the same must not both be offered: the same short text (the "Take:" button), whatever their
+-- types, or the same headline on the board (the first line of the type's offerText: two hacking jobs of different
+-- archetypes both read "Breach a Concord comms relay in the Gauntlet"; playtest 2026-12-28).
+local function _norm(s) return tostring(s or ""):lower():gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "") end
+local function _keys(m)
+    local keys = {"s|" .. _norm(m.short)}
+    local mod = JOBS._registry[m.type]
+    if mod and mod.offerText then
+        local ok, txt = pcall(mod.offerText, m, "")
+        if ok and txt then keys[2] = "h|" .. _norm((tostring(txt):match("^[^\n]*"))) end
+    end
+    return keys
+end
+JOBS.offerKeys = _keys   -- (for the test)
 
 local function _hasId(list, m)
     for _, o in ipairs(list) do if o.id == m.id then return true end end
@@ -859,8 +871,11 @@ local function _hasId(list, m)
 end
 
 local function _hasKey(list, m)
-    local k = _key(m)
-    for _, o in ipairs(list) do if _key(o) == k then return true end end
+    local mine = {}
+    for _, k in ipairs(_keys(m)) do mine[k] = true end
+    for _, o in ipairs(list) do
+        for _, k in ipairs(_keys(o)) do if mine[k] then return true end end
+    end
     return false
 end
 
@@ -979,7 +994,7 @@ local function _newJob(ctx, ship, seeds, offers, story)
     end
     local mt = JOBS.maxTier(ship)
     ctx.max_tier = mt   -- the asking ship's own tier (ctx.tier is the job's: 0 up to the ship's tier)
-    for _ = 1, 4 do
+    for _ = 1, 8 do   -- (8: since 2026-12-28 a board headline counts as a duplicate too, so more come up)
         ctx.tier = math.random(0, math.min(mt, 2))
         local mtype = JOBS.pickType(ship)
         local mod   = JOBS._registry[mtype]
@@ -1047,8 +1062,12 @@ function JOBS.board(cs, ship)
     -- Earlier entries win, so story and ensured jobs are kept over generated ones.
     local seen, uniq = {}, {}
     for _, m in ipairs(offers) do
-        local k = _key(m)
-        if not seen[k] then seen[k] = true; uniq[#uniq + 1] = m end
+        local ks, dup = _keys(m), false
+        for _, k in ipairs(ks) do if seen[k] then dup = true end end
+        if not dup then
+            for _, k in ipairs(ks) do seen[k] = true end
+            uniq[#uniq + 1] = m
+        end
     end
     offers = uniq
     -- Present in random order so arc-injected jobs are not always the first ones listed.
