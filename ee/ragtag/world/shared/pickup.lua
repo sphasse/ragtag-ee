@@ -2,7 +2,7 @@
 -- PICKUP: things a ship flies into to collect (salvage pods, job cargo, wreck debris). One spawner, so every
 -- pickup follows the same rules (architecture plan item 4, 2026-12-17; until then four places each had their own):
 --   * the ship a pickup counts for is RT.pickupShip(ship): a launch's carrier (core/shuttle.lua);
---   * credits go to that ship's record;
+--   * credits go to that ship's record (a launch out flying keeps them in its hold till it docks: RT.toHoldCredits);
 --   * goods for the ship itself (munitions, a hull patch) ride home in a launch's hold: RT.toHold;
 --   * a log line reaches the ship that collected it and, for a launch, its carrier too.
 -- Loaded by core.lua. Arcs may still use their own onPickUp for story items; jobs, world plugins and core use this
@@ -15,7 +15,7 @@
 --   desc = {unscanned, scanned},   setDescriptions
 --   scan = {complexity, depth},    setScanningParameters (optional)
 --   register = true,               RT.register the object (job cargo)
---   credits = n | fn(ship) -> n,   paid to the collecting ship's record
+--   credits = n | fn(ship) -> n,   paid to the collecting ship's record (a launch's: when it docks)
 --   reason = "salvage",            the credits' reason
 --   log = text | fn(ship) -> text, color = "#...",   a ship log line
 --   goods = {label, apply = fn(ship)},   applied to the ship, or held in a launch's hold for its carrier
@@ -51,7 +51,7 @@ function PICKUP.collect(spec, obj, ship)
         if ok and res == false then return end
     end
     local cr = _val(spec.credits, ship)
-    if cr and cr > 0 then RT.addCredits(cr, spec.reason or "salvage", ship) end   -- the record is the carrier's
+    if cr and cr > 0 then RT.toHoldCredits(ship, cr, spec.reason or "salvage") end   -- (a launch: home when it docks)
     if spec.goods then
         RT.toHold(ship, spec.goods.label, spec.goods.apply)
     end

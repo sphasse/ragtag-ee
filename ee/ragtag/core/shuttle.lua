@@ -72,6 +72,37 @@ function RT.toHold(ship, label, fn)
     pcall(function() ship:addToShipLog("[Launch] " .. label .. " stowed in the hold: it goes to the ship when we dock.", "#E0C060") end)
 end
 
+-- Credits a launch picks up ride home too (the user, 2026-12-28: salvage paid the ship's account at once). Out flying,
+-- RT.toHoldCredits(ship, amount, reason) keeps them in the launch's hold (S._cash, shown on its screens as
+-- "Salvage aboard: N cr"); docked back they go to the account (S.unload). Lost with the launch, its crew remains carry
+-- them. Any other ship, or a launch in its clamp: paid at once. Spending is from the account as ever.
+S._cash = S._cash or {}         -- launch -> credits in its hold
+S._cash_shown = S._cash_shown or {}
+S.CASH_SCREENS = {"singlepilot", "helms", "relay", "operations"}
+
+function RT.toHoldCredits(ship, amount, reason)
+    amount = math.floor(tonumber(amount) or 0)
+    if amount <= 0 then return end
+    if not RT.carrierOf(ship) or S.isAboard(ship) then return RT.addCredits(amount, reason or "salvage", ship) end
+    S._cash[ship] = (S._cash[ship] or 0) + amount
+    pcall(function() ship:addToShipLog(string.format("[Launch] %d cr in the hold (%d cr in all): it goes to the "
+        .. "ship's account when we dock.", amount, S._cash[ship]), "#E0C060") end)
+end
+
+function S.cashOf(s) return S._cash[s] or 0 end
+
+local function _showCash(s)
+    local n = S._cash[s] or 0
+    if S._cash_shown[s] == n then return end
+    S._cash_shown[s] = n
+    for _, pos in ipairs(S.CASH_SCREENS) do
+        local id = "rt_launch_cash_" .. pos
+        pcall(function()
+            if n > 0 then s:addCustomInfo(pos, id, "Salvage aboard: " .. n .. " cr", 1) else s:removeCustom(id) end
+        end)
+    end
+end
+
 -- ── Lost in a fight: crew remains (the user, 2026-12-23) ────────────────────
 -- A launch destroyed by damage (RT.onKill: never a scripted removal, so not Jarek's theft or the bay taken off) leaves
 -- "Crew remains" where it died. Flown into: the recovery is logged and whatever was in its hold comes too (to the ship
@@ -128,6 +159,8 @@ function S.crewRemains(s)
     local cname = RT.valid(c) and c:getCallSign() or "her ship"
     local held = {}
     for _, item in ipairs(S._hold[s] or {}) do held[#held + 1] = item end
+    local cash = S._cash[s] or 0
+    if cash > 0 then held[#held + 1] = {label = cash .. " cr of salvage"} end
     local crew = S._crew[s] or {}
     local who = #crew > 0 and _andList(crew) or nil
     return PICKUP.spawn{x = x, y = y, callsign = S.remainsName(crew),
@@ -135,7 +168,8 @@ function S.crewRemains(s)
             .. (who and (" (" .. who .. ")") or "") .. ": personal effects, the flight recorder"
             .. (#held > 0 and ", and the cargo in its hold" or "") .. "."},
         on_pickup = function(obj, ship, owner)
-            for _, item in ipairs(held) do RT.toHold(ship, item.label, item.fn) end
+            for _, item in ipairs(held) do if item.fn then RT.toHold(ship, item.label, item.fn) end end
+            if cash > 0 then RT.toHoldCredits(ship, cash, "launch salvage") end
         end,
         log = "The crew remains from the " .. name .. (who and (": " .. who .. ",") or "") .. " are recovered"
             .. (#held > 0 and ", with the cargo from its hold" or "") .. ". They are going home aboard the " .. cname .. ".",
@@ -145,7 +179,15 @@ end
 -- Docked back: hand the hold over to the carrier.
 function S.unload(s)
     local h, c = S._hold[s], RT.carrierOf(s)
-    if not h or not RT.valid(c) then return end
+    if not RT.valid(c) then return end
+    local cash = S._cash[s] or 0
+    if cash > 0 then
+        S._cash[s] = nil
+        RT.addCredits(cash, "launch salvage", c)
+        pcall(function() c:addToShipLog(string.format("[Launch] %s unloads: %d cr of salvage, to the account.",
+            S.nameOf(s) or "The launch", cash), "#E0C060") end)
+    end
+    if not h then return end
     S._hold[s] = nil
     for _, item in ipairs(h) do
         pcall(function() c:addToShipLog("[Launch] " .. (S.nameOf(s) or "The launch") .. " unloads: " .. item.label .. ".", "#E0C060") end)
@@ -158,6 +200,7 @@ end
 function S.holdOf(s)
     local out = {}
     for _, item in ipairs(S._hold[s] or {}) do out[#out + 1] = item.label end
+    if (S._cash[s] or 0) > 0 then out[#out + 1] = S._cash[s] .. " cr" end
     return out
 end
 
@@ -325,7 +368,7 @@ function S.take(carrier, slot)
     if not s or not S.isAboard(s) then return nil end
     local name = S.nameOf(s)
     S._hidden[s], S._hold[s], S._seating[s], S._placed[s], S._pos[s] = nil, nil, nil, nil, nil
-    S._crew[s], S._crew_t[s] = nil, nil
+    S._crew[s], S._crew_t[s], S._cash[s], S._cash_shown[s] = nil, nil, nil, nil
     S._craft[s], S._slot[s] = nil, nil
     if S._of[carrier] then S._of[carrier][slot] = nil end
     s:destroy()
@@ -650,6 +693,7 @@ function S.update()
     for s in pairs(S._craft) do
         if RT.valid(s) then
             S._pos[s] = {s:getPosition()}   -- (for its crew remains, should it be destroyed)
+            _showCash(s)
             if not S._crew_t[s] or now - S._crew_t[s] >= S.CREW_EVERY then
                 S._crew_t[s] = now
                 S._crew[s] = S.crewNames(s)  -- (their names, likewise)
@@ -679,7 +723,7 @@ function S.update()
         local slot = S._slot[s] or 1
         if not RT.valid(s) then
             S._hidden[s], S._hold[s], S._pos[s] = nil, nil, nil
-            S._crew[s], S._crew_t[s] = nil, nil
+            S._crew[s], S._crew_t[s], S._cash[s], S._cash_shown[s] = nil, nil, nil, nil
             S._seating[s], S._placed[s] = nil, nil
             S._craft[s], S._slot[s] = nil, nil
             if S._of[c] and S._of[c][slot] == s then

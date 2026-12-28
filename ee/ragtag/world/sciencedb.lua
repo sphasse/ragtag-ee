@@ -763,7 +763,8 @@ function SCIDB.launchText()
         "with Helm's Dock, close to the ship.\n\n" ..
         "THE SHIP'S BOOKS\n" ..
         "It has no money or standing of its own: it spends and earns the ship's. What it picks up counts for the ship: " ..
-        "salvage pays the ship, and the ship's own salvage-job cargo is the ship's to deliver.\n\n" ..
+        "salvage credits ride home in its hold (\"Salvage aboard\" on its screens) and go to the ship's account when it " ..
+        "docks, and the ship's own salvage-job cargo is the ship's to deliver.\n\n" ..
         "THE HOLD\n" ..
         "Goods for the ship (munitions crates, hull patch kits, power cells) ride home in the launch's hold and go to " ..
         "the ship when it docks back. Docked at a port, it can buy supplies for the ship the same way: missile packs " ..

@@ -354,7 +354,7 @@ comes up.
       laser arc) or the main screen. Launched, all of it back. With the heavy frame: the Linnet the same
 - [ ] **The ship list** shows "Independent Launch Finch" (and "... Linnet") docked or out; picking it while docked works
 - [ ] **The launch's own Helm while docked:** does its pilot still see where they are? Can they launch at once?
-- [ ] **Its pickups count for the ship:** fly the Finch into a salvage pod (credits on the ship's line), the ship's own
+- [ ] **Its pickups count for the ship:** fly the Finch into a salvage pod ("Salvage aboard: N cr" on the Finch; the ship's line only when it docks), the ship's own
       salvage-job container (the job moves on to "Return ..."), a munitions crate or hull patch kit (the log says it is in
       the hold; dock, and the ship gets it: "Finch unloads: ..."). Lose the Finch with something in its hold: gone
 - [ ] **Repair and resupply in the clamp:** shot up, HVLI spent, energy low, it comes back full after docking (about a

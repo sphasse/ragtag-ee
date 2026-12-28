@@ -200,9 +200,10 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   Launch Finch" either way. With launches in the clamp, the ship's
   radar icon shows them on the outside of its hull at the stern (one, or one on each flank with the heavy frame); the
   bridge PCs need the client zip for that icon (without it they show a small magenta square for the ship).
-  What it picks up counts for the ship: credits, the ship's salvage-job cargo and story pickups (fragments, cash
-  boxes) at once; munitions crates, hull patch kits and the Ledger's power cells ride home in its hold and go to the
-  ship when it docks (the GM status sheet lists the hold; lost with the launch).
+  What it picks up counts for the ship: the ship's salvage-job cargo and story pickups (fragments, cash boxes) at once;
+  salvage credits (since 2026-12-28; shown on the launch as "Salvage aboard: N cr"), munitions crates, hull patch kits
+  and the Ledger's power cells ride home in its hold and go to the ship when it docks (the GM status sheet lists the
+  hold; lost with the launch, its crew remains bring it home). Spending is always from the ship's account.
 - **Heavy freighter frame** (20,000 cr, hull shipwrights): the end-game hull. The ship's model changes; hull x1.5,
   shields x1.3, energy x1.25, racks x1.5, one more repair drone, a third beam mount and a rear mine tube (four mines,
   restocked at ports), for 10% less speed and 15% less turn. Room for two launches: the Finch and the **Linnet**.

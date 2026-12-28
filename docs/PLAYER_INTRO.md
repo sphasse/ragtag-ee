@@ -69,8 +69,8 @@ Your starting ship is a Light Freighter — decent shields, basic weapons, warp 
 it, the **Finch**, with one forward laser and one forward tube holding three HVLI. It turns up in the clamp once you
 are in open space, a small tug riding on the stern where the main screen shows it. Anyone can fly it: pick it on the ship list ("Independent Launch Finch") and take its Helm, or its
 Single Pilot screen. It has warp 1 only, so it keeps up at warp 1 and rides the clamp when the ship goes faster; dock it back (Helm's Dock button, close to
-the ship) and it recharges, repairs and reloads. It shares the ship's credits and standing, and what it picks up counts for the ship: salvage pays the ship, and
-crates and kits ride home in its hold and go to the ship when it docks. Docked at a port, it can also **buy supplies
+the ship) and it recharges, repairs and reloads. It shares the ship's credits and standing, and what it picks up counts for the ship: salvage credits, crates and kits
+ride home in its hold and go to the ship when it docks. Docked at a port, it can also **buy supplies
 for the ship** (missile packs for the ship's racks, 6 HVLI or 4 Homing; a hull patch; an energy cell), carried home the same way. Lose it, and
 it stays lost until you buy a new one (800 cr) from one of those three shipwrights. While it rides the clamp, the ship's radar icon shows it on the hull
 at the stern (every bridge PC needs the client pictures for that).
