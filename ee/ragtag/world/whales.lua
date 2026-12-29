@@ -7,7 +7,8 @@
 -- WHALES.HULL; the engine lets a crew target only what has one), the Weapons "next enemy" button skips it, and AI
 -- ships leave it alone unless ordered to attack (a future whale hunt). Hurt, a whale flees whoever hurt it for
 -- WHALES.HURT_SECS; killed, it goes out as a "whale_killed" event and leaves whale oil and blubber worth
--- 100-200 cr in all (WHALES.SPOILS). Killing one costs no standing (yet).
+-- 100-200 cr in all (WHALES.SPOILS). Killing one costs no standing (yet). A migration leaves one lump of ambergris,
+-- 200 cr (WHALES.AMBERGRIS): let go near a crew a minute or more into the crossing, or dropped by its carrier killed.
 -- By Kuri148 (PR #2, 2026-12-20): the whale, its model, songs, movement and the Whale Range lab; made a world plugin
 -- with spawning options when it was brought in (2026-12-21).
 --
@@ -90,6 +91,36 @@ function WHALES.dropSpoils(w)
     end
     w.spoils, w.spoils_cr = out, paid
     return out, paid
+end
+
+-- Ambergris (the user, 2026-12-29): one lump per migration, rare and valuable. When a pod sets out, one adult carries
+-- it (w.ambergris; the pod's pod.ambergris_by). Once the pod has swum `after` seconds, that whale lets it go the
+-- first time a player ship is within singing range (so a crew that follows the pod finds it), left floating in its
+-- wake. Killed before then, it is among the whale's spoils. Either way once a pod: pod.ambergris is the pickup.
+WHALES.AMBERGRIS = {
+    credits = 200,
+    after = 60,              -- seconds into the migration before it can come
+    wake = 300,              -- metres behind the whale
+    callsign = "Ambergris",
+    desc = {"A small waxy mass, faintly sweet on the scan.",
+        "Ambergris: a waxy lump from a leviathan's gut, rare as anything in the Drift. Perfumers pay a fortune for it."},
+}
+
+function WHALES.dropAmbergris(w)
+    if not w.ambergris then return nil end
+    w.ambergris = nil
+    local A = WHALES.AMBERGRIS
+    local back = math.rad((w.heading or 0) + 180)
+    local x, y = w.x + math.cos(back) * A.wake, w.y + math.sin(back) * A.wake
+    local drop = PICKUP.spawn{
+        x = x, y = y, callsign = A.callsign, desc = A.desc,
+        credits = A.credits, reason = "ambergris",
+        log = string.format("Ambergris aboard! Rare stuff: worth %d cr at any port.", A.credits),
+        color = "#E0C060",
+    }
+    if w.pod then w.pod.ambergris = drop end
+    RT.emit("whale_ambergris", {pod = w.pod and w.pod.label or nil}, "low")
+    return drop
 end
 
 -- The songs (tools/make_whale_sounds.py), registered as cues so the server plays them as it does every other cue
@@ -196,6 +227,7 @@ local function _body(w)
     end)
     RT.onKill(e, function(_, instigator)
         WHALES.dropSpoils(w)
+        WHALES.dropAmbergris(w)   -- (only the one carrying the pod's, if it hasn't let it go)
         local reg = VERSE and VERSE.regionAt and VERSE.regionAt(w.x, w.y)
         RT.emit("whale_killed", {calf = w.size < 10, region = reg and reg.name or "open space",
             by_player = RT.isPlayer(instigator), by = RT.valid(instigator) and instigator:getCallSign() or nil}, "normal")
@@ -287,6 +319,11 @@ function WHALES.migrate(opts)
         local beside = ((i - 1) % math.max(1, adults)) + 1
         local side = (beside - (adults + 1) / 2) * 2.5 + 0.8
         member(adults + i, side, random(0, 4) + 0.6, {calf = true, size = 4, pitch = 1.6})
+    end
+    -- One adult carries the pod's ambergris (WHALES.AMBERGRIS).
+    if adults > 0 then
+        local w = pod.whales[math.random(1, adults)]
+        if w then w.ambergris, pod.ambergris_by = true, w end
     end
     WHALES.pods[#WHALES.pods + 1] = pod
     RT.emit("whale_migration", {label = pod.label, whales = #pod.whales}, "low")
@@ -613,6 +650,11 @@ function WHALES.tick(delta, now)
                 w.body:setRotation(w.heading)
                 FLIPBOOK.place(w.book, w.x, w.y, w.heading)
                 FLIPBOOK.advance(w.book, delta, w.period)
+                -- The pod's ambergris, let go once a crew is near enough to hear it (WHALES.AMBERGRIS).
+                if w.ambergris and w.pod and ship and d <= cfg("song_range")
+                    and now - (w.pod.started or now) >= WHALES.AMBERGRIS.after then
+                    WHALES.dropAmbergris(w)
+                end
                 -- Sing soon after a ship comes near, then every so often while it stays.
                 if ship and d <= cfg("song_range") then
                     w.song_timer = w.song_timer - delta
@@ -878,7 +920,9 @@ function WHALES.dbText()
             .. "the ports were not there, and they are gone beyond the far side within days. Old spacers keep tallies "
             .. "of the crossings and swear the pods keep to the same old roads: down through Vesper Drift to the "
             .. "Cinder Fields, in along the Rim toward the Arbiter Line, past Saint Brennan's to the Gauntlet. Nobody "
-            .. "has followed one home.",
+            .. "has followed one home. Those who follow a pod for a while are sometimes lucky: a pod leaves a single "
+            .. string.format("lump of ambergris in its wake, waxy and sweet-smelling, worth %d credits to any "
+            .. "perfumer.", WHALES.AMBERGRIS.credits),
         "",
         "SONG",
         string.format("They sing: long gliding calls a ship's sensors pick up %d units away, and some crews swear "

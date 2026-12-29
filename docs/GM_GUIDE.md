@@ -238,7 +238,10 @@ harmless: no weapons, ships pass through them, and they turn away and swim off f
   planets, black holes and stations), slowing down to thread a dense belt like the Gauntlet. Playtest 2026-12-28: a
   whale swam straight into an asteroid field and died; **Avoid rocks: ON/OFF** switches this.
 - **Killed:** the director hears of it (a `whale_killed` event). Killing one costs no standing. It leaves two casks of **Whale oil** and two slabs of **Blubber** where it died,
-  100-200 cr in all (a calf half), paid to whichever ship flies into each (a launch's take to its carrier). The buttons act on the player ship you have selected on
+  100-200 cr in all (a calf half), paid to whichever ship flies into each (a launch's take to its carrier).
+- **Ambergris:** one lump per migration, worth 200 cr. One adult in each pod carries it; a minute or more into the
+  crossing, the first time a player ship is within singing range (10U), it lets it go in its wake. If that whale is
+  killed first, the ambergris is among its spoils. Never more than one per pod. The buttons act on the player ship you have selected on
 the map, or the campaign's ship:
 
 - **Whale status**: how many are swimming, each migration and how long it has been under way, each lone whale's region.
