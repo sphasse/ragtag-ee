@@ -11,6 +11,30 @@
 -- (tools/check.py enforces it): they emit, the director listens.
 
 --------------------------------------------------------------------------------
+-- Services: a lower layer asks, an upper layer answers (2026-12-29)
+--------------------------------------------------------------------------------
+-- Events go up and out (RT.emit); a question a lower layer needs answered by something above it goes through a
+-- service instead of naming the module: the upper layer registers the answer with RT.provide(name, fn) when it
+-- loads, and the lower layer calls RT.ask(name, ...), which returns fn(...) or, with nobody providing (the module
+-- isn't loaded: the Short Haul, the Arena) or an error, `default`. So dependencies keep pointing down.
+--
+--   "station_news"  (callsign, station_faction) -> text   world/rumors.lua      asked by core/stations.lua
+--   "fight_odds"    (enemy_ships, ship) -> R             world/combat.lua      asked by world/shared/parley.lua
+--   "patrolled"     (region_name) -> bool                world/proximity.lua   asked by jobs/tow.lua
+--
+-- Add a row here when you add one. A service is for a question; to report what happened, emit an event.
+RT._services = RT._services or {}
+function RT.provide(name, fn) RT._services[name] = fn end
+function RT.ask(name, default, ...)
+    local fn = RT._services[name]
+    if not fn then return default end
+    local ok, res = pcall(fn, ...)
+    if not ok then log("[RT] service '" .. tostring(name) .. "' failed: " .. tostring(res)); return default end
+    if res == nil then return default end
+    return res
+end
+
+--------------------------------------------------------------------------------
 -- Events
 --------------------------------------------------------------------------------
 

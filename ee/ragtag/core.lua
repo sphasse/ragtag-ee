@@ -181,6 +181,9 @@ function RT.dist(a, b)
     return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
 end
 
+-- The in-game sector label (e.g. "F5") for world-unit coordinates.
+function RT.gridRef(wx, wy) return getSectorName(wx, wy) end
+
 -- Compute a ship's combat strength from its max stats (unchanged by damage).
 -- Returns {offense=N, defense=N, total=N}:
 --   defense  = hull_max + sum of all shield segment maxima
@@ -504,6 +507,14 @@ function RT.clearFlag(name)
     RT.campaign.flags[name] = nil
     RT.saveCampaign()
 end
+
+-- The world on hold (2026-12-29): while anything holds it, the job boards offer no work and no new patrols come.
+-- A story arc with M.locks_jobs holds it while it runs (the missions engine, key "arc:<id>"), The Short Haul until
+-- its start ("race"). Each holder has its own key, so one letting go never frees another's. Not saved: a session.
+-- (Was JOBS.config.jobboard_locked, which the patrols had to reach up into the job board to read.)
+RT._holds = RT._holds or {}
+function RT.hold(key, on) RT._holds[key] = on and true or nil end
+function RT.held() return next(RT._holds) ~= nil end
 
 function RT.note(text)
     table.insert(RT.campaign.notes, RT.cleanText(text, 200))

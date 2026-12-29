@@ -348,3 +348,19 @@ T.step("the shipwright's parting lines", function()
     for _ in pairs(seen) do n = n + 1 end
     T.check("quips: they vary", n >= 8, n)
 end)
+
+-- A ship's tier (RT.tier, 2026-12-29: moved here from the job board, JOBS.maxTier, which is now RT.tier): by what it
+-- has put into upgrades, RT.TIER_SPEND.
+T.step("a ship's tier follows its upgrade spend", function()
+    local function want(spend)
+        if spend >= RT.TIER_SPEND[2] then return 2 elseif spend >= RT.TIER_SPEND[1] then return 1 end
+        return 0
+    end
+    for _, p in ipairs({T.P(), B}) do
+        if RT.valid(p) then
+            T.eq("tier: " .. p:getCallSign() .. " by its spend", RT.tier(p), want(RT.upgradeSpend(p)))
+            T.eq("tier: the board's name for it agrees", JOBS.maxTier(p), RT.tier(p))
+        end
+    end
+    T.eq("tier: the board's thresholds are core's", JOBS.TIER_SPEND, RT.TIER_SPEND)
+end)

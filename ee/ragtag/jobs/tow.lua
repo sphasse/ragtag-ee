@@ -85,7 +85,7 @@ M.accept_outro = ""                      -- the brief ends on its own line
 local function _safe(region)
     if not region then return true end   -- open space: nobody patrols it
     if (region.danger or 0) > 0 then return false end
-    return not (PROX and PROX.zones and PROX.zones[region.name])
+    return not RT.ask("patrolled", false, region.name)   -- (world/proximity.lua answers; the board never names PROX)
 end
 
 -- How many raiders come for a tow offered to a ship of `max_tier` (0, 1 or 2).

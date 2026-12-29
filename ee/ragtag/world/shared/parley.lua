@@ -106,7 +106,7 @@ local function _rep(group, who, amount, reason)
     if group.faction == "Corsairs" and amount ~= 0 then RT.addReputation("Corsairs", amount, reason, who) end
 end
 
-local function _tier(who) return (JOBS and JOBS.maxTier) and (JOBS.maxTier(who) or 0) or 0 end
+local function _tier(who) return RT.tier(who) end
 
 local function _name(group)
     local l = _leader(group)
@@ -201,18 +201,13 @@ end
 function PARLEY.bountyFor(who) return _round5(20 + 20 * _tier(who)) end
 
 -- ── Odds ─────────────────────────────────────────────────────────────────────
--- The crew's R against the gang as it is now (MATCH), with the ship's Pit skill; 1 without MATCH.
+-- The crew's R against the gang as it is now: the "fight_odds" service (the combat plugin provides it, world/combat.lua:
+-- MATCH with the ship's Pit skill). Even odds (1) without it. (2026-12-29: parley named MATCH and PIT itself, a
+-- reach from the shared layer up into the world plugins.)
 function PARLEY.ratio(group, who)
-    if not (MATCH and MATCH.crewPower and MATCH.ratioPowers) then return 1 end
-    local powers = {}
-    for _, s in ipairs(_live(group)) do
-        local ok, tn = pcall(function() return s:getTypeName() end)
-        powers[#powers + 1] = {power = MATCH.power(s), name = ok and tn or "?"}
-    end
-    if #powers == 0 then return math.huge end
-    local skill = (PIT and PIT.skill) and PIT.skill(who) or 1
-    local R = MATCH.ratioPowers(MATCH.crewPower({who}), powers, skill)
-    return R or 1
+    local ships = _live(group)
+    if #ships == 0 then return math.huge end
+    return RT.ask("fight_odds", 1, ships, who)
 end
 
 -- Talking them down: about 10% when even, 50% at three times their strength, at most 85%.

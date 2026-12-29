@@ -3,7 +3,7 @@
 -- universe extension verse/extensions/the_pit.lua). A ring of dense asteroids, 15U across, with one
 -- opening on the west side, by the pit boss's station.
 --
--- A bout, for one ship at a time (tier 2 and up: JOBS.maxTier):
+-- A bout, for one ship at a time (tier 2 and up: RT.tier):
 --   1. Relay talks to the pit boss (the station's comms) and picks one of three opponents: easy, a good
 --      match or hard (MATCH.offer, from the Drift's own enemy types). The purse grows with how tough
 --      the opponents are. The rules are read out before signing.
@@ -447,7 +447,7 @@ function PIT.whyNot(st, ship)
     if not RT.valid(ship) then return "No ship." end
     local bar = PIT.barredFor(ship)
     if bar then return bar.text or '"Not today. Not you."' end
-    if JOBS and JOBS.maxTier(ship) < PIT.MIN_TIER then
+    if RT.tier(ship) < PIT.MIN_TIER then
         return '"That tub? Come back when you\'ve put a thousand credits of steel on it. I don\'t book funerals."'
     end
     if st.bout then
@@ -475,7 +475,7 @@ function PIT.signUp(st, ship, offer)
         local x, y = _at(opposite + spread, PIT.SPAWN_U)
         local s = CpuShip():setTemplate(name):setFaction(PIT.FACTION):setPosition(x, y)
         s:setHeading(PIT.OPEN_ANGLE)   -- facing the opening
-        s:setCallSign(JOBS and JOBS.corsairName and JOBS.corsairName() or name)
+        s:setCallSign(RT.corsairName() or name)
         s:setCommsScript(""):setCommsFunction(function() setCommsMessage('"Save your breath for the ring."') end)
         s:orderStandGround()   -- hostile, but they hold their ground until the crew comes in
         enemies[#enemies + 1] = s
@@ -855,13 +855,13 @@ function PIT.statusText()
         return table.concat(lines, "\n")
     end
     local st = WORLD.state("pit") or {}
-    local need = JOBS and JOBS.TIER_SPEND and JOBS.TIER_SPEND[PIT.MIN_TIER] or 1000
+    local need = RT.TIER_SPEND[PIT.MIN_TIER]
     lines[#lines + 1] = "THE PIT: OPEN. The station, the ring and the yachts are always there while it is open; "
         .. string.format("the pit boss books a ship once it has %d cr of upgrades (job tier %d).", need, PIT.MIN_TIER)
     lines[#lines + 1] = ""
     RT.forEachPlayer(function(p)
         local spend = RT.upgradeSpend(p)
-        local tier = JOBS and JOBS.maxTier(p) or 0
+        local tier = RT.tier(p)
         local why
         if tier < PIT.MIN_TIER then
             why = string.format("not yet: %d more cr of upgrades", need - spend)

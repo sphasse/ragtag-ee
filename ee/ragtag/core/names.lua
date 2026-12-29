@@ -9,8 +9,9 @@
 --   so a name never comes straight back across the reshuffle.
 -- * A name a live object already has (RT.find) is passed over for now; it stays in the deck for later.
 -- * Every name in use: the next one numbered ("Blackjack 2"), never a duplicate.
--- The pools themselves stay with the modules that own them (patrols in world/proximity.lua, job targets in
--- jobs/_engine.lua, ...). The Maw's Hollow registries are not names: a finite pool on purpose (HOLLOW).
+-- The pools themselves stay with the modules that own them (patrols in world/proximity.lua, freighters in
+-- jobs/_engine.lua, ...); one used by more than one layer lives here (RT.CORSAIR_NAMES: job targets and the Pit's
+-- opponents). The Maw's Hollow registries are not names: a finite pool on purpose (HOLLOW).
 
 RT._name_decks = RT._name_decks or {}   -- pool -> {deck = {...} (drawn from the end), recent = {...}}
 
@@ -60,3 +61,25 @@ function RT.pickName(pool, names)
     end
     return names[1] .. " " .. math.random(100, 999)
 end
+
+-- Corsair ship names: the job board's targets (boarding, destroy, tailing) and the Pit's opponents, one deck. They
+-- are job targets: "Destroy <name>" must fit Relay's 20-character line, so new ones are 12 characters or fewer.
+RT.CORSAIR_NAMES = {
+    "Blackjack", "Cutthroat", "Rogue Star", "Night Runner", "Silent Edge",
+    "Red Drift", "Ghost Hound", "Dark Current", "Bone Cutter", "Scarlet Wake",
+    "Shadow Play", "Viper's Run", "Iron Thorn", "Void Walker", "Cruel Fortune",
+    "Wild Card", "Blood Money", "Fast Poison", "Dead Reckoning", "Sharp Practice",
+    "Quick Silver", "Bad Penny", "Loose Cannon", "Dirty Business", "Hard Bargain",
+    "Last Chance", "Cold Comfort", "Rough Justice", "Dark Horse", "Free Radical",
+    "Brass Neck", "Black Flag", "Snake Eyes", "Cut Purse", "Pay Dirt",
+    "Grave Robber", "Marauder", "Hellcat", "Wolfsbane", "Nightshade",
+    "Hangman", "Sidewinder", "Copperhead", "Barracuda", "Moray",
+    "Stingray", "Jackal", "Hyena", "Carrion", "Vulture",
+    "Sharp Tongue", "Fat Purse", "Long Knife", "Short Temper", "Bad Blood",
+    "Ill Wind", "Foul Play", "Sucker Punch", "Low Blow", "Cheap Shot",
+    "Gut Check", "Blind Luck", "Hard Cash", "Quick Draw", "Back Alley",
+    "Brigand", "Freebooter", "Buccaneer", "Privateer", "Plunder",
+    "Ransom", "Swindle", "Grifter", "Hustler", "Pickpocket",
+    "Wrecker", "Ripsaw", "Hacksaw", "Buzzsaw", "Skullduggery",
+}
+function RT.corsairName() return RT.pickName(RT.CORSAIR_NAMES, RT.CORSAIR_NAMES) end

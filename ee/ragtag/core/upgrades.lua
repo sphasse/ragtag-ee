@@ -476,6 +476,21 @@ function RT.upgradeSpend(ship)
     return total
 end
 
+-- A ship's tier: how far it has come, by what it has put into upgrades (default: the primary ship). The job board
+-- offers work by it (JOBS.maxTier is this), the Pit books bouts from tier 2, pirates and the GM read it. It is the
+-- ship's progression, not the board's, so it lives here (2026-12-29: was JOBS.maxTier / JOBS.TIER_SPEND, which world
+-- plugins and the shared layer had to reach up for). RT.TIER_SPEND[n]: the credits of upgrades tier n needs.
+RT.TIER_SPEND = {[1] = 500, [2] = 1000}
+RT.MAX_TIER = 2
+function RT.tier(ship)
+    if not RT.campaign then return 0 end
+    local total = RT.upgradeSpend(ship)
+    for n = RT.MAX_TIER, 1, -1 do
+        if total >= RT.TIER_SPEND[n] then return n end
+    end
+    return 0
+end
+
 -- Record an upgrade on a ship and apply it. No charge, no log line. Saves.
 function RT.installUpgrade(id, ship)
     ship = RT.carrierOf and RT.carrierOf(ship) or ship   -- a launch's upgrades are its carrier's (core/shuttle.lua)

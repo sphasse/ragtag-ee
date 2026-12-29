@@ -189,13 +189,14 @@ T.wait(1)
 T.step("zone suspended by an arc", function()
     T.eq("suspend: no patrol in a suspended zone", #groups(), 0)
     PROX.resumeZone("the Gauntlet")
-    JOBS.config.jobboard_locked = true
+    RT.hold("test", true)   -- the world on hold (an arc that locks the board, the race before its start)
     check_now()
 end)
 T.wait(1)
-T.step("job board locked", function()
-    T.eq("lock: no patrol while the board is locked", #groups(), 0)
-    JOBS.config.jobboard_locked = false
+T.step("the world on hold", function()
+    T.eq("hold: no patrol while the world is held", #groups(), 0)
+    RT.hold("test", false)
+    T.check("hold: let go", not RT.held())
     -- A no-spawn zone an arc holds (The Broadcast's relays): 40U round the ship covers the spawn point.
     local x, y = T.P():getPosition()
     PROX.noSpawnZone("test_zone", x, y, 40)

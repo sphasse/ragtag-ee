@@ -25,6 +25,16 @@
 
 PICKUP = PICKUP or {}
 
+-- What a wrecked ship leaves floating (a patrol destroyed: world/proximity.lua). Plain scrap, worth a few credits.
+-- (2026-12-29: was a pick from the salvage job's contract cargo, "a sealed audit report on Concord contracting" for
+-- 10 cr, which the patrols had to reach up into the job board for.)
+PICKUP.WRECK_CARGO = {
+    "a drifting cargo pod", "salvaged hull plating", "a damaged sensor module", "spare power couplings",
+    "a sealed supply crate", "scrap electronics", "a cracked fuel cell", "a crate of ration packs",
+    "a box of spare parts", "a dented ammunition case", "a coil of conduit", "a wrecked navigation console",
+}
+function PICKUP.wreckCargo() return PICKUP.WRECK_CARGO[math.random(#PICKUP.WRECK_CARGO)] end
+
 -- A log line on the collecting ship and, when it is a launch, on its carrier.
 function PICKUP.log(ship, text, color)
     if not text or not RT.valid(ship) then return end

@@ -82,9 +82,9 @@ function RT.stationComms(source, target)
     end
 
     addCommsReply("Any news worth hearing?", function(s, t)
-        -- Deliver a rumor with cooldown.
-        -- RUMORS.get returns nil when the rumors plugin is disabled.
-        local rumor = RUMORS and RUMORS.get and RUMORS.get(s:getCallSign(), t:getFaction())
+        -- What the station has heard: the "station_news" service (the rumors plugin provides it; core never names
+        -- it). Nothing when it has nothing, is switched off or isn't loaded.
+        local rumor = RT.ask("station_news", nil, s:getCallSign(), t:getFaction())
         local rumor_text = "\"" .. (rumor or "Nothing worth repeating right now.") .. "\""
         setCommsMessage(rumor_text)
         RT.emit("comms_ask", {station = t:getCallSign(), faction = t:getFaction(), topic = "rumours"}, "normal")

@@ -362,7 +362,7 @@ function M.spawnGuns(st)
         local a = h + (i - (#group + 1) / 2) * 0.5   -- across the bow: waiting for them
         local g = CpuShip():setTemplate(tmpl):setFaction(M.GUN_FACTION)
         g:setPosition(x + math.cos(a) * M.PAYBACK_U * U, y + math.sin(a) * M.PAYBACK_U * U)
-        ARC.register(g, JOBS and JOBS.corsairName and JOBS.corsairName() or tmpl)
+        ARC.register(g, RT.corsairName() or tmpl)
         g:setDescriptions("A fighter, running hot.", "Enforcers for the " .. _FORTUNE .. " syndicate, the Pit's richest "
             .. "betting house: they collect its debts.")
         RT.orderAttack(g, p)

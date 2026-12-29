@@ -73,6 +73,32 @@ T.step("state providers are merged", function()
     T.check("state: the scenario's provider", st.phase ~= nil)
 end)
 
+-- ── Services: a lower layer asks, an upper layer answers (2026-12-29) ────────
+T.step("services: asked, answered, defaults", function()
+    T.eq("ask: nobody provides, the default", RT.ask("test_nobody", "dflt", 1), "dflt")
+    RT.provide("test_sum", function(a, b) return a + b end)
+    T.eq("ask: answered", RT.ask("test_sum", 0, 2, 3), 5)
+    -- (An error gives the default too, and logs "[RT] service ... failed", which the harness counts as an engine
+    -- error, so it isn't exercised here.)
+    RT.provide("test_nil", function() return nil end)
+    T.eq("ask: nil gives the default", RT.ask("test_nil", 7), 7)
+    -- The ones the game provides, each from the layer above the one that asks.
+    T.check("station_news: the rumors plugin answers", type(RT._services.station_news) == "function")
+    T.check("fight_odds: the combat plugin answers", type(RT._services.fight_odds) == "function")
+    T.eq("patrolled: the Gauntlet is", RT.ask("patrolled", false, "the Gauntlet"), true)
+    T.eq("patrolled: open space is not", RT.ask("patrolled", false, "nowhere at all"), false)
+end)
+
+-- ── The world on hold (RT.hold) ──────────────────────────────────────────────
+T.step("the world on hold: per key", function()
+    T.check("hold: nothing holds it", not RT.held())
+    RT.hold("test_a", true); RT.hold("test_b", true)
+    RT.hold("test_a", false)
+    T.check("hold: one letting go doesn't free the other's", RT.held())
+    RT.hold("test_b", false)
+    T.check("hold: both let go", not RT.held())
+end)
+
 -- ── The director's mailbox listens ───────────────────────────────────────────
 T.step("the mailbox queues what the game reports", function()
     T.check("dir: enabled in this scenario", DIR.enabled)

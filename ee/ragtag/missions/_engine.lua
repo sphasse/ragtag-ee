@@ -123,7 +123,7 @@ function MISSIONS.start(id)
     MISSIONS._status[id] = "active"
     if STATS then STATS.arcEvent(id, "started") end
 
-    if M.locks_jobs then JOBS.config.jobboard_locked = true end
+    if M.locks_jobs then RT.hold("arc:" .. id, true) end   -- no work, no new patrols while it runs
 
     MISSIONS._enterPhase(id, M.start_phase)
 end
@@ -213,7 +213,7 @@ function MISSIONS.cancel(id)
     end
 
     if M.on_cancel then pcall(M.on_cancel, st) end
-    if M.locks_jobs then JOBS.config.jobboard_locked = false end
+    if M.locks_jobs then RT.hold("arc:" .. id, false) end
     if STATS then STATS.arcEvent(id, "cancelled") end
 
     MISSIONS._status[id]    = "inactive"
@@ -243,7 +243,7 @@ function MISSIONS._enterPhase(id, phase_name)
 
     if phase_name == "done" then
         MISSIONS._status[id] = "done"
-        if M.locks_jobs then JOBS.config.jobboard_locked = false end
+        if M.locks_jobs then RT.hold("arc:" .. id, false) end
         if STATS then STATS.arcEvent(id, "completed") end
         if M.resolve then
             local ok, err = pcall(M.resolve, st)

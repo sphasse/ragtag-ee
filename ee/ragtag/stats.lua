@@ -512,9 +512,15 @@ STATS.update = _guard("update", function(delta)
 end)
 
 -- ── Initial achievements (derived from tracked stats and arc results) ────────
--- How many of the board's job types (JOBS.types()) the crew has completed at least once. Only
--- registered types count, so a type that is removed or renamed can't stand in for a new one.
-local function _jobTypes() return JOBS and JOBS.types and JOBS.types() or {} end
+-- How many of the board's job types the crew has completed at least once. Only registered types count, so a type
+-- that is removed or renamed can't stand in for a new one. The job board tells STATS each type it registers
+-- (STATS.addJobType, from JOBS.register; 2026-12-29: STATS used to ask JOBS.types(), a reach up from core).
+STATS._job_types = STATS._job_types or {}
+function STATS.addJobType(t)
+    for _, have in ipairs(STATS._job_types) do if have == t then return end end
+    STATS._job_types[#STATS._job_types + 1] = t
+end
+local function _jobTypes() return STATS._job_types end
 local function _typesCompleted(s)
     local n = 0
     for _, t in ipairs(_jobTypes()) do

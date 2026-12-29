@@ -366,7 +366,7 @@ function _P.update(state, delta, now)
         if not wx then break end   -- no clear spot this time; the next check tries again
         _spawnCluster(state, wx, wy, tier)
         alive = alive + 1
-        RT.shipLog(string.format("[Salvage] New debris cluster at grid %s.", JOBS.gridRef(wx, wy)), "#C0B070")
+        RT.shipLog(string.format("[Salvage] New debris cluster at grid %s.", RT.gridRef(wx, wy)), "#C0B070")
     end
 
     -- One extra cluster per _PODS_PER_RESPAWN pods collected.
@@ -376,7 +376,7 @@ function _P.update(state, delta, now)
         state.pod_debt = state.pod_debt - _PODS_PER_RESPAWN
         _spawnCluster(state, wx, wy, tier)
         alive = alive + 1
-        RT.shipLog(string.format("[Salvage] New debris cluster at grid %s.", JOBS.gridRef(wx, wy)), "#C0B070")
+        RT.shipLog(string.format("[Salvage] New debris cluster at grid %s.", RT.gridRef(wx, wy)), "#C0B070")
     end
 
     -- What is out there now (new clusters included) is what the next check compares against.

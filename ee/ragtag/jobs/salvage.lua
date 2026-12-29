@@ -215,8 +215,6 @@ local _ARCHETYPES = {
      recv_msg='"Secured. We\'ll keep this one quiet."'},
 }
 
--- Expose for combat drops (other systems reference JOBS.SALVAGE_ARCHETYPES).
-JOBS.SALVAGE_ARCHETYPES = _ARCHETYPES
 
 local _DECOY_LORE = {
     "Pressurised coolant drum — salvage value, no mission relevance.",

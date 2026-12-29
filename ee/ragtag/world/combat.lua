@@ -48,6 +48,18 @@ function COMBAT.statusText()
     return table.concat(lines, "\n")
 end
 
+-- Pirates weigh their odds against a crew by MATCH (PARLEY, world/shared/parley.lua, asks the "fight_odds" service;
+-- it never names MATCH): the crew's R against the gang's ships, with the ship's Pit skill.
+RT.provide("fight_odds", function(ships, who)
+    local powers = {}
+    for _, s in ipairs(ships) do
+        local ok, tn = pcall(function() return s:getTypeName() end)
+        powers[#powers + 1] = {power = MATCH.power(s), name = ok and tn or "?"}
+    end
+    local skill = (PIT and PIT.skill) and PIT.skill(who) or 1
+    return MATCH.ratioPowers(MATCH.crewPower({who}), powers, skill)
+end)
+
 local P = {id = "combat", name = "Combat"}
 
 function P.update(st, delta, now)

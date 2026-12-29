@@ -24,7 +24,7 @@ JOBS.config = {
     -- replaced at once, but the board is not re-rolled on every hail.
     refill_secs           = nil,
     mission_distance_mode = "medium",   -- "short"|"medium"|"long"
-    jobboard_locked       = false,       -- set true during Witness arc
+    jobboard_locked       = false,       -- the board alone shut (the GM, a test); stories and the race use RT.hold
     max_active            = 2,           -- per ship
     station_slots         = 2,
 }
@@ -217,10 +217,8 @@ function JOBS.nextId()
     return "job_" .. _id_seq
 end
 
--- Returns the in-game sector label (e.g. "F5") for world-unit coordinates.
-function JOBS.gridRef(wx, wy)
-    return getSectorName(wx, wy)
-end
+-- The in-game sector label (e.g. "F5") for world-unit coordinates: RT.gridRef (core.lua), kept for the job modules.
+function JOBS.gridRef(wx, wy) return RT.gridRef(wx, wy) end
 
 local _SHORT_NAMES = {
     ["Concord Station Arbiter"] = "C.S. Arbiter",
@@ -357,27 +355,9 @@ function JOBS.calcReward(base, type_mult, distance_u, danger_level, distance_min
     return math.floor(reward / 5 + 0.5) * 5
 end
 
--- ── Ship name pools used by boarding, destroy, and tailing modules (and the Pit's opponents). ──
--- The Corsair names are job targets: "Destroy <name>" must fit Relay's 20-character line, so new ones are
--- 12 characters or fewer.
-local _CORSAIR_NAMES = {
-    "Blackjack", "Cutthroat", "Rogue Star", "Night Runner", "Silent Edge",
-    "Red Drift", "Ghost Hound", "Dark Current", "Bone Cutter", "Scarlet Wake",
-    "Shadow Play", "Viper's Run", "Iron Thorn", "Void Walker", "Cruel Fortune",
-    "Wild Card", "Blood Money", "Fast Poison", "Dead Reckoning", "Sharp Practice",
-    "Quick Silver", "Bad Penny", "Loose Cannon", "Dirty Business", "Hard Bargain",
-    "Last Chance", "Cold Comfort", "Rough Justice", "Dark Horse", "Free Radical",
-    "Brass Neck", "Black Flag", "Snake Eyes", "Cut Purse", "Pay Dirt",
-    "Grave Robber", "Marauder", "Hellcat", "Wolfsbane", "Nightshade",
-    "Hangman", "Sidewinder", "Copperhead", "Barracuda", "Moray",
-    "Stingray", "Jackal", "Hyena", "Carrion", "Vulture",
-    "Sharp Tongue", "Fat Purse", "Long Knife", "Short Temper", "Bad Blood",
-    "Ill Wind", "Foul Play", "Sucker Punch", "Low Blow", "Cheap Shot",
-    "Gut Check", "Blind Luck", "Hard Cash", "Quick Draw", "Back Alley",
-    "Brigand", "Freebooter", "Buccaneer", "Privateer", "Plunder",
-    "Ransom", "Swindle", "Grifter", "Hustler", "Pickpocket",
-    "Wrecker", "Ripsaw", "Hacksaw", "Buzzsaw", "Skullduggery",
-}
+-- ── Ship name pools used by boarding, destroy, and tailing modules. ──
+-- The Corsair names live in core (RT.CORSAIR_NAMES / RT.corsairName, core/names.lua): the Pit's opponents draw from
+-- them too, one deck.
 local _FREIGHTER_NAMES = {
     "Quiet Trade", "Long Run", "Far Margin", "Still Water", "Low Profile",
     "Unmarked", "Grey Cargo", "Clean Manifest", "Third Party", "No Questions",
@@ -396,7 +376,7 @@ local _FREIGHTER_NAMES = {
 function JOBS.uniqueName(pool)
     return RT.pickName(pool, pool)
 end
-function JOBS.corsairName()   return JOBS.uniqueName(_CORSAIR_NAMES)   end
+function JOBS.corsairName()   return RT.corsairName()   end
 function JOBS.freighterName() return JOBS.uniqueName(_FREIGHTER_NAMES) end
 
 -- ── Registration ──────────────────────────────────────────────────────────────
@@ -407,6 +387,7 @@ function JOBS.register(mod)
     assert(mod.weight,   "job type module missing .weight")
     assert(mod.generate, "job type module missing .generate")
     JOBS._registry[mod.type] = mod
+    if STATS and STATS.addJobType then STATS.addJobType(mod.type) end   -- (the "every job type" achievement counts them)
     if mod.type_mult then
         JOBS.ECONOMY.type_mult[mod.type] = mod.type_mult
     end
@@ -414,14 +395,10 @@ function JOBS.register(mod)
 end
 
 -- ── Tier ──────────────────────────────────────────────────────────────────────
--- A ship's job tier follows what that ship has put into upgrades (default: the primary ship).
--- JOBS.TIER_SPEND[n]: the credits of upgrades tier n needs.
-JOBS.TIER_SPEND = {[1] = 500, [2] = 1000}
-function JOBS.maxTier(ship)
-    if not RT.campaign then return 0 end
-    local total = RT.upgradeSpend(ship)
-    if total >= JOBS.TIER_SPEND[2] then return 2 elseif total >= JOBS.TIER_SPEND[1] then return 1 else return 0 end
-end
+-- A ship's job tier is its tier (RT.tier, core/upgrades.lua: what it has put into upgrades). Kept as the job
+-- modules' name for it; code outside the jobs layer calls RT.tier.
+JOBS.TIER_SPEND = RT.TIER_SPEND
+function JOBS.maxTier(ship) return RT.tier(ship) end
 
 -- ── Type selection ────────────────────────────────────────────────────────────
 -- Weights shift with tier so higher-investment ships see more variety and fewer
@@ -1197,7 +1174,7 @@ function JOBS.stationHook(source, target)
         end
     end
 
-    if JOBS.config.jobboard_locked then return end
+    if JOBS.config.jobboard_locked or RT.held() then return end   -- (a story or the race holds the world: RT.hold)
 
     addCommsReply("Any work available?", function(s, t)
         local ok, err = pcall(_showBoard, cs, RT.playerShip(s) or s)

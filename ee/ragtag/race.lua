@@ -55,7 +55,7 @@ function RACE.setup(opts)
         next_draw = 0,
         drawn    = {},     -- ship -> number of lines it shows now
     }
-    if JOBS and JOBS.config then JOBS.config.jobboard_locked = true end   -- shut until the start
+    RT.hold("race", true)   -- no work, no patrols until the start
 end
 
 function RACE.score(ship)
@@ -151,7 +151,7 @@ function RACE.start(now)
     if not s or s.started then return false end
     now = now or getScenarioTime()
     s.started, s.ends, s.next_draw = true, now + s.minutes * 60, 0
-    if JOBS and JOBS.config then JOBS.config.jobboard_locked = false end
+    RT.hold("race", false)
     for _, p in ipairs(RT.players or {}) do
         if RT.valid(p) then
             pcall(function() p:addToShipLog(string.format("%s: the clock is running. %g minutes. Make money.", RACE.NAME, s.minutes), "#E0C060") end)

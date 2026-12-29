@@ -169,7 +169,7 @@ local function _makeFare(st)
     local route = st.route
     local P = JOBS.module("passenger")
     local p = ARC.player()
-    local tier = (p and JOBS.maxTier) and JOBS.maxTier(p) or 0
+    local tier = p and RT.tier(p) or 0
     local oe, de = RT.find(route.a), RT.find(route.b)
     local ox, oy = oe:getPosition()
     local dx, dy = de:getPosition()

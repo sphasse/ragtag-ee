@@ -412,6 +412,9 @@ function RUMORS.get(callsign, source_faction)
     RUMORS._heard[chosen.id] = true
     return _tell(chosen)
 end
+-- The stations' "Any news worth hearing?" (core/stations.lua asks the service; core never names RUMORS. 2026-12-29:
+-- it called RUMORS.get, a reach from core up into a world plugin).
+RT.provide("station_news", function(callsign, faction) return RUMORS.get(callsign, faction) end)
 
 -- ─── What the GM sees: who could hear what, and how likely ────────────────────
 

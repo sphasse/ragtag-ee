@@ -5,8 +5,8 @@
 --
 -- Spawn frequency is controlled by a GM button that cycles four modes:
 --   None / Low / Medium (default) / High
--- Jobboard lock (JOBS.config.jobboard_locked) suppresses all new spawns
--- but the watchdog still cleans up existing groups.
+-- The world on hold (RT.hold: a story arc that locks the board, The Short Haul before its start) suppresses all
+-- new spawns, but the watchdog still cleans up existing groups.
 
 local _P = {}
 _P.id   = "proximity"
@@ -475,16 +475,16 @@ local function _spawnGroup(st, region_name, player, px, py)
             local dx, dy = self:getPosition()
             local count = math.random(1, 3)
             for _ = 1, count do
-                local arch   = JOBS.SALVAGE_ARCHETYPES[math.random(#JOBS.SALVAGE_ARCHETYPES)]
+                local cargo  = PICKUP.wreckCargo()
                 local min_cr = 5 + zdanger * 2
                 local max_cr = 10 + math.floor(zdanger * 2.5)
                 local reward = math.random(min_cr, max_cr)
                 local ox = (math.random() * 2 - 1) * 2000
                 local oy = (math.random() * 2 - 1) * 2000
                 PICKUP.spawn{x = dx + ox, y = dy + oy, callsign = "Debris",
-                    desc = {"Salvage Container", arch.cargo},
-                    credits = reward, reason = "salvage: " .. arch.cargo,
-                    log = "[Salvage] Recovered " .. arch.cargo .. ": +" .. reward .. "cr."}
+                    desc = {"Salvage Container", cargo},
+                    credits = reward, reason = "salvage: " .. cargo,
+                    log = "[Salvage] Recovered " .. cargo .. ": +" .. reward .. "cr."}
             end
         end)
 
@@ -902,9 +902,13 @@ function _P.init(state)
     if _cfg("control_tint") then PROX.showControl(true) end
 end
 
+-- Does anybody patrol this region? (The tow job puts its breakdowns where nobody does: it asks the "patrolled"
+-- service, core/events.lua, and never names PROX.)
+RT.provide("patrolled", function(region_name) return PROX.zones[region_name] ~= nil end)
+
 function _P.update(state, delta, now)
-    -- Jobboard lock suppresses new spawns; watchdog still cleans up groups.
-    local spawning_ok = not (JOBS.config and JOBS.config.jobboard_locked)
+    -- The world on hold (RT.held) suppresses new spawns; the watchdog still cleans up groups.
+    local spawning_ok = not RT.held()
 
     -- Every-tick shakedown pass: commandImpulse(0) must fire each frame to halt the
     -- player; at 8-second intervals it fires too rarely and the player can fly freely.
