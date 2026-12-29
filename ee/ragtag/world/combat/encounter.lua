@@ -95,10 +95,11 @@ local function _see(f, e)
     if f.bout and BOUT and BOUT.addEnemy then BOUT.addEnemy(f.bout, e) end
 end
 
--- Field fights go into the fight log, except where another system already logs them (the Pit) or in a lab (the arena).
+-- Field fights go into the fight log, except where another system already logs them (the Pit). A lab that loads
+-- ENCOUNTER and logs its own fights sets LOG_FIELD = false (the Combat Arena doesn't load it).
 ENCOUNTER.LOG_FIELD = true
 local function _logsField(region)
-    if not ENCOUNTER.LOG_FIELD or not (BOUT and BOUT.start) or ARENA then return false end
+    if not ENCOUNTER.LOG_FIELD or not (BOUT and BOUT.start) then return false end
     return not (PIT and PIT.REGION and region == PIT.REGION)
 end
 

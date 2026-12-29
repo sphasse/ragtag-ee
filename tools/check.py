@@ -372,6 +372,69 @@ def check_layers() -> None:
                           f"(core/events.lua); the director listens and nothing below it knows it is there")
 
 
+# ── Dependencies point down (2026-12-29) ─────────────────────────────────────
+# Every module global belongs to a layer; a file may name the globals of its own layer and the layers below it.
+# The job board and the world plugins are siblings: neither names the other. When a lower layer needs something
+# from above it emits an event, asks a service (RT.ask; the upper layer RT.provide's it) or is told at registration
+# (docs/architecture.md, "When a lower layer needs something from above"). Before this check, core, world/shared
+# and the world plugins named JOBS, RUMORS, MATCH and PIT behind `X and X.y` guards. (DIR has its own check.)
+LAYER_MODULES = {
+    "core": ["RT", "VERSE", "STATS", "ACH", "PICKUP", "TOW", "HOLLOW", "PLATFORMS", "PARLEY", "BATTLE",
+             "FLIPBOOK"],
+    "jobs": ["JOBS"],
+    "world": ["WORLD", "PROX", "SCIDB", "RUMORS", "DEFENDERS", "PIT", "WHALES", "DOORS", "SALV", "TRAFF", "COMBAT",
+              "BOUT", "MATCH", "TRIM", "TUNE", "PILOT", "ENCOUNTER"],
+    "missions": ["MISSIONS", "ARC", "AFTERMATH", "FRAGDATA", "AUDIT", "CURE", "HUNT"],
+    "top": ["GMCONSOLE", "RACE", "ARENA", "SIM", "LAB"],
+}
+LAYER_MAY_NAME = {
+    "core": ["core"],
+    "jobs": ["core", "jobs"],
+    "world": ["core", "world"],
+    "missions": ["core", "jobs", "world", "missions"],
+}
+# Known exceptions, each with its reason: (file under ee/ragtag/, module). Keep it empty if you can.
+LAYER_EXCEPTIONS: dict[tuple[str, str], str] = {
+}
+_MODULE_LAYER = {mod: layer for layer, mods in LAYER_MODULES.items() for mod in mods}
+LAYER_NAME_RE = re.compile(r'(?<![\w.])(' + "|".join(_MODULE_LAYER) + r')\b\s*(?:[.\[:]|then\b|and\b|or\b|~=|==|\))')
+
+
+def _file_layer(rel: str) -> str | None:
+    if rel in ("core.lua", "verse.lua", "stats.lua", "ship_templates.lua") or \
+            rel.startswith(("core/", "world/shared/", "verse/")):
+        return "core"
+    if rel == "jobs.lua" or rel.startswith("jobs/"):
+        return "jobs"
+    if rel == "ships_used.lua" or rel.startswith("world/"):
+        return "world"
+    if rel == "missions.lua" or rel.startswith("missions/"):
+        return None if "/attic/" in rel else "missions"
+    return None   # the top: the GM console, the race, the director's mailbox, experiments
+
+
+def check_layer_deps() -> None:
+    lib = ROOT / "ee" / "ragtag"
+    for f in sorted(lib.rglob("*.lua")):
+        rel = f.relative_to(lib).as_posix()
+        layer = _file_layer(rel)
+        if layer is None or f.name == "index.lua":
+            continue
+        allowed = LAYER_MAY_NAME[layer]
+        code = _strip_lua_comments(f.read_text(encoding="utf-8"))
+        seen = set()
+        for m in LAYER_NAME_RE.finditer(code):
+            mod = m.group(1)
+            if _MODULE_LAYER[mod] in allowed or mod in seen or (rel, mod) in LAYER_EXCEPTIONS:
+                continue
+            seen.add(mod)
+            line = code.count("\n", 0, m.start()) + 1
+            errors.append(f"ee/ragtag/{rel}:{line}: names {mod} ({_MODULE_LAYER[mod]}), which a {layer} file may "
+                          f"not: dependencies point down. Emit an event, ask a service (RT.ask / RT.provide, "
+                          f"core/events.lua) or be told at registration (docs/architecture.md; tools/check.py "
+                          f"LAYER_MODULES)")
+
+
 # ── The director only observes ───────────────────────────────────────────────
 # Since 2026-12-27 the director watches and summarises: its side of the mailbox carries no commands. The game's
 # mailbox code must not read any, and the director must not send any.
@@ -791,6 +854,7 @@ def main() -> int:
     check_jobs()
     check_ship_args()
     check_layers()
+    check_layer_deps()
     check_director_observes()
     check_arc_helpers()
     check_private()

@@ -17,12 +17,22 @@ ee/ragtag/director.lua                    ONE listener: the AI director's mailbo
 director/ (Python)                        AI director + GM web console → local model (OpenAI-compatible API)
 ```
 
-Dependencies point down. Core knows nothing of the missions layer (`ARC`, `MISSIONS`), and
-nothing below `director.lua` names `DIR`: game code reports what happened with `RT.emit` and
-never knows whether a director is listening. Every file uses other modules only through their
-public calls, never their `_private` fields: `NAME._x` belongs to the file(s) that define `NAME`
-(`PRIVATE_OWNERS` in `tools/check.py`; it covered only the arcs until 2026-12-17). `tools/check.py`
-enforces all three.
+Dependencies point down. Every module global belongs to a layer, and a file names only the globals of its own
+layer and those below (`LAYER_MODULES` / `LAYER_MAY_NAME` in `tools/check.py`, since 2026-12-29):
+
+| Layer | Files (under `ee/ragtag/`) | May name |
+|---|---|---|
+| core | `core.lua`, `core/`, `world/shared/`, `verse.lua`, `verse/`, `stats.lua` | core |
+| jobs | `jobs.lua`, `jobs/` | core, jobs |
+| world | `world/` (but `world/shared/`) | core, world |
+| missions | `missions.lua`, `missions/` | core, jobs, world, missions |
+| top | `gm_console.lua`, `race.lua`, `director.lua`, `experiments/`, scenarios | anything |
+
+The job board and the world plugins are siblings and never name each other. Nothing below `director.lua` names
+`DIR`: game code reports what happened with `RT.emit` and never knows whether a director is listening. Every file
+uses other modules only through their public calls, never their `_private` fields: `NAME._x` belongs to the
+file(s) that define `NAME` (`PRIVATE_OWNERS` in `tools/check.py`). A new module global goes into `LAYER_MODULES`
+(and `PRIVATE_OWNERS`), or the check doesn't see it.
 
 ### Story content is registered from above
 
