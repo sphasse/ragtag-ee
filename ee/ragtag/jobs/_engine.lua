@@ -984,8 +984,11 @@ end
 
 -- Step 5, one new job for a slot: an injected seed (JOBS.SEED_CHANCE), else a generated job of
 -- a random type, re-rolled a few times when its summary is already on the board (same cargo
--- and destination, same salvage cargo, ...). Returns the job, or nil when nothing came of it
--- (`failed` = the generator could not make one; nil without it = only duplicates came up).
+-- and destination, same salvage cargo, ...), and likewise when the type rolled can't make a job here (no options
+-- from this port, or its generator failed): a slot left empty left the board a job short (the backlog's flaky
+-- jobs/board refill check, 2026-12-29). Returns the job, or nil when nothing came of it (`failed` = every roll
+-- that got as far as the generator failed; nil without it = duplicates came up).
+JOBS.NEW_JOB_TRIES = 12
 local function _newJob(ctx, ship, seeds, offers, story)
     if #seeds > 0 and math.random() < JOBS.SEED_CHANCE then
         for _, sm in ipairs(seeds) do
@@ -994,22 +997,27 @@ local function _newJob(ctx, ship, seeds, offers, story)
     end
     local mt = JOBS.maxTier(ship)
     ctx.max_tier = mt   -- the asking ship's own tier (ctx.tier is the job's: 0 up to the ship's tier)
-    for _ = 1, 8 do   -- (8: since 2026-12-28 a board headline counts as a duplicate too, so more come up)
+    local failed, dup = false, false
+    for _ = 1, JOBS.NEW_JOB_TRIES do
         ctx.tier = math.random(0, math.min(mt, 2))
         local mtype = JOBS.pickType(ship)
         local mod   = JOBS._registry[mtype]
-        if not mod then return nil end
-        local opts = mod.prepareOpts(ctx)
-        if not opts then return nil, true end
-        local ok, result = pcall(mod.generate, opts)
-        if not (ok and result) then
-            log("[JOBS] " .. mtype .. " generate failed: " .. tostring(result))
-            return nil, true
+        local opts  = mod and mod.prepareOpts(ctx)
+        if not opts then
+            failed = true             -- nothing this type can do from here: roll again
+        else
+            local ok, result = pcall(mod.generate, opts)
+            if not (ok and result) then
+                log("[JOBS] " .. mtype .. " generate failed: " .. tostring(result))
+                failed = true
+            elseif not _hasKey(offers, result) and not _hasKey(story, result) then
+                return result
+            else
+                dup = true            -- duplicate summary: roll again
+            end
         end
-        if not _hasKey(offers, result) and not _hasKey(story, result) then return result end
-        -- duplicate summary: roll again
     end
-    return nil
+    return nil, (failed and not dup) or nil
 end
 
 -- What station `cs` offers `ship` right now. Updates the station's slots (so the same jobs are

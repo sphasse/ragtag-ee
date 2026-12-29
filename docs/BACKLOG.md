@@ -4,22 +4,6 @@ Refinements we've decided are worth doing, but not yet. Story arcs and their pla
 `scenarios/sandbox/plan.md`; this file is for polish and mechanics. Each item says why, what we know, and how to
 start, so it can be picked up cold. Remove an item when it's built (the commit says so).
 
-## The job board's instant refill sometimes comes up one short (added 2026-12-27)
-
-A flaky check in `tests/jobs/board.lua`, step "refill_secs 0: a taken job is replaced at once, the rest stand" (The
-Short Haul's instant refill): after one offer is taken, `#b2.offers` should equal `#b1`. CI run 52138917857
-(commit 56ae6c4, 2026-12-27) failed once with "refill: the board is full again at once :: got 2, want 3"; the same
-test passed locally (165/0) straight after, and nothing in that commit touched the job board.
-
-What we know: the taken job goes and the untaken one stands, so only the replacement is missing. The likely cause is
-that the replacement offer is rolled at random and sometimes can't be built (a job type or archetype with no valid
-destination or target from HOME), and the refill doesn't try again. In The Short Haul that would leave a board one
-job short until the next hail; in the sandbox it's hidden by `refill_secs`.
-
-How to start: run `game_tests.py jobs/board` in a loop (or seed `math.random` in the step) until it fails, and log
-what the refill rolled. Then make the refill retry a few rolls (or fall back to a delivery) when a build returns
-nothing, and keep the test's check as it is.
-
 ## Look at the whales on a real screen (added 2026-12-21)
 
 The whales came in from Kuri148's PR #2 lighter than submitted, with 2,016 triangles and 24 poses a stroke instead of

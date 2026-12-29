@@ -386,6 +386,24 @@ T.step("refill_secs 0: a taken job is replaced at once, the rest stand", functio
     JOBS.complete(T.activeEntry(taken))
     JOBS.config.refill_secs = nil
 end)
+-- A roll that can't make a job (a type with nothing to offer from here) rolls again instead of leaving the slot
+-- empty: the cause of the check above coming up one short now and then (backlog, CI 2026-12-27).
+T.step("a failed roll is rolled again: the board still fills", function()
+    JOBS._station_work = {}
+    local pick, calls = JOBS.pickType, 0
+    JOBS.pickType = function(ship)
+        calls = calls + 1
+        if calls <= 3 then return "no_such_type" end   -- three rolls that can't come to anything
+        return pick(ship)
+    end
+    local ok, b = pcall(JOBS.board, HOME, T.P())
+    JOBS.pickType = pick
+    T.check("retry: the board built", ok, tostring(b))
+    T.eq("retry: every slot filled", ok and #b.offers, JOBS.stationSlots(HOME))
+    T.eq("retry: none reported failed", ok and b.slots_failed, 0)
+    T.check("retry: the failed rolls were tried again", calls > 3, calls)
+    JOBS._station_work = {}
+end)
 -- The Relay job lines fit the 20-character side panel and say what to do next.
 T.step("job lines fit the side panel", function()
     local cases = {
