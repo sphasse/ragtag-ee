@@ -29,6 +29,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     bay only: once it has had the bay or the frame, `record.launch_gate_passed`, `RT.passLaunchGate`, it can buy it again): a clamp on the carrier and
     a launch, the Finch (and with the heavy frame a second, the Linnet: `RT.SHUTTLE.slots/launches`; "<ship>'s Finch"
     if the name is already flying), a stock "Player Fighter" cut to one forward laser and one forward tube with three HVLI, warp 1 only, one repair drone (`S.REPAIR_CREW`),
+    reloaded in the clamp from the carrier's own HVLI, one every `S.RELOAD` s (`S.reload`; the bay's engine restock is
+    off: it was free, the user, 2026-12-29),
     drawn as a small tug (EmptyEpsilon's "space_tug" model and its two engines at `RT.SHUTTLE.MINI`, `S.MODEL`, from `__model_data`); a real
     player ship but a craft (`RT.isCraft` / `RT.carrierOf`): its record is the carrier's, it is never outfitted with
     the carrier's upgrades, upgrade calls on it go to the carrier, what it picks up counts for the carrier

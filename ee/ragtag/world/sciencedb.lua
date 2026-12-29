@@ -756,7 +756,8 @@ function SCIDB.launchText()
         "IN THE CLAMP\n" ..
         "Built once the ship is in open space, it rides the clamp on the hull at the stern (one on each flank with " ..
         "two), where the main screen shows it. It has no blip of its own: the ship's radar icon shows it instead. " ..
-        "Docked, it is recharged, repaired and reloaded. The ship list shows it as \"Independent Launch " .. names[1] ..
+        "Docked, it is recharged, repaired and reloaded: one HVLI every " .. (S.RELOAD or 10) .. " seconds, out of the " ..
+        "ship's own racks (none left there, none for it). The ship list shows it as \"Independent Launch " .. names[1] ..
         "\": pick it there and take its Helm or Single Pilot, one crew member or several.\n\n" ..
         "OUT\n" ..
         "Launch with its Helm's Undock. It keeps up at warp 1; when the ship goes faster it rides the clamp. Dock back " ..

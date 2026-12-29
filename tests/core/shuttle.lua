@@ -5,7 +5,7 @@
 -- (a launch destroyed in a fight leaves "Crew remains" that bring its hold home); loadout (one forward laser, one
 -- forward tube, three HVLI and nothing else, one repair drone; warp 1, no higher, at the Magpie's warp 1); the clamp (only a launch fits;
 -- it rides along); the books (the carrier's credits, standing and upgrades; none of the carrier's upgrades fitted;
--- the shipwright won't sell to it); flown out and back (reloads its HVLI docked); patrols don't pick it while it is
+-- the shipwright won't sell to it); flown out and back (reloads its HVLI docked, out of the carrier's racks, waiting when they're empty); patrols don't pick it while it is
 -- aboard; repaired, recharged and reloaded in the clamp; lost (no credits charged, not rebuilt, this session or the next; bought
 -- again at a shipwright that fits shuttle bays, then built in open space); the bay taken off (the launch
 -- and clamp go).
@@ -214,6 +214,7 @@ T.step("out", function()
     for _, p in ipairs(PROX.livePlayers()) do if p == launch then found = true end end
     T.check("patrols: out, it can be a target", found)
     launch:setWeaponStorage("HVLI", 1)   -- fired two
+    T.P():setWeaponStorage("HVLI", 1)    -- and the Magpie has one to spare
     launch:setHull(20)                    -- shot up (of 60)
     launch:setEnergyLevel(100)            -- run down
     -- Back alongside, and dock.
@@ -228,9 +229,25 @@ T.step("docked again: the model on the stern", function()
     local o = offset(launch)
     T.check("docked again: model slid aft", o ~= nil and o[1] > 100, o and o[1])
 end)
-T.waitFor("reloaded docked", function() return launch:getWeaponStorage("HVLI") == 3 end, 30)
+T.wait(2)
 T.step("repairing in the clamp", function()
     T.check("repair: under way", launch:getHull() > 20 and launch:getHull() < launch:getHullMax(), launch:getHull())
+end)
+-- Reloaded from the Magpie's own racks (the user, 2026-12-29): one HVLI every S.RELOAD seconds, none when she's out.
+T.waitFor("reload: one HVLI from the Magpie", function() return launch:getWeaponStorage("HVLI") == 2 end, S.RELOAD + 10)
+T.step("reload: taken from her racks", function()
+    T.eq("reload: the Magpie's one spare gone", T.P():getWeaponStorage("HVLI"), 0)
+end)
+T.wait(S.RELOAD + 2)
+T.step("reload: none to spare, the launch waits", function()
+    T.eq("reload: still two", launch:getWeaponStorage("HVLI"), 2)
+    T.check("reload: said once", S._dry[launch] == true)
+    T.P():setWeaponStorage("HVLI", 5)    -- restocked
+end)
+T.waitFor("reloaded docked", function() return launch:getWeaponStorage("HVLI") == 3 end, S.RELOAD + 10)
+T.step("reload: the third from her racks", function()
+    T.eq("reload: the Magpie down one", T.P():getWeaponStorage("HVLI"), 4)
+    T.check("reload: no more said", S._dry[launch] == nil)
 end)
 T.waitFor("repaired docked (1 hull a second)", function() return launch:getHull() >= launch:getHullMax() end, 60)
 T.waitFor("recharged docked", function() return launch:getEnergyLevel() >= launch:getEnergyLevelMax() - 1 end, 30)

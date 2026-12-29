@@ -10,7 +10,8 @@
 --   * it is never fitted with the carrier's upgrades (RT.outfit) and the shipwright doesn't sell to it;
 --   * losing it costs no credits (RT.chargeLoss); a lost launch is rebuilt at the next session;
 --   * docked to its carrier it rides the clamp (the engine's external docking: it follows the carrier, warp
---     included) and is recharged, repaired and reloaded; patrols don't pick it as a target while it is aboard;
+--     included) and is recharged, repaired and reloaded (from the carrier's own HVLI: S.reload); patrols don't pick
+--     it as a target while it is aboard;
 --   * warp 1 only (WARP_SPEED, the Magpie's warp 1): it keeps up at warp 1; faster, it rides the clamp.
 -- External docking, not the engine's internal kind: an internally docked ship has no position, and much of the
 -- framework asks every player ship where it is.
@@ -246,11 +247,35 @@ function S.nameFor(carrier, slot)
     return base
 end
 
--- The carrier's clamp: only a launch fits (other ships can't dock to it), and it shares energy, repairs and reloads.
+-- The carrier's clamp: only a launch fits (other ships can't dock to it), and it shares energy and repairs. Not the
+-- engine's restock: that reloads for nothing. A launch reloads from its carrier's own HVLI (S.reload).
 function S.fitBay(carrier)
     if not RT.valid(carrier) then return end
     carrier.components.docking_bay = {external_dock_classes = {S.DOCK_CLASS}, share_energy = true, repair = true,
-                                      restock_missiles = true}
+                                      restock_missiles = false}
+end
+
+-- Reloading in the clamp (the user, 2026-12-29): one HVLI every S.RELOAD seconds, taken from the carrier's racks.
+-- A carrier with none to spare says so once (until it has some, or the launch leaves) and the launch waits.
+S._reload_t = S._reload_t or {}   -- launch -> when its next HVLI comes (counted from docking or the last one)
+S._dry      = S._dry or {}        -- launch -> the carrier's "none to spare" said
+function S.reload(s, c, now)
+    if not RT.valid(c) or s:getWeaponStorage("HVLI") >= s:getWeaponStorageMax("HVLI") then
+        S._reload_t[s], S._dry[s] = nil, nil
+        return
+    end
+    S._reload_t[s] = S._reload_t[s] or now
+    if now - S._reload_t[s] < S.RELOAD then return end
+    local have = c:getWeaponStorage("HVLI")
+    if have > 0 then
+        c:setWeaponStorage("HVLI", have - 1)
+        s:setWeaponStorage("HVLI", s:getWeaponStorage("HVLI") + 1)
+        S._reload_t[s], S._dry[s] = now, nil
+    elseif not S._dry[s] then
+        S._dry[s] = true
+        local name = S.nameOf(s) or "launch"
+        pcall(function() c:addToShipLog(string.format("No HVLI left in our racks to reload the %s.", name), "#FFAA40") end)
+    end
 end
 
 -- The launch's loadout: the one forward laser, the one forward tube, HVLI only, one repair drone.
@@ -277,8 +302,8 @@ function S.fit(s)
     local dp = s.components.docking_port
     if dp then
         dp.dock_class = S.DOCK_CLASS
-        dp.auto_reload_missiles = true         -- the engine reloads only AI ships at a bay unless told
-        dp.auto_reload_missile_time = S.RELOAD
+        dp.auto_reload_missiles = true         -- (at a port; the engine reloads only AI ships there unless told)
+        dp.auto_reload_missile_time = S.RELOAD -- (its carrier's clamp doesn't restock: S.reload does, from its racks)
     end
 end
 
@@ -707,7 +732,9 @@ function S.update()
                     S.unload(s)
                     S.place(s)
                 end
+                S.reload(s, S._craft[s], now)
             elseif S._seating[s] then
+                S._reload_t[s], S._dry[s] = nil, nil
                 if now - S._seating[s] > S.SEAT_TIMEOUT then
                     S._seating[s] = nil      -- it never touched (blocked): undocked, in sight, for its pilot
                     local dp = s.components.docking_port
@@ -715,6 +742,7 @@ function S.update()
                     S.show(s)
                 end
             else
+                S._reload_t[s], S._dry[s] = nil, nil
                 S.show(s)
             end
         end
@@ -725,6 +753,7 @@ function S.update()
             S._hidden[s], S._hold[s], S._pos[s] = nil, nil, nil
             S._crew[s], S._crew_t[s], S._cash[s], S._cash_shown[s] = nil, nil, nil, nil
             S._seating[s], S._placed[s] = nil, nil
+            S._reload_t[s], S._dry[s] = nil, nil
             S._craft[s], S._slot[s] = nil, nil
             if S._of[c] and S._of[c][slot] == s then
                 S._of[c][slot] = nil

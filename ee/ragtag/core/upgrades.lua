@@ -182,7 +182,7 @@ RT.UPGRADES = {
      locked = function(p) return RT.launchGate(p) end,
      desc = "A docking clamp on the hull and a small launch to ride it: one forward laser, one forward tube with "
          .. "three HVLI, warp 1 only (faster, it rides the clamp). Docked, it recharges, repairs and reloads "
-         .. "from the ship. Flown from its own Helm or Single Pilot screen. The yards fit a ship's first one only "
+         .. "from the ship (its HVLI out of the ship's racks).Flown from its own Helm or Single Pilot screen. The yards fit a ship's first one only "
          .. "for a crew with 20 board jobs done.",
      apply = function(p) RT.passLaunchGate(p); RT.SHUTTLE.fitBay(p); RT.SHUTTLE.want(p) end},
     -- The bigger hull (the user, 2026-12-15: 20,000 cr, room for two launches, every upgrade carried over). The
