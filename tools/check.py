@@ -29,6 +29,7 @@ Checks:
   * every picture, model and sound file the Lua names ("ragtag/img|models|sfx/...") exists, and the whale's
     flipbook poses match tools/make_space_whale.py (--fix rewrites them)
   * the two skill copies of missions_api.md are identical
+  * docs: every Lua / Python path a doc names exists (full or short form), and the arc count they state is right
   * the director's Python compiles
 """
 from __future__ import annotations
@@ -694,6 +695,67 @@ def check_api_md_sync() -> None:
                       f"{a.relative_to(ROOT)} and {b.relative_to(ROOT)}")
 
 
+# ── Docs stay true to the code (2026-12-29) ──────────────────────────────────
+# Every Lua or Python file a doc names exists, full paths (ee/ragtag/core/shuttle.lua) and the short forms the docs use
+# (core/shuttle.lua, missions/ostia/gifts.lua, ostia/gifts.lua: tried against each base below). A line that says the
+# file is gone ("removed", "retired", "deleted", "was in") is history and skipped. And the arc count the docs state
+# matches missions/*.lua.
+DOC_GLOBS = ["CLAUDE.md", "README.md", "CONTRIBUTING.md", "docs/**/*.md", ".claude/skills/**/*.md",
+             "scenarios/**/*.md", "ee/ragtag/**/*.md", "director/**/*.md", "tests/**/*.md"]
+DOC_PATH = re.compile(r'(?<![\w/.<>{*-])((?:[a-z0-9_]+/)+[a-z0-9_]+\.(?:lua|py))(?![\w/])')
+DOC_BASES = ["", "ee", "ee/ragtag", "ee/ragtag/missions", "ee/ragtag/world", "ee/ragtag/core", "ee/ragtag/jobs",
+             "ee/ragtag/experiments", "ee/ragtag/verse", "tests", "tools", "director", "scenarios",
+             ".claude/skills/empty-epsilon-scenarios", ".claude/skills/sandbox-missions"]
+# Not ours to check: EmptyEpsilon's own scripts (scripts/api/...), a URL's port (8080/exec.lua).
+DOC_FOREIGN = re.compile(r'^(?:scripts/(?!ragtag/)|\d)')
+DOC_HISTORY = re.compile(r'\b(removed|retired|deleted|was in|were in|renamed|moved from|parked)\b', re.I)
+NUMBER_WORDS = {w: n for n, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+    "seventeen eighteen nineteen twenty".split())}
+for _tens, _n in (("twenty", 20), ("thirty", 30)):
+    for _u, _w in enumerate("one two three four five six seven eight nine".split(), 1):
+        NUMBER_WORDS[f"{_tens}-{_w}"] = _n + _u
+NUMBER_WORDS["thirty"] = 30
+JOB_COUNT = re.compile(r'\b([A-Za-z]+)\s+(?:job types|job modules|contract types)\b', re.I)
+ARC_COUNT = re.compile(r'\b([A-Za-z]+(?:-[a-z]+)?)\s+(?:story arcs|arcs\b)|Current arcs \(([a-z-]+)', re.I)
+
+
+def _doc_files() -> list[Path]:
+    out = set()
+    for g in DOC_GLOBS:
+        for f in ROOT.glob(g):
+            rel = f.relative_to(ROOT).as_posix()   # (relative: ROOT itself may be a worktree under .claude/worktrees)
+            if not rel.startswith(".claude/worktrees/") and "node_modules" not in f.parts and f.is_file():
+                out.add(f)
+    return sorted(out)
+
+
+def check_docs() -> None:
+    arcs = [f for f in (ROOT / "ee" / "ragtag" / "missions").glob("*.lua") if not f.name.startswith("_")]
+    job_types = [f for f in (ROOT / "ee" / "ragtag" / "jobs").glob("*.lua") if not f.name.startswith("_")]
+    for f in _doc_files():
+        rel = f.relative_to(ROOT)
+        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            if DOC_HISTORY.search(line):
+                continue
+            for m in DOC_PATH.finditer(line):
+                p = m.group(1)
+                if DOC_FOREIGN.match(p):
+                    continue
+                if p.startswith("scripts/ragtag/"):   # where install.py puts ee/ragtag/
+                    p = p[len("scripts/"):]
+                if not any((ROOT / base / p).exists() for base in DOC_BASES):
+                    errors.append(f"{rel}:{n}: names {p}, which does not exist (moved or removed? update the doc)")
+            for m in ARC_COUNT.finditer(line):
+                word = (m.group(1) or m.group(2) or "").lower()
+                if word in NUMBER_WORDS and NUMBER_WORDS[word] >= 10 and NUMBER_WORDS[word] != len(arcs):
+                    errors.append(f"{rel}:{n}: says {word} arcs; ee/ragtag/missions/ has {len(arcs)}")
+            for m in JOB_COUNT.finditer(line):
+                word = m.group(1).lower()
+                if word in NUMBER_WORDS and NUMBER_WORDS[word] != len(job_types):
+                    errors.append(f"{rel}:{n}: says {word} job types; ee/ragtag/jobs/ has {len(job_types)}")
+
+
 def check_python() -> None:
     for f in sorted((ROOT / "director").glob("*.py")) + sorted((ROOT / "tools").glob("*.py")):
         try:
@@ -737,6 +799,7 @@ def main() -> int:
     check_arc_flags()
     check_objectives()
     check_api_md_sync()
+    check_docs()
     check_python()
 
     for w in warnings:

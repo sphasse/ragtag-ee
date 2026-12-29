@@ -15,7 +15,7 @@ The reference implementation is `ee/ragtag/missions/rezkov.lua`; its GM guide is
 
 1. Create `ee/ragtag/missions/<name>.lua`. If it grows big or needs pieces of its own (a battle, a gift upgrade, a
    faction only it uses), put them in `ee/ragtag/missions/<name>/` and `require` them from the top of the arc file
-   (as `boneyard/annex.lua`, `ostia/gifts.lua`, `maw/cure.lua` do).
+   (as `boneyard/annex.lua`, `fragments/coupler.lua`, `maw/cure.lua` do).
 2. Create `docs/GM_<NAME>_MISSION.md`, the arc's GM guide, from `references/gm_guide_template.md`. See "The arc's GM guide" below.
 3. Add `require("ragtag/missions/<name>.lua")` to `ee/ragtag/missions.lua`.
 4. Create `tests/arcs/<name>.lua` — the arc's regression test (`check.py` errors without it). See "Testing an arc" below.

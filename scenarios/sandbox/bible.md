@@ -2,7 +2,7 @@
 
 Do jobs, get paid, keep flying. The crew runs contracts across the Drift, building credits and reputation session by session. The AI director, when it runs, observes the session and keeps notes for the GM; it does not create situations or speak to the crew.
 
-Fifteen story arcs are layered on the sandbox, all for the campaign's primary ship (the Magpie); other player ships work the job boards. They start on their own as the Magpie earns standing and invests in upgrades. Each arc's GM guide is `docs/GM_<ARC>_MISSION.md`; the order is in `docs/MISSION_FLOW.md`; the design is in `plan.md`.
+Twenty-three story arcs are layered on the sandbox, all for the campaign's primary ship (the Magpie); other player ships work the job boards. They start on their own as the Magpie earns standing and invests in upgrades. Each arc's GM guide is `docs/GM_<ARC>_MISSION.md`; the order is in `docs/MISSION_FLOW.md`; the design is in `plan.md`.
 
 ### Tone
 Space-western sandbox. Wry humour, real stakes, never grimdark. The crew are independents making their way on the frontier. Every action has consequences; the arcs are scripted, but the crew chooses how they end.

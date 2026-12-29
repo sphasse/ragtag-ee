@@ -31,5 +31,5 @@ require("ragtag/missions/ostia.lua")
 require("ragtag/missions/fragments.lua")
 require("ragtag/missions/thinair.lua")      -- Thin Air: a fare, a dead power bus, the launch sent for the part
 require("ragtag/missions/crossing.lua")     -- The Crossing: survey a leviathan pod for a naturalist; then a whaler
-require("ragtag/missions/survivor.lua")
-require("ragtag/missions/rigged.lua")     -- The Lone Survivor: a derelict's survivor cons the crew and steals the Finch
+require("ragtag/missions/survivor.lua")     -- The Lone Survivor: a derelict's survivor cons the crew and steals the Finch
+require("ragtag/missions/rigged.lua")       -- Rigged: Sloane again, at the Pit, paying the crew to throw a bout

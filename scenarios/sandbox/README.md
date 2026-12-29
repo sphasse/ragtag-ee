@@ -11,9 +11,9 @@ Do jobs, get paid, keep flying. The crew runs contracts out of stations across t
 ## Features
 
 - All universe locations accessible (deadly zones require upgrades)
-- Eight job types with pay scaling by distance and danger
+- Nine job types with pay scaling by distance and danger
 - Persistent credits, upgrades, and reputation across sessions, per ship
-- Fifteen story arcs for the campaign's ship, starting on their own as it earns standing and upgrades, building to a
+- Twenty-three story arcs for the campaign's ship, starting on their own as it earns standing and upgrades, building to a
   two-part finale
 - The Pit: a fighting ring for purses, for well-upgraded ships
 - Works with or without the AI director, which only observes and keeps notes for the GM

@@ -474,8 +474,8 @@ The engine provides a three-level GM UI with one button per scenario:
 
 Each mission must be **self-contained and decoupled**:
 
-- Do not modify core campaign tables directly; use `RT.flag`, `RT.addReputation`,
-  `JOBS.config.*` via approved fields.
+- Do not modify core campaign tables directly; use `RT.flag`, `RT.addReputation`, `JOBS.inject` and
+  `M.locks_jobs` (never `JOBS.config` itself).
 - Core gameplay (job board, proximity spawns, reputation) must work without the arc active.
 - Do not add arc logic to scenario `update()` or `init()` beyond the MISSIONS wiring calls.
 - Design and state machine details go in a **per-mission GM guide** (`docs/GM_<NAME>_MISSION.md`);
@@ -486,7 +486,7 @@ Each mission must be **self-contained and decoupled**:
   | What | Call | Where the story's are |
   |---|---|---|
   | A faction | `VERSE.addFaction{name, color = {r, g, b}, desc, enemies = {...}, friends = {...}}` | `missions/_factions.lua` (shared); `maw/cure.lua` (Pale Sun); `boneyard/annex.lua` (Relic Active) |
-  | An upgrade (a gift: `gift = true`, never sold) | `RT.registerUpgrade{id, line, name, gm_name, cost, desc, apply}`; `RT.onTubesRebuilt(fn)` to redo a tube change after a tube upgrade | `missions/ostia/gifts.lua` |
+  | An upgrade (a gift: `gift = true`, never sold) | `RT.registerUpgrade{id, line, name, gm_name, cost, desc, apply}`; `RT.onTubesRebuilt(fn)` to redo a tube change after a tube upgrade | `missions/fragments/coupler.lua` |
   | A person, a secret | `SCIDB.defineProfile`, `SCIDB.defineLore`, `SCIDB.defineReveal`, `SCIDB.onSync` | `missions/_people.lua`, `missions/_lore.lua` |
   | News after the outcome | `M.news` (the engine calls `AFTERMATH.add`) | each arc |
   | An arc-specific battle | built on `BATTLE.new` | `missions/boneyard/annex.lua` (`BATTLE.annex`) |

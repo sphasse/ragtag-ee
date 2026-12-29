@@ -228,7 +228,7 @@ The GM screen's buttons, top to bottom:
     A GM job is never re-offered after it is delivered or fails. Posted jobs last for the session only.
 - **Ship Upgrades...**: pick a ship, then grant or revoke upgrades on **that ship** and view its
   status sheet (see `docs/GM_SHIP_MANAGEMENT.md`)
-- **Missions...**: the fifteen story arcs (listed, with when each starts and a link to its GM guide, in
+- **Missions...**: the twenty-three story arcs (listed, with when each starts and a link to its GM guide, in
   `docs/GM_GUIDE.md`; the order as a flowchart in `docs/MISSION_FLOW.md`), each marked ■ finished, ▶ running,
   □ available or × not available: trigger conditions, state, "→" buttons to jump an arc to any phase, phase
   helpers (e.g. the Ledger's "+100 energy", and "Satisfy done jobs" while it waits for its two board jobs) and
