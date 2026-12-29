@@ -75,7 +75,7 @@ end
 
 -- Credits a launch picks up ride home too (the user, 2026-12-28: salvage paid the ship's account at once). Out flying,
 -- RT.toHoldCredits(ship, amount, reason) keeps them in the launch's hold (S._cash, shown on its screens as
--- "Salvage aboard: N cr"); docked back they go to the account (S.unload). Lost with the launch, its crew remains carry
+-- "Finch salvage: N cr", S.cashLine); docked back they go to the account (S.unload). Lost with the launch, its crew remains carry
 -- them. Any other ship, or a launch in its clamp: paid at once. Spending is from the account as ever.
 S._cash = S._cash or {}         -- launch -> credits in its hold
 S._cash_shown = S._cash_shown or {}
@@ -92,15 +92,16 @@ end
 
 function S.cashOf(s) return S._cash[s] or 0 end
 
+-- Always shown, 0 included (the user, 2026-12-29: two lines on the launch's Relay, the carrier's account above it,
+-- "Magpie credits: N" from core.lua, and what the launch carries, "Finch salvage: N cr").
+function S.cashLine(s) return string.format("%s salvage: %d cr", S.nameOf(s) or "Launch", S._cash[s] or 0) end
+
 local function _showCash(s)
-    local n = S._cash[s] or 0
-    if S._cash_shown[s] == n then return end
-    S._cash_shown[s] = n
+    local txt = S.cashLine(s)
+    if S._cash_shown[s] == txt then return end
+    S._cash_shown[s] = txt
     for _, pos in ipairs(S.CASH_SCREENS) do
-        local id = "rt_launch_cash_" .. pos
-        pcall(function()
-            if n > 0 then s:addCustomInfo(pos, id, "Salvage aboard: " .. n .. " cr", 1) else s:removeCustom(id) end
-        end)
+        pcall(function() s:addCustomInfo(pos, "rt_launch_cash_" .. pos, txt, 1) end)
     end
 end
 

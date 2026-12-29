@@ -35,7 +35,8 @@ Contributors add **universe extensions** and **scenarios** independently.
     player ship but a craft (`RT.isCraft` / `RT.carrierOf`): its record is the carrier's, it is never outfitted with
     the carrier's upgrades, upgrade calls on it go to the carrier, what it picks up counts for the carrier
     (`RT.pickupShip`; goods for the ship itself ride home in its hold, `RT.toHold`, handed over when it docks, and so do
-    credits out flying, 2026-12-28: `RT.toHoldCredits`, `S._cash`, "Salvage aboard: N cr" on its screens, paid to the account at the dock), docked at a
+    credits out flying, 2026-12-28: `RT.toHoldCredits`, `S._cash`, "Finch salvage: N cr" on its screens (always, 0 included: `S.cashLine`) under its
+    carrier's account, "Magpie credits: N" (a launch's credits line names whose account it is), paid to the account at the dock), docked at a
     port it can "Buy supplies for the <carrier>" (missile packs, `RT.MISSILE_PACKS`: 6 HVLI, 4 Homing, 2 Mines for a ship
     with mine racks, always offered, the racks take what fits; a hull patch, an energy cell; one load each, into its
     hold: `RT.suppliesMenu`, `RT.SUPPLIES`, at most `RT.LAUNCH_HOLD_MAX` loads; all free at a port that gives missiles

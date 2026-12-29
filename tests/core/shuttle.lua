@@ -374,6 +374,14 @@ T.step("the launch flies into it", function()
 end)
 T.waitFor("pickups: the launch collected the ship's cargo", function() return job._found end, 8)
 local hvli0, cash_c0
+-- A custom line a ship shows on a station screen (its caption), or nil.
+local function infoLine(ship, key)
+    local fns = ship.components.custom_ship_functions
+    if not fns then return nil end
+    for i = 1, #fns do
+        if fns[i].name == key then return fns[i].caption end
+    end
+end
 T.step("a munitions crate", function()
     T.eq("cargo: the ship's job goes on", job.obj, "Return " .. job.cargo .. " to " .. job.origin)
     T.P():setWeaponStorage("HVLI", 0)
@@ -389,7 +397,12 @@ T.step("in the hold, not used", function()
     T.eq("hold: the crate", S.holdOf(launch)[1], "a munitions crate")
     T.eq("hold: the credits", S.cashOf(launch), 40)
     T.eq("hold: the account untouched", RT.credits(), cash_c0)
-    T.eq("hold: shown on the launch's screens", S._cash_shown[launch], 40)
+    -- Two lines on its Relay (the user, 2026-12-29): the Magpie's account, and what the Finch carries.
+    T.eq("hold: the Finch's line", infoLine(launch, "rt_launch_cash_relay"), "Finch salvage: 40 cr")
+    T.eq("hold: the Magpie's account beside it", infoLine(launch, "rt_credits_relay"),
+        T.P():getCallSign() .. " credits: " .. cash_c0)
+    T.eq("hold: on Operations too", infoLine(launch, "rt_launch_cash_operations"), "Finch salvage: 40 cr")
+    T.eq("hold: the Magpie's own line unchanged", infoLine(T.P(), "rt_credits_relay"), "Credits: " .. cash_c0)
     T.eq("hold: the launch's racks untouched", launch:getWeaponStorage("HVLI"), hvli0)
     T.eq("hold: the ship not restocked yet", T.P():getWeaponStorage("HVLI"), 0)
     local x, y = T.P():getPosition()
@@ -401,6 +414,9 @@ T.step("unloaded", function()
     T.eq("hold: empty", #S.holdOf(launch), 0)
     T.eq("hold: the credits to the account", RT.credits(), cash_c0 + 40)
     T.eq("hold: no credits left aboard", S.cashOf(launch), 0)
+    T.eq("hold: the Finch's line at 0, still shown", infoLine(launch, "rt_launch_cash_relay"), "Finch salvage: 0 cr")
+    T.eq("hold: the Magpie's account up 40 on the Finch", infoLine(launch, "rt_credits_relay"),
+        T.P():getCallSign() .. " credits: " .. (cash_c0 + 40))
     T.eq("hold: the ship restocked (3 HVLI)", T.P():getWeaponStorage("HVLI"), math.min(3, T.P():getWeaponStorageMax("HVLI")))
     launch:commandUndock()
 end)

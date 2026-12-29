@@ -615,9 +615,12 @@ local function _showCredits(p)
     if st == nil or not RT.valid(p) then return end
     local rec = RT.shipRecord(p)
     local n = rec and rec.credits or 0
-    if st.shown == n then return end
-    st.shown = n
-    local txt = "Credits: " .. n
+    -- A launch's record is its carrier's: its screens say whose account it is ("Magpie credits: N"), beside the
+    -- launch's own "Finch salvage" line (core/shuttle.lua; the user, 2026-12-29).
+    local carrier = RT.carrierOf and RT.carrierOf(p)
+    local txt = (RT.valid(carrier) and (carrier:getCallSign() .. " credits: ") or "Credits: ") .. n
+    if st.shown == txt then return end
+    st.shown = txt
     pcall(function()
         p:addCustomInfo("relay", "rt_credits_relay", txt, 0)
         p:addCustomInfo("operations", "rt_credits_ops", txt, 0)
