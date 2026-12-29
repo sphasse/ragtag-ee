@@ -393,10 +393,15 @@ T.wait(1)
 -- RT.orderAttack(attacker, ship): the ship or a launch of its out flying within S.AIM_REACH, weighted by nearness,
 -- kept S.AIM_HOLD s. The attacker here is frozen and unarmed (only its orders are checked).
 local foe, foe2
+-- Out, and staying out: a launch undocked while still flying in to dock docks anyway (seen on CI, 2026-12-28: out at
+-- one look, aboard at the next), so abort any docking and wait for a second out in a row.
+local out_since
 T.waitFor("aim: the launch out", function()
-    if S.isAboard(launch) then launch:commandUndock() end   -- (undocked while still docking, it docked anyway)
-    return not S.isAboard(launch)
-end, 10)
+    pcall(function() launch:commandAbortDock() end)
+    if S.isAboard(launch) then launch:commandUndock(); out_since = nil; return false end
+    out_since = out_since or getScenarioTime()
+    return getScenarioTime() - out_since >= 1
+end, 15)
 T.step("aim: an enemy beside both", function()
     local x, y = T.P():getPosition()
     launch:setPosition(x + 2000, y)
