@@ -256,7 +256,8 @@ end
 -- When a listener turns on the crew's ship (not a decoy), Science and Relay hear about it.
 HUNT.onHeard = function(listener, quarry)
     if RT.isPlayer(quarry) then
-        quarry:addToShipLog("[Science] " .. listener:getCallSign() .. " has turned toward us. It heard us.", "#FF8080")
+        RT.popup(quarry, "science", "Science sensors show " .. listener:getCallSign() .. " has turned toward us. "
+            .. "It heard us.")
     end
 end
 

@@ -429,7 +429,17 @@ function defineBeats()
     RT.defineBeat("first_undock", {desc = "Crew undocks for the first time this session", fn = function()
         RT.shipLog("Session " .. S.session_num .. " begins. Current funds: " .. RT.credits() .. " credits.", "#A0E0A0")
         if S.session_num == 1 then
-            RT.shipLog("Helm: Stations are marked on the sector map. Science: Scan objects to reveal details. Relay: Hail stations for rumours. Engineering: Watch your power and repair damage. Weapons: Keep missiles loaded.", "#E0E0A0")
+            -- Each console's first tip on that console (RT.popup), not one log line for Relay to read out.
+            local tips = {
+                helm = "Stations are marked on the sector map.",
+                science = "Scan objects to reveal details.",
+                relay = "Hail stations for rumours.",
+                engineering = "Watch your power and repair damage.",
+                weapons = "Keep missiles loaded.",
+            }
+            RT.forEachPlayer(function(p)
+                for console, tip in pairs(tips) do RT.popup(p, console, tip) end
+            end)
         end
     end})
 

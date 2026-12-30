@@ -54,8 +54,8 @@ No objective: the crew follows the leads. There are two ways in.
 survivors" (350 cr, 20-minute clock, no standing penalty), is on the boards at Port Vesper, Halcyon
 Rest and Saint Brennan's Mission (one shared job). The pods are on the Boneyard's south rim at
 (22, −72); one Science scan shows which is the lifeboat.
-- Picking it up: the log says the survivors are archive staff locked out of Ashgrave, with Ashgrave's
-  grid. Mara Quill hails (an invisible voice; the ship log if comms are busy): she uploads their
+- Picking it up: a pop-up on Science gives the lifeboat's telemetry (it launched from the Annex, with
+  its grid). Mara Quill hails (an invisible voice; the ship log if comms are busy): she uploads their
   records and asks for someone to hack the Annex and extract the research. A Science DB entry, Records →
   "Boneyard Survivor Records", is added. The job's clock stops (they're aboard and breathing).
 - **Nothing more happens until they are home.** Handing the job in at the station it came from adds
@@ -77,7 +77,7 @@ an encrypted lockdown.
 
 Relay hacks the Annex's **front shield** until Relay's hacking screen shows it **100% hacked** (each success is 50%, and it
 decays over 180 s, so two in a row). Probes don't last near the drones, so the crew has to get close
-under fire. At 50% a log line notes that the files are marked Concord Level 5.
+under fire. At 50% a pop-up on Relay notes that the files are marked Concord Level 5.
 
 When the hack lands:
 - Every Relic drone in the Boneyard and its three gun platforms go Derelict and idle, and so does any
@@ -93,8 +93,10 @@ The Annex's operations are offered **only to a docked ship**. Docked, it also re
 and restocks probes.
 
 **The first docking brings the fleet**: every console gets "Incoming jump detected. A Concord battle
-fleet has arrived.", and seven Concord ships appear 15U north-west. CNS *Vanguard* orders all vessels
-to stand down.
+fleet has arrived.", and seven Concord ships appear 15U north-west. CNS *Vanguard*'s broadcast (a
+pop-up on Relay) orders all vessels to stand down. What the operations do, Relay hears from the Annex
+(a pop-up on Relay); what Science's sensors show (the drone swarms launching, *Vanguard* destroyed)
+pops up on Science.
 
 Three operations, **one at a time** (the others show [LOCKED]; **Refresh** shows the countdown):
 
@@ -112,7 +114,7 @@ then lasers or the fight, then the archive. When the last Concord ship dies:
 - The drones fall back to guard the Annex.
 
 If the archive is in but the fleet isn't beaten, the objective is "Defeat Concord fleet". A crew that
-never rescued the survivors gets the Hob's Landing pointer as a Science log line when the download
+never rescued the survivors gets the Hob's Landing pointer as a pop-up on Science when the download
 completes.
 
 The phase ends when the archive is in **and** the fleet is gone. Then the arc goes to the report, or
@@ -135,8 +137,8 @@ the remaining combat ships are removed 2 minutes later.
 **The Boneyard turns hostile again** once the Magpie has left it (49U from its centre, checked every 5 s; at
 once if the crew finished elsewhere): the drones the hack silenced and the gun platforms go back to the Relic
 and roam, and the Annex turns Relic too. Its comms answer in many voices: "WE WERE TOLD THE WAR WAS OVER. WE
-HAVE DECIDED WHAT COMES AFTER. GO." The crew is told: "[Science] The Boneyard's drones have come back online,
-all of them at once. Their IFF answers to nobody now. Treat the Boneyard as hostile." Whatever the outcome
+HAVE DECIDED WHAT COMES AFTER. GO." A pop-up on Science (and Operations, Single Pilot): "Science sensors show the
+Boneyard's drones have come back online, all of them at once. Their IFF answers to nobody now: the Boneyard is hostile." Whatever the outcome
 (drones reprogrammed or not). The story: the drones woke up properly, think for themselves, worship the Annex
 as a god and want no outsiders, so they are no ally against the Concord in the finale.
 

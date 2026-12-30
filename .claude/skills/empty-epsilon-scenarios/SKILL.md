@@ -42,6 +42,16 @@ The session dictionary in `DIR.init` is the director's briefing. Use exact calls
 ### Crew engagement
 Aim for something for every station every few minutes: Helm (hazards, chases, docking), Weapons (fights), Engineering (damage, power juggling), Science (scans that unlock story via `setDescriptions` and `isFullyScannedBy`), Relay (comms choices with `addCommsReply`). Offer one real choice per session, record it with `RT.flag`, and pay it off later.
 
+**Pop-ups to the console, not log lines from it.** What a console would notice (a scan result, a contact, a reading on
+Engineering's board, a message Relay picks up) goes to **that console** as a pop-up, `RT.popup(ship, console, text)`
+(`ARC.popup(console, text)` in an arc), worded as what it shows ("Science sensors show ...", "Engineering's board
+shows ..."), so the person there tells the others. Never a ship's-log line "from" a console (`"[Science] ..."`:
+`check.py` refuses it): nobody but Relay watches the log, and passing the news on is not Relay's job (the user,
+2026-12-30). Nothing at all for what is obvious when it happens (a ram, the lights going out, the button the console
+just pressed), and no advice ("raise shields"). A countdown is an info line (`addCustomInfo`). Consoles: `"helm"`,
+`"weapons"`, `"engineering"`, `"science"`, `"relay"`, or a list; each also reaches Tactical, Operations or Single Pilot
+(`RT.CONSOLE_SCREENS`, `core.lua`). Tests read `RT.popups`. A character speaking stays a hail (`RT.hail`).
+
 ### Robustness checklist
 Before handing a scenario over, check each item:
 - [ ] No `getTypeName()` or other component-specific call on entities that might lack the component (asteroids, nebulae, artifacts).

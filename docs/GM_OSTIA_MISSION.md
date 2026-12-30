@@ -71,7 +71,7 @@ the fight). The next untaken port on the road is defended:
   X23; the crew's learned skill, as the Pit's). Concord Hostile. They hold the port and attack the Magpie once
   it is within 14U.
 - **The guns** (emplacements, 5U round the port, firing 7U): shoot them, or **Relay hacks one** (any system to
-  75%) and it goes quiet for **2 minutes**: "[Relay] Arbiter gun 1 hacked: it's down for 120 seconds. Kill it."
+  75%) and it goes quiet for **2 minutes**: a pop-up on Relay and Weapons, "Arbiter gun 1 hacked: it's down for 120 seconds."
   The hack is used up; another needs a new hack. Hacking ships does nothing special.
 - **Turning ships.** At Arbiter, Kael: "I know some of these crews. They may be able to be turned with the
   right persuasion. Scan them first." A **full scan** (Science) shows a guard's dossier: pay withheld, family

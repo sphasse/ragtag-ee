@@ -270,7 +270,8 @@ local function _mark(field, key)
 end
 
 -- ── Waking a door: the beam note ─────────────────────────────────────────────
-local function _log(ship, text, color) pcall(function() ship:addToShipLog(text, color or "#C0A0FF") end) end
+-- What Science's sensors show of a door: a pop-up on Science (RT.popup), not a log line.
+local function _science(ship, text) RT.popup(ship, "science", text) end
 
 function DOORS.hit(d, instigator)
     local L = _live(d)
@@ -302,8 +303,9 @@ local function _crossed(d, target)
     local p = RT.playerShip(target)
     if not p then return end   -- (anything else just goes through: patrols follow)
     _shake(p)
-    _log(p, string.format("[Science] Through! We came out at %s, %s.", d.partner.name, _where(d.partner)), "#C0A0FF")
-    _log(p, "[Engineering] Everything rattled. Check the systems.", "#FFAA40")
+    _science(p, string.format("Science sensors place us at %s, %s: we came out of the other door.", d.partner.name,
+        _where(d.partner)))
+    -- (Nothing for Engineering: the damage from the crossing shows on its own board.)
     _mark("found", d.partner.key)
     _mark("linked", d.pair.id)
     if ACH and ACH.award then ACH.award("through_a_door") end
@@ -558,9 +560,10 @@ _tickEntity = function(d, L, e, now)
     -- A full scan by a player ship (three passes, from wherever Science can scan it): found, and its frequency read.
     for _, ps in ipairs(RT.players or {}) do
         if RT.valid(ps) and e:isScannedBy(ps) then
-            if _mark("found", d.key) then _log(ps, "[Science] Logged: " .. d.name .. ", " .. _where(d) .. ".") end
+            if _mark("found", d.key) then _science(ps, "Science sensors have logged " .. d.name .. ", " .. _where(d) .. ".") end
             if _mark("notes", d.key) then
-                _log(ps, string.format("[Science] %s resonates at a single frequency: %d THz.", d.name, DOORS.thz(d.note)))
+                _science(ps, string.format("Science sensors show %s resonates at a single frequency: %d THz.", d.name,
+                    DOORS.thz(d.note)))
             end
         end
     end

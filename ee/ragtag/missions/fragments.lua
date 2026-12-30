@@ -612,8 +612,8 @@ local function _pickedUp(place, ship)
         table.insert(M._carried[ship], place)
     end
     local where = craft and ("aboard the " .. ((RT.SHUTTLE.nameOf and RT.SHUTTLE.nameOf(ship)) or "launch")) or "aboard"
-    ARC.log("[Science] " .. name .. " is " .. where .. ": an ancient artifact, marks cut into one face. Its glyph and "
-        .. "where it lay are in the database.", "#A0E0FF")
+    ARC.popup("science", name .. " is " .. where .. ": an ancient artifact, marks cut into one face. Its glyph and "
+        .. "where it lay are in the database.")
     M.dbSync()
     RUMORS.removeCategory("FRAG_SEED")
     if _active("scatter") or _active("lisk") then M._seedRumors() end
@@ -643,8 +643,8 @@ local function _tickScans(st)
                     f.components.radar_trace.color = M.FOUND_COLOR
                     f.components.radar_trace.min_size = 14
                 end)
-                ARC.log("[Science] That's no salvage: an ancient artifact, of no known alloy, older than anything in the "
-                    .. "Drift. Its blip is marked gold. Fly into it and we can take it aboard.", "#FFD060")
+                ARC.popup("science", "The scan shows that's no salvage: an ancient artifact, of no known alloy, "
+                    .. "older than anything in the Drift. Its blip is marked gold. Flying into it takes it aboard.")
             end
         end
     end
@@ -653,8 +653,8 @@ local function _tickScans(st)
         local ok, full = pcall(function() return st.hub:isFullyScannedBy(p) end)
         if ok and full then
             RT.flag("fragments_read_first", true)
-            ARC.log("[Science] That rock is no rock. A ring under the dust, twelve sockets, cold. The fragments' bearings "
-                .. "point here.", "#A0E0FF")
+            ARC.popup("science", "The scan shows that rock is no rock. A ring under the dust, twelve sockets, cold. "
+                .. "The fragments' bearings point here.")
             M.dbSync()
         end
     end
@@ -946,23 +946,24 @@ function M.press()
     local st, p = _st(), ARC.player()
     local label = M.buttonLabel()
     if not (st and p and label) then return end
+    -- (Engineering pressed the button: the beam shows. What it costs and how long goes to Engineering, RT.popup;
+    -- how near the hub to stay, to Helm too.)
     if label == "Cut the power" then
         st.run = nil
         _beamOff(st)
-        ARC.log("[Engineering] Coupler off.", "#FFAA40")
     elseif label == "Power the socket" then
         st.run = {kind = "socket", place = st.presented, t = 0, need = M.SOCKET_SECS, drain = M.DRAIN}
         _beamOn(st, p)
-        ARC.log("[Engineering] Coupler on: feeding the socket. Hold steady, about " .. M.SOCKET_SECS .. " seconds.", "#C0A0FF")
+        ARC.popup("engineering", "Coupler on: feeding the socket. It takes about " .. M.SOCKET_SECS .. " seconds.")
     elseif label == "Power the hub" then
         st.run = {kind = "hub", t = 0, need = M.HUB_SECS, drain = M.DRAIN}
         _beamOn(st, p)
-        ARC.log("[Engineering] Coupler on: feeding the hub.", "#C0A0FF")
     elseif label == "Open the gate" then
         st.run = {kind = "gate", t = 0, need = M.GATE_SECS, drain = M.GATE_DRAIN}
         _beamOn(st, p)
-        ARC.log(string.format("[Engineering] Coupler on, full draw: about %d energy a second for %d seconds. Keep us within "
-            .. "%gU, and keep the batteries up.", math.floor(M.GATE_DRAIN + 0.5), M.GATE_SECS, M.REACH / U), "#C0A0FF")
+        ARC.popup({"engineering", "helm"}, string.format("Coupler on, full draw: about %d energy a second for %d "
+            .. "seconds. It holds only within %gU of the hub, and while the batteries last.",
+            math.floor(M.GATE_DRAIN + 0.5), M.GATE_SECS, M.REACH / U))
     end
 end
 
@@ -977,7 +978,7 @@ local function _fireGuide(st)
     end
     RT.flag("fragments_guides", math.floor(tonumber(RT.flag("fragments_guides")) or 0) + 1)
     if not best then
-        ARC.log("[Science] The hub's beam sweeps the whole sky and settles on nothing: every piece is aboard.", "#A0E0FF")
+        ARC.popup("science", "The hub's beam sweeps the whole sky and settles on nothing: every piece is aboard.")
         return
     end
     local fx, fy = best:getPosition()
@@ -998,8 +999,8 @@ local function _fireGuide(st)
     local bx, by = along(brg + half, M.GUIDE_LEN * U)
     local zone = Zone():setPoints(hx, hy, ax, ay, bx, by):setColor(70, 65, 25):setLabel("The hub's beam")
     st.guide = {beam = beam, marker = marker, zone = zone, t_end = getScenarioTime() + M.GUIDE_SECS, bearing = brg, half = half}
-    ARC.log(string.format("[Science] The hub fires a beam out at %03.0f°, give or take %d°. It is marked on every map for "
-        .. "%d seconds.", brg, half, M.GUIDE_SECS), "#A0E0FF")
+    ARC.popup({"science", "helm"}, string.format("The hub fires a beam out at %03.0f°, give or take %d°. It is "
+        .. "marked on every map for %d seconds.", brg, half, M.GUIDE_SECS))
 end
 
 local function _seat(st, place)
@@ -1007,8 +1008,8 @@ local function _seat(st, place)
     st.presented = nil
     pcall(function() st.sockets[place].components.radar_trace.color = _socketColor(true) end)
     local n = #_seated()
-    ARC.log("[Engineering] " .. M.nameOf(place) .. " locks into the hub. Its socket glows. " .. n .. " of 12 seated."
-        .. (n < 12 and " The hub will point the way once: power the hub." or ""), "#C0A0FF")
+    ARC.popup("engineering", M.nameOf(place) .. " locks into the hub. Its socket glows. " .. n .. " of 12 seated."
+        .. (n < 12 and " Powered, the hub can now point the way once." or ""))
     M.dbSync()
     if n >= 12 then
         MISSIONS.phase("fragments", "gate")
@@ -1051,7 +1052,7 @@ local function _tickCoupler(st, delta)
     if why then
         st.run = nil
         _beamOff(st)
-        ARC.log("[Engineering] The coupler lost the hub: " .. why .. ". Try again.", "#FFAA40")
+        ARC.popup({"engineering", "helm"}, "The coupler lost the hub: " .. why .. ".")
         return
     end
     p:setEnergyLevel(math.max(0, p:getEnergy() - run.drain * delta))
@@ -1067,7 +1068,7 @@ local function _tickCoupler(st, delta)
         RT.flag("fragments_gate_open", true)
         _openGate(st)
         RT.setObjective("Fly through the gate", false, "fragments")
-        ARC.log("[Science] The ring turns, and the space inside it opens. The gate is open: fly through it.", "#A0E0FF")
+        ARC.popup({"science", "helm"}, "The ring turns, and the space inside it opens. The gate is open.")
     end
 end
 
@@ -1111,8 +1112,8 @@ function M.resolve(st)
     _clearWorld(st)
     if st.ending then
         st.ending = false
-        ARC.log("[Science] Through the gate. Every star outside is one nobody has charted, and behind us the ring is "
-            .. "already folding shut.", "#A0E0FF")
+        ARC.popup("science", "Science sensors show every star out here is one nobody has charted, and behind us the "
+            .. "ring is already folding shut.")
         pcall(function() globalMessage("Through the gate.\n\nWhat lies beyond is another story.") end)
         RT.after(M.END_DELAY, function() M.endGame() end, "fragments_end")
     end
@@ -1211,7 +1212,7 @@ M.phases.gate = {
         else
             RT.setObjective("Speak the phrase", false, "fragments")
         end
-        ARC.log("[Science] All twelve sockets glow. The ring is listening.", "#A0E0FF")
+        ARC.popup("science", "Science sensors show all twelve sockets glowing. The ring is listening.")
     end,
     update = function(st, delta, now)
         _tickWorld(st, now)

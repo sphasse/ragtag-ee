@@ -120,16 +120,16 @@ function AUDIT.eject(st, hooks)
     local now = getScenarioTime()
     if st.eject_armed_at and now - st.eject_armed_at <= AUDIT.EJECT_CONFIRM then
         AUDIT.drainOff(st)
+        -- (Engineering pressed it twice: nothing logged for the eject itself.)
         hooks.lost("ejected",
-            "[Engineering] AI core ejected. The power draw is gone.",
             '[Unidentified Signal] "I understand. Thank you for carrying me this far."',
             "[Ledger Arc] The core tumbles away and goes dark. The AI is gone.")
         return
     end
     st.eject_armed_at = now
     ARC.withPlayer(function(p) _setEjectButton(p, true, st.eject_press) end)
-    ARC.log(string.format("[Engineering] Ejecting the AI core loses it for good. Press again within %d s to confirm.",
-        AUDIT.EJECT_CONFIRM), "#FFAA40")
+    ARC.popup("engineering", string.format("Ejecting the AI core loses it for good. A second press within %d s "
+        .. "ejects it.", AUDIT.EJECT_CONFIRM))
 end
 
 -- ── Concord Audit Service fleet ─────────────────────────────────────────────
@@ -335,7 +335,8 @@ local function _tickAudit(st, hooks, now)
             j = PROX.makeJammer(x, y, 1, _JAMMER_DESC)
             a.jams[1] = j
             RT.sound("jammer_engage", {now = true})
-            ARC.log("[Science] CAS Double Entry dropped a warp jammer on us. Engines are braking.", "#FF8040")
+            ARC.popup("science", "Science sensors show CAS Double Entry dropped a warp jammer on us: it's what is "
+                .. "braking the engines.")
         elseif not RT.valid(j) then
             AUDIT.hostile(st, hooks, "jammer"); return
         end
@@ -351,7 +352,8 @@ local function _tickAudit(st, hooks, now)
                 local cx, cy = _corner(p, i)
                 a.jams[i] = PROX.makeJammer(cx, cy, 1, _JAMMER_DESC)
             end
-            ARC.log("[Science] CAS Debit and CAS Credit dropped two more jammers. We're boxed in.", "#FF8040")
+            ARC.popup("science", "Science sensors show CAS Debit and CAS Credit dropped two more jammers. We're "
+                .. "boxed in.")
             a.stopped_at, a.hailed = now, false
         end
     elseif a.state == "stopped" then
@@ -405,7 +407,7 @@ local function _tickFleet(st)
     st.fleet = keep
     if #keep == 0 and not st.fleet_gone then
         st.fleet_gone = true
-        ARC.log("[Science] No audit ships on our scopes. They've lost us, or they're done.", "#00CCAA")
+        ARC.popup("science", "Science sensors show no audit ships left. They've lost us, or they're done.")
     end
 end
 
@@ -434,7 +436,7 @@ local function _tickDrain(st, hooks, delta)
     end)
     if zero then
         AUDIT.drainOff(st)
-        ARC.log("[Engineering] Reactor at zero. The process drawing power has stopped.", "#FF4040")
+        ARC.popup("engineering", "Reactor at zero. The unknown process drawing power has stopped.")
         hooks.lost("power", "[Ledger Arc] The AI is gone. The fragments are noise now.")
     end
 end

@@ -568,6 +568,29 @@ def check_attacks() -> None:
                           f"(ee/ragtag/core/aim.lua: it lets enemies fight the ship's launches too)")
 
 
+CONSOLE_NAMES = ("Science", "Relay", "Engineering", "Helm", "Helms", "Weapons", "Nav", "Navigation", "Comms",
+                 "Operations", "Tactical", "Sensors")
+CONSOLE_PREFIX = re.compile(r'''(["'])\[(?:''' + "|".join(CONSOLE_NAMES) + r''')\]''')
+
+
+def check_console_lines() -> None:
+    """Nothing is logged as if a console said it ("[Science] ..."): what a console would notice is a pop-up on that
+    console, RT.popup / ARC.popup, worded as what it shows (the user, 2026-12-30: only Relay watches the log, and
+    passing the news on is the noticing console's job, not Relay's). A speaker built from a callsign passes."""
+    roots = [ROOT / "ee" / "ragtag", ROOT / "scenarios"]
+    for base in roots:
+        for f in sorted(base.rglob("*.lua")):
+            rel = f.relative_to(ROOT).as_posix()
+            if "/missions/attic/" in rel or "/_template/" in rel or f.name == "index.lua":
+                continue
+            code = _strip_lua_comments(f.read_text(encoding="utf-8"))
+            for m in CONSOLE_PREFIX.finditer(code):
+                line = code.count("\n", 0, m.start()) + 1
+                errors.append(f"{rel}:{line}: a line \"from\" a console ({m.group(0)[1:]}...): use "
+                              f"RT.popup(ship, console, text) / ARC.popup(console, text), worded as what the console "
+                              f"shows (core.lua)")
+
+
 def check_private() -> None:
     """Every file reaches other modules only through their public calls, never their `_` fields."""
     lib = ROOT / "ee" / "ragtag"
@@ -860,6 +883,7 @@ def main() -> int:
     check_private()
     check_pickups()
     check_attacks()
+    check_console_lines()
     check_arc_flags()
     check_objectives()
     check_api_md_sync()

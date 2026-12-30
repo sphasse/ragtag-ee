@@ -238,9 +238,7 @@ function M.transponderPressed()
     st.code_used = true
     st.code_until = getScenarioTime() + M.CODE_TIME
     if STATS then STATS.inc("transponder_swaps", 1) end   -- the "Nothing to See Here" achievement
-    _setTransponderUI(st, false, "Code valid " .. _mmss(M.CODE_TIME))
-    ARC.log(string.format("[Engineering] Transponder swapped. The Works' code will check out for %d minutes, until the Concord rotates its keys.",
-        M.CODE_TIME // 60), "#80FF80")
+    _setTransponderUI(st, false, "Code valid " .. _mmss(M.CODE_TIME))   -- (Engineering pressed it: no log line)
 end
 
 local function _tickTransponder(st, now)
@@ -253,7 +251,7 @@ local function _tickTransponder(st, now)
     local text = left > 0 and ("Code valid " .. _mmss(left)) or "Code expired"
     if text ~= st.code_text then
         if left <= 0 and st.code_text ~= "Code expired" then
-            ARC.log("[Engineering] The Concord has rotated its keys. The fake code no longer checks out.", "#FFAA40")
+            ARC.popup("engineering", "The Concord has rotated its keys. The fake transponder code no longer checks out.")
         end
         _setTransponderUI(st, false, text)
     end
@@ -581,8 +579,7 @@ local function _meeting()
                 if not RT.flag("hob_met") then
                     RT.flag("hob_met", true)
                     RUMORS.removeCategory("HOB_HOOK")   -- the message has been delivered
-                    ARC.log("[Science] The Works' notes on Lullaby received.", "#00CCAA")   -- SCIDB announces the entry
-                    M._addLullabyEntry()
+                    M._addLullabyEntry()   -- (SCIDB's pop-up tells Science of the entry)
                 end
                 setCommsMessage(p4)
                 addCommsReply("Interested.", function() _convoyBrief() end)

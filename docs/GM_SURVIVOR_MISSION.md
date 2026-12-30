@@ -57,8 +57,8 @@ one)".
 - His fare is on the job list: a passenger job to Tamsin Hollow, 1,000 cr (a story job: it never counts against the
   crew's two jobs, and is never paid). Science DB: **Mission Briefings > The survivor's passage**. Objective **"Jarek to
   Tamsin"**.
-- **If the crew scanned the clue**, Science says so now: "the breaches blew outward. Charges, set inside. And no bodies
-  aboard. I'd keep an eye on our guest."
+- **If the crew scanned the clue**, a pop-up on Science now: "Science's scans of that derelict show the breaches blew
+  outward: charges, set inside. And no bodies aboard."
 - **The strike** comes when the Magpie is **within 40U of Tamsin Hollow** with the **Finch in its clamp**: he needs it
   docked to take it. If the Finch is out flying, he waits, and asks once in the log: "Nearly home. Better bring your
   little boat in before we make port, Captain. Tamsin traffic control fines loose craft..." The strike comes the moment
@@ -75,10 +75,12 @@ one)".
 - **The Finch launches** (the real one is gone from the clamp) and Jarek hails, every hail beginning with his name so
   it's plain who is in the Finch: "Jarek Sloane: "Thanks for the lift, Magpie. And the
   boat. And the credit tokens: 2,400, I counted. Don't take it hard. I left you your lives." "Go on, shoot. It's your
-  boat." Engineering: "Systems crashing everywhere!... The Finch is launching. Nobody's aboard it." (If the crew's comms
-  are busy, his hails retry every second for 10 s, then go to the ship's log.)
-- **Telling the crew not to destroy it:** Science's log ("That's our Finch out there. Take out its engines, don't blow
-  it up..."), the objective **"Disable the Finch"**, and its scan ("knock out its impulse drive... then dock with it").
+  boat." A pop-up on Engineering: "Engineering's board shows something in the core, a virus, in every system. And the
+  Finch is launching. Nobody's aboard it." (If the crew's comms are busy, his hails retry every second for 10 s, then go
+  to the ship's log.)
+- **Telling the crew not to destroy it:** a pop-up on Science, Relay and Weapons ("Science sensors show our Finch out
+  there. With its impulse hacked or under 10%, it's dead in space and can be docked with; destroyed, it's gone."), the
+  objective **"Disable the Finch"**, and its scan ("knock out its impulse drive... then dock with it").
 - **The stolen Finch** is an AI-flown copy (the same tug model and name), flying for **Halcyon Rest** at **warp 1**
   like the real Finch (30U a minute, under three minutes from the strike at full warp; impulse 120 when it can't
   warp). The Magpie catches it at warp 2 or more once Engineering has the warp drive back, then drops out of warp to

@@ -987,7 +987,7 @@ M.phases.wake = {
             local reg = HOLLOW.registryOf(ship)
             HOLLOW.wakeName(ship)
             if reg == HOLLOW.KITTIWAKE and RT.flag("list_arc_done") == "found" then
-                ARC.log("[Science] The Kittiwake is awake. PSC-0417. Sauvola's ship.", "#FFE080")
+                ARC.popup("science", "Science sensors show the Kittiwake is awake. PSC-0417. Sauvola's ship.")
             end
         end
         CURE.wake()

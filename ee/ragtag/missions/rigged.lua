@@ -134,8 +134,8 @@ local function _yachtLeaves(st)
     local y_ = st.yacht
     if not RT.valid(y_) or st.leaving then return end
     st.leaving = true
-    ARC.log("[Science] The " .. M.YACHT_CS .. " is spooling a jump drive. No flight plan filed. A jump: there's no "
-        .. "following that.", "#A0E0FF")
+    ARC.popup("science", "Science sensors show the " .. M.YACHT_CS .. " spooling a jump drive. No flight plan filed. "
+        .. "A jump: there's no following that.")
     pcall(function() y_:setJumpDrive(true) end)
     local cx, cy = PIT.centre()
     local x, y = y_:getPosition()
@@ -143,7 +143,7 @@ local function _yachtLeaves(st)
     RT.after(M.LEAVE_SECS, function()
         local s = _st()
         if s and RT.valid(s.yacht) then ARC.kill(s.yacht); s.yacht = nil end
-        ARC.log("[Science] The " .. M.YACHT_CS .. " is gone: jumped.", "#A0E0FF")
+        ARC.popup("science", "Science sensors show the " .. M.YACHT_CS .. " is gone: jumped.")
     end, "rigged_leave")
 end
 
@@ -343,7 +343,7 @@ end
 local function _liftJammer(st, why)
     if not RT.valid(st.jammer) then st.jammer = nil; return end
     ARC.kill(st.jammer); st.jammer = nil
-    ARC.log("[Science] " .. why .. " Warp and jump are clear.", "#80FF80")
+    ARC.popup({"science", "helm"}, why .. " Warp and jump are clear.")
 end
 
 function M.spawnGuns(st)
@@ -373,9 +373,8 @@ function M.spawnGuns(st)
     if not (RT.valid(st.guns[1]) and ARC.hail(st.guns[1], who .. ": " .. M.SHAKEDOWN, who)) then
         ARC.log("[" .. who .. "] " .. M.SHAKEDOWN, "#E0C060")
     end
-    ARC.log("[Science] A warp jammer just dropped on us, " .. M.JAMMER_U .. "U of reach, and it's armoured past "
-        .. "anything we carry. Contacts closing: " .. #st.guns .. " fighters, weapons hot. Fight, or fly out of its "
-        .. "reach.", "#FF8080")
+    ARC.popup("science", "Science sensors show a warp jammer dropped on us, " .. M.JAMMER_U .. "U of reach, and "
+        .. "armoured past anything we carry. Contacts closing: " .. #st.guns .. " fighters, weapons hot.")
     return true
 end
 
@@ -459,8 +458,7 @@ M.phases.payback = {
         end
         local alive = ARC.alive(st.guns)
         if #alive == 0 then
-            _liftJammer(st, "The jammer's gone dead with the last of them.")
-            ARC.log("[Science] The last of the syndicate's enforcers is down.", "#80FF80")
+            _liftJammer(st, "The jammer's gone dead with the last of the enforcers.")
             _finish("crossed")
             return
         end
@@ -470,7 +468,7 @@ M.phases.payback = {
         for _, g in ipairs(alive) do
             if RT.dist(g, p) < M.SHOOK_U * U then return end
         end
-        ARC.log("[Science] The syndicate's enforcers have lost us.", "#80FF80")
+        ARC.popup("science", "Science sensors show the syndicate's enforcers have lost us.")
         _finish("crossed")
     end,
 }

@@ -151,8 +151,7 @@ local function _unlockLedger(quiet)
     if quiet then
         SCIDB.quietly(SCIDB.unlock, "ledger_findings")
     else
-        ARC.log("[Science] The Containment Ledger indexed.", "#00CCAA")   -- SCIDB announces the entry
-        SCIDB.unlock("ledger_findings")
+        SCIDB.unlock("ledger_findings")   -- (SCIDB's pop-up tells Science of the entry)
     end
 end
 
@@ -248,7 +247,7 @@ local function _spawnCells(st)
                 if RT.valid(ship) then   -- (a launch carries it home to the ship: RT.toHold)
                     RT.toHold(ship, "an emergency power cell", function(s)
                         s:setEnergyLevel(s:getMaxEnergy())
-                        pcall(function() s:addToShipLog("[Engineering] Emergency power cell tapped. Reactor at 100%.", "#80FF80") end)
+                        RT.popup(s, "engineering", "An emergency power cell tapped: the reactor is at 100%.")
                     end)
                 end
             end)

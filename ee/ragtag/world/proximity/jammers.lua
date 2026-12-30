@@ -84,7 +84,8 @@ function PROX.tickCombatJammers(holder, ships, player, now, trigger_u)
                     if not rec then rec = {ship = s}; holder[#holder + 1] = rec end
                     rec.jammer, rec.at, rec.holding = j, now, true
                     RT.sound("jammer_engage", {now = true})
-                    player:addToShipLog("[Science] " .. s:getCallSign() .. " dropped a warp jammer on us. Engines are braking. Two beam hits will take it out.", "#FF8040")
+                    RT.popup(player, "science", "Science sensors show " .. s:getCallSign() .. " dropped a warp "
+                        .. "jammer on us: it's what is braking the engines. Two beam hits will take it out.")
                 end
             end
         end

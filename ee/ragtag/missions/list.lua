@@ -99,28 +99,29 @@ function M.record(reg)
     if _has(M.paid(), reg) then
         if not st.told[reg] then
             st.told[reg] = true
-            ARC.log("[Science] Registry " .. reg .. ": already on Sauvola's list.", "#A0C0E0")
+            ARC.popup("science", "Registry " .. reg .. ": already on Sauvola's list.")
         end
         return false
     end
     if reg == HOLLOW.KITTIWAKE then
         job[#job + 1] = reg
         _setJob(job)
-        ARC.log("[Science] Registry " .. reg .. ". The Kittiwake. That's Sauvola's ship.", "#FFE080")
+        ARC.popup("science", "Registry " .. reg .. ". The Kittiwake. That's Sauvola's ship.")
         RT.setObjective("Tell Sauvola", true, "list")
         return true
     end
     if _payable(job) >= M.maxShips() then
         if not st.told[reg] then
             st.told[reg] = true
-            ARC.log("[Science] Registry " .. reg .. " read. Sauvola can't pay for more than "
-                .. M.maxShips() .. " this time: report at Lastchance.", "#A0C0E0")
+            ARC.popup("science", "Registry " .. reg .. " read. Sauvola can't pay for more than " .. M.maxShips()
+                .. " this time: the list is full.")
         end
         return false
     end
     job[#job + 1] = reg
     _setJob(job)
-    ARC.log(string.format("[Science] Registry %s recorded for Sauvola's list (%d of %d).", reg, _payable(job), M.maxShips()), "#80FF80")
+    ARC.popup("science", string.format("Registry %s recorded for Sauvola's list (%d of %d).", reg, _payable(job),
+        M.maxShips()))
     if _payable(job) >= M.maxShips() then RT.setObjective("Report to Sauvola", true, "list") end
     return true
 end

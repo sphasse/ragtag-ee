@@ -61,6 +61,12 @@ function ARC.log(msg, color)
     if p then p:addToShipLog(msg, color or "#FFFFFF") end
 end
 
+-- A pop-up on one console of the arc ship (RT.popup): what Science's sensors show, what Engineering's board reads.
+-- Use this, not ARC.log("[Science] ..."), for anything a console would notice (check.py refuses the prefix).
+function ARC.popup(console, text)
+    return RT.popup(ARC.player(), console, text)
+end
+
 -- Hail the arc ship only. Returns true when the crew got the text, false when it did not (comms
 -- busy, or no arc ship): the caller then retries or falls back to ARC.log. With no valid sender
 -- the line goes straight to the arc ship's log under `speaker`.

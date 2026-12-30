@@ -103,11 +103,11 @@ local function _annexSignal(st, quiet)
     RUMORS.removeCategory("BONEYARD_HOOK")      -- the lead has paid off
     JOBS.removeCategory("BONEYARD_SPECIAL")
     if not quiet then
-        ARC.log(
-            "[Science] Anomalous signal from deep in the Boneyard. " ..
-            "Source: Ashgrave Annex. Bearing inside the debris field.", "#FFCC00")
+        ARC.popup("science", "Science sensors pick up an anomalous signal from deep in the Boneyard. Source: "
+            .. "Ashgrave Annex, inside the debris field.")
     end
-    ARC.log("[Nav] Waypoint set: Ashgrave Annex.", "#AAAAFF")
+    ARC.popup("helm", "Ashgrave Annex is on the map: inside the Boneyard's debris field, grid "
+        .. JOBS.gridRef(_ANNEX_X, _ANNEX_Y) .. ".")
 end
 
 -- Every Relic drone in the Boneyard goes Derelict and idle (the hack took their IFF offline). Kept
@@ -169,8 +169,8 @@ function M.rewild(st)
         st.annex:setFaction("Relic")
         st.annex:setCommsFunction(function() setCommsMessage(_ANNEX_VOICE) end)
     end
-    ARC.log("[Science] The Boneyard's drones have come back online, all of them at once. Their IFF answers to "
-        .. "nobody now. Treat the Boneyard as hostile.", "#FF8040")
+    ARC.popup("science", "Science sensors show the Boneyard's drones have come back online, all of them at once. "
+        .. "Their IFF answers to nobody now: the Boneyard is hostile.")
 end
 
 local function _rewildWhenGone()
@@ -214,17 +214,16 @@ local function _spawnConcordGroup(st)
     st.concord_group = st.annex_battle:spawnConcord()
     st.concord_cmd = st.annex_battle.cmd
     if RT.valid(st.concord_cmd) then ARC.register(st.concord_cmd) end
-    ARC.log(
-        "[Comms] [CNS Vanguard] All vessels in Boneyard sector: restricted military zone. " ..
-        "Stand down and prepare for boarding. Non-compliance will be treated as hostility.", "#FF6666")
+    -- A broadcast Relay picks up: a pop-up on Relay (the fleet's arrival already went to every console).
+    ARC.popup("relay", "Broadcast from CNS Vanguard: \"All vessels in Boneyard sector: restricted military zone. "
+        .. "Stand down and prepare for boarding. Non-compliance will be treated as hostility.\"")
 end
 
 -- The crew docks for the first time: the Concord fleet jumps in, and every console hears it.
 local _FLEET_ALERT = "Incoming jump detected. A Concord battle fleet has arrived."
 local function _fleetArrives(st)
     st.fleet_arrived = true
-    _alertCrew("boneyard_fleet", _FLEET_ALERT)
-    ARC.log("[Science] " .. _FLEET_ALERT, "#FF6666")
+    _alertCrew("boneyard_fleet", _FLEET_ALERT)   -- (every console: no log line as well)
     _spawnConcordGroup(st)
 end
 
@@ -247,16 +246,15 @@ local function _reprogramDrones(st)
     if not st.annex_battle then return end
     st.annex_battle:spawnDrones()
     st.rein_drones = st.annex_battle.drones   -- the battle appends replacements to this list
-    ARC.log("[Relay] Drone reprogram complete. The drones are hostile to the Concord.", "#FF8800")
-    ARC.log("[Science] Relic drone swarms launching from the nebulae north-east and south-west of us. " ..
-        "Fast movers, and they are on our side.", "#00FF88")
+    ARC.popup("relay", "The Annex reports the drone reprogram complete: the drones are hostile to the Concord.")
+    ARC.popup("science", "Science sensors show Relic drone swarms launching from the nebulae north-east and "
+        .. "south-west of us. Fast movers, and they are on our side.")
 end
 
--- Unlock the Ashgrave Science DB entries once the archive has been downloaded (idempotent: the
--- log line fires only the first time, so resolve() can call it again for GM jumps to a done state).
+-- Unlock the Ashgrave Science DB entries once the archive has been downloaded (idempotent, so resolve() can call it
+-- again for GM jumps to a done state). SCIDB's pop-up tells Science of each entry.
 local function _indexAshgraveResearch()
     if SCIDB.lockState("hollow_true_nature") == "unlocked" then return end
-    ARC.log("[Science] Ashgrave research files indexed.", "#00CCAA")   -- SCIDB announces each entry
     SCIDB.unlock("hollow_true_nature")
     SCIDB.unlock("ashgrave_research")
     SCIDB.unlock("synthesis_details")
@@ -275,17 +273,17 @@ local _DOWNLOAD_FAST = 60
 local _OPS = {
     {key = "download",  label = "Download research archive",      time = _DOWNLOAD_SLOW, needs_dock = true,
      running = "Downloading archive", done = "Archive download", color = "#00AAFF",
-     started = "[Relay] Archive download initiated. Stay docked until it finishes.",
+     started = "Archive download initiated. Stay docked until it finishes.",
      busy_msg = "Transfer in progress. Stay docked: the link runs through the docking clamp.",
      done_msg = "Transfer complete. Research files indexed in Science database."},
     {key = "reprogram", label = "Reprogram the drones to be hostile to the Concord", time = 60,
      running = "Reprogramming drones", done = "Drones reprogrammed", color = "#FF8800",
-     started = "[Relay] Drone reprogram initiated. 60 seconds.",
+     started = "Drone reprogram initiated. 60 seconds.",
      busy_msg = "Reprogram running. Stand by.",
      done_msg = "The drones are hostile to the Concord."},
     {key = "lasers",    label = "Enable station defense lasers",   time = 60,
      running = "Defense grid boot", done = "Station defense lasers", color = "#FF4444",
-     started = "[Relay] Annex defense grid boot sequence initiated. 60 seconds.",
+     started = "Annex defense grid boot sequence initiated. 60 seconds.",
      busy_msg = "Defense grid booting. Stand by.",
      done_msg = "Defense lasers online. Targeting Concord transponders."},
 }
@@ -361,8 +359,8 @@ local function _setAnnexControlComms(st)
                     if not ARC.docked(s2, t2, _DOCK_FIRST) then return end
                     if _runningOp(st) then setCommsMessage(_ONE_AT_A_TIME); back(); return end
                     st[op.key .. "_start"] = getScenarioTime()
-                    ARC.log(op.started, op.color)
-                    setCommsMessage("Operation started. Stand by for " .. secs .. ".")
+                    -- (Relay started it in this comms window: the window says so, op.started, no log line.)
+                    setCommsMessage(op.started .. "\n\nStand by for " .. secs .. ".")
                     back()
                 end)
             end
@@ -426,7 +424,7 @@ local function _trackCmdShip(st)
     if not RT.valid(st.concord_cmd) then
         st.concord_cmd = nil
         RT.flag("boneyard_battlegroup_destroyed", true)
-        ARC.log("[Science] CNS Vanguard destroyed. Battle group leaderless.", "#FF4444")
+        ARC.popup("science", "Science sensors show CNS Vanguard destroyed. The battle group is leaderless.")
     end
 end
 
@@ -526,8 +524,7 @@ local function _survivorHail()
         ARC.log("[Mara Quill] " .. _SURVIVOR_MSG, "#C0E0FF")   -- comms busy: never lose it
     end
     RT.after(5, function()
-        ARC.log("[Science] Survivor records received.", "#00CCAA")   -- SCIDB announces the entry
-        _addSurvivorRecords()
+        _addSurvivorRecords()   -- (SCIDB's pop-up tells Science of the entry)
     end, "boneyard_survivor_records")
 end
 
@@ -607,7 +604,8 @@ local function _injectHookJob()
                     RT.flag("boneyard_buoy_found", true)
                     RT.flag("boneyard_survivors_at", m.origin)   -- where the crew reports back
                     ARC.log("[Medical] Four survivors, dehydrated, stable.", "#FFAA44")
-                    ARC.log(string.format("[Science] Survivor lifeboat telemetry: launched from the Annex, grid %s. Concord Level-5 archive hold.", JOBS.gridRef(_ANNEX_X, _ANNEX_Y)), "#00CCAA")
+                    ARC.popup("science", string.format("Science reads the lifeboat's telemetry: it launched from "
+                        .. "the Annex, grid %s, a Concord Level-5 archive hold.", JOBS.gridRef(_ANNEX_X, _ANNEX_Y)))
                     _survivorHail()
                 end,
                 -- Home at the rescue job's station: now the Annex can be found and hacked.
@@ -730,9 +728,9 @@ M.phases = {
 
             if not st.hack_mid_logged and hack_lvl >= 0.5 then
                 st.hack_mid_logged = true
-                ARC.log(
-                    "[Science] Partial decryption. These files are marked Concord Level 5. " ..
-                    "This is not a standard military installation.", "#FFCC00")
+                -- (The hack is Relay's: Relay sees the files as they decrypt.)
+                ARC.popup("relay", "Partial decryption. These files are marked Concord Level 5. This is not a "
+                    .. "standard military installation.")
             end
 
             -- EE decays hacked_level by 1/180 per second before scripts run, so a hack that lands
@@ -750,8 +748,8 @@ M.phases = {
     annex_control = {
         enter = function(st)
             RT.setObjective("Download Annex data", true, "boneyard")   -- replaces "Hack the Annex"
-            ARC.log("[Relay] Ashgrave Annex: station security has been reset. Dock for more options.", "#00FF88")
-            ARC.log("[Science] All Relic drones idle.", "#FFCC00")
+            ARC.popup("relay", "Ashgrave Annex: station security has been reset. Dock for more options.")
+            ARC.popup("science", "Science sensors show every Relic drone in the Boneyard gone idle.")
             _secureAnnex(st)
         end,
         update = function(st, delta, now)
@@ -765,19 +763,20 @@ M.phases = {
             if op and op.needs_dock and not docked then
                 st[op.key .. "_start"] = nil
                 if op.key == "download" then st.download_time = nil end   -- a restart takes the full time
-                ARC.log("[Relay] Archive download interrupted: the link dropped when we undocked. Dock again to restart it.", "#FFAA44")
+                ARC.popup("relay", "Archive download interrupted: the link dropped when we undocked. Docking "
+                    .. "again restarts it.")
             elseif op and now - st[op.key .. "_start"] >= _opTime(st, op) then
                 st[op.key .. "_done"] = true
                 if op.key == "download" then
                     RT.flag("boneyard_hack_done", true)
-                    ARC.log("[Relay] Research archive download complete. Data secured.", "#00AAFF")
+                    ARC.popup("relay", "Research archive download complete. Data secured.")
                     _indexAshgraveResearch()
                     -- A crew that never met the survivors still learns where the work goes next
                     -- (with them, Quill says it at the report).
                     if not RT.flag("boneyard_buoy_found") then
-                        ARC.log("[Science] The reversal folder: the Concord was very close to a cure, but shelved it for the "
-                            .. "political fallout of building and deploying it. Lead researcher: Dr. Mara Quill. The last note in "
-                            .. "her file is a forwarding address: Hob's Landing.", "#00CCAA")
+                        ARC.popup("science", "From the archive's reversal folder: the Concord was very close to a "
+                            .. "cure, but shelved it for the political fallout of building and deploying it. Lead "
+                            .. "researcher: Dr. Mara Quill. The last note in her file is a forwarding address: Hob's Landing.")
                     end
                     if not st.concord_beaten then RT.setObjective("Defeat Concord fleet", true, "boneyard") end
                 elseif op.key == "reprogram" then
@@ -785,7 +784,7 @@ M.phases = {
                     _reprogramDrones(st)
                 else
                     if st.annex_battle then st.annex_battle:armAnnex() end
-                    ARC.log("[Relay] Annex defense lasers online. They are firing on the Concord.", "#FF4444")
+                    ARC.popup("relay", "The Annex reports its defense lasers online. They are firing on the Concord.")
                 end
             end
 

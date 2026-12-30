@@ -148,8 +148,14 @@ local function _tickSurvey(st)
         mine[w.body] = true
         local ok, full = pcall(function() return w.body:isFullyScannedBy(p) end)
         if ok and full then
-            if w.size < 10 and not st.scanned_calf then st.scanned_calf = true; ARC.log("[Science] Calf scanned: readings sent to Dr. Marrow's instruments.", "#A0E0FF") end
-            if w.size >= 10 and not st.scanned_adult then st.scanned_adult = true; ARC.log("[Science] Adult scanned: readings sent to Dr. Marrow's instruments.", "#A0E0FF") end
+            if w.size < 10 and not st.scanned_calf then
+                st.scanned_calf = true
+                ARC.popup("science", "Calf scanned: the readings went to Dr. Marrow's instruments.")
+            end
+            if w.size >= 10 and not st.scanned_adult then
+                st.scanned_adult = true
+                ARC.popup("science", "Adult scanned: the readings went to Dr. Marrow's instruments.")
+            end
         end
         if not st.startled and w.startled_by == p and (w.startled_at or 0) >= (st.survey_t or 0) then
             st.startled = true
@@ -163,7 +169,8 @@ local function _tickSurvey(st)
     end
     if n > st.songs then
         st.songs = n
-        ARC.log(string.format("[Science] Song recorded (%d of %d).", math.min(n, M.SONGS), M.SONGS), "#A0E0FF")
+        ARC.popup("science", string.format("Science sensors recorded a whale song (%d of %d).", math.min(n, M.SONGS),
+            M.SONGS))
     end
     RT.setObjective(_surveyText(st), true, "crossing")
 end
@@ -426,8 +433,8 @@ M.phases.whaler = {
         if s then
             ARC.hail(s, '"Freighter. Those animals are spoken for. Oil, bone, the lot. Stand off and you can '
                 .. 'watch, or don\'t, and we\'ll render you down with them."', M.WHALER_CS)
-            ARC.log("[Science] Contact " .. M.WHALER_U .. "U out: " .. M.WHALER_CS .. ", a Shroud Raiders gunship. "
-                .. "It's going for a calf.", "#FF9090")
+            ARC.popup("science", "Science sensors show a contact " .. M.WHALER_U .. "U out: " .. M.WHALER_CS
+                .. ", a Shroud Raiders gunship. It's going for a calf.")
         end
         RT.setObjective("Stop the whaler", true, "crossing")
     end,

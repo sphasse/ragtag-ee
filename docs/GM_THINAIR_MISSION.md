@@ -49,7 +49,7 @@ themselves.
   everything off). Log warnings at 5, 2 and 1 minute. At zero **everyone aboard dies**: the ship is destroyed (the usual
   loss, half the credits), a launch in the clamp with it; a launch that is out survives, and the ship's name comes back
   on a new hull next session.
-- **The part**: the log names the yard (the nearest port with a shipwright). The launch docks there: **"A power bus
+- **The part**: a pop-up on Engineering names the yard (the nearest port with a shipwright). The launch docks there: **"A power bus
   regulator, fast"** → **Buy it (500 cr)**, or **Haggle** once (half the time 400, else 500). Paid from the ship's account.
   It rides home in the launch's hold; docking with the ship hands it over → Fit.
 - **The towers**: when the launch is halfway to the yard (or 4 minutes after the breakdown, whichever first), a tug and
@@ -64,7 +64,7 @@ themselves.
     tug puts a tow line on and hauls the ship toward Blackwater at 200 u/s. The line goes slack while the tug's
     **impulse is hacked to half** (Relay) and for good when the **tug is destroyed** (in practice by the launch).
   - **The tug carries a regulator**: destroyed, it drops one ("Regulator", a salvage container) that only the launch can
-    reach. Picked up before the fix: the fix. Picked up after: Relay's log, "Good to have a spare one of these..."
+    reach. Picked up before the fix: the fix. Picked up after: a pop-up on Engineering, "A spare power bus regulator is aboard."
   - **If the bluff holds** until the part is fitted and the ship moves off: "Huh. Guess you're fine. Fly safe."
   - **Towed to Blackwater**: they restore the air and hold the ship for a ransom (40% of the credits); the fare is gone.
 

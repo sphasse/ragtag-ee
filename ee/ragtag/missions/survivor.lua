@@ -151,8 +151,8 @@ local function _distress(st)
         .. "ONE OCCUPANT, COMPARTMENT AFT-3. OXYGEN AT ELEVEN PERCENT. EXTERNAL DOCKING COLLAR OPERABLE. "
         .. "REQUESTING ASSISTANCE. REQUESTING ASSISTANCE."
     if not ARC.hail(d, text, "Life support") then ARC.log("[" .. _DERELICT_CS .. "] " .. text, "#C0C0C0") end
-    ARC.log("[Relay] A distress call: the freighter " .. _DERELICT_CS .. ", adrift near " .. sector
-        .. ", between Hob's Landing and Lastchance.", "#FFCC80")
+    ARC.popup("relay", "A distress call: the freighter " .. _DERELICT_CS .. ", adrift near " .. sector
+        .. ", between Hob's Landing and Lastchance.")
 end
 
 -- ── The fare ────────────────────────────────────────────────────────────────
@@ -243,8 +243,9 @@ function M.strike(st, force)
     st.took_finch = took and true or false
     if st.fare then JOBS.cancel(st.fare) end
     local f = _spawnFinch(st, p)
-    ARC.log("[Engineering] Systems crashing everywhere! Something in the core, a virus, it's in everything!", "#FF8080")
-    ARC.log("[Engineering] The Finch is launching. Nobody's aboard it. Nobody's supposed to be.", "#FF8080")
+    -- (The crash itself every console sees and hears. What only Engineering's board shows goes there.)
+    ARC.popup("engineering", "Engineering's board shows something in the core, a virus, in every system. And the "
+        .. "Finch is launching. Nobody's aboard it. Nobody's supposed to be.")
     RT.after(2, function()
         local s = _st()
         if not (s and RT.valid(s.finch)) then return end
@@ -278,7 +279,7 @@ function M.finchDestroyed(st, f)
             log = "Credit tokens recovered from the Finch's wreck: " .. _cr(share) .. " cr. The rest burned with it.",
             color = "#80FF80"}
     end
-    ARC.log("[Science] The Finch is gone, and Jarek Sloane with it. Some of the credit tokens are tumbling in the wreck.", "#FFAA40")
+    ARC.popup("science", "Science sensors show some of the credit tokens tumbling in the Finch's wreck.")
     st.finch = nil
     _finish("destroyed")
 end
@@ -303,7 +304,7 @@ local function _disable(st)
     f:setCanBeDestroyed(false)
     pcall(function() f.components.docking_bay = {external_dock_classes = {"Frigate"}} end)
     RT.setObjective("Dock with the Finch", true, "survivor")
-    ARC.log("[Science] The Finch is dead in space, impulse down. Dock with it to take it back.", "#A0E0FF")
+    ARC.popup({"science", "helm"}, "Science sensors show the Finch dead in space, impulse down. It can be docked with.")
     RT.cancelTimer("survivor_hail")   -- (the strike's line, if still waiting, is moot now)
     M.finchHail(st, '"All right, all right. You win. No need to make it ugly."')
 end
@@ -317,10 +318,10 @@ local function _recover(st)
     RT.SHUTTLE.recover(p, 1, frac)
     ARC.kill(f); st.finch = nil
     RT.flag("survivor_caught", true)
-    ARC.log("[Relay] The Finch is ours again, and so are the credit tokens: " .. _cr(st.stolen) .. " cr. Jarek Sloane is "
+    ARC.log("The Finch is ours again, and so are the credit tokens: " .. _cr(st.stolen) .. " cr. Jarek Sloane is "
         .. "in the brig.", "#80FF80")
-    ARC.log("[Relay] His face matches a warrant out of Hob's Landing: fraud, theft, a scuttled freighter. "
-        .. _cr(M.BOUNTY) .. " cr, alive.", "#80FF80")
+    ARC.popup("relay", "Jarek Sloane's face matches a warrant out of Hob's Landing: fraud, theft, a scuttled "
+        .. "freighter. " .. _cr(M.BOUNTY) .. " cr, alive.")
     MISSIONS.phase("survivor", "bounty")
 end
 
@@ -485,8 +486,8 @@ M.phases.passage = {
         JOBS.accept(st.fare, false, ARC.player())
         RT.setObjective("Jarek to Tamsin", true, "survivor")
         if st.clue then
-            ARC.log("[Science] About that derelict: the breaches blew outward. Charges, set inside. And no bodies aboard. "
-                .. "I'd keep an eye on our guest.", "#A0E0FF")
+            ARC.popup("science", "Science's scans of that derelict show the breaches blew outward: charges, set "
+                .. "inside. And no bodies aboard.")
         end
     end,
     update = function(st, delta, now)
@@ -521,8 +522,9 @@ M.phases.chase = {
         if not RT.valid(st.finch) then M.strike(st, true) end   -- (a GM jump straight here)
         _suspend()
         RT.setObjective("Disable the Finch", true, "survivor")
-        ARC.log("[Science] That's our Finch out there. Take out its engines, don't blow it up: Relay can hack its "
-            .. "impulse, or knock it under 10%. Then dock with it.", "#A0E0FF")
+        -- What it takes to get the boat back: the crew's to work out from here (the objective says "Disable").
+        ARC.popup({"science", "relay", "weapons"}, "Science sensors show our Finch out there. With its impulse "
+            .. "hacked or under 10%, it's dead in space and can be docked with; destroyed, it's gone.")
     end,
     update = function(st)
         local f = st.finch
@@ -534,8 +536,8 @@ M.phases.chase = {
         if not st.disabled then
             local hal = _station(_HALCYON)
             if hal and RT.dist(f, hal) <= M.ESCAPE_U * U then
-                ARC.log("[Relay] The Finch docked at Halcyon Rest and came out under another name. Jarek Sloane sold "
-                    .. "her, and he's gone with every credit he took.", "#FF8080")
+                ARC.popup("relay", "Halcyon Rest's traffic: the Finch docked there and came out under another name. "
+                    .. "Jarek Sloane sold her, and he's gone with every credit he took.")
                 ARC.kill(f); st.finch = nil
                 RT.clearFlag("survivor_stolen")
                 _finish("escaped")

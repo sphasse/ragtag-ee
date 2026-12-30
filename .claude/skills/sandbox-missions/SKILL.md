@@ -84,6 +84,7 @@ commit; a playtest fix also gets a line under Design notes → History.
 |---|---|
 | The player ship / is it near a point | `ARC.player()`, `ARC.playerNear(x, y, r)` |
 | Do something to the ship / log / hail | `ARC.withPlayer(fn)`, `ARC.log(msg, color)`, `ARC.hail(from, text, speaker)` |
+| Tell a console what it noticed | `ARC.popup(console, text)` (a pop-up; see "Pop-ups to the console, not log lines from it") |
 | A comms function with choices | `ship:setCommsFunction(ARC.comms(fn, "line for other ships"))` |
 | Distances | `ARC.dist(x1, y1, x2, y2)`, `ARC.near(ent, x, y, r)` |
 | Which spawned ships are left / remove them | `ARC.alive(list)`, `ARC.kill(entity_or_table)` |
@@ -100,6 +101,19 @@ in the game working the job board, and an arc must not react to them. So arcs ne
 `RT.players`, `RT.forEachPlayer`, `RT.shipLog` or `RT.hail` (`check.py` rejects them): `ARC.player()`
 is the arc ship, `ARC.log` / `ARC.hail` reach only it, and `ARC.comms`, `ARC.docked` and
 `ARC.stationHook` keep arc dialogs away from other ships.
+
+## Pop-ups to the console, not log lines from it
+
+What a console would notice (a scan result, a contact on sensors, a reading on Engineering's board, a message Relay
+picks up) goes to **that console** as a pop-up: `ARC.popup("science", "Science sensors show ...")`, so the person
+there tells the rest of the crew. Never `ARC.log("[Science] ...")`: nobody but Relay watches the log, and passing the
+news on is not Relay's job (the user, 2026-12-30; `check.py` refuses a `"[Science]"`, `"[Relay]"`, `"[Engineering]"`,
+`"[Helm]"`... string). Word it as what the console shows ("Science sensors show", "Engineering's board shows").
+Log or pop up **nothing** for what is obvious when it happens (a ram, the lights going out, the button the console
+just pressed), and give **no advice** ("raise shields", "shoot the jammer"). A countdown is an info line
+(`addCustomInfo`). Consoles: `"helm"`, `"weapons"`, `"engineering"`, `"science"`, `"relay"`, or a list; each reaches
+the combined screens too (Tactical, Operations, Single Pilot). Tests read `RT.popups`. Details: `missions_api.md`,
+"Telling a console what it noticed".
 
 **Keep the layers apart.** `ARC` belongs to the missions layer. When two arcs need the same new
 helper, add it to `_helpers.lua` (and to the table in `missions_api.md`, "Arc helpers (ARC)").
@@ -222,7 +236,8 @@ crash in `enter`, `gm_reset` or a `completed` hook.
 - **Checking a hack with `>= 1.0`** — it never fires. EE lowers every `hacked_level` by 1/180 per second in the system update, *before* the scenario script runs, so a hack that lands at 100% already reads just under 1.0 when your phase `update` checks it. Complete at **`>= 0.99`** (about a 2 s window), check every tick, and latch it (advance the phase or set a flag) rather than re-reading the level later. A GM "Complete hack" helper sets the level to 1.0 and lets the normal check fire next frame. Boneyard (Annex) and Rezkov (Galen) both do this.
 - **GM button labels over 18 characters** — the GM console clips them. Keep every `M.gm_states` / `M.gm_actions` label (including function labels like a state/phase readout) to **18 characters max**; put detail in the `globalMessage` the action fires, not the label. `→ Annex control` (15) is fine; `→ Annex control (hack done)` is not. The engine truncates and logs `GM label too long` as a backstop.
 - **Keeping state in a `custom` trigger** — the engine checks triggers in order and stops at the first that fails (`rep_min`/`rep_max`, `upgrades_min`, `not_flagged`, then `custom`, then `requires`), so `custom` does not run while an earlier condition fails. Something it notes (a starting count, a timestamp) is noted late. The Ledger's "2 board jobs since Rezkov" counted from the moment the crew reached 800 cr of upgrades, so its hook never came in a playtest. Note such state in `requires` (the engine evaluates it every frame for every arc, whatever its status) and keep `custom` a pure check; test the gate through the engine (`T.wait` and `T.status()`), not by calling `custom` directly (`tests/arcs/ledger.lua`).
-- **Writing your own "database updated" log line** — SCIDB announces every entry it adds or reveals in the ship log (Relay) with its place, e.g. `[Science] Database entry added: Records > Boneyard Survivor Records.`, and as a pop-up on Science, Operations and Single Pilot (entries within a second share one); a second line or pop-up from the arc doubles it. Log only the story beat, before the `SCIDB.addEntry` / `SCIDB.unlock` / `ARC.meet` call. A restore that is not news (resuming a session) goes through `SCIDB.quietly(...)`; `SCIDB.sync()` is already quiet. See `missions_api.md`, "Science database follows the arc state".
+- **A log line "from" a console** — `ARC.log("[Science] Contact closing...")`. Only Relay reads the log. Pop it up on the console that noticed it, worded as what it shows: `ARC.popup("science", "Science sensors show a contact closing...")`. Nothing at all for the obvious, and no advice. `check.py` errors on the prefix.
+- **Writing your own "database updated" line** — SCIDB announces every entry it adds or reveals as a pop-up on Science, Operations and Single Pilot with its place, e.g. `Database entry added: Records > Boneyard Survivor Records.` (entries within a second share one); a second line or pop-up from the arc doubles it. Pop up only the story beat, before the `SCIDB.addEntry` / `SCIDB.unlock` / `ARC.meet` call. A restore that is not news (resuming a session) goes through `SCIDB.quietly(...)`; `SCIDB.sync()` is already quiet. See `missions_api.md`, "Science database follows the arc state".
 - **A raw `Artifact()` as a voice or hidden helper** — `Artifact()` is not position-less: it has a position (0, 0 = Port Vesper unless moved), a radar blip and a 3D model, so its callsign shows on radar over Vesper. Lifeboat Survivors and the Ledger AI both did until a playtest caught it. For a voice with no ship use `RT.voice.create` (it strips them); for any other invisible scripted object, strip `radar_trace`, `mesh_render`, `physics` and `transform` yourself. Headless tests cannot see radar, so assert the components are gone (`tests/arcs/boneyard.lua` does).
 - **Calling `entity:onDestruction` directly** — one callback slot per entity; a direct call clobbers reputation tracking, director kill events, and loot drops. Register via `RT.onKill(ship, fn(ship, instigator))`. It fires only on damage kills (never on scripted `destroy()`), and `instigator` tells you whether the player did it.
 - **Reaching up from a lower layer for the arc's sake** — a world plugin or core calling `MISSIONS`, `ARC` or a story

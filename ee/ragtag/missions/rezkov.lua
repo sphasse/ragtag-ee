@@ -355,7 +355,7 @@ local function _dustmoteHook(src, tgt, info)
             addCommsReply("Sure, what\'s the job?", function(s3, t3)
                 setCommsMessage('"My associate likes to meet people in person. Doesn\'t do business through go-betweens. If you are interested, he has arranged a meeting.\n\nHead out at bearing 15. You\'ll hit a nebula cloud. You\'ll find what you are looking for there.\n\nMind what you say when you get there. He remembers everything."')
                 addCommsReply("We\'ll head out.", function(s4, t4)
-                    ARC.log("[Navigation] Bearing 15. Nebula field. Find the contact.", "#A0C0FF")
+                    ARC.popup("helm", "Thresh's directions: bearing 15, to a nebula field. The contact is there.")
                     RT.setObjective("Find the waypoint", true)
                     RT.flag("rezkov_hook", true)
                     MISSIONS.phase("rezkov", "m1_navigate")
@@ -697,8 +697,7 @@ M.phases.m1_navigate = {
     enter = function(st)
         RUMORS.removeCategory("REZKOV_HOOK")
         _spawnWaypoint(st)
-        ARC.log("[Navigation] Bearing 15. Nebula field. Find the contact.", "#A0C0FF")
-        RT.setObjective("Find the waypoint", true)
+        RT.setObjective("Find the waypoint", true)   -- (the comms reply already popped Thresh's bearing up on Helm)
     end,
 }
 

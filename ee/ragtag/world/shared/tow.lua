@@ -251,9 +251,11 @@ function TOW.attach(ship, obj)
     TOW._lines[ship] = o
     _beamOn(ship, obj)
     _info(ship, true)
-    _log(ship, string.format("[Engineering] Tow beam locked: %s trails %.1fU behind. Hauling costs up to %d energy a second. "
-        .. "The beam holds up to %s: warp 1 only with the warp drive's power at about half. Helm has the tow speed. "
-        .. "Any faster and it breaks.", o.name, TOW.LENGTH / 1000, TOW.DRAIN, TOW.LIMIT_TEXT))
+    -- What Engineering and Helm need to know of the line: a pop-up on both (RT.popup), not a log line.
+    RT.popup(ship, {"engineering", "helm"}, string.format("Tow beam locked: %s trails %.1fU behind. Hauling costs "
+        .. "up to %d energy a second. The beam holds up to %s: warp 1 only with the warp drive's power at about half. "
+        .. "Helm shows the tow speed; any faster and the beam breaks.", o.name, TOW.LENGTH / 1000, TOW.DRAIN,
+        TOW.LIMIT_TEXT))
     if o.on_attach then
         local ok, err = pcall(o.on_attach, ship, obj)
         if not ok then print("[TOW] on_attach error: " .. tostring(err)) end
@@ -279,8 +281,7 @@ function TOW.press(ship)
     if not _valid(ship) then return end
     if TOW._lines[ship] then
         local o = TOW._lines[ship]
-        _log(ship, "[Engineering] Tow beam released. " .. o.name .. " is adrift.", "#FFAA40")
-        _letGo(ship, "cast off")
+        _letGo(ship, "cast off")   -- (nothing said: Engineering pressed the button)
     else
         local obj = _inReach(ship)
         if obj then TOW.attach(ship, obj) end
@@ -292,8 +293,8 @@ function TOW.update(delta)
         if not _valid(ship) or not _valid(o.obj) or TOW._offers[o.obj] ~= o then
             _letGo(ship, "lost")
         elseif TOW.speed(ship) > TOW.MAX_SPEED * TOW.SLACK then
-            _log(ship, "[Engineering] The tow beam broke: faster than " .. TOW.LIMIT_TEXT .. " is more than it can hold. "
-                .. o.name .. " is adrift: go back for it.", "#FFAA40")
+            RT.popup(ship, {"engineering", "helm"}, "The tow beam broke: faster than " .. TOW.LIMIT_TEXT
+                .. " is more than it can hold. " .. o.name .. " is adrift.")
             _letGo(ship, "snapped")
         else
             local d = TOW.drain(ship) * (delta or 0)
@@ -355,8 +356,8 @@ function TOW.intercept(ship, obj, count, opts)
     end
     local lead = out[1]
     local who = lead:getCallSign() .. (count > 1 and " and friends" or "")
-    _log(ship, "[Science] Contacts closing fast, " .. math.floor(TOW.INTERCEPT_DIST / 1000) .. "U out: "
-        .. who .. ". They're coming for the tow.", "#FF8040")
+    RT.popup(ship, "science", "Science sensors show contacts closing fast, " .. math.floor(TOW.INTERCEPT_DIST / 1000)
+        .. "U out: " .. who .. ". They're coming for the tow.")
     local hail = opts.hail or ('"Well, well. Somebody sent a tow truck. Listen close, friend: what you\'ve got on '
         .. 'that line is ours. Finders keepers, and we found it first. Cut it loose, turn your nose around, and nobody '
         .. 'needs to get scratched."')

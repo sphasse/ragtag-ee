@@ -240,7 +240,7 @@ local function _updateWrecks()
                     w.looted = true
                     local x, y = w.ship:getPosition()
                     _spawnClusterRaw(x, y, math.min(3, w.tier + 1), VERSE.rng_live)
-                    p:addToShipLog("Science: salvage located around " .. w.ship:getCallSign() .. ".", "#80C0FF")
+                    RT.popup(p, "science", "Science sensors show salvage scattered around " .. w.ship:getCallSign() .. ".")
                     RT.emit("wreck_scanned", {wreck = w.ship:getCallSign(), tier = w.tier}, "low")
                     break
                 end

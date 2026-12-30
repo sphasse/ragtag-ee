@@ -63,8 +63,9 @@ Objective **"Meet the crossing"**; Science DB gets **Mission Briefings > The lev
 Marrow: "There they are. Oh, look at them... Science: an adult and a calf, please. Stay within 10U for the songs, and
 keep a unit and a half off them." Objective **"Scans 0/2 songs 0/2"**, counting up.
 
-- **Scans**: Science fully scans an adult and a calf (each whale scans quickly). The log: "[Science] Adult scanned:
-  readings sent to Dr. Marrow's instruments."
+- **Scans**: Science fully scans an adult and a calf (each whale scans quickly). A pop-up on Science:
+  "Adult scanned: the readings went to Dr. Marrow's instruments." Each song counted pops up there too ("Science
+  sensors recorded a whale song (1 of 2).").
 - **Songs**: whales sing while a ship is within 10U, one about every 10 seconds at most across the pod. Two songs of
   this pod count. They count even with **Songs: off** in the whale menu (the readings don't need the speakers).
 - **Too close**: a whale that the Magpie startles (within 1.5U) spoils the bonus. Marrow: "Too close! You've spooked

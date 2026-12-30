@@ -105,11 +105,10 @@ to an end state, or `→ Inactive`) leaves the database matching the state it la
   a job: the task, where, pay, what to expect). Profiles go to People by themselves (`SCIDB.meet`).
   There is no Lore section any more (split 2026-11-26).
 - **Announcements**: every entry added (`SCIDB.addEntry`, profiles) or revealed (`SCIDB.unlock`)
-  during play is announced in every player ship's log (Relay reads it) with where it is:
-  `[Science] Database entry added: People > Thresh.` / `... updated: Records > Ashgrave Research.`, and pops up on
-  Science, Operations and Single Pilot ("Science database updated:" with each place; entries within a second share one pop-up).
-  An arc never writes its own "database updated" line. A story line ("Survivor records
-  received.") goes **before** the SCIDB call so it reads first. Building the database and
+  during play pops up on Science, Operations and Single Pilot with where it is ("Science database updated:" with
+  each place, e.g. `Database entry added: People > Thresh.` / `... updated: Records > Ashgrave Research.`; entries
+  within a second share one pop-up). No ship's-log line (since 2026-12-30). An arc never writes its own "database
+  updated" line or pop-up. A story beat (`ARC.popup("science", ...)`) goes **before** the SCIDB call so it reads first. Building the database and
   `SCIDB.sync()` are quiet (restoring what a save already earned is not news); for any other
   restore use `SCIDB.quietly(SCIDB.unlock, key)`. Tests read `SCIDB.announced` (the ship log
   cannot be read from Lua).
@@ -334,7 +333,8 @@ add it to `_helpers.lua`, not to `core.lua` and not to both arcs.
 | `ARC.player()` | The arc ship: the campaign's primary ship (`RT.players[1]`), or nil while it is destroyed. |
 | `ARC.isArcShip(ship, opts)` | True for the arc ship only; with `{craft = true}` also for the arc ship's own launch (core/shuttle.lua). `ARC.comms`, `ARC.docked` and `ARC.stationHook` take the same `opts` as their last argument (Thin Air's yard sells the launch the part). Opt-in per dialog. |
 | `ARC.withPlayer(fn)` | Run `fn(ship)` on the arc ship (instead of `RT.forEachPlayer`). |
-| `ARC.log(msg, color)` | Ship log line on the arc ship only (instead of `RT.shipLog`). |
+| `ARC.log(msg, color)` | Ship log line on the arc ship only (instead of `RT.shipLog`). Never "from" a console: use `ARC.popup`. |
+| `ARC.popup(console, text)` | A pop-up on the arc ship's `console` ("science", "relay", "engineering", "helm", "weapons", or a list), worded as what it shows. See "Telling a console what it noticed". |
 | `ARC.hail(from, text, speaker)` | Hail the arc ship only (instead of `RT.hail`); false when comms are busy. |
 | `ARC.comms(fn, other)` | Wrap a comms function: the arc ship gets the dialog, any other ship gets `other`. |
 | `ARC.dist(x1, y1, x2, y2)` | Distance between two points. (`RT.dist(a, b)` is entity to entity.) |
@@ -636,11 +636,32 @@ When an arc recovers classified information, unlock the corresponding SCIDB entr
 ```lua
 function M.resolve(st)
     if RT.flag("myarc_data_retrieved") then
-        ARC.log("[Science] Recovered files indexed.", "#00CCAA")   -- first: SCIDB announces each entry
-        SCIDB.unlock("hollow_true_nature")
+        SCIDB.unlock("hollow_true_nature")   -- SCIDB's pop-up tells Science of each entry: nothing of your own
         SCIDB.unlock("ashgrave_research")
     end
 end
+```
+
+### Telling a console what it noticed (ARC.popup)
+
+What a console would notice goes to **that console** as a pop-up (`ARC.popup(console, text)`, `RT.popup(ship,
+console, text)` outside the arcs), worded as what it shows ("Science sensors show ...", "Engineering's board shows
+...", "Relay hears ..."), so the crew member there tells the others. Never a ship's-log line "from" a console
+(`ARC.log("[Science] ...")`, `check.py` refuses the prefix): only Relay watches the log, and passing the news on is
+not Relay's job (the user, 2026-12-30). `console` is `"helm"`, `"weapons"`, `"engineering"`, `"science"` or
+`"relay"`, or a list; each reaches every screen that has it (Tactical, Operations, Single Pilot: `RT.CONSOLE_SCREENS`).
+Tests read `RT.popups` (`{ship, consoles, text}`).
+
+- **Nothing for the obvious**: a ram, the lights going out, a button the console just pressed (its own screen
+  shows it), a ship that blew up. Not "Coupler off" after Engineering cut the power.
+- **No advice**: say what the console shows, not what to do ("dropped a warp jammer on us", not "... shoot it").
+- **A countdown is an info line** (`addCustomInfo`), not a pop-up or a log line every minute.
+- **A character speaking** (a hail, a broadcast) stays a hail; its busy-comms fallback, `ARC.log("[" .. callsign
+  .. "] " .. text)`, is a person talking, not a console, and is fine.
+
+```lua
+ARC.popup("science", "Science sensors show " .. cs .. " has turned toward us.")
+ARC.popup({"engineering", "helm"}, "A tow line just locked on.")   -- two consoles
 ```
 
 ### Injecting and cleaning up arc rumors
@@ -691,7 +712,7 @@ hook = {
         JOBS.inject({category = "MYARC_SPECIAL", priority = 5, origin = {"Port Vesper", "Halcyon Rest"},
             record = function(cs) return JOBS.build("salvage", {id = "myarc_buoy", story = true,
                 origin = cs, wx = 22000, wy = -72000, cargo = "a survey buoy", reward = 400,
-                brief = "...", on_found = function(m) RT.shipLog("[Science] ...") end}) end})
+                brief = "...", on_found = function(m) ARC.popup("science", "Science sensors show ...") end}) end})
     end,
     exit = function(st) JOBS.removeCategory("MYARC_SPECIAL") end,
 }

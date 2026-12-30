@@ -875,7 +875,7 @@ M.phases.hook = {
             local ok, opened = pcall(function() return st.guide:openCommsTo(p) end)
             if not (ok and opened) then
                 ARC.hail(st.guide, _HOOK_TEXT, "Long Memory")
-                ARC.log("[Relay] Long Memory is waiting for an answer. Hail them back.", "#A0C0FF")
+                ARC.popup("relay", "Long Memory hailed us, and is waiting for an answer.")
             end
         elseif ARC.dist(px, py, _GAUNTLET_X, _GAUNTLET_Y) > _GAUNTLET_R + 20 * U then
             -- The crew left without answering: the raider goes back to watching.
@@ -933,8 +933,8 @@ M.phases.escort = {
             if not st.guide_lost then
                 st.guide_lost = true
                 RT.setObjective("Dock at Blackwater", true, "corsair")
-                ARC.log("[Relay] We've lost Long Memory. Blackwater is at grid " .. _grid(_BW_X, _BW_Y)
-                    .. "; their approach lane comes in from the north. Dock there and ask for Reva.", "#FFCC80")
+                ARC.popup({"relay", "helm"}, "Long Memory is gone. Blackwater is at grid " .. _grid(_BW_X, _BW_Y)
+                    .. "; its approach lane comes in from the north, and Reva is there.")
             end
             return
         end

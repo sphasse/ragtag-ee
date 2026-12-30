@@ -60,8 +60,8 @@ is, how the tow works).
   Objective **"Tow it to Hob's"**.
 - **The raiders** (`TOW.intercept`), the first time the line goes on (once a session): two Shroud Raiders
   with recovery-outfit names ("Jake's Towing & Salvage", "Interspace AAA", ...; an Adder MK5 and an MT52
-  Hornet) appear **10U** from the Magpie on a random bearing. The log: "[Science] Contacts closing fast,
-  10U out: <name> and friends. They're coming for the tow." Their leader hails: "That's a lot of ice for
+  Hornet) appear **10U** from the Magpie on a random bearing. A pop-up on Science: "Science sensors show
+  contacts closing fast, 10U out: <name> and friends. They're coming for the tow." Their leader hails: "That's a lot of ice for
   one little freighter. Here's how this goes: you cut it loose, we tow it somewhere that pays better than
   Hob's, and you fly home with all your paint..." They attack at once, at **18U a minute** (20% over the
   line's limit), so the tow can't outrun them: fight, or cast off and fight. Casting off and back on

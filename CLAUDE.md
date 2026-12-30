@@ -75,6 +75,8 @@ Assets, client-side (in the client zip, `CLIENT_FOLDERS` in `tools/package.py`):
 **Gateways `check.py` enforces** (one place each, so a rule can't be skipped):
 - every attack order on a ship: `RT.orderAttack` (`core/aim.lua`); no bare `:orderAttack(`
 - every pickup outside the arcs: `PICKUP.spawn`; no bare `:onPickUp(`
+- what a console notices: a pop-up on that console, `RT.popup(ship, console, text)` / `ARC.popup(console, text)`
+  ("Science sensors show ..."); no log line "from" a console (`"[Science] ..."`), nothing for the obvious, no advice
 - credits, standing and upgrades outside the arcs name the ship (`RT.addCredits(amount, reason, ship)`, ...)
 - a module's `_private` fields only from its own files (`PRIVATE_OWNERS`); dependencies only downward (`LAYER_MODULES`)
 - arc flags declared; doc paths and the arc and job-type counts in the docs true to the code (`check_docs`)

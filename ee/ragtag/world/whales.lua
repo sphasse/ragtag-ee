@@ -106,18 +106,14 @@ function WHALES.grudge(ship)
 end
 
 -- What Science's sensors pick up goes to the consoles that read them, as a pop-up, not into the ship's log as
--- something "Science" said (the user, 2026-12-30): Science, Operations and Single Pilot (as SCIDB's pop-ups).
-WHALES.POPUP_CONSOLES = {"Science", "Operations", "SinglePilot"}
-WHALES.popups = {}         -- {ship, text}, newest last (tests read it: pop-ups can't be)
-local _popup_n = 0
+-- something "Science" said (the user, 2026-12-30): Science, Operations and Single Pilot, through RT.popup.
+WHALES.POPUP_CONSOLES = RT.CONSOLE_SCREENS.science
+WHALES.popups = {}         -- {ship, text}, newest last (the whales' own, for their test; RT.popups has every one)
 function WHALES.popup(ship, text)
     if not RT.valid(ship) then return end
-    _popup_n = _popup_n + 1
     WHALES.popups[#WHALES.popups + 1] = {ship = ship, text = text}
     while #WHALES.popups > 20 do table.remove(WHALES.popups, 1) end
-    for _, pos in ipairs(WHALES.POPUP_CONSOLES) do
-        pcall(function() ship:addCustomMessage(pos, "whale_popup_" .. _popup_n .. "_" .. pos, text) end)
-    end
+    RT.popup(ship, "science", text)
 end
 
 -- Marks `ship` (why: "hurt" or "killed"; a kill outranks a hurt). Saved at once. Returns the grudge.

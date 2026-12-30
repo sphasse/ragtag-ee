@@ -312,11 +312,11 @@ local function _breakdown(st, quiet)
     _showAir(st, p)
     if not quiet then
         RT.sound("power_failure", {now = true})   -- the crunch and the whole ship winding down (2026-12-23)
-        ARC.log("[Engineering] A bang somewhere aft, and the lights flicker. The reactor's power bus has failed: the "
+        -- (The bang and the dark every console sees. What only Engineering's board shows goes there.)
+        ARC.popup("engineering", string.format("Engineering's board shows the reactor's power bus has failed: the "
             .. "regulator is burned out. Every system is down to a trickle, the warp drive is dead, and the air "
-            .. "scrubbers are on the same bus.", "#FF4444")
-        ARC.log(string.format("[Engineering] Life support: %s. We need a new regulator, and %s has one. The launch "
-            .. "can get there; we can't.", _mmss(st.air), st.yard or "the nearest yard"), "#FFAA40")
+            .. "scrubbers are on the same bus: %s of air left. %s has a regulator, in the launch's reach.",
+            _mmss(st.air), st.yard or "The nearest yard"))
         _passengerLine(_CHAT_SCARED)
     end
     _addRegPage()
@@ -367,8 +367,8 @@ local function _spawnTowers(st)
     st.next_still = getScenarioTime() + M.SUS_EVERY
     st.scan_at = getScenarioTime() + 15
     ARC.hail(tug, '"Evening. Saw you sitting dark out here. Everything all right over there?"', name)
-    ARC.log("[Science] A tug and two escorts just dropped out of warp nearby: \"" .. name .. "\", a recovery "
-        .. "outfit. They're hailing.", "#FFAA40")
+    ARC.popup("science", "Science sensors show a tug and two escorts just out of warp nearby: \"" .. name .. "\", a "
+        .. "recovery outfit.")
 end
 
 local function _captain(st)
@@ -477,8 +477,8 @@ _moveIn = function(st)
     if RT.valid(st.towers.tug) then
         ARC.hail(st.towers.tug, '"That\'s what we thought. Sit tight. We\'ll have you in tow in no time."', st.tower_name)
     end
-    ARC.log("[Science] The recovery outfit is moving in, guns warm. They mean to break us down and tow us off. "
-        .. "Destroy the tug, or have Relay hack its engines to cut the line.", "#FF4444")
+    ARC.popup({"science", "weapons"}, "Science sensors show the recovery outfit moving in, guns warm. They mean to "
+        .. "break us down and tow us off.")
     RT.setObjective("Stop the tug", true, "thinair_towers")
 end
 
@@ -527,7 +527,8 @@ local function _tickTowers(st, now)
     if st.towing and (not RT.valid(tug) or hacked) then
         st.towing = false
         if RT.valid(tug) then
-            ARC.log("[Relay] The tug's drive is ours: the tow line goes slack. It won't hold for long.", "#80FF80")
+            ARC.popup({"relay", "helm"}, "The tug's drive is hacked: the tow line goes slack. The hack won't hold "
+                .. "for long.")
         end
         return
     end
@@ -538,7 +539,8 @@ local function _tickTowers(st, now)
         st.towing = true
         local bw = RT.find(_TOWERS_YARD)
         if RT.valid(bw) then tug:orderFlyTowards(bw:getPosition()) end
-        ARC.log("[Engineering] A tow line just locked on. They're hauling us toward " .. _TOWERS_YARD .. ".", "#FF4444")
+        ARC.popup({"engineering", "helm"}, "A tow line just locked on. They're hauling us toward " .. _TOWERS_YARD
+            .. ".")
         RT.setObjective("Break the tow line", true, "thinair_towers")
         return
     end
@@ -601,14 +603,14 @@ end
 _partHome = function(st, salvaged)
     if st.fixed then
         RT.flag("thinair_spare", true)
-        ARC.log("[Relay] Good to have a spare one of these...", "#80FF80")
+        ARC.popup("engineering", "A spare power bus regulator is aboard.")
         _refreshRegPage()
         return
     end
     if st.part_aboard then return end
     st.part_aboard = true
-    ARC.log("[Engineering] The regulator's aboard" .. (salvaged and ", out of the tug's spares" or "")
-        .. ". Fit it: the button's on Engineering.", "#80FF80")
+    ARC.popup("engineering", "The regulator's aboard" .. (salvaged and ", out of the tug's spares" or "")
+        .. ". \"Fit the regulator\" is on this board.")
     if _active("stranded") then MISSIONS.phase("thinair", "fit") end
 end
 
@@ -621,8 +623,8 @@ _dropPart = function(st, tug)
         goods = {label = "a power bus regulator (from the tug)", apply = function()
             local cur = _st(); if cur then _partHome(cur, true) end
         end}}
-    ARC.log("[Science] The tug's gone, and its spares are floating free: one of them reads like a power bus "
-        .. "regulator. We can't reach it. The launch can.", "#FFCC80")
+    ARC.popup("science", "Science sensors show the tug's spares floating free: one of them reads like a power bus "
+        .. "regulator, out of our reach and in the launch's.")
 end
 
 -- ── The fit ─────────────────────────────────────────────────────────────────
@@ -637,8 +639,7 @@ local function _fixed(st)
     st._shown = nil
     RT.flag("thinair_fixed", true)
     _refreshRegPage()
-    ARC.log("[Engineering] The bus is steady. Everything's coming back up, warp included, and the scrubbers are "
-        .. "running. Breathe.", "#80FF80")
+    -- (No log line: every console comes back up, and the air readout goes.)
     _passengerLine({'"Is it over? Is it really over?"'})
     RT.clearObjective("thinair")
     if _active("fit") then MISSIONS.phase("thinair", "deliver") end
@@ -648,8 +649,7 @@ function M.fitPressed()
     local st = _st()
     if not st or not _active("fit") or st.fit_end or st.fixed then return end
     st.fit_end = getScenarioTime() + M.FIT_SECS
-    st._shown = nil
-    ARC.log("[Engineering] Fitting the regulator. Hold the reactor steady.", "#FFCC80")
+    st._shown = nil   -- (Engineering pressed it: the readout shows the fit's countdown, no log line)
 end
 
 local function _fitButtons(p)
@@ -681,8 +681,7 @@ local function _outOfAir(st)
     if st.air_out then return end
     st.air_out = true
     local p = ARC.player()
-    ARC.log("[Engineering] The air's gone.", "#FF4444")
-    if p then M.killCrew(p) end
+    if p then M.killCrew(p) end   -- (no log line: the ship is lost)
     -- (the "ship_lost" event, below, records the ending; this is a fallback when no event comes)
     RT.after(2, function() if not RT.flag("thinair_arc_done") then _finish("out_of_air") end end, "thinair_air_out")
 end
@@ -818,10 +817,10 @@ local function _tickAir(st, p, delta)
     end
     local avg = n > 0 and total / n or 1
     st.air = st.air - delta * (0.5 + 0.5 * math.min(1, avg))
+    -- (The air's countdown is on the consoles' readout, _showAir: no log line at each mark.)
     for _, mark in ipairs({300, 120, 60}) do
         if st.air <= mark and not st.logged[mark] then
             st.logged[mark] = true
-            ARC.log("[Engineering] Life support: " .. _mmss(st.air) .. " left.", "#FF8040")
             if mark == 120 then _passengerLine(_CHAT_SCARED) end
         end
     end

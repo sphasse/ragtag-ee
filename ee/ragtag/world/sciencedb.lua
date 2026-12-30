@@ -15,15 +15,14 @@
 --   SCIDB.meet(arc_id, profile_key) -- the crew met someone: flag "<arc>_met_<who>", add profile
 --   SCIDB.rule(key, spec)          -- tie a locked entry or a runtime entry to campaign flags
 --   SCIDB.sync()                   -- make the database match the flags (session start, GM jumps)
---   SCIDB.quietly(fn)              -- run fn without the ship-log announcements (a restore, not news)
+--   SCIDB.quietly(fn)              -- run fn without the announcements (a restore, not news)
 --
 -- Every entry added (SCIDB.addEntry, profiles) or revealed (SCIDB.unlock) during play is announced
--- in the ship log, where Relay sees it, with where it is: "[Science] Database entry added: People >
--- Thresh.", and as a pop-up on Science, Operations and Single Pilot ("Science database updated:
--- New: People > Thresh"; entries within a second share one pop-up). Building the database and
--- SCIDB.sync (restoring what a save already earned) are quiet: no log line, no pop-up.
--- Arcs therefore never write their own "database updated" lines; a narrative line ("Survivor
--- records received.") goes before the change, so it reads first.
+-- as a pop-up on Science, Operations and Single Pilot ("Science database updated: New: People >
+-- Thresh"; entries within a second share one pop-up), and kept in SCIDB.announced ("Database entry
+-- added: People > Thresh."). No ship's-log line since 2026-12-30 (RT.popup). Building the database
+-- and SCIDB.sync (restoring what a save already earned) are quiet: no pop-up.
+-- Arcs therefore never write their own "database updated" lines or pop-ups.
 --
 -- State rule: every arc-dependent entry is derived from campaign flags. Profiles exist while any
 -- "<arc>_met_<who>" flag is set; rules say when a locked entry is unlocked or a runtime entry
@@ -65,7 +64,7 @@ end
 
 -- The Science pop-up: the consoles that have the database, and how long to gather entries that
 -- arrive together (the Boneyard archive unlocks three at once) into one pop-up.
-SCIDB.POPUP_CONSOLES = {"Science", "Operations", "SinglePilot"}
+SCIDB.POPUP_CONSOLES = RT.CONSOLE_SCREENS.science
 SCIDB.POPUP_GATHER   = 1      -- seconds
 SCIDB.popups   = {}           -- the last pop-up texts, newest last (tests read it: pop-ups can't be)
 SCIDB._pending = {}           -- places waiting for the next pop-up
@@ -87,15 +86,15 @@ function SCIDB._flushPopup()
     end)
 end
 
--- Tell the crew that an entry was added or updated: a line in every player ship's log (Relay reads
--- it) and, gathered with anything else that changes within a second, a pop-up on Science.
+-- Tell the crew that an entry was added or updated: gathered with anything else that changes within a second, a
+-- pop-up on the database consoles. No ship's-log line (the user, 2026-12-30: what a console notices goes to that
+-- console, RT.popup); SCIDB.announced keeps the lines for the tests.
 local function _announce(entry, verb)
     if SCIDB._quiet > 0 then return end
     local where = SCIDB._paths[entry] or "the database"
-    local line = "[Science] Database entry " .. verb .. ": " .. where .. "."
+    local line = "Database entry " .. verb .. ": " .. where .. "."
     SCIDB.announced[#SCIDB.announced + 1] = line
     while #SCIDB.announced > 20 do table.remove(SCIDB.announced, 1) end
-    if RT and RT.shipLog then RT.shipLog(line, "#00CCAA") end
     SCIDB._pending[#SCIDB._pending + 1] = (verb == "added" and "New: " or "Updated: ") .. where
     if #SCIDB._pending == 1 then
         if RT and RT.after then RT.after(SCIDB.POPUP_GATHER, SCIDB._flushPopup, "scidb_popup")

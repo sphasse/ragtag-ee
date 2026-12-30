@@ -61,8 +61,9 @@ function CB.trigger(p, probe)
     CB._seq = CB._seq + 1
     local x, y = probe:getPosition()
     CB._beacons[#CB._beacons + 1] = {probe = probe, ship = p, x = x, y = y, ends = getScenarioTime() + CB.SECS, id = CB._seq}
-    p:addToShipLog(string.format("[Relay] The killdeer is calling: a distress call from the probe on every Concord channel, for %d seconds. "
-        .. "Any Concord ship within %dU will want a look. Don't be there when they arrive.", CB.SECS, CB.REACH_U), "#FFD040")
+    RT.popup(p, "relay", string.format("The killdeer is calling: a distress call from the probe on every Concord "
+        .. "channel, for %d seconds. Any Concord ship within %dU will come to look, and a ship found near the call "
+        .. "when they get there is caught faking it.", CB.SECS, CB.REACH_U))
     RT.emit("killdeer", {ship = p:getCallSign()}, "low")
     CB.tick(true)
     return true
@@ -90,8 +91,9 @@ local function _order(ships, x, y)
     end
 end
 
-local function _say(b, msg, color)
-    if RT.valid(b.ship) then b.ship:addToShipLog(msg, color) end
+-- What Relay hears of the call: a pop-up on Relay (RT.popup), not a log line.
+local function _say(b, msg)
+    RT.popup(b.ship, "relay", msg)
 end
 
 -- See the header. `resp` is the responder's own table; `ships` its live ships; `can_start` false when it is busy
@@ -108,7 +110,7 @@ function CB.respond(resp, ships, now, can_start)
                     resp.answered[b.id] = true
                     resp.call = {b = b, x = b.x, y = b.y, started = now, lead = s:getCallSign()}
                     _order(ships, b.x, b.y)
-                    _say(b, string.format("[Relay] %s is answering the distress call.", s:getCallSign()), "#FFD040")
+                    _say(b, string.format("Concord channels: %s is answering the distress call.", s:getCallSign()))
                     return true
                 end
             end
@@ -141,7 +143,8 @@ function CB.respond(resp, ships, now, can_start)
             return false, true
         end
     end
-    _say(b, string.format("[Relay] %s found nothing at the distress call and is going back to its patrol.", call.lead), "#80FF80")
+    _say(b, string.format("Concord channels: %s found nothing at the distress call and is going back to its patrol.",
+        call.lead))
     return false, true
 end
 
@@ -155,7 +158,7 @@ function CB.tick(force)
         if RT.valid(b.probe) then b.x, b.y = b.probe:getPosition() end
         if now >= b.ends or not RT.valid(b.probe) then
             table.remove(CB._beacons, i)
-            _say(b, "[Relay] The distress call goes quiet.", "#AAAAAA")
+            _say(b, "The killdeer's distress call has gone quiet.")
         end
     end
     for _, p in ipairs(RT.players) do

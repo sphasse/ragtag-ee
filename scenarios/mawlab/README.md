@@ -27,7 +27,7 @@ A lab: not in releases, and installed only when asked for: `python3 tools/instal
 3. **Decoys.** Relay's probes are decoys (8, and the beacon does not restock them): heard within 10U (less in a
    nebula) from the moment they launch, and they burn out after 150 s. A Hollow ship a decoy flies past within
    10U turns and follows it to where it stops, and kills it there. They still scan as usual.
-4. **Heard?** The ship log says "[Science] Hollow 12 has turned toward us. It heard us." A hunter chases while
+4. **Heard?** A pop-up on Science says "Science sensors show Hollow 12 has turned toward us. It heard us." A hunter chases while
    you are inside your ring. Once you are out of it (a second's listen), it loses you, breaks off where it is and
    patrols a 2U loop on its far side from you, never coming closer than where it lost you, from then on (a decoy
    that burns out: round where it last heard it): so you can herd the Hollow, with the ship or a decoy, away from

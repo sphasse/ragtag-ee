@@ -307,8 +307,8 @@ local _NAMES = {"CPV Steadfast", "CPV Rampart", "CPV Diligence", "CPV Bulwark", 
     "CPV Order", "CPV Vigilant"}
 
 local function _gunHacked(t)
-    ARC.log(string.format("[Relay] %s hacked: it's down for %d seconds. Kill it.", t.obj:getCallSign(), M.HACK_SECS),
-        "#80FF80")
+    ARC.popup({"relay", "weapons"}, string.format("%s hacked: it's down for %d seconds.", t.obj:getCallSign(),
+        M.HACK_SECS))
 end
 
 function M.spawnPort(st, key)

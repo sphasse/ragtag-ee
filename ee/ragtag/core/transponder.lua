@@ -102,8 +102,7 @@ function RT.useTransponder(ship)
     RT.addTransponderCodes(-1, p)
     RT.shipState(p).code_until = getScenarioTime() + RT.TRANSPONDER.secs
     if STATS then STATS.inc("transponder_swaps", 1) end
-    p:addToShipLog(string.format("[Engineering] Transponder swapped. The fake code will check out for %d minutes, "
-        .. "until the Concord rotates its keys.", RT.TRANSPONDER.secs // 60), "#80FF80")
+    -- (No log line: Engineering pressed the button, and its countdown shows at once.)
     RT.emit("transponder_used", {ship = p:getCallSign()}, "low")
     RT.tickTransponders(true)
     return true
@@ -137,7 +136,8 @@ function RT.tickTransponders(force)
             local info = left > 0 and string.format("Code valid %d:%02d", math.floor(left / 60), math.floor(left % 60)) or nil
             if st.code_until and left <= 0 then
                 st.code_until = nil
-                p:addToShipLog("[Engineering] The Concord has rotated its keys. The fake code no longer checks out.", "#FFAA40")
+                RT.popup(p, "engineering", "The Concord has rotated its keys. The fake transponder code no longer "
+                    .. "checks out.")
             end
             -- A rebuilt ship is a new entity: its widgets are redrawn from scratch.
             if st.tp_ship ~= p then st.tp_button, st.tp_info, st.tp_ship = false, false, p end

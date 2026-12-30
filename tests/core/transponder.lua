@@ -114,6 +114,9 @@ T.step("expired", function()
     T.eq("expired: wanted again", RT.concordSees(A), -300)
     T.check("expired: countdown gone", stateOf(A).tp_info == nil)
     T.check("expired: no button without a code", stateOf(A).tp_button == nil, tostring(stateOf(A).tp_button))
+    local last = RT.popups[#RT.popups] or {}
+    T.check("expired: a pop-up on Engineering", last.ship == A and last.consoles and last.consoles[1] == "engineering"
+        and (last.text or ""):find("rotated its keys", 1, true) ~= nil, tostring(last.text))
 end)
 T.waitFor("guard: notices again", function() return guard_slot.hostile_to ~= nil end, 3)
 

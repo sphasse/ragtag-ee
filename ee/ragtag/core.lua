@@ -169,6 +169,42 @@ function RT.shipLog(msg, color)
     end
 end
 
+-- A pop-up for one console (the user, 2026-12-30): what a console would notice goes to THAT console as a
+-- dismissable pop-up, worded as what it shows ("Science sensors show ..."), so its crew member tells the others.
+-- Never a ship's-log line "from" a console ("[Science] ..."): only Relay watches the log, and passing the news on
+-- isn't Relay's job. Nothing at all for what is obvious when it happens (a ram, the lights going out), and no advice.
+-- `console`: "helm", "weapons", "engineering", "science" or "relay", or a list of them; each reaches every screen
+-- that has it (RT.CONSOLE_SCREENS: Tactical has Helm and Weapons, Operations Science and Relay, Single Pilot all).
+-- check.py refuses a "[Science] ..." style string anywhere in ee/ragtag/ (CONSOLE_PREFIX).
+RT.CONSOLE_SCREENS = {
+    helm        = {"Helms", "Tactical", "SinglePilot"},
+    weapons     = {"Weapons", "Tactical", "SinglePilot"},
+    engineering = {"Engineering", "Engineering+", "SinglePilot"},
+    science     = {"Science", "Operations", "SinglePilot"},
+    relay       = {"Relay", "Operations", "SinglePilot"},
+}
+RT.popups = {}             -- {ship, consoles, text}, newest last (tests read it: a headless game shows no pop-ups)
+RT._popup_n = 0
+function RT.popup(ship, console, text)
+    if not RT.valid(ship) then return false end
+    local list = type(console) == "table" and console or {console}
+    local screens, seen = {}, {}
+    for _, c in ipairs(list) do
+        local s = RT.CONSOLE_SCREENS[c]
+        assert(s, "RT.popup: no console called " .. tostring(c))
+        for _, pos in ipairs(s) do
+            if not seen[pos] then seen[pos] = true; screens[#screens + 1] = pos end
+        end
+    end
+    RT._popup_n = RT._popup_n + 1
+    RT.popups[#RT.popups + 1] = {ship = ship, consoles = list, text = text}
+    while #RT.popups > 40 do table.remove(RT.popups, 1) end
+    for _, pos in ipairs(screens) do
+        pcall(function() ship:addCustomMessage(pos, "rt_popup_" .. RT._popup_n .. "_" .. pos, text) end)
+    end
+    return true
+end
+
 function RT.forEachPlayer(fn)
     for _, p in ipairs(RT.players) do
         if RT.valid(p) then fn(p) end

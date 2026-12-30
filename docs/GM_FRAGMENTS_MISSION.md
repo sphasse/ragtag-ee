@@ -47,8 +47,10 @@ scatter ─► lisk ─► hunt ─► gate ─► done (through)
 - **The fragments.** The early eight lie at the centres of their anomalies as **Unknown Salvage**, looking like any
   other salvage until scanned (the salvage job's name; "Small object", as the pods found en route). **One scan** (a three-bar minigame), from the ship or its launch, unmasks it:
   it is renamed **Ancient artifact** on every radar, its blip turns gold, Science's description becomes the artifact's,
-  and the log says what it is. Only then does flying into it take it aboard; flying into one unscanned does nothing.
-- **Taken aboard:** the ship log names it in the order found ("Fragment III is aboard"), and the Science database gains
+  and a pop-up on Science says what it is. Only then does flying into it take it aboard; flying into one unscanned does
+  nothing. (What Science's scans show pops up on Science; what the coupler does, on Engineering; the hub's beam bearing,
+  on Science and Helm.)
+- **Taken aboard:** a pop-up on Science names it in the order found ("Fragment III is aboard"), and the Science database gains
   a top-level **Ancient Alien Artifacts** section: one entry per fragment with its glyph image, where it was found
   (its grid square: the crew's maps have no coordinates) and its **bearing** ("lying at 104°, the hollow-tipped stroke foremost": the bearing from
   where it lay to the hub), and an **Analysis** entry that grows with the count (from four fragments it notes that the
@@ -107,7 +109,7 @@ scatter ─► lisk ─► hunt ─► gate ─► done (through)
 
 ### Done (through)
 
-Flying into the gate's heart sends the ship far beyond the charts. The log and a message on every screen ("Through the
+Flying into the gate's heart sends the ship far beyond the charts. A pop-up on Science and a message on every screen ("Through the
 gate. What lies beyond is another story."), then, **20 seconds later, the victory screen**: the session ends. In later
 sessions the arc stays done and the hub is gone.
 
