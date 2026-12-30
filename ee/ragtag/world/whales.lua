@@ -794,12 +794,8 @@ function WHALES.pulse(w, ship, d)
             x = sx + math.cos(a) * 100, y = sy + math.sin(a) * 100})
     end
     pcall(function() ElectricExplosionEffect():setPosition(sx, sy):setSize(S.effect_size):setOnRadar(true) end)
-    local up = true
-    pcall(function() up = ship:getShieldsActive() end)
-    if not w.pulses then
-        _log(ship, up and "[Science] The whale is singing at us: the shields are taking it!"
-            or "[Science] The whale is singing at us, and our shields are down. Raise shields!", "#FF8060")
-    end
+    -- (No advice about shields in the log: the user, 2026-12-30.)
+    if not w.pulses then _log(ship, "[Science] The whale is singing at us!", "#FF8060") end
     w.pulses = (w.pulses or 0) + 1
     WHALES.sing(w, d, S.pitch)
 end

@@ -286,8 +286,8 @@ the map, or the campaign's ship:
     comes within 10U of a marked ship hunts it (calves never do). It closes in, circles about 2U out and sings at
     the ship. Each song is an EMP pulse that takes 20 off every shield segment every 6 seconds and never touches the
     hull. It always sings first: three pulses (about 18 seconds) before its first charge and one between charges,
-    even at a ship with its shields off, whose log then says to raise shields (playtest 2026-12-30: a crew with
-    shields off was rammed on sight). After that, once the shields are off or every segment is at a quarter or
+    even at a ship with its shields off (playtest 2026-12-30: a crew with shields off was rammed on sight). The
+    ship's log says only that the whale is singing at it, nothing about shields. After that, once the shields are off or every segment is at a quarter or
     less, it rams: a charge at 0.7U/s, far faster
     than a ship on impulse, turning hard, 60 hull damage on contact. Then it swims on through, comes round and
     starts singing again. It gives up a hunt beyond 15U. A ramming whale goes straight, rocks or no rocks, so a crew
