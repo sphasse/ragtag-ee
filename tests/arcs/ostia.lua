@@ -81,8 +81,20 @@ T.step("the briefing's variants", function()
     T.check("brief: the Corsairs, defended", has(b, "Once they heard the Magpie was involved, they were in."), b)
     local last = M_o.briefingPages()[#M_o.briefingPages()]
     T.check("brief: persuasion on a page of its own", has(last[1], "focused persuasion") and last[2] == "We're ready.", last[1])
-    T.eq("brief: four pages", #M_o.briefingPages(), 4)
+    T.eq("brief: five pages", #M_o.briefingPages(), 5)
+    -- Resupply (2026-12-29): send the launch back for energy, hull repair kits and missiles; without one, fall back.
+    local rs = M_o.briefingPages()[4]
+    local has_launch = RT.SHUTTLE.slots(T.P()) > 0
+    T.check("brief: resupply page", has(rs[1], "energy cells, hull repair kits and missiles") and rs[2] == "Anything else?", rs[1])
+    T.check("brief: resupply by launch, or fall back", has(rs[1], has_launch and "Send your launch back" or "fall back"), rs[1])
+    T.eq("brief: page 3 leads to it", M_o.briefingPages()[3][2], "And if we run low?")
     pagesFit("strong, defended")
+    -- With a launch aboard, the other wording; both fit.
+    if has_launch then RT.revokeUpgrade("shuttle_bay", T.P()) else RT.grantUpgrade("shuttle_bay", "test", T.P()) end
+    local rs2 = M_o.briefingPages()[4][1]
+    T.check("brief: resupply, the other way", has(rs2, has_launch and "fall back" or "Send your launch back"), rs2)
+    T.check("brief: resupply, the other way fits", #rs2 <= M_o.PAGE_MAX, #rs2)
+    if has_launch then RT.grantUpgrade("shuttle_bay", "test", T.P()) else RT.revokeUpgrade("shuttle_bay", T.P()) end
     RT.flag("corsair_arc_done", "failed")
     RT.flag("broadcast_strength", 2)
     b = M_o.briefing()
@@ -101,7 +113,7 @@ T.step("the briefing's variants", function()
     RT.setObjective("Report to Rezkov", true, "broadcast")   -- as The Broadcast leaves it
 end)
 T.dock(function() return T.st().station end)
-T.talk(function() return T.st().station end, {"Go on.", "And then?", "Anything else?"}, {name = "Rezkov's station"})
+T.talk(function() return T.st().station end, {"Go on.", "And then?", "And if we run low?", "Anything else?"}, {name = "Rezkov's station"})
 T.step("the briefing's last page: persuasion", function()
     T.check("brief: Kael on turning crews", has(T.msg(), "Some may come over to us with focused persuasion"), T.msg())
     T.check("brief: not accepted yet", T.phase() == "hook")

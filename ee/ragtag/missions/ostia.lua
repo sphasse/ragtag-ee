@@ -494,6 +494,20 @@ end
 -- turning crews. The user's words, 2026-12-09.
 M.PAGE_MAX = 520
 
+-- Resupply mid-siege (the user, 2026-12-29): the launch flies back to a taken port and brings energy, hull repair kits
+-- and missiles home in its hold (RT.suppliesMenu, free at a Republic port). A ship without a bay is told to fall back.
+function M.resupplyLine()
+    local p = ARC.player()
+    local has_launch = p and RT.SHUTTLE and RT.SHUTTLE.slots(p) > 0
+    if has_launch then
+        return 'Rezkov: "If you run low, don\'t break off. Send your launch back to a port we hold: they\'ll load it '
+            .. 'with energy cells, hull repair kits and missiles for the ' .. p:getCallSign() .. ', on the house, and '
+            .. 'it brings them out to you. Keep the ship in the fight."'
+    end
+    return 'Rezkov: "If you run low, fall back to a port we hold: repairs and missiles are on the house. A ship with a '
+        .. 'launch could send it back instead for energy cells, hull repair kits and missiles, and stay in the fight."'
+end
+
 function M.briefingPages()
     local road, kind = M.road()
     local names = {}
@@ -514,7 +528,8 @@ function M.briefingPages()
             .. 'with guns."', "And then?"},
         {'Rezkov: "Clear a port\'s defences and they should come over to our side and help us on our way: free missiles '
             .. 'and repairs. Once a port is clear, let us know, and ' .. she .. '\'s meager forces can move up. '
-            .. _corsairLine() .. '"', "Anything else?"},
+            .. _corsairLine() .. '"', "And if we run low?"},
+        {M.resupplyLine(), "Anything else?"},
         {she .. ': "One more thing. Not every crew on Vane\'s side wants to be there. Some may come over to us with '
             .. 'focused persuasion: have Science scan them for what they care about, and Relay hail them with it. A '
             .. 'ship that\'s hurting listens better."', "We're ready."},
