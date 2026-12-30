@@ -2,11 +2,13 @@
 -- a whale's pose entities and the one on show, the stroke moving on, swimming, startling, singing on the server, on
 -- the clients or not at all, a lingering whale moving on and leaving, a whale passing a ship, a migration (its pod,
 -- calves, route ends, the GM's routes across the Drift), going round a mine and a wall of asteroids and through a
--- belt as dense as the Gauntlet unhurt (and into a rock with avoiding off), the GM's buttons, whales on their own,
--- and the plugin switched off taking every whale with it.
+-- belt as dense as the Gauntlet unhurt (and into a rock with avoiding off), depth (the GM's bands, a whale rising into
+-- a new one and flattening on "level", the pose on show drawn at its depth, a pod together, the demo near the plane),
+-- the GM's buttons, whales on their own, and the plugin switched off taking every whale with it.
 --
--- Not covered: what the whales look like and how the songs sound (a headless game draws and plays nothing); a whole
--- migration flown (tens of minutes: the test moves whales to their route's end).
+-- Not covered: what the whales look like and how the songs sound (a headless game draws and plays nothing; that a
+-- mesh_offset shows on the main screen was taken from the engine's source); a whole migration flown (tens of
+-- minutes: the test moves whales to their route's end).
 
 T.suite("world")
 
@@ -95,6 +97,49 @@ T.step("it swims and its fins move", function()
     local px, py = book.poses[f]:getPosition()
     local bx, by = w.body:getPosition()
     T.check("strokes: the pose is where the whale is", d(px, py, bx, by) < 1, string.format("%.1f", d(px, py, bx, by)))
+end)
+
+-- ── Depth (the user, 2026-12-29): above and below the plane ──────────────────
+local D = WHALES.DEPTH
+T.step("depth: the bands, and where this whale swims", function()
+    T.eq("depth: random by default", WORLD.get("whales", "depth"), "random")
+    local function band(s) local lo, hi = WHALES.depthBand(s); return lo .. "," .. hi end
+    T.eq("band: random", band("random"), -D.range .. "," .. D.range)
+    T.eq("band: above", band("above"), D.min_off .. "," .. D.range)
+    T.eq("band: below", band("below"), -D.range .. "," .. -D.min_off)
+    T.eq("band: level", band("level"), "0,0")
+    T.check("depth: within the band", math.abs(w.z) <= D.range, string.format("%.0f", w.z))
+    local h = FLIPBOOK.height(book)
+    T.check("depth: the pose on show drawn at it", h and math.abs(h - w.z) <= FLIPBOOK.HEIGHT_STEP,
+        string.format("%s vs %.0f", tostring(h), w.z))
+    local off = 0
+    for _, p in pairs(book.poses) do
+        if p:isValid() and math.abs(p.components.mesh_render.mesh_offset[3]) > 0 then off = off + 1 end
+    end
+    T.check("depth: the poses made off the plane", off > 0 or math.abs(w.z) < 1)
+    WORLD.set("whales", "depth", "above")
+    w.z, w.z_target = 0, 0
+    w.f1 = book.frame
+end)
+T.wait(1.5)
+T.step("depth: the GM's band changed, it rises into it", function()
+    T.check("above: a new depth in the band", w.z_target >= D.min_off and w.z_target <= D.range,
+        string.format("%.0f", w.z_target))
+    T.check("above: rising, at its rate", w.z > 5 and w.z <= D.rate * 2.5, string.format("%.1f", w.z))
+    T.check("above: the pose on show changed (the stroke)", book.frame ~= w.f1)
+    local h = FLIPBOOK.height(book)
+    T.check("above: the pose on show drawn at the new depth", h and math.abs(h - w.z) <= FLIPBOOK.HEIGHT_STEP,
+        string.format("%s vs %.1f", tostring(h), w.z))
+    WORLD.set("whales", "depth", "level")
+    w.z = 4
+end)
+T.wait(1)
+T.step("depth: level, back on the plane", function()
+    T.eq("level: aiming for the plane", w.z_target, 0)
+    T.eq("level: on it", w.z, 0)
+    local h = FLIPBOOK.height(book)
+    T.check("level: drawn exactly on it (a settled height is written)", h and math.abs(h) < 0.01, tostring(h))
+    WORLD.set("whales", "depth", nil)
 end)
 
 -- ── The GM moves it (the GM screen selects and drags the body or any pose) ────
@@ -218,6 +263,11 @@ T.step("a migration past the ship", function()
         T.check("pod: each knows its pod", m.pod == pod)
     end
     T.eq("pod: one calf", calves, 1)
+    T.check("pod depth: one for the pod", pod.depth and math.abs(pod.depth) <= WHALES.DEPTH.range)
+    for _, m in ipairs(pod.whales) do
+        T.check("pod depth: together round it", math.abs(m.z - pod.depth) <= WHALES.DEPTH.pod_spread + 0.01
+            and math.abs(m.z) <= WHALES.DEPTH.range, string.format("%.0f vs %.0f", m.z, pod.depth))
+    end
     local carriers = 0
     for _, m in ipairs(pod.whales) do if m.ambergris then carriers = carriers + 1 end end
     T.eq("ambergris: one whale carries it", carriers, 1)
@@ -503,6 +553,8 @@ T.step("the GM's buttons", function()
     T.check("demo: crossing the bow", math.abs(math.abs((demo.heading - 90 + 180) % 360 - 180) - 90) < 1)
     T.check("demo: outside where it would shy away", d(ax, ay, demo.x, demo.y) > demo.startle_range)
     T.eq("demo: lingers", demo.mode, "wander")
+    T.check("demo: near the plane, for the main screen", math.abs(demo.z) <= WHALES.DEPTH.demo_max,
+        string.format("%.0f", demo.z))
     press("Whale near ship")
     T.eq("GM: a whale near the ship", #WHALES.list, 2)
     T.check("GM: 6U away", math.abs(d(ax, ay, WHALES.list[2].x, WHALES.list[2].y) - 6000) < 100)
@@ -514,6 +566,13 @@ T.step("the GM's buttons", function()
     press("Avoid rocks: ON")
     T.eq("GM: avoiding switched off", WORLD.get("whales", "avoid"), false)
     WORLD.set("whales", "avoid", true)
+    press("Depth: random")
+    T.eq("GM: depth above", WORLD.get("whales", "depth"), "above")
+    WORLD.set("whales", "depth", "below")
+    press("Depth: random")   -- (the button cycles from the setting now, whatever its label said)
+    T.eq("GM: below then level", WORLD.get("whales", "depth"), "level")
+    WORLD.set("whales", "depth", nil)
+    T.check("GM: the status tells the depth", WHALES.statusText():find("Depth: above and below the plane", 1, true) ~= nil)
     press("Remove all whales")
     T.eq("GM: all removed", #WHALES.list, 0)
     for _, b in ipairs(buttons) do

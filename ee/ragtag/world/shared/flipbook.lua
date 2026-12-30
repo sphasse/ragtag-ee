@@ -18,10 +18,16 @@
 --
 --   FLIPBOOK.define("whale", {frames = 24, mesh = "ragtag/models/whale/whale_%02d.obj",
 --                             texture = "ragtag/models/whale/whale.jpg", illumination = "...png"})
---   local book = FLIPBOOK.create("whale", x, y, rotation, scale)
+--   local book = FLIPBOOK.create("whale", x, y, rotation, scale, phase, z)
 --   FLIPBOOK.advance(book, delta, period)   -- the cycle moves on by delta / period
 --   FLIPBOOK.place(book, x, y, rotation)    -- every frame the model moves
+--   FLIPBOOK.setHeight(book, z)             -- metres above (+) or below (-) the plane
 --   FLIPBOOK.destroy(book)
+--
+-- Height (the user, 2026-12-29: whales above and below the plane): the game is flat, but a model can be drawn off
+-- its plane with mesh_render.mesh_offset {0, 0, z}. The engine applies it after the model's turn and before its scale
+-- (rendering.cpp calculateModelMatrix), so z is plain metres, up whatever the heading. Only the 3D views see it: the
+-- radars, Science and everything the game decides stay at the flat position.
 
 FLIPBOOK = FLIPBOOK or {}
 FLIPBOOK.models = FLIPBOOK.models or {}   -- name -> {frames, mesh (a format with one %d), texture, ...}
@@ -58,22 +64,24 @@ local function _pose(book, f)
     local p = createEntity()
     p.components.transform = {rotation = book.rotation}
     p.components.mesh_render = {mesh = string.format(m.mesh, f), texture = m.texture,
-        illumination_texture = m.illumination, specular_texture = m.specular, normal_texture = m.normal, scale = 0}
+        illumination_texture = m.illumination, specular_texture = m.specular, normal_texture = m.normal, scale = 0,
+        mesh_offset = {0, 0, book.z}}
     book.poses[f] = p
     _put(book, f, book.x, book.y, book.rotation)
     return p
 end
 
--- Draws a model at (x, y): every pose made, the first one shown (or the pose at `phase`, 0..1).
--- Returns the book: {model, poses (0-based), at (where each pose was put), frame, phase, scale}.
-function FLIPBOOK.create(name, x, y, rotation, scale, phase)
+-- Draws a model at (x, y), `z` metres off the plane (default 0): every pose made, the first one shown (or the pose
+-- at `phase`, 0..1). Returns the book: {model, poses (0-based), at (where each pose was put), frame, phase, scale, z}.
+function FLIPBOOK.create(name, x, y, rotation, scale, phase, z)
     local m = FLIPBOOK.models[name]
     assert(m, "FLIPBOOK.create: no model called " .. tostring(name))
     local book = {model = name, frames = m.frames, poses = {}, at = {}, scale = scale or 1, phase = (phase or 0) % 1,
-                  x = x, y = y, rotation = rotation or 0}
+                  x = x, y = y, rotation = rotation or 0, z = z or 0}
     for f = 0, m.frames - 1 do _pose(book, f) end
     book.frame = math.floor(book.phase * m.frames) % m.frames
     book.poses[book.frame].components.mesh_render.scale = book.scale
+    book._z_put = book.z
     return book
 end
 
@@ -108,6 +116,8 @@ function FLIPBOOK.setPhase(book, phase)
     local new = book.poses[frame]
     if not (new and new:isValid()) then new = _pose(book, frame) end   -- deleted (by the GM): made again
     _put(book, frame, book.x, book.y, book.rotation)                    -- in place before it shows
+    new.components.mesh_render.mesh_offset = {0, 0, book.z}             -- (at the height now, not when it last showed)
+    book._z_put = book.z
     new.components.mesh_render.scale = book.scale
     local old = book.poses[book.frame]
     if old and old:isValid() then old.components.mesh_render.scale = 0 end
@@ -124,6 +134,28 @@ function FLIPBOOK.setScale(book, scale)
     book.scale = scale
     local p = book.poses[book.frame]
     if p and p:isValid() then p.components.mesh_render.scale = scale end
+end
+
+-- A new height, metres above (+) or below (-) the plane, for the pose on show (and every pose shown after it).
+-- The pose is written when the height moved a metre or more since it was last written, or once it stops changing
+-- (so it settles exactly), not every frame (each write is sent to every client).
+FLIPBOOK.HEIGHT_STEP = 1
+function FLIPBOOK.setHeight(book, z)
+    local was = book.z
+    book.z = z
+    local put = book._z_put or was
+    local p = book.poses[book.frame]
+    if p and p:isValid() and z ~= put and (z == was or math.abs(z - put) >= FLIPBOOK.HEIGHT_STEP) then
+        p.components.mesh_render.mesh_offset = {0, 0, z}
+        book._z_put = z
+    end
+end
+
+-- The height of the pose on show, as the engine has it (nil if none).
+function FLIPBOOK.height(book)
+    local p = book and book.poses[book.frame]
+    local o = p and p:isValid() and p.components.mesh_render.mesh_offset
+    return o and o[3]
 end
 
 function FLIPBOOK.destroy(book)

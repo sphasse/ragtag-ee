@@ -25,6 +25,10 @@
 -- Songs (config `sound`): "server" (default: the server machine's speakers, RT.sound, like every other cue), "client"
 -- (played on every connected screen, louder the nearer the ship: for remote crews; each client needs the files, in
 -- the client zip) or "off". Nothing is saved: whales are gone at the end of a session.
+-- Depth (the user, 2026-12-29): a whale swims above or below the plane, drawn off it (FLIPBOOK.setHeight), and now and
+-- then rises or dives to a new depth; a pod keeps together round one depth. The GM's "Depth" setting picks the band:
+-- random (default: anywhere within WHALES.DEPTH.range above or below), above, below, or level (on the plane). Only the
+-- 3D views show it: on the radars, to Science, songs, startling and everything else a whale is where it always was.
 -- Test: tests/world/whales.lua.
 
 WHALES = WHALES or {}
@@ -159,8 +163,57 @@ _P.defaults = {
     migration_secs = 7200,   -- a migration, on average this often (never while another pod is out)...
     migration_chance = 1.0,  -- ...and it comes
     avoid = true,            -- whales swim round asteroids, mines, planets, black holes and stations (WHALES.AVOID)
+    depth = "random",        -- "random" | "above" | "below" | "level" (WHALES.DEPTH)
 }
 local function cfg(key) return WORLD.get(ID, key) end
+
+-- How far off the plane whales swim (metres; the whale is about 1000 long). A whale picks a depth in the GM's band,
+-- swims there at `rate`, stays `every` seconds or so, and picks again. A pod has one depth (pod.depth, picked when it
+-- sets out, again if the GM's band no longer holds it) and its whales keep within `pod_spread` of it.
+WHALES.DEPTH = {
+    range = 1800,            -- the furthest above or below
+    min_off = 600,           -- "above" / "below": at least this far off the plane (clear of a ship passing over)
+    pod_spread = 300,
+    rate = 12,               -- metres a second, rising or diving
+    every = {30, 90},        -- seconds between new depths
+    demo_max = 500,          -- "Whale by ship" starts no further off than this, so the main screen sees it at once
+}
+WHALES.DEPTHS = {"random", "above", "below", "level"}   -- the GM's button, in turn
+
+-- The band (lo, hi) the GM's setting allows.
+function WHALES.depthBand(setting)
+    local D = WHALES.DEPTH
+    setting = setting or cfg("depth")
+    if setting == "above" then return D.min_off, D.range end
+    if setting == "below" then return -D.range, -D.min_off end
+    if setting == "level" then return 0, 0 end
+    return -D.range, D.range
+end
+
+-- A new depth for whale w, within the band (and round its pod's depth).
+function WHALES.pickDepth(w)
+    local lo, hi = WHALES.depthBand()
+    local pod = w.pod
+    if pod then
+        if not pod.depth or pod.depth < lo or pod.depth > hi then pod.depth = random(lo, hi) end
+        local s = WHALES.DEPTH.pod_spread
+        return math.max(lo, math.min(hi, pod.depth + random(-s, s)))
+    end
+    return random(lo, hi)
+end
+
+-- Rise or dive toward the depth it wants; a new one when it gets there and its time is up.
+local function _depth(w, delta)
+    local D = WHALES.DEPTH
+    w.depth_timer = w.depth_timer - delta
+    local lo, hi = WHALES.depthBand()
+    if w.depth_timer <= 0 or w.z_target < lo or w.z_target > hi then   -- (the GM changed the band: go now)
+        w.z_target = WHALES.pickDepth(w)
+        w.depth_timer = random(D.every[1], D.every[2])
+    end
+    local step = D.rate * delta
+    w.z = w.z + math.max(-step, math.min(step, w.z_target - w.z))
+end
 
 -- Migration routes across the Drift for the GM's menu: in from beyond the first region, out beyond the second.
 WHALES.ROUTES = {
@@ -237,8 +290,9 @@ end
 
 -- A whale at (opts.x, opts.y). opts: heading, mode ("wander" round where it was put, the default, or "travel"
 -- along opts.route, a list of {x, y}, and gone at its end), linger (wander: seconds before it moves on; 0 = stays),
--- callsign (none by default: no radar label), pod, and any of WHALES.TRAITS. Returns the whale record (its entity is
--- w.body; w.label names it on the GM's status).
+-- callsign (none by default: no radar label), pod, z (metres off the plane to start at; default a depth from the GM's
+-- band, WHALES.pickDepth), and any of WHALES.TRAITS. Returns the whale record (its entity is w.body; w.label names it
+-- on the GM's status; w.z its depth now, w.z_target the depth it is swimming to).
 function WHALES.spawn(opts)
     assert(opts and opts.x and opts.y, "WHALES.spawn needs x and y")
     local w = {}
@@ -254,8 +308,11 @@ function WHALES.spawn(opts)
     w.leg = 1
     w.song_timer = random(3, 6)
     if w.mode == "wander" and (w.linger or 0) > 0 then w.leave_at = getScenarioTime() + w.linger end
+    w.z = w.z or WHALES.pickDepth(w)
+    w.z_target = w.z
+    w.depth_timer = random(WHALES.DEPTH.every[1], WHALES.DEPTH.every[2])
     w.body = _body(w)
-    w.book = FLIPBOOK.create("whale", w.x, w.y, w.heading, w.size, random(0, 1))
+    w.book = FLIPBOOK.create("whale", w.x, w.y, w.heading, w.size, random(0, 1), w.z)
     WHALES.list[#WHALES.list + 1] = w
     return w
 end
@@ -268,15 +325,18 @@ function WHALES.lone(opts)
 end
 
 -- A whale to show off (the GM's "Whale by ship", for testing and demos): 2.5U dead ahead of `ship`, just outside
--- where it would shy away, swimming across the ship's bow so the main screen sees it at once. It lingers as a lone
--- whale does.
+-- where it would shy away, swimming across the ship's bow so the main screen sees it at once (no further off the
+-- plane than WHALES.DEPTH.demo_max to start). It lingers as a lone whale does.
 WHALES.DEMO_U = 2.5
 function WHALES.demo(ship, opts)
     if not RT.valid(ship) then return nil end
     local sx, sy = ship:getPosition()
     local facing = ship:getRotation()
     local x, y = _ahead(sx, sy, facing, WHALES.DEMO_U * U)
-    local o = {x = x, y = y, heading = facing + ((random(0, 1) < 0.5) and 90 or -90)}
+    local lo, hi = WHALES.depthBand()
+    local m = WHALES.DEPTH.demo_max
+    local o = {x = x, y = y, heading = facing + ((random(0, 1) < 0.5) and 90 or -90),
+               z = math.max(-m, math.min(m, random(lo, hi)))}
     for k, v in pairs(opts or {}) do o[k] = v end
     return WHALES.lone(o)
 end
@@ -649,6 +709,8 @@ function WHALES.tick(delta, now)
                 w.body:setPosition(w.x, w.y)
                 w.body:setRotation(w.heading)
                 FLIPBOOK.place(w.book, w.x, w.y, w.heading)
+                _depth(w, delta)
+                FLIPBOOK.setHeight(w.book, w.z)
                 FLIPBOOK.advance(w.book, delta, w.period)
                 -- The pod's ambergris, let go once a crew is near enough to hear it (WHALES.AMBERGRIS).
                 if w.ambergris and w.pod and ship and d <= cfg("song_range")
@@ -773,6 +835,8 @@ end
 
 local SOUND_LABEL = {server = "server speakers", client = "every client", off = "off"}
 local SOUND_NEXT = {server = "client", client = "off", off = "server"}
+local DEPTH_LABEL = {random = "above and below the plane", above = "above the plane", below = "below the plane",
+    level = "on the plane"}
 local ADULTS = {2, 4, 6, 8}
 local CALVES = {0, 1, 2, 3}
 local SPEEDS = {100, 150, 250, 400}
@@ -783,8 +847,9 @@ local function _cycle(list, cur)
 end
 
 function WHALES.statusText()
-    local lines = {string.format("WHALES: %d swimming, %d migration(s). Songs: %s. Rogues and migrations on their own: %s.",
-        #WHALES.list, #WHALES.pods, SOUND_LABEL[cfg("sound")] or cfg("sound"), cfg("ambient") and "on" or "off")}
+    local lines = {string.format("WHALES: %d swimming, %d migration(s). Songs: %s. Rogues and migrations on their own: %s. "
+        .. "Depth: %s.", #WHALES.list, #WHALES.pods, SOUND_LABEL[cfg("sound")] or cfg("sound"),
+        cfg("ambient") and "on" or "off", DEPTH_LABEL[cfg("depth")] or cfg("depth"))}
     for _, pod in ipairs(WHALES.pods) do
         local left = 0
         for _, w in ipairs(pod.whales) do if RT.valid(w.body) then left = left + 1 end end
@@ -794,8 +859,9 @@ function WHALES.statusText()
     for _, w in ipairs(WHALES.list) do
         if not w.pod then
             local reg = VERSE and VERSE.regionAt and VERSE.regionAt(w.x, w.y)
-            lines[#lines + 1] = string.format("  %s: %s, in %s%s.", w.label,
+            lines[#lines + 1] = string.format("  %s: %s, in %s, %s%s.", w.label,
                 w.mode == "travel" and "passing through" or "lingering", reg and reg.name or "open space",
+                math.abs(w.z) < 1 and "on the plane" or string.format("%.0f m %s", math.abs(w.z), w.z > 0 and "up" or "down"),
                 w.avoiding and ", going round something" or "")
         end
     end
@@ -888,6 +954,12 @@ function _P.gmMenu(add, showSelf)
     add("Avoid rocks: " .. (cfg("avoid") and "ON" or "OFF"), function()
         WORLD.set(ID, "avoid", not cfg("avoid")); showSelf()
     end)
+    add("Depth: " .. cfg("depth"), function()   -- whales already out swim into the new band
+        WORLD.set(ID, "depth", _cycle(WHALES.DEPTHS, cfg("depth")))
+        addGMMessage("Whales swim " .. DEPTH_LABEL[cfg("depth")] .. " (only the 3D views show it; whales out now "
+            .. "rise or dive into it).")
+        showSelf()
+    end)
     add("Remove all whales", function()
         local n = #WHALES.list
         WHALES.removeAll()
@@ -911,7 +983,8 @@ function WHALES.dbText()
             .. "stars, or how long they live. They carry no weapons and show no fear of ships, only a wariness: come "
             .. string.format("within %s units and they turn away and swim off faster. Hurt one and it flees whoever ",
                 (near % 1 == 0) and string.format("%d", near) or string.format("%.1f", near))
-            .. "hurt it.",
+            .. "hurt it. They keep to no plane: one may pass far above a ship or deep below it, rising and diving as it "
+            .. "swims.",
         "",
         "MIGRATIONS",
         "Now and then, with no pattern anyone has pinned down, a pod of leviathans crosses the Drift: a handful of "

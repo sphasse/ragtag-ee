@@ -244,7 +244,8 @@ harmless: no weapons, ships pass through them, and they turn away and swim off f
   killed first, the ambergris is among its spoils. Never more than one per pod. The buttons act on the player ship you have selected on
 the map, or the campaign's ship:
 
-- **Whale status**: how many are swimming, each migration and how long it has been under way, each lone whale's region.
+- **Whale status**: how many are swimming, each migration and how long it has been under way, each lone whale's region
+  and depth.
 - **Whale by ship** (for testing and demos): a whale 2.5U dead ahead of the ship, crossing its bow, so the main
   screen shows it at once; just outside the 1.5U where it would shy away. It lingers like the next one.
 - **Whale near ship**: a whale 6U from the ship that drifts round there for the **Linger** time (5, 10 or 20 min,
@@ -268,6 +269,12 @@ the map, or the campaign's ship:
     the pod.
   - Switch it off for a session where whales would get in the way.
 - **Avoid rocks: ON/OFF** (on by default): whales steer round asteroids, mines, planets, black holes and stations.
+- **Depth: random / above / below / level**: how far off the plane whales swim. **random** (the default) is anywhere
+  up to 1.8U above or below; **above** and **below** keep them 0.6-1.8U off it, clear of a ship passing over or
+  under; **level** puts them on the plane. Each whale rises or dives to a new depth every minute or so, and a pod keeps
+  together round one depth. Whales already out swim into a new setting. Only the 3D views (the main screen, Single
+  Pilot) show it: on the radars and to everything else a whale is where it always was. **Whale by ship** starts within
+  0.5U of the plane so the main screen sees it at once. **Whale status** shows each lone whale's depth.
 - **Remove all whales**.
 
 **Moving a whale on the map.** Drag it like anything else and it stays where you put it. A lingering whale makes
