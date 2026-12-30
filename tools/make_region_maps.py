@@ -8,7 +8,7 @@ the universe: tools/check.py fails when one is stale, and `check.py --fix` redra
 maps, not the GM's: no garrisons, minefields, wormhole or Hollow station (docs/verse_map.svg has those).
 
 Which Science DB entry gets which map is MAPS below; the entries themselves name their image in
-ee/ragtag/world/sciencedb.lua ("ragtag/img/maps/<key>.png"). A new map needs both.
+ee/ragtag/world/sciencedb/pages.lua (SCIDB.REGION_MAPS, "ragtag/img/maps/<key>.png"). A new map needs both.
 
 The PNGs are made with macOS QuickLook (qlmanage) and sips, so that step needs a Mac; elsewhere it writes the
 SVGs only and says so. The PNGs are committed (ee/ragtag/img/ is installed with the rest of ee/ragtag/, and
@@ -30,7 +30,7 @@ SVG_DIR = ROOT / "assets" / "maps" / "regions"
 PNG_DIR = ROOT / "ee" / "ragtag" / "img" / "maps"
 PNG_W = 1024
 
-# key (the file name; sciencedb.lua names "ragtag/img/maps/<key>.png"), title, the universe regions it shows
+# key (the file name; sciencedb/pages.lua names "ragtag/img/maps/<key>.png"), title, the universe regions it shows
 # (None: the whole Drift).
 MAPS = [
     ("drift", "The Drift", None),

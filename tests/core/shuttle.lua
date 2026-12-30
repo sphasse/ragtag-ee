@@ -423,9 +423,10 @@ end)
 T.wait(1)
 
 -- ── Enemies fight the launch too (playtest 2026-12-28: the Pit's opponents never shot at the Finch) ──────────────
--- RT.orderAttack(attacker, ship): the ship or a launch of its out flying within S.AIM_REACH, weighted by nearness,
--- kept S.AIM_HOLD s. The attacker here is frozen and unarmed (only its orders are checked).
+-- RT.orderAttack(attacker, ship) (core/aim.lua): the ship or a launch of its out flying within AIM.REACH, weighted by
+-- nearness, kept AIM.HOLD s. The attacker here is frozen and unarmed (only its orders are checked).
 local foe, foe2
+local AIM = RT.AIM
 -- Out, and staying out: a launch undocked while still flying in to dock docks anyway (seen on CI, 2026-12-28: out at
 -- one look, aboard at the next), so abort any docking and wait for a second out in a row.
 local out_since
@@ -443,18 +444,18 @@ T.step("aim: an enemy beside both", function()
     foe.components.beam_weapons = nil; foe.components.missile_tubes = nil
     foe2 = CpuShip():setTemplate("Adder MK5"):setFaction("Corsairs"):setPosition(x - 3000, y)
     foe2:setImpulseMaxSpeed(0); foe2.components.beam_weapons = nil; foe2.components.missile_tubes = nil
-    local side = S.side(T.P(), foe)
+    local side = AIM.side(T.P(), foe)
     T.eq("aim: the side is the ship and its launch out", #side, 2)
     T.check("aim: the launch in it", side[2] == launch)
-    T.check("aim: a launch's side is its carrier's too", #S.side(launch, foe) == 2 and S.side(launch, foe)[1] == T.P())
-    T.check("aim: a low roll, the ship", S.pickTarget(foe, T.P(), nil, 0.01) == T.P())
-    T.check("aim: a high roll, the launch", S.pickTarget(foe, T.P(), nil, 0.999) == launch)
+    T.check("aim: a launch's side is its carrier's too", #AIM.side(launch, foe) == 2 and AIM.side(launch, foe)[1] == T.P())
+    T.check("aim: a low roll, the ship", AIM.pickTarget(foe, T.P(), nil, 0.01) == T.P())
+    T.check("aim: a high roll, the launch", AIM.pickTarget(foe, T.P(), nil, 0.999) == launch)
     RT.orderAttack(foe, T.P())
     local t = foe:getOrderTarget()
     T.check("aim: ordered on one of them", t == T.P() or t == launch)
-    T.check("aim: remembered", S._aim[foe] ~= nil and S._aim[foe].t == t)
+    T.check("aim: remembered", AIM.held[foe] ~= nil and AIM.held[foe].t == t)
     -- On the launch: an order every frame on the ship (the Pit's) keeps it there till its time is up.
-    S._aim[foe] = {side = T.P(), t = launch, till = getScenarioTime() + 20}
+    AIM.held[foe] = {side = T.P(), t = launch, till = getScenarioTime() + 20}
     foe:orderAttack(launch)
     RT.orderAttack(foe, T.P())
     T.check("aim: kept on the launch while held", foe:getOrderTarget() == launch)
@@ -462,14 +463,14 @@ T.step("aim: an enemy beside both", function()
     RT.orderAttack(foe, T.P(), function() return false end)
     T.check("aim: the launch ruled out: the ship", foe:getOrderTarget() == T.P())
     -- Out of reach: never picked.
-    launch:setPosition(x + 1000 + (S.AIM_REACH + 3) * 1000, y + 2000)
-    T.eq("aim: a launch out of reach: the ship alone", #S.side(T.P(), foe), 1)
+    launch:setPosition(x + 1000 + (AIM.REACH + 3) * 1000, y + 2000)
+    T.eq("aim: a launch out of reach: the ship alone", #AIM.side(T.P(), foe), 1)
     -- The ticker: time up, the launch out of reach, back on the ship.
-    S._aim[foe] = {side = T.P(), t = launch, till = 0}
+    AIM.held[foe] = {side = T.P(), t = launch, till = 0}
     foe:orderAttack(launch)
     -- Not a ship with launches: a plain order, nothing remembered.
     RT.orderAttack(foe2, foe)
-    T.check("aim: any other target as it was", foe2:getOrderTarget() == foe and S._aim[foe2] == nil)
+    T.check("aim: any other target as it was", foe2:getOrderTarget() == foe and AIM.held[foe2] == nil)
 end)
 T.wait(1)
 T.step("aim: the ticker picks again", function()
@@ -478,7 +479,7 @@ T.step("aim: the ticker picks again", function()
 end)
 T.wait(1)
 T.step("aim: on other orders, forgotten", function()
-    T.check("aim: forgotten", S._aim[foe] == nil)
+    T.check("aim: forgotten", AIM.held[foe] == nil)
     foe:destroy(); foe2:destroy()
 end)
 

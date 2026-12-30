@@ -1,0 +1,707 @@
+-- ee/ragtag/world/sciencedb/pages.lua
+-- The Drift's own pages in the Science database: what the database says, where world/sciencedb.lua is how it works
+-- (entries, locks, rules, profiles, announcements, sync). Split out 2026-12-29; loaded by world/sciencedb.lua, one of
+-- SCIDB's owner files (tools/check.py PRIVATE_OWNERS), so it uses the engine's builder (SCIDB._entry) and its
+-- tables. SCIDB.buildPages() builds the sections at session start: "The Drift" overview, Regions (with maps),
+-- Factions, the two Bootlegger's Guides, <Ship> Systems, Ports, Ship Upgrades, Achievements, and the People,
+-- Records and Mission Briefings sections the arcs fill. The live pages (the fake transponder, the launch, the
+-- killdeer) are rules registered here at load. Test: tests/world/sciencedb.lua.
+
+local _entry = SCIDB._entry
+local _announce = SCIDB._announce
+
+-- ─── Ports directory ──────────────────────────────────────────────────────────
+-- One entry per universe station (VERSE.STATIONS, so extension stations appear automatically).
+-- Hostile havens (Corsairs, Hollow) are left out: the crew has no directory entry for them.
+-- Stations spawned by story arcs (Rezkov's station, the Ashgrave Annex) are not universe
+-- stations and never appear here.
+SCIDB.PORT_EXCLUDE_FACTIONS = {Corsairs = true, Hollow = true}
+
+local _PORT_U = 1000
+
+-- The named area a port sits in: the smallest region containing it that is not just the port's
+-- own namesake pocket (e.g. the "Calder's Reach" region around Calder's Reach). Ports outside
+-- every other region get "Near <closest region>".
+local function _portArea(d)
+    local own = d.cs:lower()
+    local best, best_r, near, near_gap
+    for _, r in ipairs(VERSE.REGIONS or {}) do
+        local name = r.name:lower():gsub("^the ", "")
+        if not own:find(name, 1, true) and r.r > 1 then
+            local dist = math.sqrt((d.x - r.x) ^ 2 + (d.y - r.y) ^ 2)
+            if dist <= r.r then
+                if not best_r or r.r < best_r then best, best_r = r, r.r end
+            elseif not near_gap or dist - r.r < near_gap then
+                near, near_gap = r, dist - r.r
+            end
+        end
+    end
+    if best then return best.name end
+    if near then return "near " .. near.name end
+    return "open space"
+end
+
+local function _cap(s) return (s:gsub("^%l", string.upper)) end
+
+local function _buildPorts()
+    if not (VERSE and VERSE.STATIONS) then return end
+    local ports = {}
+    for _, d in ipairs(VERSE.STATIONS) do
+        if not SCIDB.PORT_EXCLUDE_FACTIONS[d.fac] then ports[#ports + 1] = d end
+    end
+    if #ports == 0 then return end
+    table.sort(ports, function(a, b) return a.cs < b.cs end)
+
+    local root = _entry(nil, "Ports",
+        "Stations of the Drift that will take a freighter's docking request, with where to find " ..
+        "them and what they offer. Grid references are the same ones the job board uses.")
+    SCIDB._entries["ports"] = root
+
+    for _, d in ipairs(ports) do
+        local grid = getSectorName(d.x * _PORT_U, d.y * _PORT_U)
+        local area = _cap(_portArea(d))
+        -- The shipwright is a base for upgrade lines: "Base for hull, reactor and beam upgrades".
+        local shop = {}
+        for _, id in ipairs(d.shop or {}) do
+            local u = RT and RT.upgradeById and RT.upgradeById(id)
+            shop[#shop + 1] = u and u.name or (RT and RT.upgradeLineName and RT.upgradeLineName(id)) or id
+        end
+        local base = #shop > 1 and (table.concat(shop, ", ", 1, #shop - 1) .. " and " .. shop[#shop]) or shop[1]
+        local services = {"Job board", "Repairs and resupply"}
+        if #shop > 0 then services[#services + 1] = "Shipwright" end
+        if d.concord then services[#services + 1] = "Concord customs" end
+
+        local lines = {d.desc or "", ""}
+        if d.lore then lines[#lines + 1] = d.lore; lines[#lines + 1] = "" end
+        for _, l in ipairs({
+            "LOCATION\nGrid " .. grid .. ", " .. area .. ".", "",
+            "SERVICES\n" .. table.concat(services, ", ") .. "."}) do lines[#lines + 1] = l end
+        if #shop > 0 then
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = "SHIPWRIGHT\nBase for " .. base .. " upgrades. Every level of those is fitted here."
+        end
+        if d.concord then
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = "STANDING\nA Concord port. Work here dries up as your Concord standing falls: few jobs below -200, none below -400."
+        end
+        -- The key/value column fits about 28 characters (SCIDB.KV_VALUE_MAX): the lines themselves
+        -- when they fit ("hull, reactor, beam"), else how many (the description lists them).
+        local short = table.concat(shop, ", ")
+        local kv_shop = (#shop == 0 and "None") or (#short <= SCIDB.KV_VALUE_MAX and short)
+            or (#shop .. " upgrade lines")
+        local kv = {["Grid"] = grid, ["Area"] = area, ["Authority"] = d.fac, ["Shipwright"] = kv_shop}
+        SCIDB._entries["port_" .. d.cs] = _entry(root, d.cs, table.concat(lines, "\n"), kv)
+    end
+end
+
+-- ─── Ship Upgrades ────────────────────────────────────────────────────────────
+-- A top-level section rolling up the upgrade catalogue (RT.UPGRADES): one entry per component line
+-- (RT.UPGRADE_LINES), with every level's name, effect, price and prerequisite, and the ports whose
+-- shipwright fits that line (VERSE.STATIONS `shop`, read through RT.stocks, the shipwright's own test).
+SCIDB.UPGRADE_LINE_TITLES = {
+    hull = "Hull", shields = "Shields", beams = "Beam weapons", missiles = "Missile racks",
+    tubes = "Torpedo tubes", engines = "Engines", thrusters = "Thrusters", reactor = "Reactor",
+    repair = "Repair drones", sensors = "Sensors", probes = "Probes",
+}
+
+local function _fmtCr(n)
+    local s = tostring(math.floor(n))
+    while true do
+        local r, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2")
+        s = r
+        if k == 0 then break end
+    end
+    return s .. " cr"
+end
+
+-- The ports whose shipwright fits an upgrade, sorted by name (hostile havens are left out, as in Ports).
+local function _fittedAt(id)
+    local out = {}
+    for _, d in ipairs((VERSE and VERSE.STATIONS) or {}) do
+        if not SCIDB.PORT_EXCLUDE_FACTIONS[d.fac] and RT and RT.stocks and RT.stocks(d, id) then
+            out[#out + 1] = d
+        end
+    end
+    table.sort(out, function(a, b) return a.cs < b.cs end)
+    return out
+end
+
+local function _buildUpgrades()
+    if not (RT and RT.UPGRADES and RT.UPGRADE_LINES) then return end
+    local root = _entry(nil, "Ship Upgrades",
+        "What the Drift's shipwrights can fit to a Light Freighter, by component, with prices and where " ..
+        "to buy them.\n\n" ..
+        "HOW TO BUY\nDock at a port with a shipwright and open Shipwright in the station's comms. A " ..
+        "shipwright fits every level of the components it is a base for; a level is offered once the " ..
+        "one it needs is fitted.\n\n" ..
+        "WHO OWNS IT\nAn upgrade belongs to the ship that bought it, and stays with it from session to " ..
+        "session, even if the ship is lost and rebuilt.\n\n" ..
+        "BETTER WORK\nThe more a ship has invested in upgrades, the better the work the job boards " ..
+        "offer it: hacking jobs from 500 cr invested, destroy and boarding jobs from 1,000 cr.",
+        {["Components"] = tostring(#RT.UPGRADE_LINES), ["Upgrades"] = tostring(#RT.UPGRADES)})
+    SCIDB._entries["upgrades"] = root
+
+    for _, line in ipairs(RT.UPGRADE_LINES) do
+        local ups = {}
+        -- (A gift, the heavy bow tube, is never sold: not listed, so it stays a surprise.)
+        for _, u in ipairs(RT.UPGRADES) do if u.line == line.id and not u.gift then ups[#ups + 1] = u end end
+        if #ups > 0 then
+            -- Ports: those that fit any level of the line (a base sells every level).
+            local ports = _fittedAt(ups[1].id)
+            local where = {}
+            for _, d in ipairs(ports) do
+                where[#where + 1] = d.cs .. " (" .. getSectorName(d.x * _PORT_U, d.y * _PORT_U) .. ")"
+            end
+            local lo, hi = ups[1].cost, ups[1].cost
+            local levels = {}
+            for _, u in ipairs(ups) do
+                lo, hi = math.min(lo, u.cost), math.max(hi, u.cost)
+                local need = RT.upgradeNeedsText(u)
+                levels[#levels + 1] = u.name .. ", " .. _fmtCr(u.cost) ..
+                    (need and (" (needs " .. need .. ")") or "") .. "\n" .. u.desc
+            end
+            local title = SCIDB.UPGRADE_LINE_TITLES[line.id] or _cap(line.name)
+            local desc = "FITTED AT\n" .. (#where > 0 and (table.concat(where, ", ") .. ".") or "No shipwright in the Drift fits these.") ..
+                "\n\nUPGRADES\n" .. table.concat(levels, "\n\n")
+            local kv = {
+                ["Upgrades"]    = tostring(#ups),
+                ["Price"]       = lo == hi and _fmtCr(lo) or (_fmtCr(lo) .. " - " .. _fmtCr(hi)),
+                ["Shipwrights"] = #ports == 1 and ports[1].cs or (#ports .. " ports"),
+            }
+            SCIDB._entries["upgrades_" .. line.id] = _entry(root, title, desc, kv)
+        end
+    end
+end
+
+-- The fake transponder code (core/transponder.lua): under Ship Upgrades once the campaign has
+-- earned it (Marchetti's offer at the end of the Hob Works arc). A consumable, not a component.
+local function _addTransponderEntry()
+    local root = SCIDB._entries["upgrades"]
+    if not (root and RT and RT.TRANSPONDER) or SCIDB._entries["upgrades_transponder"] then return end
+    local T = RT.TRANSPONDER
+    local where = {}
+    for _, d in ipairs((VERSE and VERSE.STATIONS) or {}) do
+        if T.sold_at[d.cs] then where[#where + 1] = d.cs .. " (" .. getSectorName(d.x * _PORT_U, d.y * _PORT_U) .. ")" end
+    end
+    local desc = "SOLD AT\n" .. table.concat(where, ", ") .. ": the Hob Works, which made the first one for the Treasury convoy job.\n\n" ..
+        "WHAT IT DOES\n" .. T.name .. ", " .. _fmtCr(T.cost) .. ". It goes on Engineering's board as \"Change transponder\". " ..
+        "Press it and for " .. (T.secs // 60) .. " minutes the Concord reads the ship as clean: a wanted ship's patrols find " ..
+        "nothing to stop it for, and port guards and lane pickets let it pass. Then the Concord rotates its keys and the code is spent.\n\n" ..
+        "ONE AT A TIME\nEach code works once, and a ship carries one at a time: buy the next once the last is spent. " ..
+        "An unused code stays with the ship.\n\n" ..
+        "WHAT IT DOES NOT DO\nIt does not change your standing, and it does not hide what you do: fire on the Concord and they know who you are."
+    local e = root:addEntry("Fake transponder")
+    SCIDB._paths[e] = (SCIDB._paths[root] or "Ship Upgrades") .. " > Fake transponder"
+    e:setLongDescription(desc)
+    SCIDB.setKV(e, "Price", _fmtCr(T.cost))
+    SCIDB.setKV(e, "Uses", "One per code")
+    SCIDB.setKV(e, "Lasts", (T.secs // 60) .. " minutes")
+    SCIDB._entries["upgrades_transponder"] = e
+    _announce(e, "added")
+end
+SCIDB.rule("upgrades_transponder", {want = function() return RT.transponderUnlocked and RT.transponderUnlocked() end,
+    add = _addTransponderEntry})
+if RT and RT.on then
+    RT.on(function(ev)
+        if ev.type == "transponder_unlocked" then _addTransponderEntry() end
+    end)
+end
+
+-- ─── Achievements ─────────────────────────────────────────────────────────────
+-- A top-level entry listing every achievement (ACH, stats.lua) and which the campaign has. A
+-- hidden one shows as "???" until it is earned. Kept current by the plugin's update (no announcement: the
+-- ship log already says "[Achievement] ...").
+SCIDB.ACH_TITLES = {jobs = "Jobs", money = "Money", exploration = "Exploration", ship = "Ship", combat = "Combat", story = "Story"}
+-- One column (no key/values beside it), drawn with the Science screen's formatting tags (<h2>, <color=#..>,
+-- </> back to normal): a gold diamond for an earned one, a grey hollow one for the rest. The font
+-- (Big Shoulders Display) has ◆ and ◇; it has no check marks or stars.
+SCIDB.ACH_EARNED  = "<color=#ffd45a>\u{25C6}</> "      -- ◆, gold
+SCIDB.ACH_PENDING = "<color=#7d8a99>\u{25C7} "         -- ◇, the whole line grey
+SCIDB.ACH_HEADING = "#9fc4ff"
+
+function SCIDB.achievementsText()
+    local groups, order, earned, total = {}, {}, 0, 0
+    for _, id in ipairs((ACH and ACH.order) or {}) do
+        local def = ACH.defs[id]
+        if def then
+            local cat = def.category or "other"
+            if not groups[cat] then groups[cat] = {}; order[#order + 1] = cat end
+            local has = ACH.has(id)
+            total = total + 1
+            if has then earned = earned + 1 end
+            local line
+            if has then line = SCIDB.ACH_EARNED .. def.name .. ": " .. (def.desc or "")
+            elseif def.hidden then line = SCIDB.ACH_PENDING .. "???  (a secret, for now)</>"
+            else line = SCIDB.ACH_PENDING .. def.name .. ": " .. (def.desc or "") .. "</>" end
+            table.insert(groups[cat], line)
+        end
+    end
+    local out = {"<h2>Earned " .. earned .. " of " .. total .. "</>",
+        "Every achievement in the campaign. " .. SCIDB.ACH_EARNED .. "earned, "
+        .. SCIDB.ACH_PENDING .. "not yet</>. A new one is announced in the ship log.", ""}
+    for _, cat in ipairs(order) do
+        out[#out + 1] = "<color=" .. SCIDB.ACH_HEADING .. ">" .. string.upper(SCIDB.ACH_TITLES[cat] or cat) .. "</>"
+        for _, l in ipairs(groups[cat]) do out[#out + 1] = l end
+        out[#out + 1] = ""
+    end
+    return table.concat(out, "\n"), earned, total
+end
+
+function SCIDB.refreshAchievements()
+    local e = SCIDB._entries["achievements"]
+    if not e or not ACH then return end
+    local text, earned, total = SCIDB.achievementsText()
+    local sig = earned .. "/" .. total
+    if sig == SCIDB._ach_sig then return end
+    SCIDB._ach_sig = sig
+    e:setLongDescription(text)
+end
+
+-- ── <Ship> Systems: the crew's own ship's manual (the user, 2026-12-19) ───────
+-- A top-level section named after the campaign's ship ("Magpie Systems"): how the ship's own gear works. Always
+-- there: Engineering presets and the tow beam. The launch's page arrives with the shuttle bay (a live rule). Other
+-- layers add their own pages under SCIDB.SHIP_SYSTEMS as they become part of the ship (a story's part, a cloaking
+-- device once there is one): SCIDB.addEntryOnce(key, SCIDB.SHIP_SYSTEMS, name, text) or a rule / defineLore of theirs.
+SCIDB.SHIP_SYSTEMS = "ship_systems"
+
+function SCIDB.shipSystemsName()
+    local name = RT and RT.campaign and RT.campaign.ship_name
+    return ((type(name) == "string" and name ~= "") and name or "Ship") .. " Systems"
+end
+
+function SCIDB.presetsText()
+    local P = RT.PRESETS or {}
+    local slots = table.concat(P.SLOTS or {"A", "B", "C"}, ", ")
+    return "ENGINEERING PRESETS\n\n" ..
+        "Engineering (and Engineering+) has six buttons: Restore A, Restore B, Restore C, then Save A, Save B, Save C. " ..
+        "A preset holds every system's power and coolant: set the sliders the way you like them (a combat setup, a " ..
+        "cruising setup, a quiet one), press Save, and Restore puts them back later. Presets: " .. slots .. ".\n\n" ..
+        "Restoring moves the sliders the way a hand would: power and coolant change at their usual rate, with the " ..
+        "usual heat. Coolant is let go before it is taken, so one system's share is free when another asks for it.\n\n" ..
+        "The presets belong to the ship, by name, and are kept on the server between sessions: whichever console " ..
+        "runs Engineering next time, they are there.\n"
+end
+
+function SCIDB.towText()
+    local T = TOW or {}
+    local reach = math.floor((T.REACH or 2000) / 100 + 0.5) / 10
+    local len = math.floor((T.LENGTH or 1500) / 100 + 0.5) / 10
+    return "TOW BEAM\n\n" ..
+        "The ship carries a tow beam for recovery work: the tow jobs on the boards (a broken-down ship brought home), " ..
+        "and anything else worth hauling.\n\n" ..
+        "Within " .. reach .. "U of something that can be towed, Engineering gets an \"Attach tow line\" button. The " ..
+        "line holds it " .. len .. "U behind and nothing knocks it loose.\n\n" ..
+        "LIMITS\n" ..
+        "Speed: no faster than " .. (T.LIMIT_TEXT or "half of warp 1") .. ". Faster and the line snaps. Science reads " ..
+        "the tow speed; with warp power at about half, warp 1 is right at the limit.\n" ..
+        "Power: hauling costs up to " .. (T.DRAIN or 3) .. " extra energy a second at full impulse or at warp.\n" ..
+        "A tow is slow: anything faster can catch it. Raiders know it, and some come for the prize.\n" ..
+        "Engineering lets go with the same button.\n"
+end
+
+function SCIDB.launchText()
+    local S = RT.SHUTTLE or {}
+    local names = S.NAMES or {"Finch", "Linnet"}
+    local hold = RT.LAUNCH_HOLD_MAX or 6
+    return "THE LAUNCH\n\n" ..
+        "The shuttle bay puts a clamp on the hull and a small launch in it, the " .. names[1] .. "; the heavy frame has " ..
+        "room for a second, the " .. (names[2] or "second") .. ". One forward laser, one forward tube with three HVLI, " ..
+        "warp 1 and no higher, and " .. ((S.REPAIR_CREW or 1) == 1 and "a single repair drone" or
+        ((S.REPAIR_CREW or 1) .. " repair drones")) .. ".\n\n" ..
+        "IN THE CLAMP\n" ..
+        "Built once the ship is in open space, it rides the clamp on the hull at the stern (one on each flank with " ..
+        "two), where the main screen shows it. It has no blip of its own: the ship's radar icon shows it instead. " ..
+        "Docked, it is recharged, repaired and reloaded: one HVLI every " .. (S.RELOAD or 10) .. " seconds, out of the " ..
+        "ship's own racks (none left there, none for it). The ship list shows it as \"Independent Launch " .. names[1] ..
+        "\": pick it there and take its Helm or Single Pilot, one crew member or several.\n\n" ..
+        "OUT\n" ..
+        "Launch with its Helm's Undock. It keeps up at warp 1; when the ship goes faster it rides the clamp. Dock back " ..
+        "with Helm's Dock, close to the ship.\n\n" ..
+        "THE SHIP'S BOOKS\n" ..
+        "It has no money or standing of its own: it spends and earns the ship's. What it picks up counts for the ship: " ..
+        "salvage credits ride home in its hold and go to the ship's account when it docks, and the ship's own " ..
+        "salvage-job cargo is the ship's to deliver. Its Relay and Operations show both: the ship's account " ..
+        "(\"<ship> credits: N\") and its hold (\"" .. names[1] .. " salvage: N cr\").\n\n" ..
+        "THE HOLD\n" ..
+        "Goods for the ship (munitions crates, hull patch kits, power cells) ride home in the launch's hold and go to " ..
+        "the ship when it docks back. Docked at a port, it can buy supplies for the ship the same way: missile packs " ..
+        "for the ship's racks (6 HVLI, 4 Homing; her racks take what fits), a hull patch, an energy cell (\"Buy " ..
+        "supplies for the ship\"; one load each, up to " .. hold .. " loads at a " ..
+        "time; free at a port that gives missiles away). Its own HVLI it restocks like any ship.\n\n" ..
+        "LOST\n" ..
+        "A launch destroyed in a fight leaves its crew's remains where it died. Fly into them to bring them home; " ..
+        "whatever was in its hold comes with them.\n\n" ..
+        "Shipwrights fit the ship, not its launch. A launch lost stays lost until a shipwright that fits shuttle bays " ..
+        "(Port Vesper, Hob's Landing, Dustmote Salvage) builds a new one: " .. ((RT.SHUTTLE and RT.SHUTTLE.REPLACE_COST) or 800) ..
+        " credits. The clamp survives.\n"
+end
+
+function SCIDB.killdeerText()
+    local C = RT.KILLDEER or {}
+    return "KILLDEER\n\n" ..
+        "A distress-call spoofer wired into the probe launcher: any probe the ship launches can fake an emergency " ..
+        "once, a mayday on every Concord channel.\n\n" ..
+        "WHY \"KILLDEER\"\n" ..
+        "The killdeer is a small plover that nests on open ground. When a predator comes near its nest, it runs off " ..
+        "crying, dragging one wing as if it were broken: an easy meal. The predator follows, and once it is far " ..
+        "enough from the nest the bird flies off. The probe is the broken wing; the ship is the nest.\n\n" ..
+        "USING IT\n" ..
+        "Relay selects a probe and links it to Science. While it is linked, Relay (and Operations) has a \"Killdeer\" " ..
+        "button. Press it and the linked probe calls for " .. (C.SECS or 90) .. " seconds, or until " ..
+        "it is gone. Each probe calls once; launch another for the next.\n\n" ..
+        "WHO COMES\n" ..
+        "The Concord's own: its patrols, its port guards and its lane pickets within " .. (C.REACH_U or 20) .. "U of " ..
+        "the probe break off and go to look, search about a minute, then go back to what they were doing. A ship " ..
+        "already in a fight, or with a ship stopped for inspection, stays where it is. Pirates don't answer maydays.\n\n" ..
+        "DON'T BE THERE\n" ..
+        "If they find the probe with the ship within " .. (C.EXPOSE_U or 8) .. "U of it, they know where the call " ..
+        "came from: " .. math.abs(C.EXPOSE_REP or 50) .. " Concord standing. Drop it and get clear.\n"
+end
+
+local function _buildShipSystems()
+    SCIDB._entries[SCIDB.SHIP_SYSTEMS] = _entry(nil, SCIDB.shipSystemsName(),
+        "How the ship's own gear works: the crew's manual, added to as the ship changes.")
+    SCIDB._entries["presets_manual"] = _entry(SCIDB._entries[SCIDB.SHIP_SYSTEMS], "Engineering Presets",
+        SCIDB.presetsText())
+    SCIDB._entries["tow_manual"] = _entry(SCIDB._entries[SCIDB.SHIP_SYSTEMS], "Tow Beam", SCIDB.towText())
+end
+
+-- The launch's page: from the moment the primary ship has a bay (bought, granted, or the heavy frame), announced.
+SCIDB.rule("launch_manual", {live = true,
+    want = function()
+        local p = RT.players and RT.players[1]
+        return RT.valid(p) and RT.SHUTTLE and RT.SHUTTLE.slots and RT.SHUTTLE.slots(p) > 0
+    end,
+    add = function() SCIDB.addEntryOnce("launch_manual", SCIDB.SHIP_SYSTEMS, "The Launch", SCIDB.launchText()) end})
+
+-- the killdeer's page: from the moment the primary ship has the spoofer, announced.
+SCIDB.rule("killdeer_manual", {live = true,
+    want = function()
+        local p = RT.players and RT.players[1]
+        return RT.valid(p) and RT.KILLDEER ~= nil and RT.KILLDEER.fitted(p)
+    end,
+    add = function() SCIDB.addEntryOnce("killdeer_manual", SCIDB.SHIP_SYSTEMS, "Killdeer", SCIDB.killdeerText()) end})
+
+local function _buildAchievements()
+    SCIDB._entries["achievements"] = _entry(nil, "Achievements", "")
+    SCIDB._ach_sig = nil
+    SCIDB.refreshAchievements()
+end
+
+-- ─── The Drift's sections ─────────────────────────────────────────────────────
+
+-- The region maps (entry key -> image), drawn by tools/make_region_maps.py (keep its MAPS in step).
+SCIDB.REGION_MAPS = {
+    regions           = "ragtag/img/maps/drift.png",
+    region_core       = "ragtag/img/maps/region_core.png",
+    region_escrow     = "ragtag/img/maps/region_escrow.png",
+    region_border     = "ragtag/img/maps/region_border.png",
+    region_rim        = "ragtag/img/maps/region_rim.png",
+    region_shroud     = "ragtag/img/maps/region_shroud.png",
+    region_gauntlet   = "ragtag/img/maps/region_gauntlet.png",
+    region_blackwater = "ragtag/img/maps/region_blackwater.png",
+    region_boneyard   = "ragtag/img/maps/region_boneyard.png",
+    region_maw        = "ragtag/img/maps/region_maw.png",
+}
+
+-- Every section the Drift writes, at session start (world/sciencedb.lua's build, before the story's lore is applied
+-- and the database synced with the campaign's flags).
+function SCIDB.buildPages()
+
+    -- Root
+    local root = ScienceDatabase():setName("The Drift")
+    root:setLongDescription(
+        "Independent space spanning five solar systems from the wealthy Concord Core " ..
+        "to the deadly Maw. Law is thin, distances are long, and credits are tight. " ..
+        "The Settlement War ended twenty years ago. The Concord won. " ..
+        "Border and Rim worlds remember losing."
+    )
+    SCIDB._entries["root"] = root
+
+    -- ── Regions ──────────────────────────────────────────────────────────────
+
+    -- Regions, Factions, People, Records and Mission Briefings are top-level sections beside the stock Natural / Technologies /
+    -- Weapons / Ships / Stations ones; "The Drift" above is the overview entry.
+    local regions = _entry(nil, "Regions",
+        "The Drift is divided into named regions with distinct hazard profiles and " ..
+        "political climates. Knowing where you are matters. Each region's entry has its own map; " ..
+        "the letters and numbers on the maps' edges are the sectors, as on Relay."
+    )
+    SCIDB._entries["regions"] = regions
+
+    SCIDB._entries["region_core"] = _entry(regions, "The Core",
+        "The innermost systems, orbiting the white star Lumen. Rich Concord worlds, " ..
+        "heavy patrols, and expensive docking fees. Safe for ships with clean transponders.",
+        { ["Star"] = "Lumen (white)", ["Law"] = "Heavy Concord presence", ["Danger"] = "Low — unless you're wanted" }
+    )
+
+    SCIDB._entries["region_escrow"] = _entry(regions, "The Escrow Marches",
+        "Concord space south of the Core and the Arbiter Line, reaching almost to the Cinder Fields. " ..
+        "The Concord calls it a buffer held 'in trust' for the Border worlds until they are 'ready' for " ..
+        "full membership; the Border calls it the Concord's front yard. Checkpoints and patrols, the same " ..
+        "as on the Arbiter Line: a clean transponder passes, a flagged one gets stopped.",
+        { ["Control"] = "Concord", ["Law"] = "Checkpoints and patrols", ["Danger"] = "Low — unless you're wanted" }
+    )
+
+    SCIDB._entries["region_border"] = _entry(regions, "The Border",
+        "Independent trading posts around the red star Cinder. Port Vesper is the " ..
+        "largest neutral hub in the Drift. Busy lanes, loose law. Where most deals get made.",
+        { ["Star"] = "Cinder (red)", ["Law"] = "Nominal — sparse patrols", ["Danger"] = "Low to moderate" }
+    )
+
+    SCIDB._entries["region_rim"] = _entry(regions, "The Rim",
+        "Frontier worlds around the gold star Kestrel. Long distances, rough folk, " ..
+        "and opportunities that don't appear in official trade registers. " ..
+        "Concord presence is thin. Locals prefer it that way.",
+        { ["Star"] = "Kestrel (gold)", ["Law"] = "Minimal", ["Danger"] = "Moderate" }
+    )
+
+    SCIDB._entries["region_shroud"] = _entry(regions, "The Shroud",
+        "A vast nebula cutting through the mid-Drift. Sensors degrade inside it. " ..
+        "Ships go missing. Spacers tell stories. Navigation relies on signal buoys " ..
+        "that sometimes go offline without explanation. The Shroud Raiders hunt inside it, " ..
+        "and in the Deep Shroud beyond.",
+        { ["Hazard"] = "Blind sensors, raiders", ["Danger"] = "Moderate to high" }
+    )
+
+    SCIDB._entries["region_gauntlet"] = _entry(regions, "The Gauntlet",
+        "A dense asteroid belt notorious for Corsair ambushes. The rocks provide " ..
+        "cover for attack craft and make pursuit difficult. Avoid unless you're armed " ..
+        "or you have business there.",
+        { ["Hazard"] = "Corsairs, debris fields", ["Danger"] = "High" }
+    )
+
+    SCIDB._entries["region_blackwater"] = _entry(regions, "Blackwater Reach",
+        "Corsair-controlled territory. Mined approaches, fortified outposts, " ..
+        "and no Concord presence. Ships without Corsair clearance do not return. " ..
+        "Corsair faction vessels operate freely here.",
+        { ["Control"] = "Corsair-held", ["Law"] = "None — Corsair rules apply", ["Danger"] = "Extreme for neutrals" }
+    )
+
+    SCIDB._entries["region_boneyard"] = _entry(regions, "The Boneyard",
+        "Settlement War battlefield surrounding the dead world Ashgrave. " ..
+        "Relic war drones still patrol the debris fields, still following " ..
+        "twenty-year-old targeting orders. Salvage value is high. " ..
+        "Life expectancy is not.",
+        { ["Hazard"] = "Active Relic war drones", ["Danger"] = "High — no warning given" }
+    )
+
+    -- What any spacer knows; the story's reveal (lock "maw_full") is registered by missions/_lore.lua.
+    SCIDB._entries["region_maw"] = _entry(regions, "The Maw",
+        "Pale Sun sector. Access restricted by Concord order. No authorised traffic. " ..
+        "Ships that enter do not return. Reason for restriction: classified.")
+
+    -- Maps: the whole Drift on the section, one region on each entry. tools/make_region_maps.py draws them
+    -- from the universe data (its MAPS table matches this one); check.py fails when one is stale.
+    for key, img in pairs(SCIDB.REGION_MAPS) do
+        local e = SCIDB._entries[key]
+        if e then pcall(function() e:setImage(img) end) end
+    end
+
+    -- ── Factions ─────────────────────────────────────────────────────────────
+
+    local factions = _entry(nil, "Factions",
+        "Known groups operating in the Drift. Reputation with each faction affects " ..
+        "how they respond to your ship."
+    )
+    SCIDB._entries["factions"] = factions
+
+    SCIDB._entries["faction_concord"] = _entry(factions, "Concord",
+        "The dominant authority in the Core and controlling power in the Drift. " ..
+        "Concord patrols enforce trade law, collect tariffs, and conduct inspections. " ..
+        "At good standing they wave you through. At bad standing, expect warp jammers " ..
+        "and compliance timers. Below -200 reputation they treat your ship as hostile " ..
+        "and attack on sight.",
+        { ["At rep 0+"] = "Routine, courteous checks", ["At rep < -200"] = "Shoot on sight", ["Warp jammer"] = "Comply in 60s or hostile" }
+    )
+
+    SCIDB._entries["faction_corsairs"] = _entry(factions, "Corsairs",
+        "Organised raiders operating primarily from Blackwater Reach and the Gauntlet. " ..
+        "Attack traders on sight unless you have an arrangement with them. " ..
+        "More organised than they appear — attacks in Concord-patrolled space " ..
+        "suggest coordination and insider knowledge.",
+        { ["Territory"] = "Blackwater Reach, Gauntlet", ["Attitude"] = "Hostile to unknown ships", ["Note"] = "Rep affects spawn rate" }
+    )
+
+    SCIDB._entries["faction_shroud_raiders"] = _entry(factions, "Shroud Raiders",
+        "Corsair crews who never answered to Blackwater. When the Settlement War ended, " ..
+        "Blackwater made its peace with what was left of the Free Ships and set rules for " ..
+        "its crews. The ones who wouldn't keep them went into the Shroud. They hide in the " ..
+        "nebulae of the Shroud and the Deep Shroud and take whatever comes through. " ..
+        "No arrangement with Blackwater protects you from them, and they don't negotiate.",
+        { ["Territory"] = "The Shroud, the Deep Shroud", ["Attitude"] = "Hostile to outsiders", ["Note"] = "No standing to win or lose" }
+    )
+
+    SCIDB._entries["faction_independent"] = _entry(factions, "Independent",
+        "Traders, salvagers, and freelancers with no faction alignment. " ..
+        "Includes your own ship. Neutral to other Independents by default. " ..
+        "Most stations in the Border and Rim cater to Independent traffic.",
+        { ["Attitude"] = "Neutral", ["Common locations"] = "Border, Rim, Port Vesper" }
+    )
+
+    SCIDB._entries["faction_relic"] = _entry(factions, "Relic",
+        "Settlement War-era automated combat drones. Still operational in the Boneyard " ..
+        "twenty years after the war ended. No communications capability — they attack " ..
+        "anything that enters their patrol radius without the correct military IFF codes, " ..
+        "which Concord never published. Origin: Concord military procurement, " ..
+        "deployed during the Ashgrave campaign.",
+        { ["Location"] = "Boneyard", ["Attitude"] = "Hostile to all — no comms", ["IFF"] = "Unknown — codes classified" }
+    )
+
+    -- What any spacer knows; the story's reveal (lock "hollow_true_nature") is in missions/_lore.lua.
+    SCIDB._entries["faction_hollow"] = _entry(factions, "Hollow",
+        "Unknown faction. Encountered only in Maw sector. No communications established. " ..
+        "Ships do not match any known template. Extreme aggression toward intruders. " ..
+        "Origin: unknown.")
+
+    -- ── The Bootlegger's Guide to Concord Patrols ────────────────────────────
+    -- A top-level field guide (the user, 2026-12-07): how the Concord's patrols (world/proximity.lua, PROX)
+    -- work, in a bootlegger's voice. Every number here is the patrol code's: tests/world/sciencedb.lua
+    -- checks them against PROX, so a change to the patrols that breaks this text fails the test.
+    -- One column, no key/values (the playtest, 2026-12-16: easier to read; every number is in the text), and a
+    -- short name for the database's button: the full title heads the text.
+    SCIDB.PATROL_GUIDE = "Concord Patrol Guide"
+    local _J = (PROX and PROX.JAMMER) or {range_u = 2, hull = 30}
+    local function _hitsWord(n)
+        return ({"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"})[n] or tostring(n)
+    end
+    local _CB = RT.KILLDEER or {REACH_U = 20, EXPOSE_U = 8, EXPOSE_REP = -50}
+    local function _killdeerCost()
+        local u = RT.upgradeById and RT.upgradeById("killdeer")
+        return u and u.cost or 300
+    end
+    SCIDB._entries["patrol_guide"] = _entry(nil, SCIDB.PATROL_GUIDE,
+        "THE BOOTLEGGER'S GUIDE TO CONCORD PATROLS\n\n" ..
+        "WHERE THEY ARE\n" ..
+        "The Concord patrols the shipping lanes and open space of the territory it holds: the Concord Core, " ..
+        "the Arbiter Line and the Escrow Marches (tinted on the long-range radar). Each region keeps one " ..
+        "Atlantis-class interceptor on the hunt at a time, and sends out the next some ten minutes after the " ..
+        "last. They don't work round the ports: nothing jumps you within 15U of a station.\n\n" ..
+        "THE STOP\n" ..
+        "Let one close to 5U and it drops a warp jammer right behind you and hails: all stop for transponder " ..
+        "verification. The jammer reaches " .. _J.range_u .. "U and brakes you dead. You have 60 seconds to answer. Relay can " ..
+        "stall twice (\"running checks on our end\"), and each stall buys another minute.\n\n" ..
+        "WHAT YOUR STANDING BUYS YOU\n" ..
+        "500 or better: they know your callsign and wave you through with a compliment.\n" ..
+        "200 or better: records clean, carry on.\n" ..
+        "0 or better: nothing flagged, move along.\n" ..
+        "Below 0, down to -200: an inspection fee, 100 credits. Pay it and your standing goes up 100; refuse " ..
+        "and they turn on you (-150).\n" ..
+        "Below -200: no stop. They come for you hostile and shoot on sight.\n\n" ..
+        "GETTING OUT OF A STOP (AND WHAT IT COSTS)\n" ..
+        "Run: get 10U clear of the patrol and they let you go. -100 standing.\n" ..
+        "Shoot the jammer: once it's gone you're free. -50 standing.\n" ..
+        "Ignore the hail past the minute: they go hostile. -100 standing.\n" ..
+        "Firing on a Concord ship makes you its enemy, whatever your standing.\n\n" ..
+        "KEEPING GOOD STANDING\n" ..
+        "The smart bootlegger keeps the Concord friendly before it needs to be. Stop at Concord Waypoint Galen on " ..
+        "the Arbiter Line now and then and give to the Galen Medical Relief Fund: 100 credits a time, +50 standing " ..
+        "a time, as often as you like. The Concord is quietly fond of people who give to it, and a record kept clean " ..
+        "costs a lot less than one put right. Pay an inspection fee rather than argue it. And don't leave it until " ..
+        "you're wanted: below -200 you won't get as far as Galen's docks.\n" ..
+        "But if things have gotten too bad to fix, proceed carefully, and have your science officer keep their head " ..
+        "on a swivel to spot Concord patrols so they can be avoided before they get close enough to want a look.\n\n" ..
+        "WHEN THEY'RE HOSTILE\n" ..
+        "A hostile Concord ship that gets within 5U drops a combat jammer behind you: " .. _J.range_u .. "U, brakes you to a stop, " ..
+        "lasts 2 minutes, and the next can't come until 2 minutes after the last.\n\n" ..
+        "KILLING A JAMMER\n" ..
+        "Every Concord jammer is armoured: " .. _J.hull .. " hull, " .. _hitsWord(math.ceil(_J.hull / 6)) ..
+        " hits from a 6-damage beam. It sits a quarter of a unit behind you, so bring the ship round until it's in a " ..
+        "beam arc and keep Weapons on it.\n\n" ..
+        "THE KILLDEER\n" ..
+        "The Concord answers a mayday. A killdeer (a distress spoofer named for the bird that drags a wing as if " ..
+        "broken to lead hunters away from its nest; the probe shipwrights fit one for " ..
+        _killdeerCost() .. " credits) lets any probe fake one: link it to Science and Relay sets it calling. Every " ..
+        "Concord patrol, port guard and lane picket within " .. _CB.REACH_U .. "U goes to look, searches a minute, " ..
+        "and goes back to work. Park a probe on the far side of a patrol's beat and slip past while it's busy. A " ..
+        "ship already shooting at you, or with you stopped for inspection, won't leave you for it. And don't be " ..
+        "within " .. _CB.EXPOSE_U .. "U of the probe when they get there: they'll know whose it was, and it costs " ..
+        math.abs(_CB.EXPOSE_REP) .. " standing. Corsairs and Shroud Raiders don't answer maydays.\n")
+
+    -- ── The Bootlegger's Guide to Shroud Raiders ─────────────────────────────
+    -- Its companion (the user, 2026-12-14): the Shroud Raider gangs (world/proximity.lua) and how they talk
+    -- (PARLEY, world/shared/parley.lua): the toll, the choices, a halt mid-fight, surrender. The numbers are
+    -- the code's (formatted from PARLEY here, and checked again in tests/world/sciencedb.lua).
+    local PY = PARLEY or {}
+    local stop_u, answer_s = PY.STOP_U or 7, PY.ANSWER_SECS or 45
+    local run_u, grace = PY.RUN_U or 12, PY.GRACE or 4
+    local prison_u = PY.PRISONER_U or 3
+    SCIDB.RAIDER_GUIDE = "Shroud Raider Guide"
+    SCIDB._entries["raider_guide"] = _entry(nil, SCIDB.RAIDER_GUIDE,
+        "THE BOOTLEGGER'S GUIDE TO SHROUD RAIDERS\n\n" ..
+        "WHO THEY ARE\n" ..
+        "Corsair crews who never answered to Blackwater. They hide in the Shroud's nebulae: the Shroud, Halcyon " ..
+        "Rest and the Deep Shroud (tinted on the long-range radar). No standing to win with them, no friends to " ..
+        "call on, and nobody mourns one you kill. A region sends a gang every four minutes or so while you're in " ..
+        "it: a lone Hornet for a small crew in quiet water, up to Phobos frigates and a Nirvana for a crew with " ..
+        "a name in the deep places. Like everyone else, they don't work within 15U of a station.\n\n" ..
+        "THE WHITE FLAG\n" ..
+        "About half the time they come in under a white flag: neither side's beams fire while it flies. They stop " ..
+        stop_u .. "U out and hail with a toll. You have " .. answer_s .. " seconds to answer, and talking buys " ..
+        "time. Go quiet, or get " .. run_u .. "U clear, and they fight. The other half skip the talk and come in " ..
+        "shooting.\n\n" ..
+        "THE TOLL\n" ..
+        "They price you by the work you take and the ships they brought: 30 credits a hull for a crew running " ..
+        "deliveries, 60 for one doing hacking work, 90 for a crew taking boarding contracts.\n\n" ..
+        "YOUR CHOICES\n" ..
+        "Pay: they fly home, and that's the end of it.\n" ..
+        "Haggle, once: they knock it down by half, or take offence and want half again.\n" ..
+        "Threaten them: it works when you clearly outgun them. Against an even match, about one try in ten; " ..
+        "three times their strength, about half; never better than about six in seven. Fail and they open fire.\n" ..
+        "Bluff that the Concord is on its way: seven in ten with a Concord ship or port within 20U to make it " ..
+        "ring true, one in five without. Fail and they open fire.\n" ..
+        "Refuse: they open fire.\n" ..
+        "Blackwater's name buys nothing here. That works on Blackwater's own crews in the Gauntlet, not on these.\n\n" ..
+        "A DEAL HOLDS\n" ..
+        "Paid, talked down or bluffed, they head home under the white flag. Shots already in flight are forgiven " ..
+        "for " .. grace .. " seconds. Open fire after that and the deal is off.\n\n" ..
+        "WHEN IT COMES TO SHOOTING\n" ..
+        "A gang that's lost half its strength will often run up the white flag and offer to pay you to let it go: " ..
+        "take the money, demand their surrender, or fight on. A gang that has you under half your hull, while it " ..
+        "still has most of its own, may offer to leave you be for half again the toll. Either way, the flag holds " ..
+        "while you talk, and you have half a minute to answer.\n" ..
+        "You can hail them mid-fight too: demand their surrender (the harder you've hit them, the likelier they " ..
+        "yield) or pay them to break off.\n\n" ..
+        "SURRENDER\n" ..
+        "A crew that yields stops dead and waits. Bring the ship within " .. prison_u .. "U and hail them: take " ..
+        "them prisoner for the bounty on Shroud Raiders (20 credits a hull for a small crew, up to 60 for a big " ..
+        "one), and the Concord thinks better of you for it. Or let them go. Firing on a ship that has surrendered " ..
+        "is murder, and the Concord hears about that too.\n\n" ..
+        "WHERE ELSE YOU'LL MEET THEM\n" ..
+        "On a tow: once a crew has a few upgrades, some recovery jobs draw raiders posing as a rival outfit. They " ..
+        "come for the prize as the tow beam locks on, hail to warn you off, then fire. They don't parley.\n")
+
+    _buildShipSystems()
+
+    -- ── People, Records, Mission Briefings ───────────────────────────────────
+    -- What used to be one Lore section (split 2026-11-26): People are the profiles (SCIDB.PROFILES, added as
+    -- the crew meets them), Records the history and recovered documents, Mission Briefings what an arc gives
+    -- the crew for a job (its arc adds them). Arcs name the section: SCIDB.addEntry("records"|"briefings", ...).
+
+    _buildPorts()
+    _buildUpgrades()
+    _buildAchievements()
+
+    SCIDB._entries["people"] = _entry(nil, "People",
+        "People the crew has met: who they are and what they are like. Added as you meet them."
+    )
+    SCIDB._entries["records"] = _entry(nil, "Records",
+        "Historical records, research summaries, and recovered documents. " ..
+        "Updated as new information is retrieved."
+    )
+    SCIDB._entries["briefings"] = _entry(nil, "Mission Briefings",
+        "What the crew has been told about the jobs it has taken on: the task, where, the pay, and what to expect."
+    )
+    local lore = SCIDB._entries["records"]
+
+    SCIDB._entries["lore_settlement_war"] = _entry(lore, "The Settlement War",
+        "Twenty years ago, Border and Rim colonial worlds attempted to break from " ..
+        "Concord governance over tariff disputes and trade route control. " ..
+        "The war lasted four years. Concord won by attrition — not decisive battle, " ..
+        "but economic blockade and systematic destruction of Rim infrastructure. " ..
+        "The peace treaty restored Concord authority with new 'transitional' tariffs " ..
+        "that have not transitioned. Ashgrave was destroyed during the final campaign. " ..
+        "The Relic drones were left running. Nobody has explained why.",
+        { ["Duration"] = "~4 years, ended 20 years ago", ["Outcome"] = "Concord victory", ["Unresolved"] = "Drones active; Maw sealed" }
+    )
+end

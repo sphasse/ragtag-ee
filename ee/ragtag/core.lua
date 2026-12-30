@@ -955,6 +955,7 @@ function RT.update(delta)
     if RT.SHUTTLE then RT.SHUTTLE.update() end   -- launches whose bay is gone
 
     local now = getScenarioTime()
+    if RT.AIM then RT.AIM.tick(now) end          -- attackers re-picking among a ship and its launches
     if RT.anyPlayerAlive() then
         -- Autosave credits every 60s so a crash doesn't eat the crew's money.
         if now - RT._last_save > 60 then
@@ -992,6 +993,7 @@ require("ragtag/core/gm_tools.lua")     -- RT.addCampaignGMFunctions, campaign b
 require("ragtag/core/names.lua")        -- RT.pickName: ship names dealt from a shuffled deck, no quick repeats
 require("ragtag/core/presets.lua")      -- RT.PRESETS: Engineering's Save / Restore A, B, C (power and coolant)
 require("ragtag/core/shuttle.lua")      -- RT.SHUTTLE: a ship's launch (the shuttle bay upgrade): a craft, not a crew
+require("ragtag/core/aim.lua")          -- RT.AIM / RT.orderAttack: every attack on a player ship, its launches included
 
 -- Helpers that extend RT. Loaded last: they only use RT at call time.
 require("ragtag/stats.lua")

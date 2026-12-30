@@ -503,7 +503,7 @@ PRIVATE_OWNERS = {
     "MISSIONS": ["missions/_engine.lua", "missions/_helpers.lua"],
     "JOBS": ["jobs/_engine.lua"],
     "WORLD": ["world/_engine.lua"],
-    "SCIDB": ["world/sciencedb.lua"],
+    "SCIDB": ["world/sciencedb.lua", "world/sciencedb/pages.lua"],
     "RUMORS": ["world/rumors.lua"],
     "PROX": ["world/proximity.lua", "world/proximity/control.lua", "world/proximity/jammers.lua",
              "world/proximity/shakedown.lua"],
@@ -550,11 +550,11 @@ def check_pickups() -> None:
 
 
 ATTACK_RE = re.compile(r':orderAttack\(')
-ATTACK_OWNER = "core/shuttle.lua"
+ATTACK_OWNER = "core/aim.lua"
 
 
 def check_attacks() -> None:
-    """Every attack order goes through RT.orderAttack (core/shuttle.lua): on a player ship it spreads the fight over
+    """Every attack order goes through RT.orderAttack (core/aim.lua): on a player ship it spreads the fight over
     the ship and its launches out flying (playtest 2026-12-28: the Pit's opponents never shot at the Finch)."""
     lib = ROOT / "ee" / "ragtag"
     for f in sorted(lib.rglob("*.lua")):
@@ -565,7 +565,7 @@ def check_attacks() -> None:
         for m in ATTACK_RE.finditer(code):
             line = code.count("\n", 0, m.start()) + 1
             errors.append(f"ee/ragtag/{rel}:{line}: a bare :orderAttack(: use RT.orderAttack(attacker, target) "
-                          f"(ee/ragtag/core/shuttle.lua: it lets enemies fight the ship's launches too)")
+                          f"(ee/ragtag/core/aim.lua: it lets enemies fight the ship's launches too)")
 
 
 def check_private() -> None:

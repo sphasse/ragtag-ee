@@ -103,17 +103,17 @@ T.step("the Bootlegger's Guide to Shroud Raiders", function()
     local g = {ships = {}}
     local s = CpuShip():setTemplate("Adder MK5"):setPosition(-880000, -880000)
     g.ships[1] = s
-    local _tier = JOBS.maxTier
+    local _tier = RT.tier   -- (a ship's tier is core's since 2026-12-29: PARLEY reads RT.tier)
     for tier, want in pairs({[0] = 30, [1] = 60, [2] = 90}) do
-        JOBS.maxTier = function() return tier end
+        RT.tier = function() return tier end
         T.eq("raider guide: the toll at tier " .. tier, P.tollFor(g, T.P()), want)
         T.check("raider guide: says " .. want, says(tostring(want)))
     end
-    JOBS.maxTier = function() return 0 end
+    RT.tier = function() return 0 end
     T.eq("raider guide: the bounty, small crew", P.bountyFor(T.P()), 20)
-    JOBS.maxTier = function() return 2 end
+    RT.tier = function() return 2 end
     T.eq("raider guide: the bounty, big crew", P.bountyFor(T.P()), 60)
-    JOBS.maxTier = _tier
+    RT.tier = _tier
     s:destroy()
     T.check("raider guide: the odds", P.bluffOdds ~= nil and says("seven in ten") and says("one in five")
         and P.surrenderOdds ~= nil and says("about one try in ten"))
