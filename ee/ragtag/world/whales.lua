@@ -7,8 +7,8 @@
 -- WHALES.HULL; the engine lets a crew target only what has one), the Weapons "next enemy" button skips it, and AI
 -- ships leave it alone unless ordered to attack (a future whale hunt). Hurt, a whale flees whoever hurt it for
 -- WHALES.HURT_SECS; killed, it goes out as a "whale_killed" event and leaves whale oil and blubber worth
--- 100-200 cr in all (WHALES.SPOILS). Killing one costs no standing. With the GM's temper at "grudge", a ship that
--- clearly attacks whales is hunted by them for good: sonic EMP pulses on its shields, then rams (WHALES.GRUDGE). A migration leaves one lump of ambergris,
+-- 100-200 cr in all (WHALES.SPOILS). Killing one costs no standing. With the GM's temper at "grudge" (the
+-- default), a ship that clearly attacks whales is hunted by them for good: sonic EMP pulses on its shields, then rams (WHALES.GRUDGE). A migration leaves one lump of ambergris,
 -- 200 cr (WHALES.AMBERGRIS): let go near a crew a minute or more into the crossing, or dropped by its carrier killed.
 -- By Kuri148 (PR #2, 2026-12-20): the whale, its model, songs, movement and the Whale Range lab; made a world plugin
 -- with spawning options when it was brought in (2026-12-21).
@@ -53,7 +53,7 @@ WHALES.HULL = 400          -- an adult's hull (a calf's is scaled by its size: 1
 WHALES.HURT_SECS = 30      -- how long a hurt whale flees whoever hurt it
 
 -- ── Temper: peaceful, or a grudge (the user, 2026-12-30) ─────────────────────
--- The GM's "Temper" setting. "peaceful" (the default): a hurt whale only flees, as ever. "grudge": a clear attack
+-- The GM's "Temper" setting. "peaceful": a hurt whale only flees, as ever. "grudge" (the default): a clear attack
 -- on whales (a player ship, or its launch, doing GRUDGE.hurt damage to them in a session, or killing one) marks that
 -- ship for good, on its own record (rec.whale_grudge, saved): from then on every adult whale that comes within song
 -- range of it hunts it, every session. Less than that (a stray shot, missile splash) is a warning: that whale's song
@@ -64,7 +64,7 @@ WHALES.HURT_SECS = 30      -- how long a hurt whale flees whoever hurt it
 -- contact, then it swims on through, comes round and starts again. A ram goes straight, rocks or no rocks (a crew
 -- could lead one into a field). Calves never attack. The Wildlife faction stays neutral: the engine's hostility is
 -- faction to faction and every player ship shares one, so the radars keep showing the whales as neutral.
-WHALES.TEMPERS = {"peaceful", "grudge"}
+WHALES.TEMPERS = {"grudge", "peaceful"}
 WHALES.GRUDGE = {hurt = 40}  -- damage to whales from one ship in a session that makes a grudge (an adult has 400)
 WHALES.SONIC = {
     range = 3000,            -- sings at a ship this close
@@ -264,7 +264,7 @@ _P.defaults = {
     migration_chance = 1.0,  -- ...and it comes
     avoid = true,            -- whales swim round asteroids, mines, planets, black holes and stations (WHALES.AVOID)
     depth = "random",        -- "random" | "above" | "below" | "level" (WHALES.DEPTH)
-    temper = "peaceful",     -- "peaceful" | "grudge" (WHALES.GRUDGE)
+    temper = "grudge",       -- "grudge" | "peaceful" (WHALES.GRUDGE; grudge the default since 2026-12-30, the user)
 }
 local function cfg(key) return WORLD.get(ID, key) end
 

@@ -277,7 +277,8 @@ the map, or the campaign's ship:
   radars and to everything else a whale is where it always was. **Whale by ship** starts within 50 m of the plane so
   the main screen sees it at once. **Whale status** shows each lone whale's depth. (2026-12-29: the first try went
   ten times as far, 1.8U, and was too much up and down.)
-- **Temper: peaceful / grudge** (**peaceful** by default): what whales do about a ship that attacks them.
+- **Temper: grudge / peaceful** (**grudge** by default since 2026-12-30): what whales do about a ship that attacks
+  them.
   - **peaceful**: a hurt whale only flees, as ever.
   - **grudge**: a ship (or its launch) that does 40 damage to whales in a session, or kills one, is marked for good.
     The mark is saved on that ship's record, so it lasts across sessions. Less than that (a stray shot, missile

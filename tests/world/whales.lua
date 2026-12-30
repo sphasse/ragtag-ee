@@ -4,7 +4,7 @@
 -- calves, route ends, the GM's routes across the Drift), going round a mine and a wall of asteroids and through a
 -- belt as dense as the Gauntlet unhurt (and into a rock with avoiding off), depth (the GM's bands, a whale rising into
 -- a new one and flattening on "level", the pose on show drawn at its depth, a pod together, the demo near the plane),
--- the temper (peaceful by default: nothing held; grudge: a stray shot warns, a clear attack sets a saved grudge, an
+-- the temper (grudge by default; peaceful: nothing held; grudge: a stray shot warns, a clear attack sets a saved grudge, an
 -- adult hunts the ship, a sonic pulse takes shields and not hull, with shields down it rams, a kill makes it a kill,
 -- a calf never hunts, peaceful again calls the hunt off), the GM's buttons (temper, forgive), whales on their own,
 -- and the plugin switched off taking every whale with it.
@@ -540,11 +540,12 @@ end)
 
 -- ── Temper: peaceful, or a grudge (the user, 2026-12-30) ────────────────────────────────────────────────────────
 local gw, grudges, g_hull0, sh0, calf = nil, {}, nil, nil, nil
-T.step("peaceful (the default): a hurt whale holds nothing against anyone", function()
+T.step("peaceful: a hurt whale holds nothing against anyone", function()
     RT.on(function(ev) if ev.type == "whale_grudge" then grudges[#grudges + 1] = ev end end)
     A:setShieldsActive(true)
-    T.eq("temper: peaceful by default", WORLD.get("whales", "temper"), "peaceful")
+    T.eq("temper: grudge by default (since 2026-12-30)", WORLD.get("whales", "temper"), "grudge")
     T.check("no grudge to start", WHALES.grudge(A) == nil)
+    WORLD.set("whales", "temper", "peaceful")
     local ax, ay = A:getPosition()
     gw = WHALES.lone{x = ax + 6000, y = ay, linger = 0}
     applyDamageToEntity(gw.body, 100, {type = "kinetic", instigator = A})
@@ -611,12 +612,13 @@ T.wait(1.5)
 T.step("a calf flees; an adult hunts", function()
     T.check("calf: hunting nobody", calf.quarry == nil)
     T.eq("adult: hunting the ship", gw.quarry, A)
-    WORLD.set("whales", "temper", nil)
+    WORLD.set("whales", "temper", "peaceful")
 end)
 T.wait(0.5)
 T.step("peaceful again: the hunt is off, the grudge kept", function()
     T.check("peaceful: hunting nobody", gw.quarry == nil)
     T.check("peaceful: the grudge kept", WHALES.grudge(A) ~= nil)
+    WORLD.set("whales", "temper", nil)   -- (the default again, grudge: with no whales near, nobody is hunted)
     WHALES.removeAll()
     WHALES.damage_by = {}
     A:setHull(A:getHullMax())
@@ -661,13 +663,13 @@ T.step("the GM's buttons", function()
     WORLD.set("whales", "depth", nil)
     T.check("GM: the status tells the depth", WHALES.statusText():find("Depth: above and below the plane", 1, true) ~= nil)
     T.check("GM: the status tells the grudge", WHALES.statusText():find("Grudge against " .. A:getCallSign(), 1, true) ~= nil)
-    press("Temper: peaceful")
-    T.eq("GM: temper grudge", WORLD.get("whales", "temper"), "grudge")
-    press("Temper: peaceful")   -- (cycles from the setting now)
-    T.eq("GM: and back to peaceful", WORLD.get("whales", "temper"), "peaceful")
-    WORLD.set("whales", "temper", nil)
     press("Forgive ship")
     T.check("GM: forgiven", WHALES.grudge(A) == nil)
+    press("Temper: grudge")
+    T.eq("GM: temper peaceful", WORLD.get("whales", "temper"), "peaceful")
+    press("Temper: grudge")     -- (cycles from the setting now)
+    T.eq("GM: and back to grudge", WORLD.get("whales", "temper"), "grudge")
+    WORLD.set("whales", "temper", nil)
     press("Remove all whales")
     T.eq("GM: all removed", #WHALES.list, 0)
     for _, b in ipairs(buttons) do
