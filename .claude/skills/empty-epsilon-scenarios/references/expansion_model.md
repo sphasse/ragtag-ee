@@ -115,7 +115,7 @@ that weren't delivered.
 Missions can lock the job board while an arc runs:
 
 ```lua
-M.locks_jobs = true  -- JOBS.config.jobboard_locked set true on start, false on done/cancel
+M.locks_jobs = true  -- the world held (RT.hold "arc:<id>") on start, let go on done/cancel
 ```
 
 Missions seed the boards with filler work and story contracts:

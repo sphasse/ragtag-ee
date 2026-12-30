@@ -107,7 +107,7 @@ Fallbacks: no archetype for the faction → the general ones (no `fac`, no `port
 | `work_cooldown_secs` | `600` | Cooldown in seconds (10 min): how long an untaken offer stands |
 | `refill_secs` | `nil` | How long a TAKEN slot stays empty (nil: `work_cooldown_secs`). The Short Haul sets 0: a taken job is replaced at once without re-rolling the rest |
 | `mission_distance_mode` | `"medium"` | `"short"` / `"medium"` / `"long"` |
-| `jobboard_locked` | `false` | Set `true` by an arc (`M.locks_jobs`) to hide the board; also stops new patrols |
+| `jobboard_locked` | `false` | Hides the board alone (the GM, a test). An arc (`M.locks_jobs`) and the race hold the world instead, `RT.hold` (core.lua): no board and no new patrols |
 | `max_active` | `2` | Max simultaneously active contracts, per ship |
 | `station_slots` | `2` | Default offer slots per station |
 
@@ -121,11 +121,11 @@ JOBS.ECONOMY.type_mult   = {}                          -- populated by register(
 ### Helpers
 
 ```lua
-JOBS.corsairName()           -- random name from corsair pool
+JOBS.corsairName()           -- random name from the Corsair pool (RT.corsairName, core/names.lua: use that outside jobs)
 JOBS.freighterName()         -- random name from freighter pool
 JOBS.nearbyStations(wx, wy, radius_u)  -- list of non-hostile station callsigns in range
 JOBS.spawnInVerse(rx, ry)    -- wx, wy, dist_u, region — random in-verse point at mission distance
-JOBS.maxTier(ship)           -- 0/1/2 from that ship's own upgrade spend (no ship = the primary ship)
+JOBS.maxTier(ship)           -- 0/1/2 from that ship's own upgrade spend: RT.tier(ship) (core/upgrades.lua), the name to use outside jobs
 JOBS.board(cs, ship)         -- what station cs offers ship now: {offers, nag, closed, slots_failed, wait}
 JOBS.updateObj()             -- refreshes objective display and relay panel
 JOBS.stationHook(src, tgt)   -- wire into station setCommsFunction

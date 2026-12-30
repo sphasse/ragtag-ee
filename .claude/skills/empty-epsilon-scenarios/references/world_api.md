@@ -235,10 +235,12 @@ current credits.
 
 Override: `WORLD.set("proximity", "global_cooldown", 60)`
 
-### Jobboard lock
+### The world on hold
 
-When `JOBS.config.jobboard_locked` is true, new spawns are suppressed but the
-watchdog still cleans up existing groups.
+While the world is held (`RT.held()`, core.lua: an arc with `M.locks_jobs`, The Short Haul before its start), new
+spawns are suppressed but the watchdog still cleans up existing groups. A world plugin never reads the job board
+for this (`check.py` `LAYER_MODULES`: world plugins don't name JOBS); when it needs something from a layer above,
+it asks a service (`RT.ask`, `core/events.lua`).
 
 ### PROX shims
 

@@ -31,7 +31,7 @@ Add `require("ragtag/missions/<name>.lua")` to `ee/ragtag/missions.lua`.
 | Field | Type | Notes |
 |---|---|---|
 | `M.phase_order` | list | Ordered phase names for GM jump buttons |
-| `M.locks_jobs` | bool | Set `JOBS.config.jobboard_locked` while active |
+| `M.locks_jobs` | bool | Hold the world while active (`RT.hold("arc:<id>")`: no board work, no new patrols); the engine lets go at the end or a cancel |
 | `M.auto_start` | bool | Auto-launch when all trigger conditions met (default false) |
 | `M.triggers` | table | See **Trigger conditions** below |
 | `M.gm_actions` | list | Custom GM buttons; see **GM actions** below |
@@ -719,6 +719,24 @@ calls every registered fn.
 - `RT.cancelKillTracking(ship)` suppresses the auto penalty for a ship the arc
   lets die to damage while applying its own rep consequences (e.g. a story
   target with an explicit `RT.addReputation` outcome).
+
+### Fights with the crew, and getaways
+
+```lua
+-- Every attack on a player ship goes through RT.orderAttack (core/aim.lua; check.py rejects a bare
+-- :orderAttack): it picks the ship or one of its launches out flying, weighted by nearness, held 20 s.
+-- `only(launch)` rules a launch out (the Pit keeps its fights inside the ring). Safe every frame.
+for _, e in ipairs(ARC.alive(st.raiders)) do RT.orderAttack(e, ARC.player()) end
+
+-- A pirate's callsign and the crew's tier come from core, not the job board:
+ship:setCallSign(RT.corsairName())
+local tier = RT.tier(ARC.player())     -- 0..2 by upgrade spend (RT.TIER_SPEND)
+
+-- Someone who must get away for a later story: indestructible, and gone by jump drive on a timer.
+y.components.hull = {current = 1000, max = 1000, allow_destruction = false}
+y:setJumpDrive(true)
+RT.after(15, function() ARC.kill(y) end, "myarc_jumped")
+```
 
 ### Station hooks: register once
 

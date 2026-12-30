@@ -142,7 +142,24 @@ prefix (`<id>_`). Details: `missions_api.md`, "Flags".
 
 ## Interaction with other layers
 
-- **Suspend the job board** while the arc is active: set `M.locks_jobs = true`.
+- **Suspend the job board** while the arc is active: set `M.locks_jobs = true`. The engine holds the world for it
+  (`RT.hold("arc:<id>")`: no work on the boards and no new patrols) and lets go when it ends or is cancelled. Never set
+  `JOBS.config` yourself.
+- **Fights with the crew**: order every attack with `RT.orderAttack(attacker, ship, only)` (`core/aim.lua`), never
+  `attacker:orderAttack(ship)` (`check.py` rejects it): it spreads the fight over the ship and its launches out
+  flying, and `only(launch)` keeps it where the story wants (the Pit: inside the ring). Safe to call every frame.
+- **The ship's tier, names and grid references** are core's: `RT.tier(ship)` (by its upgrade spend, `RT.TIER_SPEND`),
+  `RT.corsairName()` for a pirate's callsign, `RT.gridRef(x, y)`. Not `JOBS.maxTier` (an alias kept for the board).
+- **The launch** (`core/shuttle.lua`): a dialog the arc ship's launch may use too takes `{craft = true}` as the last
+  argument of `ARC.comms` / `ARC.docked` / `ARC.stationHook`; a story item or credits it picks up ride home in its
+  hold (`RT.toHold(ship, label, fn)`, `RT.toHoldCredits(ship, n, reason)`; `PICKUP.spawn` does both) and reach the
+  carrier when it docks. An arc that needs it gates on `RT.SHUTTLE.slots(ship) > 0`.
+- **Following another story**: gate on its news having been heard (`AFTERMATH.heard(id)`, Rigged after the Lone
+  Survivor's escape) rather than only its flag, so the crew has the context. Bar a crew from the Pit for a while with
+  `PIT.bar(ship, secs, text)`.
+- **An NPC who must get away** (he returns in a later story): make it indestructible
+  (`components.hull = {current, max, allow_destruction = false}`) and leave by jump drive on a timer, nothing to chase
+  (Rigged's yacht). The same hull makes a jammer the crew can't shoot down; then end it by distance or with its owners.
 - **Disable / Enable**: every arc gets this GM button automatically (arc detail screen, after its state buttons, whatever its state). Enabled is a switch, not a state. It calls `MISSIONS.gmDeactivate(id)` / `MISSIONS.gmToggleEnabled(id)`: the arc is first reset to "never happened" (`MISSIONS.gmResetArc`: `M.gm_reset`, every flag of the arc cleared, its done flag included, a fresh state table), then enabled or disabled; a disabled arc ignores triggers and runs `M.on_unload`. Every arc test checks this (`T.deactivate`). You get it for free, so don't add your own; pair it with `M.on_load`/`M.on_unload` for anything the waiting arc sets up (seed rumors).
 - **Seed rumors while waiting**: add `M.on_load` (idempotent: `RUMORS.removeCategory` first, then `RUMORS.add{priority=2, category="X_SEED"}`) and `M.on_unload` (remove the category). Seeds are priority 2 (the seed tier: weight 8, even with the background pool); the actionable hook lines stay priority 5. See `references/missions_api.md` → Rumor tiers.
 - **Seed jobs on the station boards**: `JOBS.inject{category, priority 3|5, origin, when, record}` from `M.on_load` (priority-3 filler deliveries) and the hook phase (one priority-5 `story = true` contract, e.g. a special salvage job whose `on_found` reveals the lead). Remove by category in `on_unload`/`exit`/`_clearState`. See `references/missions_api.md` → "Seeding jobs from an arc" and `jobs_api.md` → "Injected jobs".
@@ -208,6 +225,21 @@ crash in `enter`, `gm_reset` or a `completed` hook.
 - **Writing your own "database updated" log line** — SCIDB announces every entry it adds or reveals in the ship log (Relay) with its place, e.g. `[Science] Database entry added: Records > Boneyard Survivor Records.`, and as a pop-up on Science, Operations and Single Pilot (entries within a second share one); a second line or pop-up from the arc doubles it. Log only the story beat, before the `SCIDB.addEntry` / `SCIDB.unlock` / `ARC.meet` call. A restore that is not news (resuming a session) goes through `SCIDB.quietly(...)`; `SCIDB.sync()` is already quiet. See `missions_api.md`, "Science database follows the arc state".
 - **A raw `Artifact()` as a voice or hidden helper** — `Artifact()` is not position-less: it has a position (0, 0 = Port Vesper unless moved), a radar blip and a 3D model, so its callsign shows on radar over Vesper. Lifeboat Survivors and the Ledger AI both did until a playtest caught it. For a voice with no ship use `RT.voice.create` (it strips them); for any other invisible scripted object, strip `radar_trace`, `mesh_render`, `physics` and `transform` yourself. Headless tests cannot see radar, so assert the components are gone (`tests/arcs/boneyard.lua` does).
 - **Calling `entity:onDestruction` directly** — one callback slot per entity; a direct call clobbers reputation tracking, director kill events, and loot drops. Register via `RT.onKill(ship, fn(ship, instigator))`. It fires only on damage kills (never on scripted `destroy()`), and `instigator` tells you whether the player did it.
+- **Reaching up from a lower layer for the arc's sake** — a world plugin or core calling `MISSIONS`, `ARC` or a story
+  global behind an `X and X.y` guard. `check.py` (`LAYER_MODULES`) rejects it. The arc calls down; when a lower layer
+  must know something about the story, the arc registers it (a rule, a hook, `RT.provide` for a service the lower
+  layer `RT.ask`s, `DOORS.attunedBy(fn)`-style setters).
+- **A `local` used above where it is declared** — a function earlier in the file sees a global of that name (nil),
+  not the local. Declare helpers before the functions that use them.
+- **Checking something asynchronous at once in a test** — a briefing, an achievement or a Science pop-up arrives a
+  frame or a second later (`RT.after`). Use `T.waitFor(name, predicate, seconds)`, not a `T.check` straight after the
+  step that caused it.
+- **A test wait that a slow frame can skip past** — waiting for "the convoy undocks" when a slow CI frame both
+  undocks and removes it fails as "not within 3s". Accept every state past the one you wait for ("undocked or
+  already gone"), and give the wait a few seconds' slack.
+- **A new arc without the counts** — `check.py` (`check_docs`) checks the "N story arcs" counts in README.md,
+  `docs/architecture.md`, `scenarios/sandbox/` and the paths every doc names. Update them with the arc, its GM guide
+  and `docs/MISSION_FLOW.md`.
 
 ---
 
