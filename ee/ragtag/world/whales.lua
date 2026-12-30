@@ -170,13 +170,14 @@ local function cfg(key) return WORLD.get(ID, key) end
 -- How far off the plane whales swim (metres; the whale is about 1000 long). A whale picks a depth in the GM's band,
 -- swims there at `rate`, stays `every` seconds or so, and picks again. A pod has one depth (pod.depth, picked when it
 -- sets out, again if the GM's band no longer holds it) and its whales keep within `pod_spread` of it.
+-- The user, 2026-12-29: the first try (1800 m, 12 m/s) was too much up and down; every number cut to a tenth, to see.
 WHALES.DEPTH = {
-    range = 1800,            -- the furthest above or below
-    min_off = 600,           -- "above" / "below": at least this far off the plane (clear of a ship passing over)
-    pod_spread = 300,
-    rate = 12,               -- metres a second, rising or diving
+    range = 180,             -- the furthest above or below
+    min_off = 60,            -- "above" / "below": at least this far off the plane
+    pod_spread = 30,
+    rate = 1.2,              -- metres a second, rising or diving
     every = {30, 90},        -- seconds between new depths
-    demo_max = 500,          -- "Whale by ship" starts no further off than this, so the main screen sees it at once
+    demo_max = 50,           -- "Whale by ship" starts no further off than this, so the main screen sees it at once
 }
 WHALES.DEPTHS = {"random", "above", "below", "level"}   -- the GM's button, in turn
 

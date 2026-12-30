@@ -270,11 +270,12 @@ the map, or the campaign's ship:
   - Switch it off for a session where whales would get in the way.
 - **Avoid rocks: ON/OFF** (on by default): whales steer round asteroids, mines, planets, black holes and stations.
 - **Depth: random / above / below / level**: how far off the plane whales swim. **random** (the default) is anywhere
-  up to 1.8U above or below; **above** and **below** keep them 0.6-1.8U off it, clear of a ship passing over or
-  under; **level** puts them on the plane. Each whale rises or dives to a new depth every minute or so, and a pod keeps
-  together round one depth. Whales already out swim into a new setting. Only the 3D views (the main screen, Single
-  Pilot) show it: on the radars and to everything else a whale is where it always was. **Whale by ship** starts within
-  0.5U of the plane so the main screen sees it at once. **Whale status** shows each lone whale's depth.
+  up to 180 m above or below; **above** and **below** keep them 60-180 m off it; **level** puts them on the plane.
+  Each whale slowly rises or dives (1.2 m/s) toward a new depth every minute or so, and a pod keeps together round one
+  depth. Whales already out swim into a new setting. Only the 3D views (the main screen, Single Pilot) show it: on the
+  radars and to everything else a whale is where it always was. **Whale by ship** starts within 50 m of the plane so
+  the main screen sees it at once. **Whale status** shows each lone whale's depth. (2026-12-29: the first try went
+  ten times as far, 1.8U, and was too much up and down.)
 - **Remove all whales**.
 
 **Moving a whale on the map.** Drag it like anything else and it stays where you put it. A lingering whale makes

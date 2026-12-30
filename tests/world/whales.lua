@@ -125,13 +125,13 @@ T.wait(1.5)
 T.step("depth: the GM's band changed, it rises into it", function()
     T.check("above: a new depth in the band", w.z_target >= D.min_off and w.z_target <= D.range,
         string.format("%.0f", w.z_target))
-    T.check("above: rising, at its rate", w.z > 5 and w.z <= D.rate * 2.5, string.format("%.1f", w.z))
+    T.check("above: rising, at its rate", w.z > D.rate * 0.5 and w.z <= D.rate * 2.5, string.format("%.1f", w.z))
     T.check("above: the pose on show changed (the stroke)", book.frame ~= w.f1)
     local h = FLIPBOOK.height(book)
     T.check("above: the pose on show drawn at the new depth", h and math.abs(h - w.z) <= FLIPBOOK.HEIGHT_STEP,
         string.format("%s vs %.1f", tostring(h), w.z))
     WORLD.set("whales", "depth", "level")
-    w.z = 4
+    w.z = D.rate * 0.5   -- (half a second from the plane)
 end)
 T.wait(1)
 T.step("depth: level, back on the plane", function()
