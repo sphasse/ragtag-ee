@@ -105,8 +105,19 @@ function WHALES.grudge(ship)
     return rec and rec.whale_grudge or nil
 end
 
-local function _log(ship, text, color)
-    if RT.valid(ship) then pcall(function() ship:addToShipLog(text, color or "#80D0FF") end) end
+-- What Science's sensors pick up goes to the consoles that read them, as a pop-up, not into the ship's log as
+-- something "Science" said (the user, 2026-12-30): Science, Operations and Single Pilot (as SCIDB's pop-ups).
+WHALES.POPUP_CONSOLES = {"Science", "Operations", "SinglePilot"}
+WHALES.popups = {}         -- {ship, text}, newest last (tests read it: pop-ups can't be)
+local _popup_n = 0
+function WHALES.popup(ship, text)
+    if not RT.valid(ship) then return end
+    _popup_n = _popup_n + 1
+    WHALES.popups[#WHALES.popups + 1] = {ship = ship, text = text}
+    while #WHALES.popups > 20 do table.remove(WHALES.popups, 1) end
+    for _, pos in ipairs(WHALES.POPUP_CONSOLES) do
+        pcall(function() ship:addCustomMessage(pos, "whale_popup_" .. _popup_n .. "_" .. pos, text) end)
+    end
 end
 
 -- Marks `ship` (why: "hurt" or "killed"; a kill outranks a hurt). Saved at once. Returns the grudge.
@@ -118,8 +129,8 @@ function WHALES.setGrudge(ship, why)
     rec.whale_grudge = {why = why}
     RT.saveCampaign()
     if not had then
-        _log(p, "[Science] The whale's song has turned to a scream, and every whale in range answered it. "
-            .. "They'll remember the " .. p:getCallSign() .. ".", "#FF8060")
+        WHALES.popup(p, "Science sensors show the whale's song has turned to a scream, and every whale in range "
+            .. "answered it. They will remember the " .. p:getCallSign() .. ".")
     end
     RT.emit("whale_grudge", {ship = p:getCallSign(), why = why}, "normal")
     return rec.whale_grudge
@@ -149,7 +160,7 @@ function WHALES.noteDamage(w, by, dmg)
         WHALES.setGrudge(p, "hurt")
     elseif not w.warned then
         w.warned = true
-        _log(p, "[Science] The whale's song turns sharp and loud. It knows who fired.", "#FFC060")
+        WHALES.popup(p, "Science sensors show the whale's song has turned sharp and loud. It knows who fired.")
         local px, py = p:getPosition()
         WHALES.sing(w, math.sqrt((px - w.x) ^ 2 + (py - w.y) ^ 2), WHALES.SONIC.pitch)
         RT.emit("whale_warned", {ship = p:getCallSign()}, "low")
@@ -794,8 +805,10 @@ function WHALES.pulse(w, ship, d)
             x = sx + math.cos(a) * 100, y = sy + math.sin(a) * 100})
     end
     pcall(function() ElectricExplosionEffect():setPosition(sx, sy):setSize(S.effect_size):setOnRadar(true) end)
-    -- (No advice about shields in the log: the user, 2026-12-30.)
-    if not w.pulses then _log(ship, "[Science] The whale is singing at us!", "#FF8060") end
+    -- (No advice about shields: the user, 2026-12-30.)
+    if not w.pulses then
+        WHALES.popup(ship, "Science sensors show the whale songs have changed and are now targeted at us.")
+    end
     w.pulses = (w.pulses or 0) + 1
     WHALES.sing(w, d, S.pitch)
 end
@@ -813,8 +826,7 @@ local function _hunt(w, q, delta, now)
         speed, turn, period, avoid = R.speed, R.turn, w.flap_period * 0.25, false
         if d <= R.contact then
             applyDamageToEntity(q, R.damage, {type = "kinetic", instigator = w.body, x = w.x, y = w.y})
-            w.rams = (w.rams or 0) + 1
-            _log(q, "[Helm] A whale rammed us!", "#FF4040")
+            w.rams = (w.rams or 0) + 1   -- (nothing logged: a ram is obvious when it happens, the user, 2026-12-30)
             RT.emit("whale_ram", {ship = q:getCallSign()}, "low")
             a.state, a.until_t = "through", now + R.recover
         elseif now >= a.until_t then
@@ -834,7 +846,7 @@ local function _hunt(w, q, delta, now)
         if now >= a.ram_ready and (a.sung or 0) >= need and d <= S.range * 1.5 and WHALES.shieldsLow(q) then
             a.state, a.until_t, a.sung = "ram", now + R.max_secs, 0
             a.rams = (a.rams or 0) + 1   -- (charges begun: the next one needs only pulses_between)
-            _log(q, "[Science] The whale has stopped singing. It's coming straight at us!", "#FF4040")
+            WHALES.popup(q, "Science sensors show the whale has stopped singing. It is coming straight at us.")
         end
     end
     if avoid then

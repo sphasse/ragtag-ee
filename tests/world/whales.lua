@@ -540,6 +540,13 @@ end)
 
 -- ── Temper: peaceful, or a grudge (the user, 2026-12-30) ────────────────────────────────────────────────────────
 local gw, grudges, g_hull0, sh0, calf = nil, {}, nil, nil, nil
+-- What Science's sensors show comes as a pop-up on Science, Operations and Single Pilot, not a log line.
+local function popped(fragment)
+    for _, p in ipairs(WHALES.popups) do
+        if p.ship == A and p.text:find(fragment, 1, true) then return true end
+    end
+    return false
+end
 T.step("peaceful: a hurt whale holds nothing against anyone", function()
     RT.on(function(ev) if ev.type == "whale_grudge" then grudges[#grudges + 1] = ev end end)
     A:setShieldsActive(true)
@@ -562,6 +569,8 @@ end)
 T.wait(0.5)
 T.step("a stray shot: a warning, no grudge", function()
     T.check("stray: warned", gw.warned == true)
+    T.check("stray: a pop-up for Science", popped("turned sharp and loud"))
+    T.eq("pop-ups: on the sensor consoles", table.concat(WHALES.POPUP_CONSOLES, ","), "Science,Operations,SinglePilot")
     T.check("stray: no grudge", WHALES.grudge(A) == nil)
     applyDamageToEntity(gw.body, WHALES.GRUDGE.hurt, {type = "kinetic", instigator = A})
 end)
@@ -571,6 +580,7 @@ T.step("a clear attack: a grudge, on the ship's record", function()
     T.check("grudge: set, for a hurt", g ~= nil and g.why == "hurt")
     T.check("grudge: on the ship's saved record", RT.shipRecord(A).whale_grudge == g)
     T.eq("grudge: the director hears of it", #grudges, 1)
+    T.check("grudge: a pop-up for Science", popped("They will remember the " .. A:getCallSign()))
 end)
 T.waitFor("an adult whale near it hunts it", function() return gw.quarry == A end, 3)
 -- Playtest 2026-12-30: a crew flying with shields off was rammed on sight (shields off count as low) and never heard a
@@ -588,6 +598,7 @@ T.step("shields off: the first pulse, and no ram yet", function()
     T.check("sing first: not ramming after one pulse", gw.attack and gw.attack.state ~= "ram"
         and (gw.rams or 0) == 0, gw.attack and gw.attack.state)
     T.eq("sing first: the hull untouched", A:getHull(), g_hull0)
+    T.check("sing first: the pop-up", popped("the whale songs have changed and are now targeted at us"))
     A:setShieldsActive(true)
     T.check("shields up: not low", not WHALES.shieldsLow(A))
     sh0 = A:getShieldLevel(0)
@@ -606,6 +617,7 @@ end)
 T.waitFor("shields down: it rams", function() return (gw.rams or 0) >= 1 end, 30)
 T.step("rammed: the hull hit hard, and it swims on through", function()
     T.check("ram: only after it sang enough", (gw.pulses or 0) >= WHALES.RAM.pulses_first, tostring(gw.pulses))
+    T.check("ram: the pop-up as it charged", popped("It is coming straight at us"))
     T.check("ram: hull damage", A:getHull() <= g_hull0 - WHALES.RAM.damage + 1,
         string.format("%.0f -> %.0f", g_hull0, A:getHull()))
     T.eq("ram: on through", gw.attack and gw.attack.state, "through")

@@ -282,18 +282,22 @@ the map, or the campaign's ship:
   - **peaceful**: a hurt whale only flees, as ever.
   - **grudge**: a ship (or its launch) that does 40 damage to whales in a session, or kills one, is marked for good.
     The mark is saved on that ship's record, so it lasts across sessions. Less than that (a stray shot, missile
-    splash) only gets a warning in the ship's log: the whale's song turns sharp. From then on every adult whale that
+    splash) only gets a warning: the whale's song turns sharp. From then on every adult whale that
     comes within 10U of a marked ship hunts it (calves never do). It closes in, circles about 2U out and sings at
     the ship. Each song is an EMP pulse that takes 20 off every shield segment every 6 seconds and never touches the
     hull. It always sings first: three pulses (about 18 seconds) before its first charge and one between charges,
-    even at a ship with its shields off (playtest 2026-12-30: a crew with shields off was rammed on sight). The
-    ship's log says only that the whale is singing at it, nothing about shields. After that, once the shields are off or every segment is at a quarter or
-    less, it rams: a charge at 0.7U/s, far faster
+    even at a ship with its shields off (playtest 2026-12-30: a crew with shields off was rammed on sight). After
+    that, once the shields are off or every segment is at a quarter or less, it rams: a charge at 0.7U/s, far faster
     than a ship on impulse, turning hard, 60 hull damage on contact. Then it swims on through, comes round and
     starts singing again. It gives up a hunt beyond 15U. A ramming whale goes straight, rocks or no rocks, so a crew
     could lead one into a field. The whales still show as neutral on the radars (the engine's hostility is faction
     against faction, and every player ship shares one), so Weapons' "next enemy" skips them. The pod in **The
     Crossing** hunts a marked ship too. Science's Fauna entry warns of it.
+  - **What the crew is told:** what Science's sensors pick up comes as a pop-up on Science, Operations and Single
+    Pilot, not as a ship's log line: the warning ("the whale's song has turned sharp and loud. It knows who fired."),
+    the mark ("...They will remember the Magpie."), the first pulse ("Science sensors show the whale songs have
+    changed and are now targeted at us.") and a charge ("...It is coming straight at us."). Nothing about shields,
+    and nothing in the ship's log (a ram is obvious when it happens).
   - Switching back to **peaceful** calls every hunt off but keeps the marks. **Whale status** lists the marked ships
     and how many whales are hunting each.
 - **Forgive ship**: clears the selected ship's mark (or the campaign ship's).
