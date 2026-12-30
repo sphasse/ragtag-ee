@@ -59,8 +59,9 @@ WHALES.HURT_SECS = 30      -- how long a hurt whale flees whoever hurt it
 -- range of it hunts it, every session. Less than that (a stray shot, missile splash) is a warning: that whale's song
 -- turns sharp, once. Peaceful again, nobody is hunted, but the grudges are kept; "Forgive ship" clears one.
 -- The hunt: an adult closes in, circles at SONIC.standoff and sings at the ship: an EMP pulse on every shield
--- segment every SONIC.every seconds (EMP touches only shields). Once the shields are low (every segment at
--- RAM.shields_below of its max or less, or shields down) it rams: a charge at RAM.speed turning hard, RAM.damage on
+-- segment every SONIC.every seconds (EMP touches only shields). After RAM.pulses_first pulses (RAM.pulses_between
+-- between charges), once the shields are low (every segment at RAM.shields_below of its max or less, or shields
+-- off) it rams: a charge at RAM.speed turning hard, RAM.damage on
 -- contact, then it swims on through, comes round and starts again. A ram goes straight, rocks or no rocks (a crew
 -- could lead one into a field). Calves never attack. The Wildlife faction stays neutral: the engine's hostility is
 -- faction to faction and every player ship shares one, so the radars keep showing the whales as neutral.
@@ -83,6 +84,10 @@ WHALES.RAM = {
     max_secs = 8,            -- a charge that hasn't hit by then gives up
     recover = 6,             -- seconds swimming on through before it comes round
     cooldown = 4,            -- seconds singing again before the next charge can start
+    -- It always sings first (playtest 2026-12-30: a crew with shields off was rammed on sight, never hearing a
+    -- pulse; shields off count as low): this many pulses before its first charge, and this many between charges.
+    pulses_first = 3,
+    pulses_between = 1,
     chase = 1.5,             -- a hunt is given up beyond this many times the song range
 }
 
@@ -789,7 +794,12 @@ function WHALES.pulse(w, ship, d)
             x = sx + math.cos(a) * 100, y = sy + math.sin(a) * 100})
     end
     pcall(function() ElectricExplosionEffect():setPosition(sx, sy):setSize(S.effect_size):setOnRadar(true) end)
-    if not w.pulses then _log(ship, "[Science] The whale is singing at us: the shields are taking it!", "#FF8060") end
+    local up = true
+    pcall(function() up = ship:getShieldsActive() end)
+    if not w.pulses then
+        _log(ship, up and "[Science] The whale is singing at us: the shields are taking it!"
+            or "[Science] The whale is singing at us, and our shields are down. Raise shields!", "#FF8060")
+    end
     w.pulses = (w.pulses or 0) + 1
     WHALES.sing(w, d, S.pitch)
 end
@@ -822,9 +832,12 @@ local function _hunt(w, q, delta, now)
         if d <= S.range and now >= a.next_pulse then
             WHALES.pulse(w, q, d)
             a.next_pulse = now + S.every
+            a.sung = (a.sung or 0) + 1
         end
-        if now >= a.ram_ready and d <= S.range * 1.5 and WHALES.shieldsLow(q) then
-            a.state, a.until_t = "ram", now + R.max_secs
+        local need = (a.rams or 0) == 0 and R.pulses_first or R.pulses_between
+        if now >= a.ram_ready and (a.sung or 0) >= need and d <= S.range * 1.5 and WHALES.shieldsLow(q) then
+            a.state, a.until_t, a.sung = "ram", now + R.max_secs, 0
+            a.rams = (a.rams or 0) + 1   -- (charges begun: the next one needs only pulses_between)
             _log(q, "[Science] The whale has stopped singing. It's coming straight at us!", "#FF4040")
         end
     end
