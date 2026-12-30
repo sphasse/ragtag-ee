@@ -233,7 +233,8 @@ harmless: no weapons, ships pass through them, and they turn away and swim off f
 - **Targeting:** any ship can target one. It has a hull: 400 for an adult, 160 for a calf.
 - **AI ships** leave them alone unless ordered to attack. For a whale hunt, select a ship and order it to attack a
   whale.
-- **Hurt:** a whale flees whoever hurt it for 30 seconds.
+- **Hurt:** a whale flees whoever hurt it for 30 seconds. With the **Temper** at **grudge** (below), a clear attack
+  does more.
 - **Rocks and mines:** asteroids and mines go off when a whale touches them, so whales swim round them (and round
   planets, black holes and stations), slowing down to thread a dense belt like the Gauntlet. Playtest 2026-12-28: a
   whale swam straight into an asteroid field and died; **Avoid rocks: ON/OFF** switches this.
@@ -276,6 +277,22 @@ the map, or the campaign's ship:
   radars and to everything else a whale is where it always was. **Whale by ship** starts within 50 m of the plane so
   the main screen sees it at once. **Whale status** shows each lone whale's depth. (2026-12-29: the first try went
   ten times as far, 1.8U, and was too much up and down.)
+- **Temper: peaceful / grudge** (**peaceful** by default): what whales do about a ship that attacks them.
+  - **peaceful**: a hurt whale only flees, as ever.
+  - **grudge**: a ship (or its launch) that does 40 damage to whales in a session, or kills one, is marked for good.
+    The mark is saved on that ship's record, so it lasts across sessions. Less than that (a stray shot, missile
+    splash) only gets a warning in the ship's log: the whale's song turns sharp. From then on every adult whale that
+    comes within 10U of a marked ship hunts it (calves never do). It closes in, circles about 2U out and sings at
+    the ship. Each song is an EMP pulse that takes 20 off every shield segment every 6 seconds and never touches the
+    hull. Once the shields are down, or every segment is at a quarter or less, it rams: a charge at 0.7U/s, far faster
+    than a ship on impulse, turning hard, 60 hull damage on contact. Then it swims on through, comes round and
+    starts singing again. It gives up a hunt beyond 15U. A ramming whale goes straight, rocks or no rocks, so a crew
+    could lead one into a field. The whales still show as neutral on the radars (the engine's hostility is faction
+    against faction, and every player ship shares one), so Weapons' "next enemy" skips them. The pod in **The
+    Crossing** hunts a marked ship too. Science's Fauna entry warns of it.
+  - Switching back to **peaceful** calls every hunt off but keeps the marks. **Whale status** lists the marked ships
+    and how many whales are hunting each.
+- **Forgive ship**: clears the selected ship's mark (or the campaign ship's).
 - **Remove all whales**.
 
 **Moving a whale on the map.** Drag it like anything else and it stays where you put it. A lingering whale makes

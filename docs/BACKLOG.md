@@ -15,6 +15,11 @@ session:
   (`ee/ragtag/world/whales.lua`) to 32 or 48, then run `check.py --fix`. It costs about 120 KB a pose.
 - **Songs.** Hear them on the server, then switch **Songs** to client and check a second PC that has the client zip.
 - **Hitch.** Watch for a stutter the first time a whale comes into view; every pose loads then.
+- **Depth** (added 2026-12-29): whales now swim up to 180 m off the plane (`WHALES.DEPTH`, a tenth of the first try).
+  See whether that reads on the main screen, and tune `range` and `rate`.
+- **Grudge** (added 2026-12-30): with **Temper: grudge**, shoot a whale and let one hunt the ship. Is the sonic
+  pulse's crackle (`WHALES.SONIC.effect_size`) visible, and is the ram (`WHALES.RAM`: 0.7U/s, 60 damage) dodgeable
+  at all, and how badly does it hurt?
 
 ## One entity per animated model: an EmptyEpsilon change (added 2026-12-21)
 

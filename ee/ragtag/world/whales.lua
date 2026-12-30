@@ -7,7 +7,8 @@
 -- WHALES.HULL; the engine lets a crew target only what has one), the Weapons "next enemy" button skips it, and AI
 -- ships leave it alone unless ordered to attack (a future whale hunt). Hurt, a whale flees whoever hurt it for
 -- WHALES.HURT_SECS; killed, it goes out as a "whale_killed" event and leaves whale oil and blubber worth
--- 100-200 cr in all (WHALES.SPOILS). Killing one costs no standing (yet). A migration leaves one lump of ambergris,
+-- 100-200 cr in all (WHALES.SPOILS). Killing one costs no standing. With the GM's temper at "grudge", a ship that
+-- clearly attacks whales is hunted by them for good: sonic EMP pulses on its shields, then rams (WHALES.GRUDGE). A migration leaves one lump of ambergris,
 -- 200 cr (WHALES.AMBERGRIS): let go near a crew a minute or more into the crossing, or dropped by its carrier killed.
 -- By Kuri148 (PR #2, 2026-12-20): the whale, its model, songs, movement and the Whale Range lab; made a world plugin
 -- with spawning options when it was brought in (2026-12-21).
@@ -50,6 +51,105 @@ VERSE.addFaction{name = WHALES.FACTION, color = {120, 220, 255},
     desc = "Living things that make their home in open space. They belong to no one and fight no one."}
 WHALES.HULL = 400          -- an adult's hull (a calf's is scaled by its size: 160)
 WHALES.HURT_SECS = 30      -- how long a hurt whale flees whoever hurt it
+
+-- ── Temper: peaceful, or a grudge (the user, 2026-12-30) ─────────────────────
+-- The GM's "Temper" setting. "peaceful" (the default): a hurt whale only flees, as ever. "grudge": a clear attack
+-- on whales (a player ship, or its launch, doing GRUDGE.hurt damage to them in a session, or killing one) marks that
+-- ship for good, on its own record (rec.whale_grudge, saved): from then on every adult whale that comes within song
+-- range of it hunts it, every session. Less than that (a stray shot, missile splash) is a warning: that whale's song
+-- turns sharp, once. Peaceful again, nobody is hunted, but the grudges are kept; "Forgive ship" clears one.
+-- The hunt: an adult closes in, circles at SONIC.standoff and sings at the ship: an EMP pulse on every shield
+-- segment every SONIC.every seconds (EMP touches only shields). Once the shields are low (every segment at
+-- RAM.shields_below of its max or less, or shields down) it rams: a charge at RAM.speed turning hard, RAM.damage on
+-- contact, then it swims on through, comes round and starts again. A ram goes straight, rocks or no rocks (a crew
+-- could lead one into a field). Calves never attack. The Wildlife faction stays neutral: the engine's hostility is
+-- faction to faction and every player ship shares one, so the radars keep showing the whales as neutral.
+WHALES.TEMPERS = {"peaceful", "grudge"}
+WHALES.GRUDGE = {hurt = 40}  -- damage to whales from one ship in a session that makes a grudge (an adult has 400)
+WHALES.SONIC = {
+    range = 3000,            -- sings at a ship this close
+    standoff = 2200,         -- circles it this far out
+    every = 6,               -- seconds between pulses
+    emp = 20,                -- EMP damage to each shield segment a pulse
+    effect_size = 400,       -- the crackle round the ship (an ElectricExplosionEffect)
+    pitch = 0.6,             -- the song on clients, lower than its usual voice
+}
+WHALES.RAM = {
+    shields_below = 0.25,    -- every segment at or under this share of its max: ram
+    speed = 700,             -- world units a second (the ship's impulse is about a tenth of that)
+    turn = 90,               -- degrees a second while charging: hard to dodge
+    damage = 60,
+    contact = 550,           -- metres between centres that count as a hit
+    max_secs = 8,            -- a charge that hasn't hit by then gives up
+    recover = 6,             -- seconds swimming on through before it comes round
+    cooldown = 4,            -- seconds singing again before the next charge can start
+    chase = 1.5,             -- a hunt is given up beyond this many times the song range
+}
+
+-- A ship's record and the player ship that holds it (a launch keeps its carrier's books), or nil for anything else.
+local function _grudgeRec(ship)
+    if not RT.valid(ship) then return nil end
+    local p = RT.playerShip((RT.carrierOf and RT.carrierOf(ship)) or ship)
+    if not p then return nil end
+    return RT.shipRecord(p), p
+end
+
+-- The grudge whales hold against `ship` ({why = "hurt" | "killed"}), or nil.
+function WHALES.grudge(ship)
+    local rec = _grudgeRec(ship)
+    return rec and rec.whale_grudge or nil
+end
+
+local function _log(ship, text, color)
+    if RT.valid(ship) then pcall(function() ship:addToShipLog(text, color or "#80D0FF") end) end
+end
+
+-- Marks `ship` (why: "hurt" or "killed"; a kill outranks a hurt). Saved at once. Returns the grudge.
+function WHALES.setGrudge(ship, why)
+    local rec, p = _grudgeRec(ship)
+    if not rec then return nil end
+    local had = rec.whale_grudge
+    if had and (had.why == "killed" or why == "hurt") then return had end
+    rec.whale_grudge = {why = why}
+    RT.saveCampaign()
+    if not had then
+        _log(p, "[Science] The whale's song has turned to a scream, and every whale in range answered it. "
+            .. "They'll remember the " .. p:getCallSign() .. ".", "#FF8060")
+    end
+    RT.emit("whale_grudge", {ship = p:getCallSign(), why = why}, "normal")
+    return rec.whale_grudge
+end
+
+function WHALES.forgive(ship)
+    local rec, p = _grudgeRec(ship)
+    if not (rec and rec.whale_grudge) then return false end
+    rec.whale_grudge = nil
+    RT.saveCampaign()
+    for _, w in ipairs(WHALES.list) do
+        if w.quarry == p then w.quarry, w.attack = nil, nil end
+    end
+    return true
+end
+
+-- Damage this session to whales, by the player ship (a launch's to its carrier) that did it.
+WHALES.damage_by = {}
+
+-- Whale w took `dmg` from `by` (anything): a grudge, a warning, or (peaceful, or not a player) nothing.
+function WHALES.noteDamage(w, by, dmg)
+    if WORLD.get(ID, "temper") ~= "grudge" or not (dmg and dmg > 0) then return end
+    local _, p = _grudgeRec(by)
+    if not p then return end
+    WHALES.damage_by[p] = (WHALES.damage_by[p] or 0) + dmg
+    if WHALES.damage_by[p] >= WHALES.GRUDGE.hurt then
+        WHALES.setGrudge(p, "hurt")
+    elseif not w.warned then
+        w.warned = true
+        _log(p, "[Science] The whale's song turns sharp and loud. It knows who fired.", "#FFC060")
+        local px, py = p:getPosition()
+        WHALES.sing(w, math.sqrt((px - w.x) ^ 2 + (py - w.y) ^ 2), WHALES.SONIC.pitch)
+        RT.emit("whale_warned", {ship = p:getCallSign()}, "low")
+    end
+end
 
 -- What a dead whale leaves (the user, 2026-12-28): casks of whale oil and slabs of blubber where it died, worth
 -- `min`-`max` credits in all (a calf `calf` of that), split at random among the pieces; each pays the ship that flies
@@ -164,6 +264,7 @@ _P.defaults = {
     migration_chance = 1.0,  -- ...and it comes
     avoid = true,            -- whales swim round asteroids, mines, planets, black holes and stations (WHALES.AVOID)
     depth = "random",        -- "random" | "above" | "below" | "level" (WHALES.DEPTH)
+    temper = "peaceful",     -- "peaceful" | "grudge" (WHALES.GRUDGE)
 }
 local function cfg(key) return WORLD.get(ID, key) end
 
@@ -278,8 +379,10 @@ local function _body(w)
     e:onTakingDamage(function(_, instigator)
         w.hurt_until = getScenarioTime() + WHALES.HURT_SECS
         if RT.valid(instigator) then w.hurt_by = instigator end
+        w.hit_by = instigator   -- (the damage itself is counted in WHALES.tick, from the hull: the call has no amount)
     end)
     RT.onKill(e, function(_, instigator)
+        if WORLD.get(ID, "temper") == "grudge" and RT.valid(instigator) then WHALES.setGrudge(instigator, "killed") end
         WHALES.dropSpoils(w)
         WHALES.dropAmbergris(w)   -- (only the one carrying the pod's, if it hasn't let it go)
         local reg = VERSE and VERSE.regionAt and VERSE.regionAt(w.x, w.y)
@@ -453,8 +556,9 @@ end
 
 -- ── Songs ──────────────────────────────────────────────────────────────────
 
--- One song from whale `w`, heard by a ship `d` away, played the way the GM's `sound` setting says.
-function WHALES.sing(w, d)
+-- One song from whale `w`, heard by a ship `d` away, played the way the GM's `sound` setting says (`pitch`, on
+-- clients only: default the whale's own voice).
+function WHALES.sing(w, d, pitch)
     local mode = cfg("sound")
     if mode == "off" or not RT.sound_enabled then return false end
     local id = WHALES.SONGS[irandom(1, #WHALES.SONGS)]
@@ -464,7 +568,7 @@ function WHALES.sing(w, d)
     if mode == "client" then
         -- An sfx entity with no position plays once on every connected screen, at this volume and the whale's pitch.
         local s = createEntity()
-        s.components.sfx = {sound = entry.file, volume = volume, pitch = w.pitch}
+        s.components.sfx = {sound = entry.file, volume = volume, pitch = pitch or w.pitch}
         RT.after(entry.seconds + 5, function() if s:isValid() then s:destroy() end end, "whale_song_cleanup")
         played = true
     else
@@ -631,11 +735,120 @@ local function _avoid(w, want, speed, turn, now)
     return want + off, w._avoid_f or 1, (w._hazards and #w._hazards > 0) and turn * A.turn_boost or turn
 end
 
+-- ── The hunt (grudge temper: WHALES.SONIC, WHALES.RAM) ──────────────────────
+
+-- The ship adult whale w is hunting: kept while it's within RAM.chase song ranges and still held a grudge against,
+-- else the nearest such ship within song range (looked for once a second). nil when peaceful, for a calf, or none.
+local function _quarry(w, now)
+    if cfg("temper") ~= "grudge" or (w.size or 10) < 10 then w.quarry, w.attack = nil, nil; return nil end
+    local range = cfg("song_range")
+    local q = w.quarry
+    if q and RT.valid(q) and WHALES.grudge(q) then
+        local qx, qy = q:getPosition()
+        if _dist(w.x, w.y, qx, qy) <= range * WHALES.RAM.chase then return q end
+    end
+    w.quarry, w.attack = nil, nil
+    if (w._quarry_look or 0) > now then return nil end
+    w._quarry_look = now + 1
+    local best, bd = nil, range
+    for _, p in ipairs(RT.players) do
+        if RT.valid(p) and WHALES.grudge(p) then
+            local px, py = p:getPosition()
+            local pd = _dist(w.x, w.y, px, py)
+            if pd <= bd then best, bd = p, pd end
+        end
+    end
+    w.quarry = best
+    return best
+end
+
+-- Shields down, or every segment at RAM.shields_below of its max or less.
+function WHALES.shieldsLow(ship)
+    local ok, low = pcall(function()
+        if not ship:getShieldsActive() then return true end
+        for i = 0, ship:getShieldCount() - 1 do
+            local m = ship:getShieldMax(i)
+            if m > 0 and ship:getShieldLevel(i) > m * WHALES.RAM.shields_below then return false end
+        end
+        return true
+    end)
+    return ok and low
+end
+
+-- One sonic pulse from w at `ship`: SONIC.emp EMP damage on every shield segment, each hit from that segment's
+-- side (the engine picks the segment by where a hit comes from), a crackle round the ship, and the song, lower.
+function WHALES.pulse(w, ship, d)
+    local S = WHALES.SONIC
+    local sx, sy = ship:getPosition()
+    local rot = ship:getRotation()
+    local n = 1
+    pcall(function() n = math.max(1, ship:getShieldCount()) end)
+    for i = 0, n - 1 do
+        local a = math.rad(rot + i * 360 / n)
+        applyDamageToEntity(ship, S.emp, {type = "emp", instigator = w.body,
+            x = sx + math.cos(a) * 100, y = sy + math.sin(a) * 100})
+    end
+    pcall(function() ElectricExplosionEffect():setPosition(sx, sy):setSize(S.effect_size):setOnRadar(true) end)
+    if not w.pulses then _log(ship, "[Science] The whale is singing at us: the shields are taking it!", "#FF8060") end
+    w.pulses = (w.pulses or 0) + 1
+    WHALES.sing(w, d, S.pitch)
+end
+
+-- One frame of w hunting q: close in and circle singing, then (shields low) ram, swim on through, come round.
+local function _hunt(w, q, delta, now)
+    local R, S = WHALES.RAM, WHALES.SONIC
+    local qx, qy = q:getPosition()
+    local d = _dist(w.x, w.y, qx, qy)
+    local to = _angle(w.x, w.y, qx, qy)
+    local a = w.attack
+    if not a then a = {state = "close", next_pulse = now + 1, ram_ready = now}; w.attack = a end
+    local want, speed, turn, period, avoid = to, w.startle_speed, w.turn_rate * 3, w.flap_period * 0.5, true
+    if a.state == "ram" then
+        speed, turn, period, avoid = R.speed, R.turn, w.flap_period * 0.25, false
+        if d <= R.contact then
+            applyDamageToEntity(q, R.damage, {type = "kinetic", instigator = w.body, x = w.x, y = w.y})
+            w.rams = (w.rams or 0) + 1
+            _log(q, "[Helm] A whale rammed us!", "#FF4040")
+            RT.emit("whale_ram", {ship = q:getCallSign()}, "low")
+            a.state, a.until_t = "through", now + R.recover
+        elseif now >= a.until_t then
+            a.state, a.until_t = "through", now + R.recover
+        end
+    elseif a.state == "through" then
+        want = w.heading                         -- on past it, then round again
+        if now >= a.until_t then a.state, a.ram_ready = "close", now + R.cooldown end
+    else
+        if d < S.standoff then want = to + 90 end   -- (circles it)
+        if d <= S.range and now >= a.next_pulse then
+            WHALES.pulse(w, q, d)
+            a.next_pulse = now + S.every
+        end
+        if now >= a.ram_ready and d <= S.range * 1.5 and WHALES.shieldsLow(q) then
+            a.state, a.until_t = "ram", now + R.max_secs
+            _log(q, "[Science] The whale has stopped singing. It's coming straight at us!", "#FF4040")
+        end
+    end
+    if avoid then
+        local f
+        want, f, turn = _avoid(w, want, speed, turn, now)
+        speed = speed * f
+    end
+    local step = turn * delta
+    w.heading = (w.heading + math.max(-step, math.min(step, _turnToward(w.heading, want)))) % 360
+    w.x, w.y = _ahead(w.x, w.y, w.heading, speed * delta)
+    w.period = period
+end
+
 -- ── Each frame ────────────────────────────────────────────────────────────
 
 local function _steer(w, delta, now)
     local x, y = w.x, w.y
     local ship, d = RT.nearestPlayer(x, y)
+    local q = _quarry(w, now)
+    if q then
+        _hunt(w, q, delta, now)
+        return nil, ship, d
+    end
     local speed, period, turn = w.speed, w.flap_period, w.turn_rate
     local want
     local hurt = w.hurt_until and now < w.hurt_until
@@ -702,6 +915,12 @@ function WHALES.tick(delta, now)
         if not RT.valid(w.body) then
             _remove(i)
         else
+            -- What it took since the last frame, and from whom (WHALES.noteDamage: a grudge, or a warning).
+            local hull = w.body.components.hull and w.body.components.hull.current
+            if hull then
+                if w.hull_seen and hull < w.hull_seen then WHALES.noteDamage(w, w.hit_by, w.hull_seen - hull) end
+                w.hull_seen = hull
+            end
             WHALES.followGM(w)
             local done, ship, d = _steer(w, delta, now)
             if done then
@@ -866,6 +1085,17 @@ function WHALES.statusText()
                 w.avoiding and ", going round something" or "")
         end
     end
+    lines[#lines + 1] = "Temper: " .. cfg("temper") .. (cfg("temper") == "grudge"
+        and " (a ship that clearly attacks whales is hunted by them from then on)." or " (whales only ever flee).")
+    for _, p in ipairs(RT.players) do
+        local g = RT.valid(p) and WHALES.grudge(p)
+        if g then
+            local hunters = 0
+            for _, w in ipairs(WHALES.list) do if w.quarry == p then hunters = hunters + 1 end end
+            lines[#lines + 1] = string.format("  Grudge against %s (%s a whale)%s.", p:getCallSign(),
+                g.why == "killed" and "killed" or "hurt", hunters > 0 and string.format(": %d hunting it now", hunters) or "")
+        end
+    end
     lines[#lines + 1] = "Client songs need the client zip (scripts/ragtag/sfx/) on every bridge PC; whales need its models/ folder."
     return table.concat(lines, "\n")
 end
@@ -961,6 +1191,21 @@ function _P.gmMenu(add, showSelf)
             .. "rise or dive into it).")
         showSelf()
     end)
+    add("Temper: " .. cfg("temper"), function()
+        WORLD.set(ID, "temper", _cycle(WHALES.TEMPERS, cfg("temper")))
+        addGMMessage(cfg("temper") == "grudge"
+            and "Grudge: a ship that clearly attacks whales is hunted by every adult whale that comes near it from then "
+                .. "on (sonic pulses on its shields, then rams), every session, until you forgive it."
+            or "Peaceful: whales only ever flee. Grudges are kept for if you switch back.")
+        showSelf()
+    end)
+    add("Forgive ship", function()
+        local p = _gmShip()
+        if _need(p) then
+            addGMMessage(WHALES.forgive(p) and ("The whales have forgiven " .. p:getCallSign() .. ".")
+                or ("The whales hold no grudge against " .. p:getCallSign() .. "."))
+        end
+    end)
     add("Remove all whales", function()
         local n = #WHALES.list
         WHALES.removeAll()
@@ -985,7 +1230,8 @@ function WHALES.dbText()
             .. string.format("within %s units and they turn away and swim off faster. Hurt one and it flees whoever ",
                 (near % 1 == 0) and string.format("%d", near) or string.format("%.1f", near))
             .. "hurt it. They keep to no plane: one may pass far above a ship or deep below it, rising and diving as it "
-            .. "swims.",
+            .. "swims. Old spacers say a leviathan never forgets a ship that hurt one, and that the rest of its kind "
+            .. "hear of it.",
         "",
         "MIGRATIONS",
         "Now and then, with no pattern anyone has pinned down, a pod of leviathans crosses the Drift: a handful of "
