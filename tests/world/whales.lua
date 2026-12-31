@@ -7,7 +7,7 @@
 -- the temper (grudge by default; peaceful: nothing held; grudge: a stray shot warns, a clear attack sets a saved grudge, an
 -- adult hunts the ship, a sonic pulse takes shields and not hull, with shields down it rams, a kill makes it a kill,
 -- a calf never hunts, peaceful again calls the hunt off), the GM's buttons (temper, forgive), whales on their own,
--- and the plugin switched off taking every whale with it.
+-- the plugin switched off taking every whale with it, and a launch hunted only out flying, never in the clamp.
 --
 -- Not covered: what the whales look like and how the songs sound (a headless game draws and plays nothing; that a
 -- mesh_offset shows on the main screen was taken from the engine's source); a whole migration flown (tens of
@@ -751,4 +751,54 @@ T.step("the plugin switched off takes every whale with it", function()
     WORLD.set("whales", "adults", nil)
     WORLD.set("whales", "calves", nil)
     WORLD.set("whales", "ambient_secs", nil)
+end)
+
+-- ── A launch in the clamp is never hunted (playtest 2026-12-30) ─────────────────────────────────────────────────
+-- The Finch shares the Magpie's record, so its grudge, and sat where the Magpie was: the whale picked it (the
+-- nearest-ship tie), rammed the hidden Finch to death, lost, and the rebuilt Magpie had none. The whale is put just
+-- past the Finch, so a whale that could hunt it would pick it.
+local SH, F, cw = RT.SHUTTLE, nil, nil
+T.step("a launch: the Magpie with a bay, in open space", function()
+    WHALES.removeAll()
+    A:setPosition(400000, 400000)
+    A:setHull(A:getHullMax())
+    A:setShieldsActive(true)
+    RT.grantUpgrade("shuttle_bay", "test", A)
+end)
+T.waitFor("the Finch in the clamp", function() return SH.of(A) ~= nil and SH.isAboard(SH.of(A)) end, 20)
+T.step("a grudge, and an adult whale just past the Finch", function()
+    F = SH.of(A)
+    WHALES.setGrudge(A, "hurt")
+    T.check("launch: it shares its carrier's grudge", WHALES.grudge(F) ~= nil)
+    T.check("launch: aboard, not huntable", not WHALES.huntable(F))
+    T.check("launch: its carrier is", WHALES.huntable(A))
+    local ax, ay = A:getPosition()
+    local fx, fy = F:getPosition()
+    local dx, dy, n = fx - ax, fy - ay, d(ax, ay, fx, fy)
+    if n < 1 then dx, dy, n = 1, 0, 1 end
+    cw = WHALES.lone{x = fx + dx / n * 5000, y = fy + dy / n * 5000, linger = 0}
+end)
+T.wait(1.5)
+T.step("aboard: the whale hunts the Magpie, not its Finch", function()
+    T.check("clamp: the quarry is the carrier", cw.quarry == A,
+        cw.quarry == F and "the Finch" or tostring(cw.quarry and cw.quarry:getCallSign()))
+    -- The GM's status: one grudge line, the Magpie's (playtest: a second one with no name, the Finch's).
+    local status, lines = WHALES.statusText(), 0
+    for _ in status:gmatch("Grudge against ") do lines = lines + 1 end
+    T.eq("status: one grudge line, not one for the Finch too", lines, 1)
+    T.check("status: the Magpie's, being hunted", status:find("Grudge against " .. A:getCallSign() .. " (hurt a whale): 1 hunting it now", 1, true) ~= nil, status)
+    F:commandUndock()
+end)
+T.waitFor("the Finch out flying", function() return not SH.isAboard(F) end, 5)
+T.step("flying: fair game", function()
+    T.check("flying: huntable", WHALES.huntable(F))
+    A:setPosition(400000, 430000)                -- the Magpie out of song range; the Finch by the whale
+    F:setPosition(cw.x + 3000, cw.y)
+    cw.quarry, cw.attack, cw._quarry_look = nil, nil, 0
+end)
+T.wait(1.5)
+T.step("flying: the whale hunts the Finch", function()
+    T.check("flying: the quarry is the Finch", cw.quarry == F, tostring(cw.quarry and cw.quarry:getCallSign()))
+    WHALES.removeAll()
+    RT.shipRecord(A).whale_grudge = nil
 end)

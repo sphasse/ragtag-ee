@@ -8,7 +8,8 @@
 -- ships leave it alone unless ordered to attack (a future whale hunt). Hurt, a whale flees whoever hurt it for
 -- WHALES.HURT_SECS; killed, it goes out as a "whale_killed" event and leaves whale oil and blubber worth
 -- 100-200 cr in all (WHALES.SPOILS). Killing one costs no standing. With the GM's temper at "grudge" (the
--- default), a ship that clearly attacks whales is hunted by them for good: sonic EMP pulses on its shields, then rams (WHALES.GRUDGE). A migration leaves one lump of ambergris,
+-- default), a ship that clearly attacks whales is hunted by them for good: sonic EMP pulses on its shields, then rams (WHALES.GRUDGE);
+-- its launch shares the grudge, but is hunted only out flying, never riding the clamp (WHALES.huntable). A migration leaves one lump of ambergris,
 -- 200 cr (WHALES.AMBERGRIS): let go near a crew a minute or more into the crossing, or dropped by its carrier killed.
 -- By Kuri148 (PR #2, 2026-12-20): the whale, its model, songs, movement and the Whale Range lab; made a world plugin
 -- with spawning options when it was brought in (2026-12-21).
@@ -749,13 +750,22 @@ end
 
 -- ── The hunt (grudge temper: WHALES.SONIC, WHALES.RAM) ──────────────────────
 
--- The ship adult whale w is hunting: kept while it's within RAM.chase song ranges and still held a grudge against,
--- else the nearest such ship within song range (looked for once a second). nil when peaceful, for a calf, or none.
+-- A ship a whale may hunt: held a grudge against, and not a launch riding its carrier's clamp. A launch shares its
+-- carrier's record, so its grudge too, and sits where the carrier is: aboard, it won the nearest-ship tie, and the
+-- whale sang at and rammed the hidden Finch until it died, lost, before the Magpie (playtest 2026-12-30: the rebuilt
+-- Magpie then had no Finch). Aboard, the carrier is the quarry; flying, a launch is fair game.
+function WHALES.huntable(p)
+    if not RT.valid(p) or not WHALES.grudge(p) then return false end
+    return not (RT.isCraft(p) and RT.SHUTTLE.isAboard(p))
+end
+
+-- The ship adult whale w is hunting: kept while it's within RAM.chase song ranges and still huntable, else the
+-- nearest huntable ship within song range (looked for once a second). nil when peaceful, for a calf, or none.
 local function _quarry(w, now)
     if cfg("temper") ~= "grudge" or (w.size or 10) < 10 then w.quarry, w.attack = nil, nil; return nil end
     local range = cfg("song_range")
     local q = w.quarry
-    if q and RT.valid(q) and WHALES.grudge(q) then
+    if q and WHALES.huntable(q) then
         local qx, qy = q:getPosition()
         if _dist(w.x, w.y, qx, qy) <= range * WHALES.RAM.chase then return q end
     end
@@ -764,7 +774,7 @@ local function _quarry(w, now)
     w._quarry_look = now + 1
     local best, bd = nil, range
     for _, p in ipairs(RT.players) do
-        if RT.valid(p) and WHALES.grudge(p) then
+        if WHALES.huntable(p) then
             local px, py = p:getPosition()
             local pd = _dist(w.x, w.y, px, py)
             if pd <= bd then best, bd = p, pd end
@@ -1104,11 +1114,17 @@ function WHALES.statusText()
     end
     lines[#lines + 1] = "Temper: " .. cfg("temper") .. (cfg("temper") == "grudge"
         and " (a ship that clearly attacks whales is hunted by them from then on)." or " (whales only ever flee).")
+    -- One line per grudge, under the ship whose record holds it: not again for its launch, which shares it (playtest
+    -- 2026-12-30: a second line with no name, the Finch in the clamp, its callsign blanked). A whale hunting the
+    -- launch out flying counts as hunting the ship.
     for _, p in ipairs(RT.players) do
-        local g = RT.valid(p) and WHALES.grudge(p)
+        local g = RT.valid(p) and not RT.isCraft(p) and WHALES.grudge(p)
         if g then
             local hunters = 0
-            for _, w in ipairs(WHALES.list) do if w.quarry == p then hunters = hunters + 1 end end
+            for _, w in ipairs(WHALES.list) do
+                local q = w.quarry
+                if q == p or (RT.valid(q) and RT.carrierOf(q) == p) then hunters = hunters + 1 end
+            end
             lines[#lines + 1] = string.format("  Grudge against %s (%s a whale)%s.", p:getCallSign(),
                 g.why == "killed" and "killed" or "hurt", hunters > 0 and string.format(": %d hunting it now", hunters) or "")
         end

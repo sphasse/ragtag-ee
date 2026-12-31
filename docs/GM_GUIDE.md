@@ -286,7 +286,10 @@ the map, or the campaign's ship:
   - **grudge**: a ship (or its launch) that does 40 damage to whales in a session, or kills one, is marked for good.
     The mark is saved on that ship's record, so it lasts across sessions. Less than that (a stray shot, missile
     splash) only gets a warning: the whale's song turns sharp. From then on every adult whale that
-    comes within 10U of a marked ship hunts it (calves never do). It closes in, circles about 2U out and sings at
+    comes within 10U of a marked ship hunts it (calves never do). The ship's launch shares the mark and is hunted
+    out flying, but never while it rides the clamp: there the whale goes for the carrier (playtest 2026-12-30: it
+    picked the Finch in the clamp and killed it first, so the rebuilt Magpie had none). The status lists the
+    grudge once, under the ship. It closes in, circles about 2U out and sings at
     the ship. Each song is an EMP pulse that takes 20 off every shield segment every 6 seconds and never touches the
     hull. It always sings first: three pulses (about 18 seconds) before its first charge and one between charges,
     even at a ship with its shields off (playtest 2026-12-30: a crew with shields off was rammed on sight). After
