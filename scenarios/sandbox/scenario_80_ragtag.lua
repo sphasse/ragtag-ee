@@ -134,12 +134,11 @@ end
 
 -- Session state
 local S = {
-    phase = "start",           -- start, exploring, docked, ending
+    phase = "start",           -- start, exploring, docked
     session_num = 1,           -- which sandbox session this is
     time_exploring = 0,        -- time spent not docked
     visited_regions = {},      -- track where crew has been
     docked_at = nil,
-    ending = false,
     vesper_first_hail = false, -- track first hail to Port Vesper for welcome message
 }
 
@@ -241,6 +240,7 @@ function init()
     RT.PLAYER_TEMPLATE = "Light Freighter"
     local px, py = VERSE.at("Port Vesper", 1.5, 1.5)
     RT.spawnPlayer(px, py, 0)
+    RT.on(S.onPrimaryLost)   -- losing it doesn't end the session ("The campaign ship lost", below)
 
     -- Ships created via the "Create player ship" selection screen spawn at 0,0 with no
     -- faction or name.  Move them to Port Vesper, set faction, and assign the next
@@ -275,6 +275,9 @@ function init()
                 if not used[name] then ship:setCallSign(name); break end
             end
         end
+        -- A rebuilt campaign ship comes back where it starts every session, not offset by the dead
+        -- ships still in the list.
+        if RT.campaign and ship:getCallSign() == RT.campaign.ship_name then ship:setPosition(vx, vy) end
         -- Credits, standing and upgrades are per ship (core.lua, "Per-ship records"): a ship that
         -- joins gets the record saved under its name, or a new, empty one.
         -- Register now so RT.update's sync loop doesn't override the faction next frame.
@@ -461,30 +464,22 @@ function addSessionGMFunctions()
 end
 
 --------------------------------------------------------------------------------
--- Ending
+-- The campaign ship lost
 --------------------------------------------------------------------------------
+-- Losing the campaign ship does not end the session (the user, 2026-12-30: "They should be able to keep playing";
+-- it used to end with EmptyEpsilon's victory screen, 12 s after the last ship died). The loss costs half the credits
+-- (RT.chargeLoss; upgrades and standing kept); the crew, back on the ship screen, picks the campaign ship's entry
+-- ("Light Freighter: Magpie") to rebuild it, and it comes back at Port Vesper where every session starts (the
+-- user, 2026-12-09) with the campaign record and the arcs (RT.promotePrimary). Until then nothing ticks for it:
+-- the job board, the arcs and the world plugins all wait for a live ship. The GM is told how, once per loss.
 
-function finishSession(outcome, note)
-    if S.ending then return end
-    S.ending = true
-    S.phase = "ending"
-
-    RT.completeSession(SESSION_ID .. "_" .. S.session_num, outcome, note)
-    RT.emit("session_end", {
-        session = SESSION_ID,
-        session_num = S.session_num,
-        outcome = outcome,
-        note = note,
-        credits = RT.credits(),
-        time_exploring = S.time_exploring,
-        visited = getVisitedRegionsList(),
-        flags = RT.campaign.flags
-    }, "high")
-
-    globalMessage("Session " .. S.session_num .. " complete: " .. note .. " | Credits: " .. RT.credits(), 12)
-
-    -- Give the director time to generate a session summary
-    RT.after(12, function() victory(RT.PLAYER_FACTION) end, "victory")
+function S.onPrimaryLost(ev)
+    if ev.type ~= "ship_lost" or not ev.data.primary then return end
+    local name = ev.data.ship or "The campaign ship"
+    RT.note(string.format("Session %d: %s was lost (-%d credits).", S.session_num, name, ev.data.credits_lost or 0))
+    pcall(addGMMessage, string.format("%s was lost (-%d credits; upgrades and standing kept). The session goes on: "
+        .. "on the ship screen, pick \"Light Freighter: %s\" to rebuild it at Port Vesper.",
+        name, ev.data.credits_lost or 0, name))
 end
 
 --------------------------------------------------------------------------------
@@ -496,15 +491,9 @@ function update(delta)
     VERSE.update(delta)
     DIR.update(delta)
 
-    if S.phase == "ending" then return end
-
-    if not RT.anyPlayerAlive() then
-        if not S.ending then
-            finishSession("destroyed", "The ship was lost after " .. math.floor(S.time_exploring / 60) .. " minutes.")
-        end
-        return
-    end
-
+    -- No ship alive (every one lost): the session goes on and waits for a rebuilt one (S.onPrimaryLost). What
+    -- follows copes with no ship: the region and phase lines read none, and the job board, the arcs and the world
+    -- plugins wait (the world closes what was open for a ship: WORLD.shipsLost).
     local now = getScenarioTime()
     local docked = RT.valid(RT.player) and RT.player:getDockedWith() or nil
 

@@ -3,15 +3,28 @@
 -- generic auto-named Light Freighter is not listed. An entry makes a Light Freighter under that
 -- name, which brings the record saved under it (credits, standing, upgrades), and its description
 -- says what that record holds. A ship already flying is not made twice, and a lost campaign ship
--- is rebuilt by picking its entry. A = the primary ship, W = Wren, N = the rebuilt primary.
+-- is rebuilt by picking its entry. Losing every ship does not end the session (the user,
+-- 2026-12-30: it used to end in EmptyEpsilon's victory screen): the GM is told how to rebuild, the
+-- loss is noted, and the rebuilt ship comes back at its Port Vesper start spot. A = the primary
+-- ship, W = Wren, N = the rebuilt primary, M = the primary rebuilt after every ship was lost.
 --
 -- Not covered: the screen itself (the test calls the entries' create functions, which is what
--- the screen's Create button does).
+-- the screen's Create button does), and a client being sent back to it when its ship dies.
 
 T.suite("core")
 
-local A, W, N
+local A, W, N, M
 local NAME
+
+-- Watch for the session ending and for what the GM is told (the scenario calls these globals).
+local won, gm_said = nil, {}
+local _victory, _addGMMessage = victory, addGMMessage
+victory = function(f) won = f or true; return _victory(f) end
+addGMMessage = function(msg) gm_said[#gm_said + 1] = tostring(msg); return _addGMMessage(msg) end
+local function told(text)
+    for _, m in ipairs(gm_said) do if m:find(text, 1, true) then return true end end
+    return false
+end
 
 local function entry(name)
     for _, e in ipairs(getSpawnablePlayerShips()) do
@@ -116,4 +129,41 @@ T.step("it is the primary ship again", function()
     T.check("rebuilt: the arcs have their ship", ARC.player() == N)
     T.check("rebuilt: its record is the campaign", RT.shipRecord(N) == RT.campaign)
     T.eq("rebuilt: Wren keeps its own credits", T.credits(W), 345)
+    local vx, vy = VERSE.at("Port Vesper", 1.5, 1.5)
+    local x, y = N:getPosition()
+    T.check("rebuilt: at its Port Vesper start spot", ARC.dist(x, y, vx, vy) < 100, string.format("%.0f, %.0f", x - vx, y - vy))
+    T.check("rebuilt: the GM was told how", told("pick \"Light Freighter: " .. NAME .. "\""), table.concat(gm_said, " | "))
+end)
+
+-- ── Every ship lost: the session goes on ─────────────────────────────────────
+local credits0, notes0
+T.step("every ship is lost", function()
+    RT.setCredits(800, N)
+    credits0 = RT.campaign.credits
+    notes0 = #RT.campaign.notes
+    gm_said = {}
+    N:destroy()
+    W:destroy()
+end)
+T.wait(14)   -- the session used to end 12 s after the last ship died
+T.step("no ship, and the session goes on", function()
+    T.check("all lost: no ship alive", not RT.anyPlayerAlive())
+    T.check("all lost: no victory screen", won == nil, tostring(won))
+    T.eq("all lost: half the campaign's credits", RT.campaign.credits, credits0 / 2)
+    T.eq("all lost: the GM told once, for the campaign ship", #gm_said, 1)
+    T.check("all lost: how to rebuild it", told("pick \"Light Freighter: " .. NAME .. "\""), table.concat(gm_said, " | "))
+    local note = RT.campaign.notes[#RT.campaign.notes] or ""
+    T.check("all lost: noted in the campaign", #RT.campaign.notes > notes0 and note:find(NAME .. " was lost", 1, true) ~= nil, note)
+    T.check("all lost: the campaign ship is offered", entry(NAME) ~= nil and entry(NAME)[3]:find("Flying now", 1, true) == nil)
+end)
+T.step("rebuild it from the list", function() M = entry(NAME)[1]() end)
+T.wait(1)
+T.step("playing again", function()
+    T.check("again: a ship", RT.valid(M) and RT.anyPlayerAlive())
+    T.check("again: the primary", RT.players[1] == M and ARC.player() == M)
+    T.eq("again: the campaign's credits, after the loss", T.credits(M), credits0 / 2)
+    local vx, vy = VERSE.at("Port Vesper", 1.5, 1.5)
+    local x, y = M:getPosition()
+    T.check("again: at Port Vesper", ARC.dist(x, y, vx, vy) < 100, string.format("%.0f, %.0f", x - vx, y - vy))
+    T.check("again: still no victory screen", won == nil)
 end)

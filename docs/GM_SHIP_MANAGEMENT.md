@@ -39,11 +39,15 @@ ship's record holds (credits and upgrades), or that it has none yet.
   racks, 2 homing missiles, 2 repair drones. Its own upgrades go on top.
 
 ### Rebuilding the Magpie
-When the Magpie is destroyed, the session goes on with the other ships and the story arcs wait.
-Pick **Light Freighter: Magpie** on the Create player ship list: the new ship becomes the
-campaign ship again, with the campaign's credits (less the loss), standing, upgrades and any arc
-in progress, and its log says "Registry: Magpie is back on the books". Renaming another ship to
-"Magpie" does the same.
+When the Magpie is destroyed, the session goes on, with the other ships or with none, and the story
+arcs wait; the GM screen says how to rebuild it, and the loss is noted in the campaign. (Until
+2026-12-30 losing the last ship ended the session with EmptyEpsilon's victory screen.) Its crew is
+sent back to the ship screen: pick **Light Freighter: Magpie** on the Create player ship list. The
+new ship comes back at Port Vesper, where every session starts, and becomes the campaign ship again,
+with the campaign's credits (less the loss), standing, upgrades and any arc in progress; its log
+says "Registry: Magpie is back on the books". Renaming another ship to "Magpie" does the same.
+Its Finch (and Linnet) goes with it, docked or flying, and is back in the new ship's clamp; one
+already lost stays lost.
 
 ## Looking
 

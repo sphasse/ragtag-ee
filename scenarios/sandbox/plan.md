@@ -1094,7 +1094,9 @@ to arrive (it has to fly out), and it can be shot down if the crew lets the figh
 
 *The Magpie lost* (the user, 2026-12-09): the usual loss (half the credits, `RT.DEATH_PENALTY`; upgrades and
 standing kept). It comes back at **Port Vesper**, as ever (close to the road), not at a taken port. The port it
-was attacking resets its defences (guards, emplacements, jam); taken ports stay taken.
+was attacking resets its defences (guards, emplacements, jam); taken ports stay taken. The session does not
+end, even with no ship left (the user, 2026-12-30): the crew picks "Light Freighter: Magpie" on the ship screen and
+plays on (`scenario_80_ragtag.lua`, "The campaign ship lost").
 
 *The end* (the user, 2026-12-08), once Ostia falls and Vane's flagship is gone:
 - **5,000 credits** and the thanks of the newly formed **Concord Republic** (Kael's hail; Lumen converts if

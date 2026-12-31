@@ -8,11 +8,14 @@
 -- not a second crew:
 --   * its record is its carrier's (RT.shipRecord): credits, standing and upgrades are the carrier's;
 --   * it is never fitted with the carrier's upgrades (RT.outfit) and the shipwright doesn't sell to it;
---   * losing it costs no credits (RT.chargeLoss); a lost launch is rebuilt at the next session;
+--   * losing it costs no credits (RT.chargeLoss); a lost launch is bought again at a hangar yard (S.replace);
 --   * docked to its carrier it rides the clamp (the engine's external docking: it follows the carrier, warp
 --     included) and is recharged, repaired and reloaded (from the carrier's own HVLI: S.reload); patrols don't pick
 --     it as a target while it is aboard;
---   * warp 1 only (WARP_SPEED, the Magpie's warp 1): it keeps up at warp 1; faster, it rides the clamp.
+--   * warp 1 only (WARP_SPEED, the Magpie's warp 1): it keeps up at warp 1; faster, it rides the clamp;
+--   * it lives and dies with its carrier (the user, 2026-12-30): the carrier lost, its launches go with it, aboard or
+--     flying (S.dropWithCarrier: removed quietly, not "lost", no crew remains, no charge, a flying one's hold gone);
+--     the rebuilt carrier's bay builds them again in the clamp. One already lost stays lost (bought again).
 -- External docking, not the engine's internal kind: an internally docked ship has no position, and much of the
 -- framework asks every player ship where it is.
 --
@@ -24,7 +27,7 @@
 --   RT.SHUTTLE.build(carrier, slot)        -- a launch (built once a session; spawned beside it, backing into the clamp)
 --   RT.SHUTTLE.hasLaunches(carrier)        -- has it launches this session (core/aim.lua spreads a fight over them)
 -- Enemies fighting the launches too, RT.orderAttack, is core/aim.lua (split out 2026-12-29).
--- Test: tests/core/shuttle.lua (and tests/core/frame.lua for two).
+-- Test: tests/core/shuttle.lua (and tests/core/frame.lua for two, tests/core/launch_carrier.lua for the carrier lost).
 
 RT.SHUTTLE = RT.SHUTTLE or {}
 local S = RT.SHUTTLE
@@ -53,7 +56,6 @@ S._of    = S._of or {}      -- carrier -> {slot -> launch}
 S._built = S._built or {}   -- carrier -> {slot -> built this session} (a lost one waits for the next)
 S._want  = S._want or {}    -- carrier -> it has a bay: build its launches once it is in open space
 S._docking = S._docking or {}   -- launch -> when it started backing in
-S._carrier_name = S._carrier_name or {}   -- launch -> its carrier's callsign when built (to re-link an orphan)
 
 function RT.carrierOf(ship) return ship ~= nil and S._craft[ship] or nil end
 function RT.isCraft(ship) return ship ~= nil and S._craft[ship] ~= nil end
@@ -461,16 +463,6 @@ function S.build(carrier, slot)
     if not RT.valid(carrier) or RT.isCraft(carrier) then return nil end
     local have = S.of(carrier, slot)
     if have then return have end
-    -- A launch whose carrier is gone (the ship was lost and rebuilt): it is this one's now.
-    for s, c in pairs(S._craft) do
-        if RT.valid(s) and not RT.valid(c) and S._carrier_name[s] == carrier:getCallSign() and S._slot[s] == slot then
-            S._craft[s] = carrier
-            _setOf(carrier, slot, s)
-            S._built[carrier] = S._built[carrier] or {}
-            S._built[carrier][slot] = true
-            return s
-        end
-    end
     if S.isLost(carrier, slot) then return nil end   -- lost: waits for a replacement (S.replace)
     if _built(carrier, slot) then return nil end
     S._built[carrier] = S._built[carrier] or {}
@@ -479,7 +471,6 @@ function S.build(carrier, slot)
     S._craft[s], S._slot[s] = carrier, slot
     _setOf(carrier, slot, s)
     s:setFaction(carrier:getFaction()):setCallSign(S.nameFor(carrier, slot))
-    S._carrier_name[s] = carrier:getCallSign()
     S.fit(s)
     RT.onKill(s, function(self)   -- destroyed in a fight: crew remains where it died, and it counts (an achievement)
         S.crewRemains(self)
@@ -684,9 +675,26 @@ function S.placementText()
         .. "Tell the developer these numbers to keep them (S.PLACE in core/shuttle.lua).", P.aft, P.out, P.up, P.scale)
 end
 
--- Per frame: build the launches the bays want (in open space), stop one that can't catch its carrier, hide the
--- ones riding the clamp, and scrap a launch its carrier no longer has room for (the GM took the bay or the frame off).
+-- The carrier lost (destroyed, or deleted by the GM): its launch goes with it, aboard or flying (the user, 2026-12-30:
+-- it is fully dependent on its carrier). Removed, not lost: no "lost" mark (the rebuilt carrier's bay builds it again,
+-- in the clamp), no crew remains (RT.onKill fires only on a damage kill), no charge (loss_charged), a flying one's
+-- hold gone with it. Its crew, if any, goes back to the ship screen with the carrier's. It used to be left floating,
+-- a player ship of its own: the world kept running round it, and dying then it came back free with the rebuilt ship.
+function S.dropWithCarrier(s)
+    if not RT.valid(s) then return end
+    local st = RT.shipState(s)
+    if st then st.loss_charged = true end
+    log("[RT] " .. tostring(s:getCallSign()) .. " removed with its carrier")
+    s:destroy()
+end
+
+-- Per frame: remove the launches of a lost carrier, build the launches the bays want (in open space), stop one that
+-- can't catch its carrier, hide the ones riding the clamp, and scrap a launch its carrier no longer has room for (the
+-- GM took the bay or the frame off).
 function S.update()
+    for s, c in pairs(S._craft) do
+        if RT.valid(s) and not RT.valid(c) then S.dropWithCarrier(s) end
+    end
     for c in pairs(S._want) do
         local n = S.slots(c)
         if n == 0 then
@@ -696,7 +704,7 @@ function S.update()
             for slot = 1, n do
                 if not S.of(c, slot) and not S.isLost(c, slot) then
                     if _built(c, slot) then
-                        S.build(c, slot)   -- (re-links an orphan launch; otherwise nothing)
+                        -- built this session and gone: nothing (a lost one is marked lost; S.isLost above)
                     elseif free then
                         S.build(c, slot)
                     else

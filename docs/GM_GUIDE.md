@@ -192,6 +192,9 @@ See **[REPUTATION.md](REPUTATION.md)** for the full mechanics reference — rewa
   <ship> → Replace Finch** (or Linnet). To make the crew buy one, for a loss the save never recorded (one lost before
   these rules came back the next session) or a story reason, use **Ship Upgrades → <ship> → Finch lost** (not
   while it is out flying: dock it first): its launch leaves the clamp and the three yards offer the replacement.
+  It lives and dies with its carrier (since 2026-12-30): when the ship is lost, its launch goes with it, in the clamp
+  or out flying (not "lost": no crew remains, no replacement to buy, anything in a flying one's hold gone), and the
+  rebuilt ship has it back in the clamp. One already lost stays lost.
   Don't take the bay off for that: that takes the clamp too. Lost with the ship itself, it comes back with the ship. While it rides the
   clamp the main screen shows it (a small tug) on the ship's stern flank (the Linnet on the other flank), but it has no blip, name
   or beam arc on any radar and patrols ignore it; launched, it reappears. (The engine turns a docked ship to face away
@@ -446,7 +449,7 @@ without the report (or with only a Summarise now) is summarised when the next on
 ## If Something Breaks
 
 - **Director offline** — nothing in the game depends on it. It only observes.
-- **Player ship destroyed** — its crew loses half its credits (upgrades and standing are kept). The session goes on while any player ship is left; it ends only when every ship is lost. Rebuild a lost ship by picking its name on the **Create player ship** list (see [GM_SHIP_MANAGEMENT.md](GM_SHIP_MANAGEMENT.md)).
+- **Player ship destroyed** — its crew loses half its credits (upgrades and standing are kept). The session goes on, even when every ship is lost (the GM screen says how to rebuild it); the crew is sent back to the ship screen. Rebuild a lost ship by picking its name on the **Create player ship** list: the Magpie comes back at Port Vesper (see [GM_SHIP_MANAGEMENT.md](GM_SHIP_MANAGEMENT.md)).
 - **Concord patrol stuck or hostile** — raising rep with the **Reputation...** button stops new hostile patrols but does not call off one already there. **World Plugins... → Proximity Spawns**: switch it off and on again to remove every patrol.
 - **LUA-Error in log** — check `EmptyEpsilon.log` for file and line number. Most errors are API calls on invalid objects after a ship is destroyed.
 
