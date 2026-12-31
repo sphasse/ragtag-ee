@@ -1,0 +1,8 @@
+# The Twelve Fragments' phrase: the makers' message, one word per fragment, in order (the user, 2026-12-30).
+# Every word must be in bip39_english.txt, and the twelve must make a valid BIP-39 phrase (the last word carries
+# the checksum: tools/make_glyphs.py says which last words fit if it doesn't). Lines starting with # are ignored.
+# "welcome home" was the first choice; "home" fails the checksum after these eleven words, "family" fits.
+twelve voice one song
+open gate enter
+truth wait beyond
+welcome family

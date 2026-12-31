@@ -5,20 +5,20 @@
 -- FRAGDATA.phrase: the twelve word numbers (0-2047) by place: a valid BIP-39 phrase, a puzzle only, never funded.
 
 FRAGDATA = {}
-FRAGDATA.phrase = {1887, 503, 558, 346, 96, 1896, 622, 826, 1367, 1827, 1730, 1890}
+FRAGDATA.phrase = {1880, 1963, 1237, 1657, 1241, 770, 603, 1870, 1971, 174, 1994, 660}
 FRAGDATA.glyph = {
-    "ragtag/img/fragments/dfea4fbcbc.png",
-    "ragtag/img/fragments/bd073d16c0.png",
-    "ragtag/img/fragments/f4666a750b.png",
-    "ragtag/img/fragments/eaa680a0ec.png",
-    "ragtag/img/fragments/50fea591ab.png",
-    "ragtag/img/fragments/1a82378f02.png",
-    "ragtag/img/fragments/8ffd3ff59b.png",
-    "ragtag/img/fragments/cdc5710787.png",
-    "ragtag/img/fragments/78660c72db.png",
-    "ragtag/img/fragments/4e542afadd.png",
-    "ragtag/img/fragments/d5d31b3720.png",
-    "ragtag/img/fragments/7ff81fedfa.png",
+    "ragtag/img/fragments/8b69a099b7.png",
+    "ragtag/img/fragments/9f87810794.png",
+    "ragtag/img/fragments/8fa6c72efe.png",
+    "ragtag/img/fragments/81f4893f08.png",
+    "ragtag/img/fragments/4bc536ed42.png",
+    "ragtag/img/fragments/52314d5b68.png",
+    "ragtag/img/fragments/8ca51fe4c3.png",
+    "ragtag/img/fragments/121ca87ac5.png",
+    "ragtag/img/fragments/6c06a05581.png",
+    "ragtag/img/fragments/3e5fe7bb54.png",
+    "ragtag/img/fragments/d71cc3fa4f.png",
+    "ragtag/img/fragments/236b6ffb62.png",
 }
 -- Each fragment's ring: {gaps, turned by (degrees)}: the shape its socket fits.
 FRAGDATA.ring = {{2, 0}, {3, 0}, {4, 0}, {2, 15}, {3, 15}, {4, 15}, {2, 30}, {3, 30}, {4, 30}, {2, 45}, {3, 45}, {4, 45}}

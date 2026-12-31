@@ -119,23 +119,29 @@ Each glyph is two **Cistercian numerals** (a medieval monks' system: one upright
 shape at a corner: units top right, tens top left, hundreds bottom right, thousands bottom left; an empty corner is
 zero) inside a broken ring, with a hollow-tipped tick at the top. The **short staff** is the word's place in the
 phrase; the **tall staff** is its number in the **BIP-39 word list** (the list Bitcoin wallets use for seed phrases;
-also Lisk's Lexicon). In order, the twelve words are a valid BIP-39 phrase, a puzzle only: **never funded, never to be
-used as a wallet**.
+also Lisk's Lexicon). In order, the twelve words are the makers' message, terse as a rough translation:
+
+> **twelve voice one song, open gate, enter, truth wait beyond, welcome family**
+
+The twelve fragments are twelve voices; sung together they open the gate, and beyond it the makers greet the crew as
+kin (who they are is still never said). Until 2026-12-30 the phrase was twelve random words; the user asked for a
+message. It is also a valid BIP-39 phrase (so "welcome family", not "welcome home": "home" failed its checksum), a
+puzzle only: **never funded, never to be used as a wallet**.
 
 | Place | Word number | Word |
 |---|---|---|
-| 1 | 1887 | typical |
-| 2 | 503 | discover |
-| 3 | 558 | easy |
-| 4 | 346 | clip |
-| 5 | 96 | army |
-| 6 | 1896 | unfair |
-| 7 | 622 | evidence |
-| 8 | 826 | guard |
-| 9 | 1367 | priority |
-| 10 | 1827 | tongue |
-| 11 | 1730 | success |
-| 12 | 1890 | unable |
+| 1 | 1880 | twelve |
+| 2 | 1963 | voice |
+| 3 | 1237 | one |
+| 4 | 1657 | song |
+| 5 | 1241 | open |
+| 6 | 770 | gate |
+| 7 | 603 | enter |
+| 8 | 1870 | truth |
+| 9 | 1971 | wait |
+| 10 | 174 | beyond |
+| 11 | 1994 | welcome |
+| 12 | 660 | family |
 
 The phrase is the same in every campaign (the glyphs are image files); where each fragment lies, and so its bearing
 and the order it is found in, changes per campaign. **List fragments** shows this campaign's draw and the phrase.
@@ -220,7 +226,10 @@ stronger as that ship closes.
   the test checks the ports). Late: the Concord Core, the Pale Sun and past the eastern edge.
 - **The phrase and glyphs** come from `tools/make_glyphs.py` (inputs and licence in `tools/fragments/README.md`):
   `missions/fragments/data.lua` (`FRAGDATA`) and the twelve PNGs, with neutral file names. Each fragment's ring (2-4
-  gaps, turned 0-45°) is the shape its socket fits. `check.py` fails if they are stale.
+  gaps, turned 0-45°) is the shape its socket fits. `check.py` fails if they are stale. The phrase is the words in
+  `tools/fragments/phrase.txt` (since 2026-12-30; it was 128 random bits): to change the message, edit that file and
+  run the tool, which refuses a word not in the list or a last word that fails the BIP-39 checksum (and lists the
+  last words that fit). Changing it changes every glyph, so do it before a group has written the marks down.
 - **The phrase step:** six words a step, the right one and five fixed decoys (`(word + k·331 + step·97) mod 2048`),
   sorted. With no per-step feedback a guess is 1 in 6¹².
 - **Rumor categories:** `FRAG_SEED` (priority 2, scatter and lisk), `FRAG_HOOK` (priority 5, lisk).
@@ -228,7 +237,9 @@ stronger as that ship closes.
   every spot away at once; the guide beam does the guiding); Science can't scan an empty anomaly (it has nothing to
   select).
 - **Open playtest questions:** is 20 seconds of steady power the right feel; is the gate's minute too long a hold; do
-  crews spot the Cistercian numerals or need Lisk's hints; does the 2U ring get noticed in passing.
+  crews spot the Cistercian numerals or need Lisk's hints; does the 2U ring get noticed in passing; now the phrase is
+  a message, can a crew that read only some glyphs guess the rest from sense among the six words a step (the decoys
+  are unrelated words), and is that a fair shortcut.
 
 ### Testing
 

@@ -6,8 +6,10 @@
   (https://github.com/bitcoin/bips/blob/master/bip-0039/english.txt, SHA-256
   `2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda`). BIP-39 is by Marek Palatinus, Pavol Rusnak,
   Aaron Voisine and Sean Bowe, licensed under the 2-clause BSD licence.
-- `phrase_entropy.hex`: the 128 random bits the phrase is made from (drawn once, 2026-12-14). With its 4-bit
-  checksum they make twelve 11-bit word numbers: a valid BIP-39 seed phrase. **It is a puzzle and nothing else: it
+- `phrase.txt`: the phrase, the makers' message: "twelve voice one song, open gate, enter, truth wait beyond,
+  welcome family" (the user, 2026-12-30; until then twelve random words, from 128 random bits drawn 2026-12-14).
+  Every word is in the list, and the twelve are a valid BIP-39 seed phrase (the last word carries a 4-bit checksum:
+  the tool refuses a phrase that fails it and lists the last words that fit). **It is a puzzle and nothing else: it
   has never held funds and never will.** Keep it out of any wallet.
 
 Outputs (do not hand-edit; run `python3 tools/make_glyphs.py` again):

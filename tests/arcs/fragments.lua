@@ -362,6 +362,9 @@ T.step("the gate phase", function()
     T.eq("gate: phase", T.phase(), "gate")
     T.eq("gate: objective", RT.objectives.fragments, "Speak the phrase")
     T.check("gate: no button before the phrase", not M_f.buttonLabel())
+    -- The makers' message (the user, 2026-12-30: a message, not twelve random words; tools/fragments/phrase.txt).
+    T.eq("phrase: the makers' message", table.concat(M_f.phraseWords(), " "),
+        "twelve voice one song open gate enter truth wait beyond welcome family")
     -- Every step's right word is the only reply its label matches.
     for step = 1, 12 do
         local right, n = M_f.phraseWords()[step], 0

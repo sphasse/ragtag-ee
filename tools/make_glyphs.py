@@ -9,8 +9,10 @@ left (mirrored), hundreds bottom right (flipped), thousands bottom left (both). 
 The ring differs per fragment (how many gaps, how far it is turned): that shape is what its socket in the hub fits.
 A short tick with a hollow tip stands out of the ring at the top: the fragment lies with that tip toward the hub.
 
-Ordered by place, the twelve words are a valid BIP-39 seed phrase: the 128 bits in tools/fragments/phrase_entropy.hex
-and their 4-bit checksum. A puzzle only: never funded.
+Ordered by place, the twelve words are the makers' message (tools/fragments/phrase.txt: "twelve voice one song, open
+gate, enter, truth wait beyond, welcome family"; the user, 2026-12-30, in place of twelve random words) and a valid
+BIP-39 seed phrase: the tool refuses one whose last word fails the checksum and lists the last words that fit. A
+puzzle only: never funded.
 
     python3 tools/make_glyphs.py            # write the images and ee/ragtag/missions/fragments/data.lua
     python3 tools/make_glyphs.py --check    # exit 1 if they are not what the inputs make (check.py runs this)
@@ -49,13 +51,36 @@ def words():
     return out
 
 
-def phrase():
-    """The twelve word numbers, by place: 128 bits of entropy and the first 4 bits of its SHA-256."""
-    entropy = bytes.fromhex((SRC / "phrase_entropy.hex").read_text().strip())
-    assert len(entropy) == 16
-    check = hashlib.sha256(entropy).digest()[0] >> 4
-    bits = (int.from_bytes(entropy, "big") << 4) | check
-    return [(bits >> (11 * (11 - i))) & 0x7FF for i in range(12)]
+def phrase_words():
+    """The makers' message: the twelve words in tools/fragments/phrase.txt (# lines ignored)."""
+    lines = (SRC / "phrase.txt").read_text().splitlines()
+    return " ".join(l for l in lines if not l.lstrip().startswith("#")).split()
+
+
+def _checksum_ok(nums):
+    """A BIP-39 phrase's last 4 bits are the first 4 of the SHA-256 of the 128 bits before them."""
+    bits = 0
+    for n in nums:
+        bits = (bits << 11) | n
+    entropy = (bits >> 4).to_bytes(16, "big")
+    return hashlib.sha256(entropy).digest()[0] >> 4 == bits & 0xF
+
+
+def phrase(ws):
+    """The twelve word numbers, by place. Exits unless phrase.txt is a valid BIP-39 phrase (saying which last words
+    would make it one)."""
+    text = phrase_words()
+    if len(text) != 12:
+        sys.exit(f"tools/fragments/phrase.txt: {len(text)} words, not 12")
+    missing = [w for w in text if w not in ws]
+    if missing:
+        sys.exit("tools/fragments/phrase.txt: not in the BIP-39 list: " + ", ".join(missing))
+    nums = [ws.index(w) for w in text]
+    if not _checksum_ok(nums):
+        fits = [ws[n] for n in range(2048) if _checksum_ok(nums[:11] + [n])]
+        sys.exit(f"tools/fragments/phrase.txt: \"{text[11]}\" fails the BIP-39 checksum after the first eleven words;"
+                 f" these last words fit:\n" + " ".join(fits))
+    return nums
 
 
 def ring_of(place):
@@ -66,8 +91,8 @@ def ring_of(place):
 
 def image_name(place):
     """A neutral file name (a folder listing gives no order away)."""
-    entropy = (SRC / "phrase_entropy.hex").read_text().strip()
-    return hashlib.sha256(f"fragment-glyph-{place}-{entropy}".encode()).hexdigest()[:10] + ".png"
+    text = " ".join(phrase_words())
+    return hashlib.sha256(f"fragment-glyph-{place}-{text}".encode()).hexdigest()[:10] + ".png"
 
 
 # ── Shapes (in VIEW units) ─────────────────────────────────────────────────
@@ -224,7 +249,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check", action="store_true", help="exit 1 if the outputs are stale")
     args = ap.parse_args()
-    ws, ph = words(), phrase()
+    ws = words()
+    ph = phrase(ws)
     want_lua = lua_data(ws, ph)
     want_imgs = {image_name(p): (p, ph[p - 1]) for p in range(1, 13)}
     if args.check:
